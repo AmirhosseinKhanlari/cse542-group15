@@ -38,7 +38,7 @@ Timestamps preserve the recorded order rather than mixing past and future at ran
 
 The CSV must contain the 57 numeric feature columns named in `FEATURE_COLUMNS` in `pipeline/partitioning.py`, plus `y` (0 benign, 1 adware) and metadata columns `timestamp`, `app_id`, `category`, `family`, `benign_set`, and `is_routine`. Use unambiguous ISO timestamps such as `2017-06-14 04:22:51`. Missing columns, invalid or missing timestamps, non-finite/non-numeric features, and labels other than 0 or 1 raise an error. Extra columns are ignored. Feature names are an explicit allowlist; metadata and labels never enter the features. See the cleaning report for the complete feature list.
 
-The cleaning script currently produces **Parquet**, not a cleaned CSV. Obtain the cleaned Parquet file first; it is not included in this checkout. If needed, convert it locally once (requires pandas and pyarrow):
+The cleaning script currently produces **Parquet**, not a cleaned CSV. The Parquet is Git-ignored, so obtain or generate it locally first. If needed, convert it locally once (requires pandas and pyarrow):
 
 ```sh
 python3 -c 'import pandas as pd; pd.read_parquet("data-cleaning/output/flows_clean.parquet").to_csv("data-cleaning/output/flows_clean.csv", index=False)'
@@ -65,7 +65,7 @@ for batch in parts.replay_batches(batch_size=1000):
 - Architecture: local CSV partitioner → initial training data and sequential `Batch` iterator → existing orchestrator → classifier, detector, decision engine → per-batch results. The synthetic demo remains a separate mock-only integration example.
 - Existing interfaces live in `pipeline/interfaces.py`; `Batch` contains `batch_id`, `features`, `labels`, and optional `metadata`. The original `pipeline/replay.py` still replays preordered features and labels without metadata. The timestamp partitioner adds an alternative source of batches without changing those interfaces.
 - Implemented here: CSV schema validation, stable global chronological ordering, 30/70 row-count partitioning, feature/label/metadata separation, lazy batch slicing, and tests. This module does not implement a classifier, PSI detector, model update, strategy comparison, AWS integration, or calibration pipeline; see the separate [Random Forest baseline](developer/classifier.md).
-- Next: obtain real cleaned data; agree on app-disjoint and family-based evaluation, label availability, and detector calibration; integrate teammates' components through the existing contracts or reviewed adapters; add precision, recall, F1 and cost evaluation. Validate memory usage on the full dataset.
+- Current status and next steps are tracked in [architecture](architecture/overview.md), [classifier results](developer/classifier.md), and [plans](plans/next-steps.md).
 
 ## Work log: timestamp partitioning
 

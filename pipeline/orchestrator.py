@@ -10,6 +10,10 @@ def run(batches: Iterable[Batch], classifier: Classifier, detector: DriftDetecto
         decision_engine: DecisionEngine) -> pd.DataFrame:
     records = []
     for batch in batches:
+        if len(batch.features) != len(batch.labels):
+            raise ValueError("batch features and labels must have equal lengths")
+        if batch.metadata is not None and len(batch.metadata) != len(batch.features):
+            raise ValueError("batch metadata and features must have equal lengths")
         predictions = classifier.predict(batch.features)
         if len(predictions) != len(batch.labels):
             raise ValueError("classifier must return one prediction per row")

@@ -3,15 +3,18 @@
 This folder turns the 1,804 raw CICFlowMeter CSVs into **one clean file** the
 rest of the project loads: `output/flows_clean.parquet`.
 
-**Already done once (Oct 30):** the output folder contains a cleaned file built
-from our downloaded data. You only need to rerun the script if you change it.
+The cleaned Parquet is Git-ignored, so it may not be present in a fresh checkout. Obtain it from a teammate or generate it from the source ZIPs; rerun only when needed.
 
 ## How to run it
 
+From the repository root, with both ZIPs in `DATA_DIR`:
+
+```sh
+python3 -m pip install -r requirements.txt
+python3 data-cleaning/clean_data.py --data-dir DATA_DIR --out-dir data-cleaning/output
 ```
-pip install -r requirements.txt
-python clean_data.py --data-dir "../CIC-AndMal2017" --out-dir output
-```
+
+For example, use `--data-dir .` if the ZIPs are in the repository root. The script writes the output files to the chosen directory; choose an empty directory if you need to preserve previous reports.
 
 `--data-dir` is the folder holding `Adware-CSVs.zip` and `Benign-CSVs.zip`.
 The script reads the CSVs straight out of the zips. It takes about 2–3 minutes
@@ -94,8 +97,7 @@ not in time order. The stream replays traffic in time order.
 
 ## Not done here (next steps)
 
-- **Train/test splits.** Always split by `app_id`, never by row, so no app
-  appears on both sides. Choose the 5 seen/unseen family splits next.
+- **Train/test splits.** This script does not split apps. The [app-disjoint partitioner](../docs/data/partitioning.md#app-disjoint-partitioning) keeps apps separate; five agreed seen/unseen family splits remain future work.
 - **Cap flows per app.** One app has over 20,000 flows; cap it when building
   splits so a few busy apps don't dominate (cap value still to decide).
 - **Anything fitted to data** (drift-score bins, scaling) must be fitted on

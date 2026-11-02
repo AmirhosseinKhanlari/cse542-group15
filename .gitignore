@@ -5,3 +5,12 @@ __pycache__/
 results/
 *.joblib
 *.pkl
+
+# Raw dataset archives and captures.
+*.zip
+*.pcap
+
+# Standalone drift experiment outputs.
+psi_out*/
+part1_*/
+split*_seed*/

@@ -17,10 +17,13 @@ The orchestrator connects the replay, classifier, detector, and decision engine.
 | Partitioning | Global-timestamp or app-disjoint selection over sorted Parquet; legacy CSV path loads in memory |
 | Replay and orchestration | Implemented locally |
 | Classifier | Standalone Random Forest baseline with batch evaluation and persistence |
-| Detector and decision engine | Mocks in the starter; real implementations need integration |
+| Drift detector | Teammate implementation integrated through a calibrated adapter; real-data calibration is not yet available |
+| Decision engine | Mock |
 | Model updates and strategy comparison | Planned; decisions are currently recorded only |
 | AWS | Planned, not implemented |
 
 The synthetic demo exercises the connections with a synthetic distribution change. It does not implement actual unseen-family replay or validate malware detection. See [plans](../plans/next-steps.md) for outstanding decisions.
 
 App-disjoint selection keeps whole apps on one side and can hold out selected adware families. Both strategies replay their selected rows chronologically, but the app-disjoint training data may include timestamps later than replay data. Neither strategy provides a separate drift-calibration split. See [data and partitioning](../data/partitioning.md) before interpreting results.
+
+The [drift adapter](../developer/drift-detection.md) uses separately calibrated PSI, classifier flag-rate, and uncertainty signals; it does not consume replay labels. The synthetic integration demo uses this adapter and a mock decision engine.

@@ -76,6 +76,16 @@ class BaselineClassifier:
             raise ValueError('classifier has not been fitted')
         return pd.Series(self.model.predict(self._features(features)), index=features.index)
 
+    def predict_adware_probability(self, features):
+        """Return P(y=1) using the same feature validation as predict."""
+        if self.training_seconds is None:
+            raise ValueError('classifier has not been fitted')
+        classes = list(self.model.classes_)
+        if 1 not in classes:
+            raise ValueError('classifier has no adware class')
+        return pd.Series(self.model.predict_proba(self._features(features))[:, classes.index(1)],
+                         index=features.index)
+
     def save(self, path):
         if self.training_seconds is None:
             raise ValueError('classifier has not been fitted')

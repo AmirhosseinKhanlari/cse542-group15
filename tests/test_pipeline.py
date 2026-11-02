@@ -2,6 +2,7 @@ import unittest
 
 import pandas as pd
 
+from pipeline.interfaces import Batch
 from pipeline.mocks import MockClassifier, MockDecisionEngine, MockDriftDetector
 from pipeline.orchestrator import run
 from pipeline.replay import replay
@@ -15,6 +16,15 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(result["flows"].tolist(), [2, 2, 1])
         self.assertEqual(result["action"].tolist(), ["keep", "incremental_update", "incremental_update"])
         self.assertEqual(result["accuracy"].tolist(), [1.0, 1.0, 0.0])
+
+    def test_rejects_misaligned_batch_before_prediction(self):
+        batch = Batch(0, pd.DataFrame({"signal": [0.1, 0.2]}), pd.Series([0]))
+        with self.assertRaisesRegex(ValueError, "features and labels"):
+            run([batch], MockClassifier(), MockDriftDetector(1), MockDecisionEngine())
+        batch = Batch(0, pd.DataFrame({"signal": [0.1, 0.2]}), pd.Series([0, 1]),
+                      pd.DataFrame({"app_id": ["one"]}))
+        with self.assertRaisesRegex(ValueError, "metadata and features"):
+            run([batch], MockClassifier(), MockDriftDetector(1), MockDecisionEngine())
 
     def test_invalid_replay_inputs(self):
         with self.assertRaises(ValueError):

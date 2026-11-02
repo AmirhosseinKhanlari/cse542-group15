@@ -166,8 +166,9 @@ class ParquetPartitions:
             pending_count += record.num_rows
             while pending_count >= batch_size or (remaining == 0 and pending_count):
                 size = min(batch_size, pending_count)
-                table = pa.Table.from_batches(pending).slice(0, size)
-                rest = pa.Table.from_batches(pending).slice(size)
+                buffered = pa.Table.from_batches(pending)
+                table = buffered.slice(0, size)
+                rest = buffered.slice(size)
                 pending = rest.to_batches()
                 pending_count -= size
                 frame = table.to_pandas()

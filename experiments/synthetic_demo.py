@@ -1,6 +1,6 @@
 """Run with: python3 -m experiments.synthetic_demo"""
-from pathlib import Path
 import argparse
+from pathlib import Path
 
 import numpy as np
 import pandas as pd

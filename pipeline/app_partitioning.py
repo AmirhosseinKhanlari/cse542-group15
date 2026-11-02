@@ -39,7 +39,6 @@ class AppDisjointPartitions:
                     raise ValueError(f'app {app_id!r} has inconsistent family or label')
                 old = apps.get(app_id, (family, label, 0))
                 apps[app_id] = (family, label, old[2] + int(count))
-        self._apps = apps
         adware_families = {family for family, label, _ in apps.values() if label == 1}
         held_out = set(unseen_families)
         if held_out - adware_families:
