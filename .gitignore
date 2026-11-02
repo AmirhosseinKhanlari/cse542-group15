@@ -8,6 +8,7 @@ results/
 
 # Raw dataset archives and captures.
 *.zip
+*.md5
 *.pcap
 
 # Standalone drift experiment outputs.
