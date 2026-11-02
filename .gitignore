@@ -1,1 +1,7 @@
 *.parquet
+
+__pycache__/
+*.pyc
+results/
+*.joblib
+*.pkl

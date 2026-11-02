@@ -1,0 +1,16 @@
+# CSE 542 Group 15 documentation
+
+This is the starting point for contributors working on the local drift-aware malware detection pipeline. The project aims to move to AWS after a local demonstration works.
+
+| Guide | What it covers |
+| --- | --- |
+| [Getting started](getting-started/local-demo.md) | Install dependencies, run the synthetic demo, and run tests |
+| [Architecture](architecture/overview.md) | Pipeline stages, ownership boundaries, and implementation status |
+| [Data and partitioning](data/partitioning.md) | Cleaned dataset, chronological split, and evaluation limitations |
+| [Random Forest baseline](developer/classifier.md) | Training, model persistence, evaluation and memory |
+| [Developer interfaces](developer/interfaces.md) | Batch and component contracts, with an AI handoff |
+| [Plans and decisions](plans/next-steps.md) | Integration work and decisions still open |
+| [Local pipeline reference](local-pipeline.md) | Existing detailed partitioning instructions and work log |
+| [Data cleaning README](../data-cleaning/README.md) | Cleaning process and the original dataset |
+
+The synthetic demo uses mocks. A standalone Random Forest baseline is implemented. Real drift detection, retraining, strategy comparison, and AWS integration are not yet implemented in this starter.
