@@ -31,3 +31,44 @@ python3 drift_detection/test_drift_psi.py
 The demo trains a small synthetic classifier, fits a reference on synthetic training data, calibrates on separate synthetic windows, and runs replay through the real adapter and a **mock** decision engine. It does not overwrite an existing output. Its 60 calibration windows are for integration only, not a validated false-alarm guarantee. The original `python3 -m experiments.synthetic_demo` and Random Forest baseline remain separate.
 
 To integrate real data, first agree and implement a leakage-safe calibration split and its reference/threshold artifacts. Then instantiate the adapter with those artifacts and the fitted baseline classifier's probability method, and pass it with `parts.replay_batches()` to `pipeline.orchestrator.run`. The decision engine remains a mock; actual model updates, retraining policy, and AWS integration are not implemented.
+
+## Exploratory real-data replay (2026-11-03)
+
+A local diagnostic used the saved seed-42 app-disjoint Random Forest without retraining. Of its original replay apps, 243 were set aside for calibration and 982 for replay; all were disjoint from the model's 579 training apps. The held-out Selfmite family remained in replay. PSI reference bins used a random sample of 36,000 benign and 4,000 adware training flows. Thresholds used 600 app-bootstrap calibration windows of 10,000 flows, with a **90% benign / 10% known-adware** mixture, matching the teammate's nominal experiment design. Calibration labels were used to construct that mix; replay labels were used only to describe/evaluate replay, never as detector inputs.
+
+The remaining **917,953 actual flows** were replayed globally by timestamp in 92 batches. Among the 91 full 10,000-flow batches, the detector alarmed on all 4 containing Selfmite and on **76 of 87 without Selfmite**. The 4 Selfmite windows were each 100% adware, while calibration assumed 10%; 65 other full windows were 0% adware and 23 were 100% adware. Changes in traffic composition or other features can therefore explain alarms; windows without Selfmite are not verified no-change controls. These figures are **not a validated detection rate or false-alarm rate**, and do not establish whether this Random Forest improves on the placeholder. Independent no-change validation and matched controlled comparisons are still required. Training apps can also occur later in time than replay apps, so this is not a causal deployment simulation.
+
+The locally ignored `results/real_drift_check_20261103/` directory contains `summary.json`, `replay_windows.csv`, app assignments, reference, thresholds, and the diagnostic script. It includes one seed and one family holdout; the files are local artifacts, not available to teammates through Git. To repeat on the same local data and saved model using a **new** output directory:
+
+```sh
+python3 results/real_drift_check_20261103/watchdog.py results/real_drift_check_repeat
+```
+
+The monitor stops at 6.5 GiB process RSS or under 1 GiB available system memory. The completed diagnostic's sampled peak was approximately 2.41 GiB; the OS-reported process high-water mark was approximately 2.51 GiB. Repetition performs inference and calibration, but does not retrain the model. A production or shared experiment still needs an agreed train/calibration/replay manifest, independent false-alarm validation, and matched model comparisons.
+
+## Matched seen/unseen-family comparison (2026-11-03)
+
+To check whether the all-benign alarms above were caused by class-mix differences, a second exploratory experiment used **real flows** with the existing seed-42 Random Forest and the reference and thresholds from the preceding diagnostic. It retained the same app-disjoint 579 training, 243 calibration and 982 replay apps; calibration artifacts were not fitted on replay. The threshold calibration uses 600 bootstrapped 10,000-flow windows with 10% known-adware traffic.
+
+The comparison assembled 25 pairs of 10,000-flow windows from held-out replay apps:
+
+| Condition | Benign | Seen-family adware | Selfmite adware | Combined detector alarms |
+| --- | ---: | ---: | ---: | ---: |
+| Seen-family control | 9,000 | 1,000 | 0 | 2 / 25 (8%) |
+| Selfmite inserted | 9,000 | 500 | 500 | 1 / 25 (4%) |
+
+Within each pair, the windows share the same 9,000 benign and 500 seen-adware flows; the other 500 seen-adware flows are replaced by Selfmite. No flows are reused **across** pairs, though multiple windows can contain traffic from the same app. The sole alarm with Selfmite occurred in a pair whose control also alarmed; one other pair alarmed only in the control. PSI alarmed once in each condition; flag-rate and uncertainty each alarmed once in controls and did not alarm in Selfmite windows.
+
+This is evidence of weak detection for this particular 5% Selfmite mixture under one model and one seeded split, not proof that Selfmite is never detectable. The 2/25 control rate is an observed alarm rate under the constructed seen-family scenario; it is not a certified false-alarm rate, because the sample is small, apps recur across windows, and seen-family app/traffic distributions can still differ from calibration. Windows are assembled from shuffled 200-flow pieces that remain time-ordered within each app, not from a naturally chronological stream. The 25-pair limit is determined by available unseen-family flows. Other families, seeds, calibration mixes, and models have not been tested in this comparison.
+
+The implementation reuses the teammate's binning and alarm functions and follows the integrated classifier's hard-prediction tie convention. Labels and family information select flows into experimental groups, but detector scoring uses only feature bins and model probabilities. The dataset and model training-app signatures were checked before evaluation. The OS-reported peak process RSS was approximately 2.51 GiB. Local, Git-ignored artifacts are `results/controlled_drift_check_20261103/summary.json` and `windows.json`; reference and threshold hashes are recorded in the summary. The calibration artifacts live in `results/real_drift_check_20261103/`, so teammates need local copies or must reproduce the earlier calibration before running this experiment.
+
+To rerun on the same local dataset and artifacts, choose a new output directory:
+
+```sh
+python3 -m experiments.controlled_drift_check --output results/controlled_drift_check_repeat
+```
+
+The experiment does not retrain the model or recalibrate thresholds. The CLI itself does not enforce a memory limit; the reported run used a separate watchdog that stopped above 6.5 GiB process RSS or below 1 GiB system memory available. Next, repeat over multiple app splits and unseen families, validate thresholds on held-out no-change apps, and compare the placeholder and baseline models using the **same** manifests, calibration and matched windows.
+
+A later [matched model comparison](model-comparison.md) separately recalibrated the detector for LightGBM and the Random Forest using the same calibration windows; neither produced a Selfmite-only alarm in the 25 pairs.

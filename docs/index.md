@@ -8,10 +8,11 @@ This is the starting point for contributors working on the local drift-aware mal
 | [Architecture](architecture/overview.md) | Pipeline stages, ownership boundaries, and implementation status |
 | [Data and partitioning](data/partitioning.md) | Cleaned dataset, chronological split, and evaluation limitations |
 | [Random Forest baseline](developer/classifier.md) | Training, model persistence, evaluation and memory |
+| [Model comparison](developer/model-comparison.md) | Matched Random Forest and LightGBM evaluation |
 | [Drift detector](developer/drift-detection.md) | Calibration, signals, adapter, and integration demo |
 | [Developer interfaces](developer/interfaces.md) | Batch and component contracts, with an AI handoff |
 | [Plans and decisions](plans/next-steps.md) | Integration work and decisions still open |
 | [Local pipeline reference](local-pipeline.md) | Existing detailed partitioning instructions and work log |
 | [Data cleaning README](../data-cleaning/README.md) | Cleaning process and the original dataset |
 
-The synthetic demo uses mocks. A standalone Random Forest baseline is implemented. A calibrated drift detector adapter and synthetic integration demo are available; real-data calibration, retraining, strategy comparison, and AWS integration remain to be implemented.
+The synthetic demo uses mocks. A standalone Random Forest baseline is implemented. A calibrated drift detector adapter and synthetic integration demo are available; a preliminary real-data replay has also been checked, but validated real-data calibration, retraining, strategy comparison, and AWS integration remain to be implemented.
