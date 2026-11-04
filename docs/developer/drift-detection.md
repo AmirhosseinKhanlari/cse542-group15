@@ -72,3 +72,5 @@ python3 -m experiments.controlled_drift_check --output results/controlled_drift_
 The experiment does not retrain the model or recalibrate thresholds. The CLI itself does not enforce a memory limit; the reported run used a separate watchdog that stopped above 6.5 GiB process RSS or below 1 GiB system memory available. Next, repeat over multiple app splits and unseen families, validate thresholds on held-out no-change apps, and compare the placeholder and baseline models using the **same** manifests, calibration and matched windows.
 
 A later [matched model comparison](model-comparison.md) separately recalibrated the detector for LightGBM and the Random Forest using the same calibration windows; neither produced a Selfmite-only alarm in the 25 pairs.
+
+A subsequent [classifier search and matched detector check](model-search.md#detector-check-for-the-validation-winner-2026-11-04) calibrated the selected balanced Random Forest and the original forest on separate reserved apps. On 25 matched pairs, neither configuration established reliable Selfmite detection.

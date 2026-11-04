@@ -9,6 +9,7 @@ This is the starting point for contributors working on the local drift-aware mal
 | [Data and partitioning](data/partitioning.md) | Cleaned dataset, chronological split, and evaluation limitations |
 | [Random Forest baseline](developer/classifier.md) | Training, model persistence, evaluation and memory |
 | [Model comparison](developer/model-comparison.md) | Matched Random Forest and LightGBM evaluation |
+| [Classifier search](developer/model-search.md) | Validation-based model and threshold comparison |
 | [Drift detector](developer/drift-detection.md) | Calibration, signals, adapter, and integration demo |
 | [Developer interfaces](developer/interfaces.md) | Batch and component contracts, with an AI handoff |
 | [Plans and decisions](plans/next-steps.md) | Integration work and decisions still open |
