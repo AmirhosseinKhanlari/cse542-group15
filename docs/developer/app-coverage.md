@@ -26,3 +26,17 @@ python3 -m experiments.app_coverage_check --output results/app_coverage_repeat
 ```
 
 The CLI does not enforce an 8 GB budget; monitor memory or use a watchdog. The actual run used a watchdog that stops at 6.5 GiB process RSS or under 1 GiB system memory available. Results are written to Git-ignored `results/`; the earlier baseline and models are not overwritten. Partial results are saved after each completed new stage.
+
+## Results (2026-11-04)
+
+All three configurations were evaluated on the same **982 apps / 917,953 flows**, with Selfmite held out and a fixed 0.50 classification threshold.
+
+| Training apps | Adware training apps | Training flows | Accuracy | Precision | Adware recall | F1 | Selfmite recall |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 579 | 32 | 485,936 | 74.80% | 55.28% | 33.90% | 42.03% | 27.40% |
+| 700 | 38 | 592,041 | 74.95% | 55.80% | 33.90% | 42.18% | 26.96% |
+| 822 | 44 | 700,149 | 75.35% | 56.98% | 34.81% | 43.22% | 26.62% |
+
+The 822-app model improved overall recall and F1 slightly, while Selfmite recall declined slightly. The added 243 apps contained only 12 adware apps; the remaining 231 were benign. This is one fixed, previously examined replay and one unseen family, so it does not establish whether more **diverse adware apps or families** would improve generalization. The added apps also change the training class mix; a controlled learning curve should vary adware app coverage while holding the benign contribution and evaluation apps fixed, then repeat across seeds and held-out families.
+
+The new 700- and 822-app forests took approximately 244 and 307 seconds to fit. The process high-water mark was approximately 2.34 GiB. The original model result was reused; the two new models were not saved. Results and exact app assignments are locally available in the Git-ignored `results/app_coverage_20261104/` directory. All 35 project tests and 20 teammate detector tests passed before the run.
