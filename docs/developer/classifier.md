@@ -4,6 +4,14 @@ The local baseline in `pipeline/classifier.py` implements the existing `Classifi
 
 The model records the training feature names and order, reorders inference columns to match, and rejects missing, extra, duplicate, non-numeric, NaN, or infinite feature values. It does not impute or scale values. Labels must be 0 (benign) or 1 (adware), and 1 is the positive class. Reproducibility uses `random_state` (default 42); scikit-learn versions and hardware can affect exact behavior and timing.
 
+## Selected baseline for the local drift demo
+
+The team selected the **existing unweighted Random Forest with an adware decision threshold of 0.20** as the fixed starting point for the local drift-detector experiment. Missing adware is the higher-priority error for this demo, and the lower threshold increases recall at the cost of many more benign flags. The saved model is `results/app_disjoint.joblib`, trained with 100 trees and seed 42 on 485,936 flows from 579 apps. The corresponding model-search assignments are in `results/model_sweep_20261103/app_assignments.json`; these artifacts are local and Git-ignored. Record the model, dataset signature, app manifest, library versions, and decision threshold when reproducing the experiment. Freezing this baseline means keeping this particular model and threshold fixed during a comparison; it does not prevent later classifier improvements.
+
+On 917,953 previously examined replay flows, the 0.20 threshold achieved **69.33% adware recall**, **40.33% precision**, and **51.00% F1**, with **253,682 of 670,619 benign flows flagged** (37.83%). The confusion matrix is `[[416937, 253682], [75850, 171484]]`. At the default 0.50 threshold the same model achieved 33.90% recall and flagged 67,833 benign flows (10.12%). These results are exploratory: the replay has been examined before, and the evaluation holds out only one family. See the [threshold comparison](model-search.md#threshold-check-2026-11-04).
+
+**Implementation status:** `ThresholdClassifier` wraps the fitted model and applies `predict_adware_probability(features) > 0.20` (strictly greater than), while `BaselineClassifier.predict()` still uses its default prediction rule. The saved model itself does not embed the 0.20 threshold. The [real replay experiment](drift-detection.md#selected-020-baseline-chronological-real-replay-2026-11-04) uses the wrapper and newly calibrated detector thresholds on separate apps. Thresholds fitted for the 0.50 model or a different class-balanced model are not interchangeable. Independent no-change validation remains outstanding; keep evaluation labels separate from detector inputs.
+
 ## Run
 
 Install dependencies from the repository root:

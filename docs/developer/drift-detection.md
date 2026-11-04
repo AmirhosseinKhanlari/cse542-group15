@@ -74,3 +74,34 @@ The experiment does not retrain the model or recalibrate thresholds. The CLI its
 A later [matched model comparison](model-comparison.md) separately recalibrated the detector for LightGBM and the Random Forest using the same calibration windows; neither produced a Selfmite-only alarm in the 25 pairs.
 
 A subsequent [classifier search and matched detector check](model-search.md#detector-check-for-the-validation-winner-2026-11-04) calibrated the selected balanced Random Forest and the original forest on separate reserved apps. On 25 matched pairs, neither configuration established reliable Selfmite detection.
+
+## Selected 0.20 baseline: chronological real replay (2026-11-04)
+
+`experiments.threshold_drift_replay` runs the selected unweighted saved forest with `ThresholdClassifier` and its strict `P(adware) > 0.20` rule. This wrapper implements the existing classifier interface without changing `BaselineClassifier`'s default prediction behavior or saved model. The experiment verifies the Parquet/model training-app signature and non-overlap of training, validation, calibration and replay app assignments. It fits the reference from a seed-42 sample of **36,000 benign and 4,000 adware training flows**. It calibrates new thresholds for this model and threshold using **600 bootstrapped windows** of 9,000 benign and 1,000 known-adware flows drawn from **122 separate calibration apps** (83,498 benign and 24,610 adware calibration flows). Calibration labels only construct the assumed mix; replay labels and metadata are used for evaluation and reporting, never passed to the detector.
+
+The adapter receives features, thresholded predictions, and the same classifier's probabilities. The experiment computes probabilities once per batch and passes them via the adapter callback. It iterates replay apps in the sorted Parquet's chronological order and records per-batch timestamps, app/family counts, predicted/actual adware counts, confusion matrices, individual alarms, and PSI, flag-rate and uncertainty measurements. It evaluates the final partial batch but excludes it from full-window alarm counts because calibration used 10,000-flow windows. It does not call a decision engine or retrain a model.
+
+| Measure | Result |
+| --- | ---: |
+| Training / calibration / replay apps | 579 / 122 / 982 |
+| Replay flows / batches | 917,953 / 92 (91 full and one 7,953-flow batch) |
+| Accuracy / precision / adware recall / F1 | 64.10% / 40.33% / 69.33% / 51.00% |
+| Confusion matrix `[[TN, FP], [FN, TP]]` | `[[416937, 253682], [75850, 171484]]` |
+| Combined alarms, full batches | 80 / 91 |
+| Full batches containing Selfmite / alarms | 4 / 4 |
+| Full batches without Selfmite / alarms | 87 / 76 |
+| Full batches with no adware labels / alarms | 65 / 54 |
+| Full batches entirely adware / alarms | 23 / 23 |
+| Full batches alarming on PSI / flag rate / uncertainty | 29 / 72 / 32 (signals can overlap) |
+| Classifier probability inference / peak process RSS | 34.30 s / 2.51 GiB |
+
+The confusion matrix matches the previously recorded threshold ablation. Selfmite is the only family absent from training. Alarm counts do **not** establish detection or false-alarm rates: chronological windows have dramatically different class compositions from the assumed 90/10 calibration mix, and windows without Selfmite can still contain other distribution changes. Neither no-change behavior nor calibration generalization has been independently validated; the final partial batch has a different size; replay has been examined in prior work; and app-disjoint training is not a causal time cutoff. The thresholds are specific to this forest, threshold, calibration sample and window definition. No alarm is itself a malware classification.
+
+To reproduce with the local sorted Parquet, saved trusted model, and model-search manifest, choose a new output directory:
+
+```sh
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+python3 -m experiments.threshold_drift_replay --output results/threshold_drift_replay_repeat
+```
+
+The Linux memory watchdog stops the process at 6.5 GiB RSS or below 1 GiB available system memory. Local Git-ignored `results/threshold_drift_replay_20261104/` contains `summary.json`, `windows.json`, `reference.json`, `thresholds.json`, and `assignments.json`. The summary records the model SHA-256 and data/training-app signatures; artifacts and the model must be obtained or reproduced locally by teammates. The app/family counts omit unused categorical levels. Existing result directories are not overwritten. Next, assess no-change alarm behavior on independent representative apps and compare controlled changes across multiple families before connecting decisions or retraining.

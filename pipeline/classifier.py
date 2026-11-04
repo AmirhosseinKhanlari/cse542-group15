@@ -99,3 +99,19 @@ class BaselineClassifier:
         if not isinstance(model, cls) or model.training_seconds is None:
             raise ValueError('file does not contain a fitted baseline classifier')
         return model
+
+
+class ThresholdClassifier:
+    """Apply a fixed probability threshold without changing the fitted model."""
+
+    def __init__(self, classifier, threshold=0.2):
+        if not np.isfinite(threshold) or not 0 <= threshold <= 1:
+            raise ValueError('threshold must be finite and between 0 and 1')
+        self.classifier = classifier
+        self.threshold = float(threshold)
+
+    def predict_adware_probability(self, features):
+        return self.classifier.predict_adware_probability(features)
+
+    def predict(self, features):
+        return (self.predict_adware_probability(features) > self.threshold).astype(int)
