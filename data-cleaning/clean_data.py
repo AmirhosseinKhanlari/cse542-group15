@@ -62,7 +62,18 @@ ROUTINE_PORTS = {53, 67, 68, 123, 137, 138, 1900, 5353}
 LAB_ROUTER_IP = "10.42.0.1"  # found in the data: almost all DNS goes here
 MULTICAST_OR_BROADCAST = re.compile(r"^(?:22[4-9]|23\d)\.|\.255$")
 
+# Reboot marker (see README step 10). A phone that has just started or rejoined
+# the network has no address yet, so it asks for one by DHCP from 0.0.0.0.
+# Renewals come from the phone's 10.42.0.x address and are ignored. A request in
+# the first minutes is the phone joining as recording starts, not a reboot.
+DHCP_PORTS = {67, 68}
+UNASSIGNED_IP = "0.0.0.0"
+REBOOT_MIN_MINUTES = 2
+
 TIMESTAMP_FORMAT = "%d/%m/%Y %H:%M:%S"  # day/month/year, as in the CSVs
+# The CSV clock is 12-hour with no AM/PM: hours run 1-12, so 13:05 is written
+# 01:05 and 00:05 is written 12:05. See fix_12_hour_clock.
+HALF_DAY = pd.Timedelta(hours=12)
 
 # Extractor (CICFlowMeter) errors. These are fixed rules, not fitted to the data.
 # A row is dropped if a column is below its bound: these values are integer
@@ -76,6 +87,28 @@ EXTRACTOR_ERROR_RULES = {
 # A negative gap between packets is timestamp jitter (almost all -1 to -5 us),
 # so these are raised to 0: the packets arrived at essentially the same moment.
 CLAMP_AT_ZERO = ["Flow IAT Min"]
+
+# Label and metadata columns: never features. The last four are evaluation
+# columns that make controlled comparisons possible (see README, "Evaluation columns").
+META_COLUMNS = [
+    "app_id",
+    "category",
+    "family",
+    "benign_set",
+    "y",
+    "timestamp",
+    "is_routine",
+    "app_group",
+    "minutes_into_capture",
+    "is_fragment",
+    "after_reboot",
+]
+FRAGMENT_MAX_PACKETS = 2  # flows with this many packets or fewer carry little behaviour
+# App ID prefixes before the package name, e.g. "06_16_2017-be-20170216-apps-",
+# "08_04_2017-be-2015-OK-1-", "07_01_2017-be-2016-".
+_APP_PREFIX = re.compile(r"^\d\d_\d\d_\d{4}-(?:ad|be)-")
+_BENIGN_SET_PREFIX = re.compile(r"^(?:\d{8}-apps-|20\d\d-OK-\d+-|20\d\d-)")
+_SAMPLE_HASH = re.compile(r"[0-9a-f]{32,64}")
 
 
 def read_one(zf, member):
@@ -103,6 +136,57 @@ def routine_mask(df):
     return by_port | router | group_addr
 
 
+def reboot_time(df):
+    """When the phone rejoined the network mid-capture, or NaT if it never did.
+
+    The first DHCP flow sent from 0.0.0.0 at least REBOOT_MIN_MINUTES after the
+    capture's first flow. Needs Source IP, both port columns and `timestamp`.
+    """
+    sport = pd.to_numeric(df["Source Port"], errors="coerce")
+    dport = pd.to_numeric(df["Destination Port"], errors="coerce")
+    request = (sport.isin(DHCP_PORTS) | dport.isin(DHCP_PORTS)) & (
+        df["Source IP"].astype(str) == UNASSIGNED_IP
+    )
+    earliest = df["timestamp"].min() + pd.Timedelta(minutes=REBOOT_MIN_MINUTES)
+    times = df.loc[request & (df["timestamp"] >= earliest), "timestamp"]
+    return times.min() if len(times) else pd.NaT
+
+
+def fix_12_hour_clock(ts):
+    """Put one capture's timestamps back in true order on a 12-hour clock.
+
+    `ts` holds the written times parsed as 24-hour, so hour 12 reads as noon and
+    1-11 as morning. A capture lasts well under 12 hours, so its flows lie on one
+    stretch of the 12-hour dial: the capture starts after the largest gap on the
+    dial, and each flow is placed at its distance from that start.
+
+    The first flow keeps its written reading, or the reading 12 hours later when
+    that matches more of the written dates (a capture that crossed midnight).
+    Captures that don't cross 12 -> 1 or midnight come back unchanged. AM vs PM
+    of the start itself stays unknown, so across captures only the date is reliable.
+
+    Returns (fixed_ts, flows_changed).
+    """
+    if len(ts) == 0:
+        return ts, 0
+    # Seconds since midnight of the first date, with the written hour 12 read as 0.
+    morning = ts - (ts.dt.hour == 12).astype(int) * HALF_DAY
+    sec = ((morning - morning.min().normalize()) // pd.Timedelta(seconds=1)).to_numpy()
+    half = int(HALF_DAY.total_seconds())
+    dial = np.unique(sec % half)
+    gaps = np.diff(np.append(dial, dial[0] + half))
+    start = dial[(int(np.argmax(gaps)) + 1) % len(dial)]
+    offset = pd.to_timedelta((sec - start) % half, unit="s")
+    first = ts[sec % half == start].min()  # written reading of the first flow
+    fixed = None
+    for anchor in (first, first + HALF_DAY):
+        candidate = pd.Series(anchor + offset, index=ts.index).astype(ts.dtype)
+        dates_match = int((candidate.dt.date == ts.dt.date).sum())
+        if fixed is None or dates_match > best:
+            fixed, best = candidate, dates_match
+    return fixed, int((fixed != ts).sum())
+
+
 def fix_extractor_errors(df):
     """Drop rows with unrecoverable extractor values, then clamp negative gaps to 0.
 
@@ -119,6 +203,34 @@ def fix_extractor_errors(df):
         clamped |= neg
         df.loc[neg, col] = 0
     return df, int(bad.sum()), int(clamped.sum())
+
+
+def app_group(app_id):
+    """The app behind an app ID: the sample hash for adware, the package name for benign.
+
+    Several benign packages were recorded in more than one benign set (different
+    versions), so splits should keep each group on one side.
+    """
+    rest = _APP_PREFIX.sub("", app_id)
+    sample = _SAMPLE_HASH.search(rest)
+    return sample.group(0) if sample else _BENIGN_SET_PREFIX.sub("", rest)
+
+
+def add_evaluation_columns(df, reboot_at=pd.NaT):
+    """Add app_group, minutes_into_capture, is_fragment and after_reboot to one app's flows.
+
+    `reboot_at` comes from reboot_time; NaT (no reboot) marks every flow False.
+    """
+    df = df.copy()
+    df["app_group"] = df["app_id"].map(app_group)
+    start = df["timestamp"].min()
+    df["minutes_into_capture"] = (
+        (df["timestamp"] - start).dt.total_seconds() / 60
+    ).astype("float32")
+    packets = df["Total Fwd Packets"] + df["Total Backward Packets"]
+    df["is_fragment"] = packets <= FRAGMENT_MAX_PACKETS
+    df["after_reboot"] = df["timestamp"] >= reboot_at if pd.notna(reboot_at) else False
+    return df
 
 
 def main():
@@ -138,7 +250,7 @@ def main():
 
     stats = dict(
         files=0, raw=0, proto0=0, bad_values=0, neg_duration=0,
-        extractor_error=0, iat_clamped=0,
+        extractor_error=0, iat_clamped=0, clock_fixed=0, clock_fixed_apps=0,
     )
     dup_mismatch = {c: 0 for c in list(DUPLICATE_COLUMNS) + list(SQUARE_COLUMNS)}
     app_rows, parts = [], []
@@ -174,25 +286,20 @@ def main():
                     )
 
                 # 3. Flag routine traffic and parse timestamps (needs IP/port/time columns).
+                #    The written clock is 12-hour, so each capture is unwrapped.
                 df["is_routine"] = routine_mask(df)
-                df["timestamp"] = pd.to_datetime(
-                    df["Timestamp"], format=TIMESTAMP_FORMAT
+                df["timestamp"], n_clock = fix_12_hour_clock(
+                    pd.to_datetime(df["Timestamp"], format=TIMESTAMP_FORMAT)
                 )
+                stats["clock_fixed"] += n_clock
+                stats["clock_fixed_apps"] += int(n_clock > 0)
+                reboot_at = reboot_time(df)  # needs the IP/port columns dropped in step 4
 
                 # 4. Drop identifying columns and duplicates; make features numeric.
                 df = df.drop(
                     columns=ID_COLUMNS + list(DUPLICATE_COLUMNS) + list(SQUARE_COLUMNS)
                 )
-                meta = [
-                    "app_id",
-                    "category",
-                    "family",
-                    "benign_set",
-                    "y",
-                    "timestamp",
-                    "is_routine",
-                ]
-                feats = [c for c in df.columns if c not in meta]
+                feats = [c for c in df.columns if c not in META_COLUMNS]
                 df[feats] = df[feats].apply(pd.to_numeric, errors="coerce")
 
                 # 5. Drop rows with infinite/missing values or a negative duration.
@@ -214,6 +321,9 @@ def main():
                 df[feats] = df[feats].astype("float32")
                 df["Protocol"] = df["Protocol"].astype("int8")
 
+                # 8. Add evaluation columns (metadata, not features).
+                df = add_evaluation_columns(df, reboot_at)
+
                 stats["proto0"] += n_proto0
                 app_rows.append(
                     dict(
@@ -226,6 +336,12 @@ def main():
                         dropped_bad_values=int(bad.sum() + neg_dur.sum()),
                         dropped_extractor_error=n_extractor,
                         clamped_iat_min=n_clamped,
+                        timestamps_reordered=n_clock,
+                        reboot_minute=round(
+                            (reboot_at - df["timestamp"].min()).total_seconds() / 60, 2
+                        )
+                        if pd.notna(reboot_at) and len(df)
+                        else float("nan"),
                         routine_share=round(float(df["is_routine"].mean()), 4)
                         if len(df)
                         else 0.0,
@@ -242,20 +358,12 @@ def main():
 
     flows = pd.concat(parts, ignore_index=True)
     del parts
-    for c in ["app_id", "category", "family", "benign_set"]:
+    for c in ["app_id", "category", "family", "benign_set", "app_group"]:
         flows[c] = flows[c].astype("category")
     flows["y"] = flows["y"].astype("int8")
 
-    # 8. Drop columns that never change anywhere in the data (no information).
-    meta = [
-        "app_id",
-        "category",
-        "family",
-        "benign_set",
-        "y",
-        "timestamp",
-        "is_routine",
-    ]
+    # 9. Drop columns that never change anywhere in the data (no information).
+    meta = META_COLUMNS
     feats = [c for c in flows.columns if c not in meta]
     constant = [c for c in feats if flows[c].min() == flows[c].max()]
     flows = flows.drop(columns=constant)
@@ -303,6 +411,10 @@ def main():
         f"{stats['extractor_error']:,}"
     )
     L.append(f"- Clamped to 0 (kept), negative Flow IAT Min: {stats['iat_clamped']:,}")
+    L.append(
+        "- Timestamps moved by the 12-hour clock fix (capture crossed 12 -> 1 o'clock "
+        f"or midnight): {stats['clock_fixed']:,} flows in {stats['clock_fixed_apps']:,} apps"
+    )
     L.append(f"- **Flows after cleaning: {len(flows):,}**")
     L.append(
         f"- Features kept: {len(feats)} (plus {len(meta)} label/metadata columns)\n"
@@ -318,6 +430,53 @@ def main():
     for k, r in by_family.iterrows():
         L.append(
             f"| {k} | {int(r.apps):,} | {int(r.flows):,} | {r.routine_share:.1%} |"
+        )
+    grp = pd.Series(
+        np.where(flows["y"] == 1, "Adware", flows["benign_set"].astype(str)), index=flows.index
+    )
+    per_app = pd.DataFrame({
+        "grp": grp.groupby(flows["app_id"], observed=True).first(),
+        "minutes": flows.groupby("app_id", observed=True)["minutes_into_capture"].max(),
+    })
+    groups = flows.groupby("app_group", observed=True)["app_id"].nunique()
+    L.append("\n## Evaluation columns\n")
+    L.append(
+        f"- `app_group`: {len(groups):,} groups for {flows['app_id'].nunique():,} app IDs; "
+        f"{int((groups > 1).sum()):,} groups have more than one app ID "
+        f"({int(groups[groups > 1].sum()):,} app IDs)"
+    )
+    L.append(
+        f"- `is_fragment` (≤ {FRAGMENT_MAX_PACKETS} packets): "
+        f"{flows['is_fragment'].mean():.1%} of flows"
+    )
+    L.append(
+        f"- Longest capture: {per_app['minutes'].max():.0f} min "
+        f"({per_app['minutes'].idxmax()}); captures over 120 min: "
+        f"{int((per_app['minutes'] > 120).sum())}"
+    )
+    L.append(
+        f"- `after_reboot` (DHCP request from {UNASSIGNED_IP} at least "
+        f"{REBOOT_MIN_MINUTES} min into the capture): {flows['after_reboot'].mean():.1%} of flows"
+    )
+    per_app["reboot"] = summary.set_index("app_id")["reboot_minute"].reindex(
+        per_app.index.astype(str)
+    ).to_numpy()
+    L.append(
+        "\n| Group | Fragment share | Median capture length (min) | Captures with a reboot "
+        "| Median reboot minute | Flows after reboot |\n|---|---|---|---|---|---|"
+    )
+    frag = flows["is_fragment"].groupby(grp).mean()
+    after = flows["after_reboot"].groupby(grp).mean()
+    by_grp = per_app.groupby("grp")
+    capture_minutes = by_grp["minutes"].median()
+    rebooted = by_grp["reboot"].agg(lambda s: f"{int(s.notna().sum())} of {len(s)}")
+    reboot_minute = by_grp["reboot"].median()
+    for g in ["Adware", "Benign2015", "Benign2016", "Benign2017"]:
+        L.append(
+            f"| {g} | {frag.get(g, float('nan')):.1%} "
+            f"| {capture_minutes.get(g, float('nan')):.1f} "
+            f"| {rebooted.get(g, '')} | {reboot_minute.get(g, float('nan')):.1f} "
+            f"| {after.get(g, float('nan')):.1%} |"
         )
     L.append("\n## Columns removed\n")
     L.append(

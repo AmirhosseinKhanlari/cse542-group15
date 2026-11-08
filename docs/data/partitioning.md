@@ -2,16 +2,20 @@
 
 The cleaning script produces a Parquet dataset with 57 numeric flow features, `y` (0 benign, 1 adware), and metadata including timestamp, app ID, and family. Its report records 1,617,519 flows; the cleaned Parquet file is Git-ignored and must be obtained or generated locally. See the [cleaning README](../../data-cleaning/README.md) and [report](../../data-cleaning/output/cleaning_report.md).
 
-This is dataset v2 (2026-11-07), which also fixes extractor errors. Results dated up to 2026-11-04 used v1 (1,618,102 flows). A sorted file made from v1 must be regenerated from v2, under a new destination path, before new experiments. Saved models and app lists fail the experiments' signature check against the new sorted file; see [dataset versions](../../data-cleaning/README.md#dataset-versions).
+This is dataset v2 (2026-11-08), which also fixes extractor errors and the CSVs' 12-hour clock. Results dated up to 2026-11-04 used v1 (1,618,102 flows). A sorted file made from v1 must be regenerated from v2, under a new destination path, before new experiments. Saved models and app lists fail the experiments' signature check against the new sorted file; see [dataset versions](../../data-cleaning/README.md#dataset-versions).
 
 ## Capture schedule
 
 `timestamp` records when the lab captured each app, and it is confounded with class. All adware was captured from 13 to 16 June 2017. Benign2017 apps were captured 16–23 June, Benign2016 30 June – 27 July, and Benign2015 4–9 August. 16 June is the only day with flows from both classes. The [cleaning README](../../data-cleaning/README.md#known-data-limitations) gives the exact ranges and counts.
 
+**Only the date is reliable across captures.** The CSVs use a 12-hour clock without AM/PM. Cleaning puts each app's flows back in true order ([step 9](../../data-cleaning/README.md#what-the-script-does-and-why)), but whether a capture ran in the morning or the afternoon is unknown. Within one day, timestamp order therefore mixes morning and afternoon sessions, and it is not the order in which the lab recorded the apps.
+
+**Adware captures include a reboot.** Every adware capture restarts the phone partway through, typically about 24 minutes in (range 2.4–32.7), and 51% of adware flows come after it; only 11 of 1,700 benign captures rejoin the network mid-capture ([known data limitations](../../data-cleaning/README.md#known-data-limitations)). A controlled stream that draws adware from whole captures therefore mixes post-reboot adware traffic with benign traffic that has no counterpart, as the existing [matched seen/unseen comparison](../developer/drift-detection.md#matched-seenunseen-family-comparison-2026-11-03) does. Filter pools with `after_reboot == False`, optionally within a shared `minutes_into_capture` window, when building controlled streams.
+
 This has direct consequences for partitioning:
 
 - **Global-timestamp split:** the earliest 30% of rows contains all adware flows (421,923 in v2; 421,960 in v1), so replay is entirely benign. This follows from the capture schedule, not from a fault in the partitioner.
-- **App-disjoint split:** replay batches are processed in timestamp order, so they arrive grouped by class and recording session. Adware comes first, overlapping with benign traffic only on 16 June. The benign sets follow from the newest apps to the oldest. Changes in a detector signal along this order mostly reflect class mix and recording session, not temporal drift.
+- **App-disjoint split:** replay batches are processed in timestamp order, so they arrive grouped by class and recording day. Adware comes first, overlapping with benign traffic only on 16 June. The benign sets follow from the newest apps to the oldest. Changes in a detector signal along this order mostly reflect class mix and recording session, not temporal drift.
 - **Temporal claims:** neither strategy simulates drift over time. Use controlled streams with a fixed class mix and a known change point to test detection. `benign_set` gives a benign-only comparison by app age, and flows from 16 June a same-day comparison between classes.
 
 ## One-time global sort
@@ -62,6 +66,8 @@ for batch in parts.replay_batches(batch_size=10000):
 ```
 
 Both iterators scan the globally sorted Parquet and filter by assigned app, preserving timestamp order globally and within every app; final batches may be incomplete. Features, labels and metadata use the same `Batch` contract as the timestamp strategy. App selection is app-disjoint, not a time cutoff: training can include flows recorded after replay flows, so it does not establish a causal online training-before-replay evaluation. The original global-timestamp partitioner remains available for a separate temporal comparison. Comparing scores requires reporting the different training and replay datasets.
+
+**Known gap: versions of the same app.** The partitioner assigns `app_id`s. 39 benign packages were recorded in two or three benign sets under 81 different app IDs, so two versions of one app can land on opposite sides. The cleaned data's `app_group` column identifies these, but the partitioner does not use it yet. The four v2 evaluation columns (`app_group`, `minutes_into_capture`, `is_fragment`, `after_reboot`) stay in the Parquet file but are not part of `METADATA_COLUMNS`, so batches don't carry them; a controlled replay that filters on them must read them directly.
 
 To hold an adware family out of training, supply `unseen_families=('Selfmite',)` in the Python API, or use `--partition-strategy app_disjoint --unseen-family Selfmite` with the baseline experiment. Repeating `--unseen-family` holds out additional families. A requested family must exist and at least one adware app must remain for training; both partitions must retain both classes. Other families can also be absent from training by chance because the default split is stratified by class, not family. Check `parts.summary` for known and unseen replay families; the seed and selected app IDs are included so the split is auditable. This controls family membership, but does not generate synthetic drift or schedule a new family at a prescribed time.
 

@@ -66,5 +66,121 @@ class FixExtractorErrorsTest(unittest.TestCase):
         self.assertEqual((dropped, clamped), (1, 1))
 
 
+def _written(*times):
+    """Times as written in the CSVs, parsed the way the script parses them."""
+    return pd.to_datetime(pd.Series(times), format=clean_data.TIMESTAMP_FORMAT)
+
+
+class TwelveHourClockTest(unittest.TestCase):
+    def test_capture_without_wrap_is_unchanged(self):
+        for times in [("16/06/2017 03:55:00", "16/06/2017 04:10:30", "16/06/2017 03:58:00"),
+                      ("16/06/2017 11:50:00", "16/06/2017 12:05:00"),  # 11 AM -> noon
+                      ("16/06/2017 12:01:00", "16/06/2017 12:40:00")]:
+            ts = _written(*times)
+            fixed, changed = clean_data.fix_12_hour_clock(ts)
+            pd.testing.assert_series_equal(fixed, ts)
+            self.assertEqual(changed, 0)
+
+    def test_twelve_to_one_wrap_follows_twelve(self):
+        ts = _written("13/06/2017 01:10:00", "13/06/2017 12:50:00", "13/06/2017 01:00:00")
+        fixed, changed = clean_data.fix_12_hour_clock(ts)
+        self.assertEqual(fixed.tolist(), list(pd.to_datetime(
+            ["2017-06-13 13:10:00", "2017-06-13 12:50:00", "2017-06-13 13:00:00"])))
+        self.assertEqual(changed, 2)
+
+    def test_midnight_wrap_keeps_the_written_dates(self):
+        # 11:50 PM on the 15th, then 12:10 AM and 12:30 AM on the 16th.
+        ts = _written("15/06/2017 11:50:00", "16/06/2017 12:10:00", "16/06/2017 12:30:00")
+        fixed, changed = clean_data.fix_12_hour_clock(ts)
+        self.assertEqual(fixed.tolist(), list(pd.to_datetime(
+            ["2017-06-15 23:50:00", "2017-06-16 00:10:00", "2017-06-16 00:30:00"])))
+        self.assertEqual(changed, 3)
+        self.assertTrue(fixed.is_monotonic_increasing)
+
+    def test_resolution_index_and_empty_input(self):
+        ts = _written("13/06/2017 12:59:59", "13/06/2017 01:00:01").set_axis([7, 3])
+        fixed, _ = clean_data.fix_12_hour_clock(ts)
+        self.assertEqual(fixed.index.tolist(), [7, 3])
+        self.assertEqual(fixed.dtype, ts.dtype)
+        self.assertEqual((fixed.iloc[1] - fixed.iloc[0]).total_seconds(), 2)
+        empty, changed = clean_data.fix_12_hour_clock(ts.iloc[:0])
+        self.assertEqual((len(empty), changed), (0, 0))
+
+
+def _capture(*flows):
+    """One app's rows as (minute, source IP, source port, destination port)."""
+    start = pd.Timestamp("2017-06-13 10:00:00")
+    return pd.DataFrame({
+        "timestamp": [start + pd.Timedelta(minutes=m) for m, *_ in flows],
+        "Source IP": [ip for _, ip, _, _ in flows],
+        "Source Port": [sp for *_, sp, _ in flows],
+        "Destination Port": [dp for *_, dp in flows],
+    })
+
+
+class RebootTest(unittest.TestCase):
+    def test_request_from_unassigned_address_is_the_reboot(self):
+        df = _capture((0, "10.42.0.151", 40000, 443), (23, "0.0.0.0", 68, 67),
+                      (24, "10.42.0.151", 40001, 443))
+        self.assertEqual(clean_data.reboot_time(df), df["timestamp"].iloc[1])
+
+    def test_renewal_from_assigned_address_is_ignored(self):
+        df = _capture((0, "10.42.0.151", 40000, 443), (6, "10.42.0.151", 68, 67))
+        self.assertTrue(pd.isna(clean_data.reboot_time(df)))
+
+    def test_request_at_capture_start_is_ignored(self):
+        df = _capture((0, "10.42.0.151", 40000, 443), (0.5, "0.0.0.0", 68, 67),
+                      (16.8, "0.0.0.0", 68, 67))
+        self.assertEqual(clean_data.reboot_time(df), df["timestamp"].iloc[2])
+
+    def test_no_dhcp_gives_nat(self):
+        df = _capture((0, "10.42.0.151", 40000, 53), (5, "10.42.0.151", 40001, 443))
+        self.assertTrue(pd.isna(clean_data.reboot_time(df)))
+
+    def test_after_reboot_column(self):
+        df = pd.DataFrame({
+            "app_id": ["06_13_2017-ad-x-" + "a" * 32] * 3,
+            "timestamp": pd.to_datetime(["2017-06-13 10:00", "2017-06-13 10:23", "2017-06-13 10:30"]),
+            "Total Fwd Packets": [3.0] * 3,
+            "Total Backward Packets": [3.0] * 3,
+        })
+        out = clean_data.add_evaluation_columns(df, df["timestamp"].iloc[1])
+        self.assertEqual(out["after_reboot"].tolist(), [False, True, True])
+        out = clean_data.add_evaluation_columns(df)
+        self.assertEqual(out["after_reboot"].tolist(), [False, False, False])
+        self.assertEqual(out["after_reboot"].dtype, bool)
+
+
+class EvaluationColumnsTest(unittest.TestCase):
+    def test_app_group_strips_capture_and_set_prefixes(self):
+        cases = {
+            "06_13_2017-ad-ewind-koodous-0054d35c7bc28a76d79e6ba7887c341f": "0054d35c7bc28a76d79e6ba7887c341f",
+            "06_16_2017-be-20170216-apps-air.com.playtika.slotomania": "air.com.playtika.slotomania",
+            "07_01_2017-be-2016-air.com.playtika.slotomania": "air.com.playtika.slotomania",
+            "08_04_2017-be-2015-OK-1-com.CA": "com.CA",
+            "08_05_2017-be-2015-OK-3-com.CA": "com.CA",
+            "08_06_2017-be-2015-com.july.ndtv": "com.july.ndtv",
+        }
+        for app_id, expected in cases.items():
+            self.assertEqual(clean_data.app_group(app_id), expected, app_id)
+
+    def test_capture_minutes_and_fragments(self):
+        df = pd.DataFrame({
+            "app_id": ["07_01_2017-be-2016-pkg.a"] * 3,
+            "timestamp": pd.to_datetime(["2017-07-01 10:00:00", "2017-07-01 10:00:30", "2017-07-01 10:15:00"]),
+            "Total Fwd Packets": [1.0, 2.0, 2.0],
+            "Total Backward Packets": [1.0, 0.0, 1.0],
+        })
+        out = clean_data.add_evaluation_columns(df)
+        self.assertEqual(out["minutes_into_capture"].tolist(), [0.0, 0.5, 15.0])
+        self.assertEqual(out["is_fragment"].tolist(), [True, True, False])
+        self.assertEqual(set(out["app_group"]), {"pkg.a"})
+        self.assertNotIn("is_fragment", df.columns)  # input is not modified
+
+    def test_evaluation_columns_are_metadata(self):
+        for col in ["app_group", "minutes_into_capture", "is_fragment", "after_reboot"]:
+            self.assertIn(col, clean_data.META_COLUMNS)
+
+
 if __name__ == "__main__":
     unittest.main()
