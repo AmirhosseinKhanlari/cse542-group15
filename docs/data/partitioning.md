@@ -1,6 +1,18 @@
 # Data and partitioning
 
-The cleaning script produces a Parquet dataset with 57 numeric flow features, `y` (0 benign, 1 adware), and metadata including timestamp, app ID, and family. Its report records 1,618,102 flows; the cleaned Parquet file is Git-ignored and must be obtained or generated locally. See the [cleaning README](../../data-cleaning/README.md) and [report](../../data-cleaning/output/cleaning_report.md).
+The cleaning script produces a Parquet dataset with 57 numeric flow features, `y` (0 benign, 1 adware), and metadata including timestamp, app ID, and family. Its report records 1,617,519 flows; the cleaned Parquet file is Git-ignored and must be obtained or generated locally. See the [cleaning README](../../data-cleaning/README.md) and [report](../../data-cleaning/output/cleaning_report.md).
+
+This is dataset v2 (2026-11-07), which also fixes extractor errors. Results dated up to 2026-11-04 used v1 (1,618,102 flows). A sorted file made from v1 must be regenerated from v2, under a new destination path, before new experiments. Saved models and app lists fail the experiments' signature check against the new sorted file; see [dataset versions](../../data-cleaning/README.md#dataset-versions).
+
+## Capture schedule
+
+`timestamp` records when the lab captured each app, and it is confounded with class. All adware was captured from 13 to 16 June 2017. Benign2017 apps were captured 16–23 June, Benign2016 30 June – 27 July, and Benign2015 4–9 August. 16 June is the only day with flows from both classes. The [cleaning README](../../data-cleaning/README.md#known-data-limitations) gives the exact ranges and counts.
+
+This has direct consequences for partitioning:
+
+- **Global-timestamp split:** the earliest 30% of rows contains all adware flows (421,923 in v2; 421,960 in v1), so replay is entirely benign. This follows from the capture schedule, not from a fault in the partitioner.
+- **App-disjoint split:** replay batches are processed in timestamp order, so they arrive grouped by class and recording session. Adware comes first, overlapping with benign traffic only on 16 June. The benign sets follow from the newest apps to the oldest. Changes in a detector signal along this order mostly reflect class mix and recording session, not temporal drift.
+- **Temporal claims:** neither strategy simulates drift over time. Use controlled streams with a fixed class mix and a known change point to test detection. `benign_set` gives a benign-only comparison by app age, and flows from 16 June a same-day comparison between classes.
 
 ## One-time global sort
 
@@ -32,7 +44,7 @@ The first `floor(0.30 * total_rows)` rows form the initial training partition an
 
 Parquet row-group metadata supplies the row count and lets replay skip training-only row groups. Iteration reads and converts only bounded batches, not the full dataset; consumers must avoid storing every batch. A conventional classifier may still require the entire training partition in memory: the [Random Forest baseline](../developer/classifier.md) materializes its training matrix; retraining remains a separate integration decision. Small inputs may yield zero training rows. The older [CSV partitioner](../local-pipeline.md#timestamp-based-dataset-partitioning) remains available, but loads the whole dataset in memory.
 
-A chronological split simulates later traffic after earlier training, but does not ensure unseen families or app-disjoint evaluation. The same app can appear on both sides, creating leakage; timestamps can tie across the boundary. No calibration split is provided. Recorded times may reflect separate collection sessions rather than natural deployment drift.
+A chronological split simulates later traffic after earlier training, but does not ensure unseen families or app-disjoint evaluation. The same app can appear on both sides, creating leakage; timestamps can tie across the boundary. No calibration split is provided. Recorded times reflect separate collection sessions rather than natural deployment drift, and on this dataset they separate the classes; see [capture schedule](#capture-schedule).
 
 ## App-disjoint partitioning
 
@@ -53,7 +65,7 @@ Both iterators scan the globally sorted Parquet and filter by assigned app, pres
 
 To hold an adware family out of training, supply `unseen_families=('Selfmite',)` in the Python API, or use `--partition-strategy app_disjoint --unseen-family Selfmite` with the baseline experiment. Repeating `--unseen-family` holds out additional families. A requested family must exist and at least one adware app must remain for training; both partitions must retain both classes. Other families can also be absent from training by chance because the default split is stratified by class, not family. Check `parts.summary` for known and unseen replay families; the seed and selected app IDs are included so the split is auditable. This controls family membership, but does not generate synthetic drift or schedule a new family at a prescribed time.
 
-Temporal drift concerns changes over time; app-disjoint replay tests generalization to different apps, while a family holdout tests generalization to a family absent from training. The recorded dataset was collected in separate app sessions, so time-varying mixtures in replay may reflect collection order rather than natural deployment drift. No independent drift-calibration split is implemented; agree on calibration data and when labels are available before connecting a detector.
+Temporal drift concerns changes over time; app-disjoint replay tests generalization to different apps, while a family holdout tests generalization to a family absent from training. The recorded dataset was collected in separate app sessions, all adware before almost all benign traffic, so time-varying mixtures in replay reflect collection order rather than natural deployment drift. No independent drift-calibration split is implemented; agree on calibration data and when labels are available before connecting a detector.
 
 The metadata scan keeps app-level counts in memory, while the filtered train and replay iterators read bounded flow batches; do not retain all batches in a consumer. The Random Forest still materializes its training matrix and model. These bounds are not a hard 8 GB guarantee: memory also depends on app count, feature widths, Arrow buffers, and estimator settings. Monitor the full process when running the real dataset.
 
