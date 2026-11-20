@@ -21,8 +21,10 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from scipy.stats import binomtest
+
 from drift_detection.drift_psi import (Pool, SequentialStream, WindowStats, _app_folds, alarms, bin_indices,
-                                       bootstrap_take, calibrate, cp_upper, psi_from_bins, window_counts)
+                                       bootstrap_take, calibrate, cp_upper, delta_f1, psi_from_bins)
 
 SIGNALS = ('psi', 'flag', 'uncertain', 'any')
 
@@ -42,10 +44,19 @@ class WindowSettings:
                    config['windows']['adware_share']['min'], config['windows']['adware_share']['max'],
                    config['classifier']['decision_threshold'], config['detector']['uncertainty_confidence'])
 
-    def counts(self, rng, unseen_share=0.0):
-        """(benign, known adware, unseen adware) flows for one batch; returns the drawn share too."""
+    def counts(self, rng, unseen_fraction=0.0):
+        """(benign, known adware, unseen adware) flows for one batch, and the drawn adware share.
+
+        The adware count follows the drawn share. `unseen_fraction` is the fraction
+        of the ADWARE flows that come from the unseen family (e.g. 0.2 of 10 adware
+        flows = 2 unseen + 8 known). So the class mix never depends on the unseen
+        request, and the family mix within adware is the same in every batch.
+        (The teammate's `window_counts` uses a share of the whole batch instead.)
+        """
         share = float(rng.uniform(self.share_min, self.share_max))
-        return window_counts(self.size, share, unseen_share), share
+        adware = int(round(share * self.size))
+        unseen = int(round(unseen_fraction * adware))
+        return (self.size - adware, adware - unseen, unseen), share
 
 
 def build_pools(batches, reference, probability, unseen_families):
@@ -121,7 +132,8 @@ def calibrate_range(benign, known, reference, settings, *, bootstrap_windows, al
 
 def _record(index, stats, matrix, alarm, share, counts):
     nb, nk, nu = counts
-    return {'batch': index, 'flows': stats.n, 'adware_share': share, 'benign_flows': nb,
+    return {'batch': index, 'flows': stats.n, 'drawn_adware_share': share,
+            'adware_share': (nk + nu) / stats.n, 'unseen_flow_share': nu / stats.n, 'benign_flows': nb,
             'known_adware_flows': nk, 'unseen_flows': nu,
             'psi_k': alarm['k'], 'psi_mean': stats.psi_mean, 'flag_rate': stats.flag_rate,
             'uncertain': stats.uncertain, **{f'alarm_{s}': bool(alarm[s]) for s in SIGNALS},
@@ -174,9 +186,9 @@ def false_alarm_check(benign, known, reference, settings, *, folds, bootstrap_wi
 def scheduled_replay(pools, reference, thresholds, settings, schedule, seed):
     """Replay mixed batches from replay-group pools following `schedule`.
 
-    schedule: list of {'batches': N, 'unseen_share': u}. No flow is reused; the
-    replay stops early if a pool runs out. Columns match what the teammate's
-    `detection_delay` expects (`window`, `unseen_share`, `alarm_any`, `f1`).
+    schedule: list of {'batches': N, 'unseen_fraction': f}, where f is the fraction
+    of each batch's adware flows taken from the unseen family. No flow is reused;
+    the replay stops early if a pool runs out.
     """
     rng = np.random.default_rng(seed)
     order = ('benign', 'known', 'unseen')
@@ -184,15 +196,66 @@ def scheduled_replay(pools, reference, thresholds, settings, schedule, seed):
     rows, index, stopped_early = [], 0, False
     for phase_number, phase in enumerate(schedule):
         for _ in range(phase['batches']):
-            counts, share = settings.counts(rng, phase['unseen_share'])
+            counts, share = settings.counts(rng, phase['unseen_fraction'])
             taken = [stream.take(n) for stream, n in zip(streams, counts)]
             if any(ix is None for ix in taken):
                 stopped_early = True
                 break
             stats, matrix = batch_stats(reference, [(pools[k], ix) for k, ix in zip(order, taken)], settings)
             row = _record(index, stats, matrix, alarms(stats, thresholds), share, counts)
-            rows.append({'phase': phase_number, 'window': index, 'unseen_share': phase['unseen_share'], **row})
+            rows.append({'phase': phase_number, 'window': index, 'unseen_fraction': phase['unseen_fraction'], **row})
             index += 1
         if stopped_early:
             break
     return pd.DataFrame(rows), stopped_early
+
+
+def paired_unseen_check(pools, reference, thresholds, settings, unseen_fractions, batches, seed):
+    """Paired batches: same benign flows and total adware count; only the family mix differs.
+
+    For every level f in `unseen_fractions` the streams restart with the same seed,
+    so batch i always has the same benign flows, the same adware count and the
+    same known-adware flows as the control (f = 0). A fraction f of the batch's
+    adware flows is replaced by unseen-family flows. Returns (per-batch table, summary).
+    """
+    rows = []
+    for level in [0.0, *unseen_fractions]:
+        rng = np.random.default_rng(seed)
+        benign, known, unseen = (SequentialStream(pools[key], rng, settings.piece_flows)
+                                 for key in ('benign', 'known', 'unseen'))
+        for index in range(batches):
+            (nb, nk, _), share = settings.counts(rng)          # control counts: no unseen flows
+            adware = nk
+            nu = int(round(level * adware))
+            ib, ik, iu = benign.take(nb), known.take(adware), unseen.take(nu)
+            if ib is None or ik is None or iu is None:
+                break
+            parts = [(pools['benign'], ib), (pools['known'], ik[:adware - nu]), (pools['unseen'], iu)]
+            stats, matrix = batch_stats(reference, parts, settings)
+            rows.append({'unseen_fraction': level, 'window': index,
+                         **_record(index, stats, matrix, alarms(stats, thresholds), share, (nb, adware - nu, nu))})
+    table = pd.DataFrame(rows)
+    control = table[table.unseen_fraction == 0].set_index('window')
+    # The teammate's delta_f1 keys levels by an `unseen_share` column.
+    deltas = (delta_f1(table.rename(columns={'unseen_fraction': 'unseen_share'}), seed=seed)
+              .set_index('unseen_share') if len(table) else pd.DataFrame())
+    summary = []
+    for level in unseen_fractions:
+        treated = table[table.unseen_fraction == level].set_index('window')
+        common = control.index.intersection(treated.index)
+        c, t = control.loc[common, 'alarm_any'], treated.loc[common, 'alarm_any']
+        only_unseen, only_control = int((t & ~c).sum()), int((c & ~t).sum())
+        discordant = only_unseen + only_control
+        row = {'unseen_fraction': level, 'pairs': len(common),
+               'mean_actual_unseen_share': float(treated.loc[common, 'unseen_flow_share'].mean()) if len(common) else None,
+               'control_alarms': int(c.sum()), 'unseen_alarms': int(t.sum()),
+               'alarm_only_with_unseen': only_unseen, 'alarm_only_in_control': only_control,
+               'mcnemar_p': float(binomtest(only_unseen, discordant, 0.5).pvalue) if discordant else None}
+        if level in deltas.index:
+            d = deltas.loc[level]
+            row.update({'recall_control': float(control.loc[common, 'adware_recall'].mean()),
+                        'recall_with_unseen': float(treated.loc[common, 'adware_recall'].mean()),
+                        'delta_recall': float(d['delta_recall']), 'delta_f1': float(d['delta_f1']),
+                        'delta_f1_ci': [float(d['ci_lo']), float(d['ci_hi'])]})
+        summary.append(row)
+    return table, summary

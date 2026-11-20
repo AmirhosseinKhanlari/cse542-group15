@@ -30,7 +30,7 @@ from pipeline.app_groups import AppGroups
 from pipeline.classifier import BaselineClassifier
 from pipeline.experiment_config import DEFAULT_CONFIG, load_config
 from pipeline.mixed_windows import (SIGNALS, WindowSettings, build_pools, calibrate_range, false_alarm_check,
-                                    scheduled_replay)
+                                    paired_unseen_check, scheduled_replay)
 
 
 def _jsonable(table):
@@ -42,8 +42,8 @@ def replay_summary(table, stopped_early, window_size):
     out = {'batches': len(table), 'stopped_early': stopped_early}
     if table.empty:
         return out
-    for name, part in (('before_unseen', table[table.unseen_share == 0]),
-                       ('with_unseen', table[table.unseen_share > 0])):
+    for name, part in (('before_unseen', table[table.unseen_fraction == 0]),
+                       ('with_unseen', table[table.unseen_fraction > 0])):
         matrix = np.array(part.confusion_matrix.tolist()).sum(axis=0) if len(part) else np.zeros((2, 2), int)
         (tn, fp), (fn, tp) = matrix.tolist()
         out[name] = {'batches': len(part),
@@ -53,7 +53,9 @@ def replay_summary(table, stopped_early, window_size):
                      'recall': tp / (tp + fn) if tp + fn else None,
                      'benign_flag_rate': fp / (tn + fp) if tn + fp else None,
                      'unseen_flows': int(part.unseen_flows.sum())}
-    delay = detection_delay(table.assign(phase='monitor'), window_size)
+    # The teammate's detection_delay finds the onset from an `unseen_share` column.
+    delay = detection_delay(table.rename(columns={'unseen_fraction': 'unseen_share'}).assign(phase='monitor'),
+                            window_size)
     out['detection_delay'] = {k: (None if isinstance(v, float) and np.isnan(v) else v) for k, v in delay.items()}
     return out
 
@@ -90,7 +92,7 @@ def prepare(config):
 
 
 def evaluate(config, prepared):
-    """False-alarm check, final calibration and scheduled replay for one set of settings."""
+    """False-alarm check, final calibration, paired check and scheduled replay for one set of settings."""
     settings = WindowSettings.from_config(config)
     seed, detector = config['seed'], config['detector']
     reference, calibration = prepared['reference'], prepared['calibration']
@@ -105,7 +107,12 @@ def evaluate(config, prepared):
                                  rng=np.random.default_rng(seed + 1))
     replay_table, stopped = scheduled_replay(prepared['replay'], reference, thresholds, settings,
                                              config['replay']['schedule'], seed + 2)
-    return far_table, far, thresholds, replay_table, replay_summary(replay_table, stopped, settings.size)
+    paired_table, paired = paired_unseen_check(prepared['replay'], reference, thresholds, settings,
+                                               config['paired_check']['unseen_fractions'],
+                                               config['paired_check']['batches'], seed + 3)
+    return {'far_table': far_table, 'far': far, 'thresholds': thresholds, 'replay_table': replay_table,
+            'replay': replay_summary(replay_table, stopped, settings.size),
+            'paired_table': paired_table, 'paired': paired}
 
 
 def run(config_path, output):
@@ -123,7 +130,8 @@ def run(config_path, output):
     replay_pools = prepared['replay']
     calibration_counts = {key: int(pool.n) for key, pool in prepared['calibration'].items()}
     print('False-alarm check, calibration and scheduled replay', flush=True)
-    far_table, far, thresholds, replay_table, replay = evaluate(config, prepared)
+    result = evaluate(config, prepared)
+    far, thresholds, replay = result['far'], result['thresholds'], result['replay']
     print(f"  {far['any_alarms']}/{far['test_batches']} normal batches alarmed; "
           f"upper bound {far['any_rate_upper_bound']:.3f} vs target {far['false_alarm_target']}", flush=True)
 
@@ -142,6 +150,7 @@ def run(config_path, output):
         'classifier_recall_by_pool': {key: float((pool.P > settings.decision_threshold).mean())
                                       for key, pool in replay_pools.items() if key != 'benign'},
         'false_alarm_check': far,
+        'paired_check': result['paired'],
         'replay': replay,
         'runtime_seconds': time.perf_counter() - started,
         'peak_rss_bytes': int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
@@ -158,10 +167,12 @@ def run(config_path, output):
     }
     (output / 'thresholds.json').write_text(json.dumps(asdict(thresholds), indent=2, allow_nan=False) + '\n')
     (output / 'reference.json').write_text(json.dumps(reference, indent=2, allow_nan=False) + '\n')
-    (output / 'false_alarm_batches.json').write_text(json.dumps(_jsonable(far_table), indent=1) + '\n')
-    (output / 'replay_batches.json').write_text(json.dumps(_jsonable(replay_table), indent=1) + '\n')
+    for name in ('far_table', 'replay_table', 'paired_table'):
+        filename = {'far_table': 'false_alarm_batches', 'replay_table': 'replay_batches',
+                    'paired_table': 'paired_batches'}[name]
+        (output / f'{filename}.json').write_text(json.dumps(_jsonable(result[name]), indent=1) + '\n')
     (output / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
-    print(json.dumps({k: summary[k] for k in ('false_alarm_check', 'replay')}, indent=2), flush=True)
+    print(json.dumps({k: summary[k] for k in ('false_alarm_check', 'paired_check', 'replay')}, indent=2), flush=True)
     return summary
 
 

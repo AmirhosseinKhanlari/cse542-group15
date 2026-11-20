@@ -26,16 +26,6 @@ variants:
     description: Wider normal adware share
     set: {windows.adware_share: {min: 0.02, max: 0.50}}
 
-  - name: selfmite-10
-    description: Selfmite at 10% of each batch after onset
-    set:
-      replay.schedule:
-        - {batches: 100, unseen_share: 0.0}
-        - {batches: 100, unseen_share: 0.10}
-
-  - name: selfmite-20
-    description: Selfmite at 20% of each batch after onset (pool runs out early)
-    set:
-      replay.schedule:
-        - {batches: 100, unseen_share: 0.0}
-        - {batches: 100, unseen_share: 0.20}
+# Selfmite fractions of the adware (25%, 50%, 100%) are compared in every variant
+# by the paired check (`paired_check` in the base config), so no separate schedule
+# variants.

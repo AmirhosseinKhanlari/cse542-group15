@@ -12,7 +12,7 @@ from drift_detection.drift_psi import Pool, fit_reference
 from pipeline.experiment_config import DEFAULT_CONFIG, load_config, validate
 from pipeline.interfaces import Batch
 from pipeline.mixed_windows import (WindowSettings, batch_stats, build_pools, calibrate_range, false_alarm_check,
-                                    scheduled_replay)
+                                    paired_unseen_check, scheduled_replay)
 
 FEATURES = ['f0', 'f1', 'f2']
 
@@ -42,14 +42,56 @@ class MixedWindowsTest(unittest.TestCase):
         self.settings = WindowSettings(size=500, piece_flows=50, share_min=0.1, share_max=0.3,
                                        decision_threshold=0.5, confidence=0.8)
 
-    def test_counts_follow_the_share_range_and_unseen_replaces_known(self):
+    def test_counts_follow_the_share_range_and_unseen_is_a_fraction_of_adware(self):
         rng = np.random.default_rng(1)
         for _ in range(200):
-            (nb, nk, nu), share = self.settings.counts(rng, unseen_share=0.04)
+            (nb, nk, nu), share = self.settings.counts(rng, unseen_fraction=0.25)
             self.assertTrue(0.1 <= share <= 0.3)
             self.assertEqual(nb + nk + nu, 500)
-            self.assertEqual(nu, 20)
-            self.assertAlmostEqual((nk + nu) / 500, share, delta=1 / 500)
+            self.assertEqual(nk + nu, round(share * 500))          # class mix follows the draw only
+            self.assertEqual(nu, round(0.25 * (nk + nu)))         # family mix within adware is fixed
+
+    def test_example_100_flows_10_adware_20_percent_unseen(self):
+        settings = WindowSettings(100, 50, share_min=0.10, share_max=0.10, decision_threshold=0.5, confidence=0.8)
+        rng = np.random.default_rng(2)
+        self.assertEqual(settings.counts(rng, unseen_fraction=0.0)[0], (90, 10, 0))
+        self.assertEqual(settings.counts(rng, unseen_fraction=0.2)[0], (90, 8, 2))
+        self.assertEqual(settings.counts(rng, unseen_fraction=1.0)[0], (90, 0, 10))
+
+    def test_replay_records_actual_shares(self):
+        thresholds = calibrate_range(self.pools['benign'], self.pools['known'], self.reference, self.settings,
+                                     bootstrap_windows=100, alpha=0.05, q_feat=0.99,
+                                     rng=np.random.default_rng(4))
+        table, _ = scheduled_replay(self.pools, self.reference, thresholds, self.settings,
+                                    [{'batches': 10, 'unseen_fraction': 0.25}], seed=5)
+        adware = table.known_adware_flows + table.unseen_flows
+        np.testing.assert_allclose(table.adware_share, adware / table.flows)
+        np.testing.assert_allclose(table.adware_share, table.drawn_adware_share, atol=1 / 500)
+        np.testing.assert_array_equal(table.unseen_flows, np.round(0.25 * adware).astype(int))
+        np.testing.assert_allclose(table.unseen_flow_share, table.unseen_flows / table.flows)
+
+    def test_paired_check_keeps_benign_flows_and_adware_count(self):
+        thresholds = calibrate_range(self.pools['benign'], self.pools['known'], self.reference, self.settings,
+                                     bootstrap_windows=300, alpha=0.05, q_feat=0.99,
+                                     rng=np.random.default_rng(4))
+        table, summary = paired_unseen_check(self.pools, self.reference, thresholds, self.settings,
+                                             [0.5, 1.0], batches=8, seed=7)
+        control = table[table.unseen_fraction == 0].set_index('window')
+        for level in (0.5, 1.0):
+            treated = table[table.unseen_fraction == level].set_index('window')
+            self.assertEqual(list(treated.index), list(control.index))
+            np.testing.assert_array_equal(treated.benign_flows, control.benign_flows)
+            np.testing.assert_array_equal(treated.adware_share, control.adware_share)
+            np.testing.assert_array_equal(treated.drawn_adware_share, control.drawn_adware_share)
+            adware = treated.known_adware_flows + treated.unseen_flows
+            np.testing.assert_array_equal(treated.unseen_flows, np.round(level * adware).astype(int))
+        self.assertTrue((control.unseen_flows == 0).all())
+        self.assertEqual([row['unseen_fraction'] for row in summary], [0.5, 1.0])
+        strong = summary[-1]
+        self.assertEqual(strong['pairs'], 8)
+        # The synthetic unseen family is far from the reference, so alarms appear only with it.
+        self.assertGreater(strong['alarm_only_with_unseen'], strong['alarm_only_in_control'])
+        self.assertLessEqual(strong['mean_actual_unseen_share'], self.settings.share_max)
 
     def test_batch_stats_uses_the_decision_threshold(self):
         ix = np.arange(100)
@@ -86,21 +128,22 @@ class MixedWindowsTest(unittest.TestCase):
         thresholds = calibrate_range(self.pools['benign'], self.pools['known'], self.reference, self.settings,
                                      bootstrap_windows=300, alpha=0.05, q_feat=0.99,
                                      rng=np.random.default_rng(4))
-        schedule = [{'batches': 8, 'unseen_share': 0.0}, {'batches': 8, 'unseen_share': 0.2}]
+        schedule = [{'batches': 8, 'unseen_fraction': 0.0}, {'batches': 8, 'unseen_fraction': 1.0}]
         table, stopped = scheduled_replay(self.pools, self.reference, thresholds, self.settings, schedule, seed=5)
         self.assertFalse(stopped)
         self.assertEqual(len(table), 16)
         self.assertEqual(list(table.window), list(range(16)))
-        self.assertTrue((table[table.unseen_share == 0].unseen_flows == 0).all())
-        self.assertTrue((table[table.unseen_share > 0].unseen_flows == 100).all())
+        self.assertTrue((table[table.unseen_fraction == 0].unseen_flows == 0).all())
+        with_unseen = table[table.unseen_fraction > 0]
+        self.assertTrue((with_unseen.known_adware_flows == 0).all())
         # The synthetic unseen family is far from everything else, so it should alarm.
-        self.assertGreater(table[table.unseen_share > 0].alarm_any.mean(), 0.5)
+        self.assertGreater(with_unseen.alarm_any.mean(), 0.5)
 
     def test_scheduled_replay_stops_when_a_pool_runs_out(self):
         thresholds = calibrate_range(self.pools['benign'], self.pools['known'], self.reference, self.settings,
                                      bootstrap_windows=100, alpha=0.05, q_feat=0.99,
                                      rng=np.random.default_rng(4))
-        schedule = [{'batches': 1000, 'unseen_share': 0.5}]
+        schedule = [{'batches': 1000, 'unseen_fraction': 1.0}]
         table, stopped = scheduled_replay(self.pools, self.reference, thresholds, self.settings, schedule, seed=5)
         self.assertTrue(stopped)
         self.assertLessEqual(table.unseen_flows.sum(), self.pools['unseen'].n)

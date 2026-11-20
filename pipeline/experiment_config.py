@@ -15,6 +15,7 @@ REQUIRED = {
     'detector.false_alarm_target': float, 'detector.uncertainty_confidence': float,
     'detector.psi_feature_quantile': float, 'detector.bootstrap_windows': int,
     'false_alarm_check.folds': int, 'false_alarm_check.bound_confidence': float,
+    'paired_check.unseen_fractions': list, 'paired_check.batches': int,
     'replay.schedule': list,
 }
 
@@ -66,15 +67,24 @@ def validate(config):
             raise ValueError(f'{name} must be positive')
     if get(config, 'false_alarm_check.folds') < 2:
         raise ValueError('false_alarm_check.folds must be at least 2')
+    fractions = get(config, 'paired_check.unseen_fractions')
+    if not fractions:
+        raise ValueError('paired_check.unseen_fractions must not be empty')
+    for i, fraction in enumerate(fractions):
+        _check_type(f'paired_check.unseen_fractions[{i}]', fraction, float)
+        if not 0 < fraction <= 1:
+            raise ValueError(f'paired_check.unseen_fractions[{i}] must be in (0, 1], got {fraction}')
+    if get(config, 'paired_check.batches') < 1:
+        raise ValueError('paired_check.batches must be positive')
     schedule = get(config, 'replay.schedule')
     if not schedule:
         raise ValueError('replay.schedule must not be empty')
     for i, phase in enumerate(schedule):
-        if not isinstance(phase, dict) or set(phase) != {'batches', 'unseen_share'}:
-            raise ValueError(f'replay.schedule[{i}] needs exactly batches and unseen_share')
+        if not isinstance(phase, dict) or set(phase) != {'batches', 'unseen_fraction'}:
+            raise ValueError(f'replay.schedule[{i}] needs exactly batches and unseen_fraction')
         _check_type(f'replay.schedule[{i}].batches', phase['batches'], int)
-        _check_type(f'replay.schedule[{i}].unseen_share', phase['unseen_share'], float)
-        if phase['batches'] < 1 or not 0 <= phase['unseen_share'] <= 1:
+        _check_type(f'replay.schedule[{i}].unseen_fraction', phase['unseen_fraction'], float)
+        if phase['batches'] < 1 or not 0 <= phase['unseen_fraction'] <= 1:
             raise ValueError(f'replay.schedule[{i}] has an invalid value')
     placeholders = config.get('placeholders', [])
     if not isinstance(placeholders, list):

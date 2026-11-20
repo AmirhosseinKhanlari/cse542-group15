@@ -1,6 +1,6 @@
 import unittest
 
-from experiments.placeholder_sweep import DEFAULT_SWEEP, apply_overrides, load_sweep, report_rows
+from experiments.placeholder_sweep import DEFAULT_SWEEP, apply_overrides, load_sweep, paired_rows, report_rows
 from pipeline.experiment_config import DEFAULT_CONFIG, load_config
 
 
@@ -33,11 +33,17 @@ class PlaceholderSweepTest(unittest.TestCase):
         replay = {'stopped_early': True, 'before_unseen': {'batches': 5, 'any_alarms': 0, 'recall': 0.7},
                   'with_unseen': {'batches': 3, 'any_alarms': 3, 'recall': 0.6}}
         row = {'name': 'v', 'window_size': 500, 'adware_share': [0.05, 0.3],
-               'schedule': [{'batches': 5, 'unseen_share': 0.0}, {'batches': 5, 'unseen_share': 0.1}],
+               'schedule': [{'batches': 5, 'unseen_fraction': 0.0}, {'batches': 5, 'unseen_fraction': 0.25}],
                'false_alarm_check': far, 'replay': replay}
         table = report_rows([row, {**row, 'name': 'w'}])
         self.assertEqual(len(table.strip().splitlines()), 4)
         self.assertIn('3/3 (100%) (pool ran out)', table)
+        paired = {'unseen_fraction': 0.5, 'mean_actual_unseen_share': 0.15, 'pairs': 60, 'control_alarms': 3,
+                  'unseen_alarms': 5, 'alarm_only_with_unseen': 4, 'alarm_only_in_control': 2, 'mcnemar_p': 0.69,
+                  'recall_control': 0.7, 'recall_with_unseen': 0.66, 'delta_f1': -0.01, 'delta_f1_ci': [-0.02, 0.0]}
+        rows = paired_rows([{**row, 'paired_check': [paired]}])
+        self.assertEqual(len(rows.strip().splitlines()), 3)
+        self.assertIn('-0.010 [-0.020, +0.000]', rows)
 
 
 if __name__ == '__main__':

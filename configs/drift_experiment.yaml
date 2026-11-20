@@ -46,9 +46,15 @@ false_alarm_check:              # app-grouped K-fold on the detector calibration
   folds: 5
   bound_confidence: 0.95        # one-sided Clopper-Pearson upper bound on the false-alarm rate
 
+paired_check:                   # Paired batches from replay apps. Each pair has the same benign
+  unseen_fractions: [0.25, 0.5, 1.0]  # flows and total adware count; this FRACTION OF THE ADWARE
+  batches: 60                   # flows is switched from known families to Selfmite (1.0 = all
+                                # adware is Selfmite). At 1.0, 60 batches of 1,000 use ~10,500
+                                # of the 12,932 Selfmite flows in the replay apps.
+
 replay:
   schedule:                     # PLACEHOLDER: batches built from replay apps, in order.
-    - batches: 100              # unseen_share = share of the WHOLE batch that is the
-      unseen_share: 0.0         # unseen family (Selfmite); it replaces known adware.
-    - batches: 100
-      unseen_share: 0.05
+    - batches: 100              # unseen_fraction = fraction of each batch's ADWARE flows that
+      unseen_fraction: 0.0      # are Selfmite (replacing known families). 0.25 with 5-30%
+    - batches: 100              # adware is about 4% of the whole batch on average.
+      unseen_fraction: 0.25
