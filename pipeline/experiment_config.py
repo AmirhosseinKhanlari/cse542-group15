@@ -125,3 +125,71 @@ def validate(config):
 def load_config(path=DEFAULT_CONFIG):
     with Path(path).open() as stream:
         return validate(yaml.safe_load(stream))
+
+
+DEFAULT_UPDATE_CONFIG = Path(__file__).resolve().parent.parent / 'configs' / 'update_comparison.yaml'
+
+UPDATE_REQUIRED = {
+    'base': str, 'plan.shifted_benign_sets': list, 'plan.phases': list,
+    'labels.delay_batches': int, 'labels.per_batch': int, 'schedule.interval_batches': int,
+    'strategies.incremental_new_trees': int, 'strategies.n_jobs': int,
+}
+
+
+def validate_update(config, base):
+    """Validate the update-comparison config; `base` is the validated drift-experiment config it builds on."""
+    if not isinstance(config, dict):
+        raise ValueError('configuration must be a mapping')
+    for name, kind in UPDATE_REQUIRED.items():
+        try:
+            value = get(config, name)
+        except KeyError:
+            raise ValueError(f'missing setting: {name}') from None
+        _check_type(name, value, kind)
+    phases = config['plan']['phases']
+    if not phases:
+        raise ValueError('plan.phases must not be empty')
+    names = []
+    for i, phase in enumerate(phases):
+        keys = {'name', 'batches', 'unseen_fraction', 'benign_shift_fraction'}
+        if not isinstance(phase, dict) or set(phase) != keys:
+            raise ValueError(f'plan.phases[{i}] needs exactly {sorted(keys)}')
+        _check_type(f'plan.phases[{i}].name', phase['name'], str)
+        _check_type(f'plan.phases[{i}].batches', phase['batches'], int)
+        for key in ('unseen_fraction', 'benign_shift_fraction'):
+            _check_type(f'plan.phases[{i}].{key}', phase[key], float)
+            if not 0 <= phase[key] <= 1:
+                raise ValueError(f'plan.phases[{i}].{key} must be in [0, 1]')
+        if phase['batches'] < 1:
+            raise ValueError(f'plan.phases[{i}].batches must be positive')
+        names.append(phase['name'])
+    if len(set(names)) != len(names):
+        raise ValueError('plan.phases names must be unique')
+    sets = config['plan']['shifted_benign_sets']
+    if not sets or not all(isinstance(s, str) and s for s in sets):
+        raise ValueError('plan.shifted_benign_sets must list benign collection names')
+    if config['labels']['delay_batches'] < 1:
+        raise ValueError('labels.delay_batches must be at least 1, so each batch is predicted before its labels exist')
+    if not 1 <= config['labels']['per_batch'] <= base['windows']['size']:
+        raise ValueError('labels.per_batch must be between 1 and windows.size')
+    if config['schedule']['interval_batches'] < 1:
+        raise ValueError('schedule.interval_batches must be positive')
+    if config['strategies']['incremental_new_trees'] < 1:
+        raise ValueError('strategies.incremental_new_trees must be positive')
+    if config['strategies']['n_jobs'] == 0:
+        raise ValueError('strategies.n_jobs must not be 0')
+    for name in config.get('placeholders', []):
+        try:
+            get(config, name)
+        except KeyError:
+            raise ValueError(f'placeholder {name!r} is not a setting') from None
+    return config
+
+
+def load_update_config(path=DEFAULT_UPDATE_CONFIG):
+    """Return (base drift-experiment config, update-comparison config), both validated."""
+    config = yaml.safe_load(Path(path).read_text())
+    if not isinstance(config, dict) or 'base' not in config:
+        raise ValueError('missing setting: base')
+    base = load_config(config['base'])
+    return base, validate_update(config, base)

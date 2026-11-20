@@ -1,0 +1,47 @@
+# SENSITIVITY VARIANT of configs/update_comparison.yaml: plentiful, timely labels.
+# Same plan settings and strategies, so the batches are identical (labelled rows are drawn with a
+# separate generator); only the label budget, label delay and update schedule differ.
+# Use it to ask whether the strategies can recover at all when labels are generous;
+# it is not a proposal for realistic labelling.
+# Settings for the update-strategy comparison (experiments/update_comparison.py), step 1:
+# keep / incremental / full retrain with SCHEDULED update opportunities.
+#
+# Inputs (data, model, app groups), batch construction (size, adware share, app pieces),
+# the decision threshold and the seed come from `base`, so both experiments use the same
+# frozen v3 setup. Values listed under `placeholders` have NOT been agreed by the team.
+
+base: configs/drift_experiment.yaml
+
+placeholders:
+  - plan.phases
+  - labels.delay_batches
+  - labels.per_batch
+  - schedule.interval_batches
+  - strategies.incremental_new_trees
+
+plan:                           # one shared replay of mixed batches from replay packages
+  shifted_benign_sets: [Benign2017]
+  phases:                       # unseen_fraction: fraction of each batch's ADWARE flows from Selfmite;
+    - name: normal              # benign_shift_fraction: fraction of its BENIGN flows from the shifted
+      batches: 60               # collections. Normal benign comes from the other collections.
+      unseen_fraction: 0.0
+      benign_shift_fraction: 0.0
+    - name: selfmite            # 30 batches need about 5,250 of the 7,125 Selfmite flows in replay
+      batches: 30               # (expected value; each run's summary reports the flows actually used)
+      unseen_fraction: 1.0
+      benign_shift_fraction: 0.0
+    - name: benign_shift
+      batches: 40
+      unseen_fraction: 0.0
+      benign_shift_fraction: 1.0
+
+labels:
+  delay_batches: 2              # labels of batch t arrive after batch t + 2 (must be >= 1)
+  per_batch: 200                # labelled flows per batch, chosen at random; same rows for all strategies
+
+schedule:
+  interval_batches: 5           # an update opportunity after every 5th batch
+
+strategies:
+  incremental_new_trees: 10     # trees added per incremental update (existing trees unchanged)
+  n_jobs: -1                    # CPU cores for fitting and prediction (-1 = all)
