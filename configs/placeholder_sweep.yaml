@@ -1,0 +1,41 @@
+# Variants for experiments/placeholder_sweep.py. Each variant starts from `base`
+# and overrides settings by their dotted name. Only one placeholder changes per
+# variant, so effects can be compared one at a time. Results are recorded in
+# docs/experiment-results/placeholder-sweep.md.
+
+base: configs/drift_experiment.yaml
+
+variants:
+  - name: base
+    description: Placeholder values from the base config
+    set: {}
+
+  - name: batch-500
+    description: Smaller batches
+    set: {windows.size: 500}
+
+  - name: batch-2000
+    description: Larger batches
+    set: {windows.size: 2000}
+
+  - name: share-10-20
+    description: Narrower normal adware share
+    set: {windows.adware_share: {min: 0.10, max: 0.20}}
+
+  - name: share-02-50
+    description: Wider normal adware share
+    set: {windows.adware_share: {min: 0.02, max: 0.50}}
+
+  - name: selfmite-10
+    description: Selfmite at 10% of each batch after onset
+    set:
+      replay.schedule:
+        - {batches: 100, unseen_share: 0.0}
+        - {batches: 100, unseen_share: 0.10}
+
+  - name: selfmite-20
+    description: Selfmite at 20% of each batch after onset (pool runs out early)
+    set:
+      replay.schedule:
+        - {batches: 100, unseen_share: 0.0}
+        - {batches: 100, unseen_share: 0.20}

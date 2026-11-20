@@ -14,6 +14,7 @@ This is the starting point for contributors working on the local drift-aware mal
 | [Classifier search](developer/model-search.md) | Validation-based model and threshold comparison |
 | [Drift detector](developer/drift-detection.md) | Calibration, signals, adapter, and integration demo |
 | [Mixed-batch replay](developer/mixed-replay.md) | YAML config, false-alarm check, scheduled replay with mixed batches |
+| [Placeholder sweep results](experiment-results/placeholder-sweep.md) | Results for different batch sizes, adware share ranges and Selfmite shares |
 | [Developer interfaces](developer/interfaces.md) | Batch and component contracts, with an AI handoff |
 | [Plans and decisions](plans/next-steps.md) | Integration work and decisions still open |
 | [Local pipeline reference](local-pipeline.md) | Existing detailed partitioning instructions and work log |

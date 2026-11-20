@@ -58,6 +58,56 @@ def replay_summary(table, stopped_early, window_size):
     return out
 
 
+def prepare(config):
+    """Load inputs, fit the reference and score the detector calibration and replay apps once.
+
+    Only `reference.*`, `inputs.*` and `seed` affect this step, so one prepared
+    result can be reused for different window, share-range and schedule settings.
+    """
+    data = config['inputs']['data']
+    groups = AppGroups.load(config['inputs']['app_groups'])
+    parts = groups.partitions(data)
+    model = BaselineClassifier.load(config['inputs']['model'])
+    groups.check_dataset(data)
+    groups.check_model(model)
+    unseen = sorted(groups.unseen_families)
+    print('Fitting training reference', flush=True)
+    reference = training_reference(parts, model, config['seed'], config['reference']['benign_flows'],
+                                   config['reference']['adware_flows'])
+    if not reference:
+        raise ValueError('empty reference')
+    print('Scoring detector calibration apps', flush=True)
+    calibration = build_pools(groups.detector_calibration_batches(data), reference,
+                              model.predict_adware_probability, unseen)
+    if calibration['unseen'].n:
+        raise ValueError('unseen family present in detector calibration apps')
+    print('Scoring replay apps', flush=True)
+    replay_pools = build_pools(groups.replay_batches(data), reference, model.predict_adware_probability, unseen)
+    del model
+    gc.collect()
+    return {'groups': groups, 'unseen': unseen, 'reference': reference, 'calibration': calibration,
+            'replay': replay_pools, 'model_sha256': file_sha256(config['inputs']['model'])}
+
+
+def evaluate(config, prepared):
+    """False-alarm check, final calibration and scheduled replay for one set of settings."""
+    settings = WindowSettings.from_config(config)
+    seed, detector = config['seed'], config['detector']
+    reference, calibration = prepared['reference'], prepared['calibration']
+    far_table, far = false_alarm_check(
+        calibration['benign'], calibration['known'], reference, settings,
+        folds=config['false_alarm_check']['folds'], bootstrap_windows=detector['bootstrap_windows'],
+        alpha=detector['false_alarm_target'], q_feat=detector['psi_feature_quantile'],
+        bound_confidence=config['false_alarm_check']['bound_confidence'], seed=seed)
+    thresholds = calibrate_range(calibration['benign'], calibration['known'], reference, settings,
+                                 bootstrap_windows=detector['bootstrap_windows'],
+                                 alpha=detector['false_alarm_target'], q_feat=detector['psi_feature_quantile'],
+                                 rng=np.random.default_rng(seed + 1))
+    replay_table, stopped = scheduled_replay(prepared['replay'], reference, thresholds, settings,
+                                             config['replay']['schedule'], seed + 2)
+    return far_table, far, thresholds, replay_table, replay_summary(replay_table, stopped, settings.size)
+
+
 def run(config_path, output):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
@@ -68,60 +118,20 @@ def run(config_path, output):
     if config.get('placeholders'):
         print(f"NOTE: placeholder settings not yet agreed: {', '.join(config['placeholders'])}", flush=True)
     settings = WindowSettings.from_config(config)
-    seed, detector = config['seed'], config['detector']
-    data = config['inputs']['data']
-
-    groups = AppGroups.load(config['inputs']['app_groups'])
-    parts = groups.partitions(data)
-    model = BaselineClassifier.load(config['inputs']['model'])
-    groups.check_dataset(data)
-    groups.check_model(model)
-    unseen = sorted(groups.unseen_families)
-
-    print('Fitting training reference', flush=True)
-    reference = training_reference(parts, model, seed, config['reference']['benign_flows'],
-                                   config['reference']['adware_flows'])
-    if not reference:
-        raise ValueError('empty reference')
-    probability = model.predict_adware_probability
-
-    print('Scoring detector calibration apps', flush=True)
-    calibration = build_pools(groups.detector_calibration_batches(data), reference, probability, unseen)
-    if calibration['unseen'].n:
-        raise ValueError('unseen family present in detector calibration apps')
-
-    print('False-alarm check (app-grouped K-fold)', flush=True)
-    far_table, far = false_alarm_check(
-        calibration['benign'], calibration['known'], reference, settings,
-        folds=config['false_alarm_check']['folds'], bootstrap_windows=detector['bootstrap_windows'],
-        alpha=detector['false_alarm_target'], q_feat=detector['psi_feature_quantile'],
-        bound_confidence=config['false_alarm_check']['bound_confidence'], seed=seed)
+    prepared = prepare(config)
+    groups, unseen, reference = prepared['groups'], prepared['unseen'], prepared['reference']
+    replay_pools = prepared['replay']
+    calibration_counts = {key: int(pool.n) for key, pool in prepared['calibration'].items()}
+    print('False-alarm check, calibration and scheduled replay', flush=True)
+    far_table, far, thresholds, replay_table, replay = evaluate(config, prepared)
     print(f"  {far['any_alarms']}/{far['test_batches']} normal batches alarmed; "
           f"upper bound {far['any_rate_upper_bound']:.3f} vs target {far['false_alarm_target']}", flush=True)
-
-    print('Calibrating final thresholds on all detector calibration apps', flush=True)
-    thresholds = calibrate_range(calibration['benign'], calibration['known'], reference, settings,
-                                 bootstrap_windows=detector['bootstrap_windows'],
-                                 alpha=detector['false_alarm_target'], q_feat=detector['psi_feature_quantile'],
-                                 rng=np.random.default_rng(seed + 1))
-    calibration_counts = {key: int(pool.n) for key, pool in calibration.items()}
-    del calibration
-    gc.collect()
-
-    print('Scoring replay apps', flush=True)
-    replay_pools = build_pools(groups.replay_batches(data), reference, probability, unseen)
-    del model, probability
-    gc.collect()
-    print('Scheduled mixed replay', flush=True)
-    replay_table, stopped = scheduled_replay(replay_pools, reference, thresholds, settings,
-                                             config['replay']['schedule'], seed + 2)
-    replay = replay_summary(replay_table, stopped, settings.size)
 
     summary = {
         'kind': 'mixed-batch false-alarm check and scheduled replay; exploratory',
         'placeholders': config.get('placeholders', []),
         'config_sha256': hashlib.sha256(config_text.encode()).hexdigest(),
-        'model_sha256': file_sha256(config['inputs']['model']),
+        'model_sha256': prepared['model_sha256'],
         'dataset_sha256': groups.dataset_sha256,
         'unseen_families': unseen,
         'window_size': settings.size,

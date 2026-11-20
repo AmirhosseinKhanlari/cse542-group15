@@ -69,6 +69,8 @@ The target was 5%. It is **not met**: the upper bound must fall to 5% or below. 
 
 Compare these with the 80 of 91 batches that alarmed in the chronological replay. On normal mixed traffic the detector now alarms about as often as calibrated. It does not react clearly to Selfmite at a 5% share. That is consistent with the classifier: it flags 63.9% of Selfmite flows, compared with 69.6% of known-family adware, so its performance barely changes and there is little for an alarm to report. The teammate's `detection_delay` reports a first alarm 2 batches after Selfmite arrives, but with a 5% alarm rate before arrival, that alarm is indistinguishable from chance.
 
+Results for other batch sizes, share ranges and Selfmite shares are recorded in [placeholder sweep results](../experiment-results/placeholder-sweep.md); run them with `python3 -m experiments.placeholder_sweep`.
+
 ## Limitations
 
 - Batches are assembled from app pieces; they are not a natural deployment stream.
