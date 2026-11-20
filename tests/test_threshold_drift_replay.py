@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from experiments.threshold_drift_replay import observed_counts, verify_assignments
+from experiments.threshold_drift_replay import observed_counts
 from pipeline.classifier import ThresholdClassifier
 from pipeline.drift_adapter import CalibratedDriftAdapter
 from pipeline.interfaces import Batch
@@ -43,17 +43,6 @@ class ThresholdReplayTest(unittest.TestCase):
     def test_unused_categorical_metadata_excluded(self):
         values = pd.Series(pd.Categorical(['seen', 'seen'], categories=['seen', 'unseen']))
         self.assertEqual(observed_counts(values), {'seen': 2})
-
-    def test_assignment_overlap_rejected(self):
-        class Parts:
-            training_apps = {'a'}
-            replay_apps = {'b', 'c', 'd'}
-        groups = {'train_apps': ['a'], 'validation_apps': ['b'],
-                  'detector_calibration_apps': ['c'], 'replay_apps': ['d']}
-        self.assertEqual(verify_assignments(Parts(), groups), ({'a'}, {'c'}, {'d'}))
-        groups['replay_apps'] = ['c', 'd']
-        with self.assertRaises(ValueError):
-            verify_assignments(Parts(), groups)
 
 
 if __name__ == '__main__':

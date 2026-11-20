@@ -2,7 +2,7 @@
 
 The local data partitioners, Random Forest baseline, and calibrated drift adapter are implemented. The selected demo baseline is the [unweighted Random Forest at a 0.20 threshold](../developer/classifier.md#selected-baseline-for-the-local-drift-demo); a threshold wrapper and dedicated real-data replay implement this choice; the original classifier default remains unchanged. See [architecture](../architecture/overview.md) and [baseline results](../developer/classifier.md) for current behavior; the existing decision engine is a mock.
 
-1. Agree on app-disjoint training, **independent calibration**, and replay manifests, including known and unseen families. The existing app split has no calibration partition and is not a causal time cutoff.
+1. The shared [app groups](../data/app-groups.md) now provide reproducible training, validation, detector calibration and replay apps from one committed file. Agree whether to keep this split or create a fresh one before final claims, and how to cover more unseen families. The split is not a causal time cutoff.
 2. Agree on the no-change traffic mixture, window size, false-alarm target, and whether a drift-free warm-up is justified. Validate thresholds on held-out calibration data before real replay; see [drift calibration](../developer/drift-detection.md).
 3. Decide when ground-truth labels become available and how known-family and unseen-family metrics will be reported. Avoid using replay labels for alarm calibration or model selection.
 4. Define what an incremental Random Forest update means and how the decision engine compares update and full-retrain costs. Neither real retraining nor cost-aware decisions are implemented.
@@ -17,7 +17,7 @@ Known technical debt includes two forest traversals per batch for predictions an
 
 | Priority | Work and deliverable | Dependencies / coordination |
 | --- | --- | --- |
-| 1 | **Data/evaluation owner:** define reproducible app-disjoint train, calibration and replay manifests, including known/unseen families and time-order assumptions. | Agree label availability and prevent the same app appearing in more than one partition. |
+| 1 | **Data/evaluation owner:** the shared app groups (`splits/app_groups.json`, `pipeline/app_groups.py`) are implemented and enforce one group per app; decide on additional splits/unseen families and document time-order assumptions. | Agree label availability; new splits need retrained models and recalibrated detectors. |
 | 1 | **Drift owner:** adapt the teammate's existing reference and threshold calibration workflow to the shared manifest and model, then validate false alarms on held-out calibration apps. | Requires the manifest, no-change mix, window size, and calibration policy; the standalone detector has calibration code, but the shared pipeline has no real calibration path yet. |
 | 1 | **Classifier owner:** evaluate baseline quality separately for known and unseen families and agree how a frozen model is identified and reused. | Requires the shared manifest; avoid tuning on replay evaluation labels. |
 | 2 | **Orchestration owner:** connect the calibrated detector to real replay and persist per-batch detector signals, model version, and evaluation metrics. | Requires frozen classifier, calibration artifacts, and agreement on label timing; current baseline experiment bypasses the detector. |

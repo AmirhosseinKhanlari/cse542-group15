@@ -65,6 +65,7 @@ class AppDisjointPartitions:
                 if error < best_error:
                     best_size, best_error = size, error
             selected.update(eligible[:best_size])
+        self.apps = apps  # app_id -> (family, label, flow count)
         self.training_apps = frozenset(selected)
         self.replay_apps = frozenset(apps) - self.training_apps
         self.train_count = sum(apps[app][2] for app in self.training_apps)
@@ -84,37 +85,42 @@ class AppDisjointPartitions:
                         'training_app_ids': sorted(self.training_apps), 'replay_app_ids': sorted(self.replay_apps)}
 
     def _batches(self, ids, batch_size):
-        _positive(batch_size, 'batch_size')
-        columns = [*FEATURE_COLUMNS, LABEL_COLUMN, *METADATA_COLUMNS]
-        value_set = pa.array(sorted(ids), type=pa.string())
-        pending, size, batch_id = [], 0, 0
-        for raw in pq.ParquetFile(self.path).iter_batches(batch_size=batch_size, columns=columns, use_threads=False):
-            app = raw.column(raw.schema.get_field_index('app_id'))
-            mask = pc.is_in(pc.cast(app, pa.string()), value_set=value_set)
-            filtered = raw.filter(mask)
-            if not filtered.num_rows:
-                continue
-            pending.append(filtered)
-            size += filtered.num_rows
-            if size >= batch_size:
-                table = pa.Table.from_batches(pending)
-                emit, rest = table.slice(0, batch_size), table.slice(batch_size)
-                pending = rest.to_batches()
-                size -= batch_size
-                yield self._to_batch(emit, batch_id)
-                batch_id += 1
-        if size:
-            yield self._to_batch(pa.Table.from_batches(pending), batch_id)
-
-    @staticmethod
-    def _to_batch(table, batch_id):
-        frame = table.to_pandas()
-        return Batch(batch_id, frame.loc[:, FEATURE_COLUMNS].reset_index(drop=True),
-                     frame[LABEL_COLUMN].reset_index(drop=True),
-                     frame.loc[:, METADATA_COLUMNS].reset_index(drop=True))
+        return app_batches(self.path, ids, batch_size)
 
     def training_batches(self, batch_size=10000):
         return self._batches(self.training_apps, batch_size)
 
     def replay_batches(self, batch_size=10000):
         return self._batches(self.replay_apps, batch_size)
+
+
+def app_batches(path, ids, batch_size=10000):
+    """Yield chronological `Batch` objects containing only flows from `ids`."""
+    _positive(batch_size, 'batch_size')
+    columns = [*FEATURE_COLUMNS, LABEL_COLUMN, *METADATA_COLUMNS]
+    value_set = pa.array(sorted(ids), type=pa.string())
+    pending, size, batch_id = [], 0, 0
+    for raw in pq.ParquetFile(path).iter_batches(batch_size=batch_size, columns=columns, use_threads=False):
+        app = raw.column(raw.schema.get_field_index('app_id'))
+        mask = pc.is_in(pc.cast(app, pa.string()), value_set=value_set)
+        filtered = raw.filter(mask)
+        if not filtered.num_rows:
+            continue
+        pending.append(filtered)
+        size += filtered.num_rows
+        if size >= batch_size:
+            table = pa.Table.from_batches(pending)
+            emit, rest = table.slice(0, batch_size), table.slice(batch_size)
+            pending = rest.to_batches()
+            size -= batch_size
+            yield _to_batch(emit, batch_id)
+            batch_id += 1
+    if size:
+        yield _to_batch(pa.Table.from_batches(pending), batch_id)
+
+
+def _to_batch(table, batch_id):
+    frame = table.to_pandas()
+    return Batch(batch_id, frame.loc[:, FEATURE_COLUMNS].reset_index(drop=True),
+                 frame[LABEL_COLUMN].reset_index(drop=True),
+                 frame.loc[:, METADATA_COLUMNS].reset_index(drop=True))

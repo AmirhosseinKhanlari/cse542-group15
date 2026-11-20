@@ -18,7 +18,7 @@ For Parquet training, consumers receive batches rather than one complete trainin
 
 The standalone [Random Forest baseline](classifier.md) implements `predict` and supports training from batches, saving and loading. The baseline experiment evaluates replay directly; it does not invoke the mock detector or decision engine.
 
-`pipeline.app_partitioning.AppDisjointPartitions` provides the same training and replay batch iterators over whole-app splits, plus app IDs and family/class counts in `summary`. It filters the sorted input lazily. See [partitioning](../data/partitioning.md#app-disjoint-partitioning) for guarantees and limitations.
+`pipeline.app_partitioning.AppDisjointPartitions` provides the same training and replay batch iterators over whole-app splits, plus app IDs and family/class counts in `summary`. It filters the sorted input lazily. See [partitioning](../data/partitioning.md#app-disjoint-partitioning) for guarantees and limitations. `pipeline.app_groups.AppGroups` builds on it to provide the four shared app groups (training, validation, detector calibration, replay) from the committed `splits/app_groups.json`, with `batches(data, group)` returning the same `Batch` objects; see [app groups](../data/app-groups.md).
 
 The [drift adapter](drift-detection.md) implements `DriftDetector.check` using a separately fitted reference and calibrated thresholds. It obtains probabilities through `BaselineClassifier.predict_adware_probability` and keeps replay labels outside the detector.
 
@@ -26,4 +26,4 @@ The [drift adapter](drift-detection.md) implements `DriftDetector.check` using a
 
 The orchestrator rejects batches whose feature, label, or metadata lengths differ. The calibrated adapter rejects known identity, label, and metadata columns in a reference or feature frame before invoking the probability callback; it still requires an independently calibrated reference and thresholds. It can omit accumulated measurement history with `retain_history=False` for long streams. These checks preserve valid prediction and alarm behavior; they do not prove that an arbitrary feature is free of leakage.
 
-The app partitioner retains only app assignments and summaries after scanning metadata. The Parquet replay reuses its buffered Arrow table when slicing batches. Further work includes a shared calibration manifest, detector artifact provenance, bounded result streaming for very long runs, and avoiding two forest traversals for prediction and probability. These decisions are tracked in [plans](../plans/next-steps.md).
+The app partitioner retains only app assignments and summaries after scanning metadata. The Parquet replay reuses its buffered Arrow table when slicing batches. Further work includes detector artifact provenance, bounded result streaming for very long runs, and avoiding two forest traversals for prediction and probability. These decisions are tracked in [plans](../plans/next-steps.md).

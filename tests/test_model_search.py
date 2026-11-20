@@ -2,7 +2,8 @@ import unittest
 
 import numpy as np
 
-from experiments.model_search import choose_threshold, split_validation_apps, summarize
+from experiments.model_search import choose_threshold, summarize
+from pipeline.app_groups import split_validation_apps
 from experiments.selected_model_drift import calibrate_both
 from drift_detection.drift_psi import Pool
 

@@ -11,7 +11,7 @@ import pyarrow.parquet as pq
 
 from drift_detection.drift_psi import Pool, SequentialStream, Thresholds, WindowStats, alarms, bin_indices, psi_from_bins
 from experiments.random_forest_baseline import _app_partition_signature
-from pipeline.app_partitioning import AppDisjointPartitions
+from pipeline.app_groups import DEFAULT_PATH, AppGroups
 from pipeline.classifier import BaselineClassifier
 
 
@@ -46,7 +46,7 @@ def score_parts(reference, thresholds, parts):
             'uncertain_rate': stats.uncertain, 'features_over_threshold': alarm['k']}
 
 
-def run_check(data, model_path, calibration_dir, output, *, seed=42):
+def run_check(data, model_path, calibration_dir, output, *, seed=42, groups_path=DEFAULT_PATH):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
     data, calibration_dir = Path(data), Path(calibration_dir)
@@ -59,14 +59,19 @@ def run_check(data, model_path, calibration_dir, output, *, seed=42):
         raise ValueError('prior calibration configuration does not match this experiment')
     if list(reference) != list(thresholds.psi_feat):
         raise ValueError('reference and threshold feature order differs')
-    parts = AppDisjointPartitions(data, seed=seed)
+    app_groups = AppGroups.load(groups_path)
+    if app_groups.settings.get('partition_seed') != seed:
+        raise ValueError('app groups were built with a different partition seed')
+    parts = app_groups.partitions(data)
     model = BaselineClassifier.load(model_path)
     if getattr(model, 'app_partition_signature', None) != _app_partition_signature(data, parts):
         raise ValueError('saved model does not match this dataset and training split')
-    training, calibration, replay = (set(assignments[k]) for k in ('train', 'calibration', 'replay'))
-    if (training != parts.training_apps or calibration | replay != parts.replay_apps
-            or training & calibration or training & replay or calibration & replay):
-        raise ValueError('app assignments do not match the original disjoint split')
+    # These thresholds were calibrated on 2026-11-03, before the held-out apps were split, so
+    # calibration here means validation + detector calibration apps together.
+    training, replay = app_groups.training, app_groups.replay
+    calibration = app_groups.validation | app_groups.detector_calibration
+    if set(assignments['calibration']) != calibration:
+        raise ValueError('saved calibration artifacts were made with different calibration apps')
     unseen_families = set(prior['unseen_families'])
     if not unseen_families or unseen_families != set(parts.summary['unseen_replay_families']):
         raise ValueError('unseen family assignments do not match the saved split')
@@ -156,8 +161,10 @@ def main():
     parser.add_argument('--calibration-dir', default='results/real_drift_check_20261103')
     parser.add_argument('--output', required=True, help='new output directory')
     parser.add_argument('--seed', type=int, default=42)
+    parser.add_argument('--app-groups', default=str(DEFAULT_PATH))
     args = parser.parse_args()
-    run_check(args.data, args.model, args.calibration_dir, args.output, seed=args.seed)
+    run_check(args.data, args.model, args.calibration_dir, args.output, seed=args.seed,
+              groups_path=args.app_groups)
 
 
 if __name__ == '__main__':

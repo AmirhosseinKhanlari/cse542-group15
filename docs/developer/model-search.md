@@ -20,7 +20,7 @@ OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
 python3 -m experiments.model_search --output results/model_sweep_repeat --knn-sample 5000
 ```
 
-The experiment requires the sorted Parquet file, saved Random Forest and LightGBM models, and the earlier `results/real_drift_check_20261103/app_assignments.json`. These inputs and results are Git-ignored local artifacts. The CLI does not itself enforce an 8 GB memory limit; monitor memory or use an appropriate watchdog. It writes app assignments, candidate validation results, trained candidate models, and a summary without overwriting an existing output directory. The class-weighted models can produce probability scores whose calibration differs; model confidence and drift thresholds must be calibrated independently rather than assumed equivalent.
+The experiment requires the sorted Parquet file and saved Random Forest and LightGBM models; it reads the app groups from `splits/app_groups.json` (`--app-groups`). The original run split held-out apps into validation and detector calibration inside this script; that step now lives in [`pipeline/app_groups.py`](../data/app-groups.md) and produces the same apps. The models and results are Git-ignored local artifacts. The CLI does not itself enforce an 8 GB memory limit; monitor memory or use an appropriate watchdog. It writes app assignments, candidate validation results, trained candidate models, and a summary without overwriting an existing output directory. The class-weighted models can produce probability scores whose calibration differs; model confidence and drift thresholds must be calibrated independently rather than assumed equivalent.
 
 ## Search results (2026-11-04)
 

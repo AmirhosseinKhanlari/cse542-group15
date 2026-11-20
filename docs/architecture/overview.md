@@ -24,6 +24,6 @@ The orchestrator connects the replay, classifier, detector, and decision engine.
 
 The synthetic demo exercises the connections with a synthetic distribution change. It does not implement actual unseen-family replay or validate malware detection. See [plans](../plans/next-steps.md) for outstanding decisions.
 
-App-disjoint selection keeps whole apps on one side and can hold out selected adware families. Both strategies replay their selected rows chronologically, but the app-disjoint training data may include timestamps later than replay data. Neither strategy provides a separate drift-calibration split. See [data and partitioning](../data/partitioning.md) before interpreting results.
+App-disjoint selection keeps whole apps on one side and can hold out selected adware families. Both strategies replay their selected rows chronologically, but the app-disjoint training data may include timestamps later than replay data. The real-data experiments use shared [app groups](../data/app-groups.md) that also set aside validation and detector calibration apps; the detector's false-alarm rate on independent unchanged traffic is still unvalidated. See [data and partitioning](../data/partitioning.md) before interpreting results.
 
 The [drift adapter](../developer/drift-detection.md) uses separately calibrated PSI, classifier flag-rate, and uncertainty signals; it does not consume replay labels. The synthetic integration demo uses this adapter and a mock decision engine.

@@ -7,28 +7,26 @@ import numpy as np
 from sklearn.metrics import confusion_matrix
 
 from experiments.random_forest_baseline import _app_partition_signature
-from pipeline.app_partitioning import AppDisjointPartitions
+from pipeline.app_groups import DEFAULT_PATH, AppGroups
 from pipeline.classifier import BaselineClassifier
 
 
-def run(data, model_path, sweep_dir, output):
+def run(data, model_path, sweep_dir, output, groups_path=DEFAULT_PATH):
     sweep, output = Path(sweep_dir), Path(output)
     if output.exists():
         raise FileExistsError(output)
     summary = json.loads((sweep / 'summary.json').read_text())
     validation = json.loads((sweep / 'validation.json').read_text())
-    assignments = json.loads((sweep / 'app_assignments.json').read_text())
-    parts = AppDisjointPartitions(data, seed=summary['seed'])
+    groups = AppGroups.load(groups_path)
+    parts = groups.partitions(data)
     signature = _app_partition_signature(data, parts)
     model = BaselineClassifier.load(model_path)
     if signature != summary['dataset_signature'] or model.app_partition_signature != signature:
         raise ValueError('dataset or baseline model does not match the original split')
-    replay = set(assignments['replay_apps'])
-    if replay & parts.training_apps or not replay <= parts.replay_apps:
-        raise ValueError('replay apps are not disjoint from training')
+    replay = groups.replay
     tuned = next(row['threshold'] for row in validation['candidates'] if row['name'] == 'random_forest_default')
     matrices = {name: np.zeros((2, 2), dtype=np.int64) for name in ('default', 'validation_tuned')}
-    unseen = set(assignments['unseen_families'])
+    unseen = set(groups.unseen_families)
     family = {name: {'seen_total': 0, 'seen_correct': 0, 'unseen_total': 0, 'unseen_correct': 0} for name in matrices}
     for batch in parts._batches(replay, 10000):
         scores = model.predict_adware_probability(batch.features).to_numpy()
@@ -70,9 +68,10 @@ def main():
     parser.add_argument('--data', default='data-cleaning/output/flows_sorted.parquet')
     parser.add_argument('--model', default='results/app_disjoint.joblib')
     parser.add_argument('--sweep-dir', default='results/model_sweep_20261103')
+    parser.add_argument('--app-groups', default=str(DEFAULT_PATH))
     parser.add_argument('--output', required=True)
     args = parser.parse_args()
-    run(args.data, args.model, args.sweep_dir, args.output)
+    run(args.data, args.model, args.sweep_dir, args.output, args.app_groups)
 
 
 if __name__ == '__main__':

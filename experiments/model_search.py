@@ -2,7 +2,6 @@
 import argparse
 import gc
 import json
-import random
 import resource
 import sys
 import time
@@ -21,23 +20,8 @@ from sklearn.preprocessing import StandardScaler
 from sklearn import config_context
 
 from experiments.random_forest_baseline import _app_partition_signature
-from pipeline.app_partitioning import AppDisjointPartitions
+from pipeline.app_groups import DEFAULT_PATH, AppGroups
 from pipeline.classifier import BaselineClassifier
-
-
-def split_validation_apps(app_labels, seed=20261103):
-    """Split known calibration apps by class, keeping each side disjoint."""
-    rng = random.Random(seed)
-    validation, detector_calibration = set(), set()
-    for label in (0, 1):
-        apps = sorted(app for app, y in app_labels.items() if y == label)
-        if len(apps) < 2:
-            raise ValueError(f'need at least two calibration apps for class {label}')
-        rng.shuffle(apps)
-        n = max(1, min(len(apps) - 1, len(apps) // 2))
-        validation.update(apps[:n])
-        detector_calibration.update(apps[n:])
-    return validation, detector_calibration
 
 
 def summarize(y, predictions):
@@ -93,37 +77,19 @@ def _probabilities(model, x, *, batch_size=10000):
     return scores
 
 
-def run_search(data, baseline_path, light_path, assignments_path, output, *, seed=42, knn_sample=5000):
+def run_search(data, baseline_path, light_path, output, *, seed=42, knn_sample=5000, groups_path=DEFAULT_PATH):
     import lightgbm as lgb
 
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
-    parts = AppDisjointPartitions(data, seed=seed)
-    assignments = json.loads(Path(assignments_path).read_text())
-    train_apps, original_cal, replay = (set(assignments[k]) for k in ('train', 'calibration', 'replay'))
-    if (train_apps != parts.training_apps or original_cal | replay != parts.replay_apps
-            or train_apps & original_cal or train_apps & replay or original_cal & replay):
-        raise ValueError('saved app assignments do not match this split')
-    app_labels, app_families = {}, {}
-    for batch in pq.ParquetFile(data).iter_batches(batch_size=65536, columns=['app_id', 'family', 'y']):
-        frame = batch.to_pandas().drop_duplicates()
-        for app, family, label in frame.itertuples(index=False, name=None):
-            if app in original_cal:
-                info = (int(label), str(family))
-                if app in app_labels and (app_labels[app], app_families[app]) != info:
-                    raise ValueError('inconsistent app metadata')
-                app_labels[app], app_families[app] = info
-    if set(app_labels) != original_cal:
-        raise ValueError('some calibration apps are missing from the dataset')
-    validation, detector_cal = split_validation_apps(app_labels)
-    unseen = set(parts.summary['unseen_replay_families'])
-    if any(app_families[a] in unseen for a in original_cal):
-        raise ValueError('unseen families must not be in validation or calibration')
-    split = {'train_apps': sorted(train_apps), 'validation_apps': sorted(validation),
-             'detector_calibration_apps': sorted(detector_cal), 'replay_apps': sorted(replay),
-             'validation_app_families': sorted({app_families[a] for a in validation if app_labels[a] == 1}),
-             'detector_calibration_app_families': sorted({app_families[a] for a in detector_cal if app_labels[a] == 1}),
-             'unseen_families': sorted(unseen), 'validation_split_seed': 20261103}
+    groups = AppGroups.load(groups_path)
+    if groups.settings.get('partition_seed') != seed:
+        raise ValueError('app groups were built with a different partition seed')
+    parts = groups.partitions(data)
+    train_apps, validation, detector_cal, replay = (groups.training, groups.validation,
+                                                    groups.detector_calibration, groups.replay)
+    split = groups.assignments()
+    unseen = set(groups.unseen_families)
     (output / 'app_assignments.json').write_text(json.dumps(split, indent=2) + '\n')
     print(f'Training {len(train_apps)} apps; validation {len(validation)} apps; reserved detector calibration {len(detector_cal)} apps; replay {len(replay)} apps', flush=True)
     x, y = _load_rows(parts, train_apps, parts.train_count)
@@ -279,11 +245,12 @@ def main():
     parser.add_argument('--data', default='data-cleaning/output/flows_sorted.parquet')
     parser.add_argument('--baseline', default='results/app_disjoint.joblib')
     parser.add_argument('--lightgbm', default='results/lightgbm_comparison_20261103/lightgbm.joblib')
-    parser.add_argument('--assignments', default='results/real_drift_check_20261103/app_assignments.json')
+    parser.add_argument('--app-groups', default=str(DEFAULT_PATH))
     parser.add_argument('--output', required=True)
     parser.add_argument('--knn-sample', type=int, default=5000)
     args = parser.parse_args()
-    run_search(args.data, args.baseline, args.lightgbm, args.assignments, args.output, knn_sample=args.knn_sample)
+    run_search(args.data, args.baseline, args.lightgbm, args.output, knn_sample=args.knn_sample,
+               groups_path=args.app_groups)
 
 
 if __name__ == '__main__':

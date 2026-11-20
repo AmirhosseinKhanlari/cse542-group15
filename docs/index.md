@@ -7,6 +7,7 @@ This is the starting point for contributors working on the local drift-aware mal
 | [Getting started](getting-started/local-demo.md) | Install dependencies, run the synthetic demo, and run tests |
 | [Architecture](architecture/overview.md) | Pipeline stages, ownership boundaries, and implementation status |
 | [Data and partitioning](data/partitioning.md) | Cleaned dataset, chronological split, and evaluation limitations |
+| [App groups](data/app-groups.md) | Shared training, validation, detector calibration and replay apps |
 | [Random Forest baseline](developer/classifier.md) | Training, model persistence, evaluation and memory |
 | [Model comparison](developer/model-comparison.md) | Matched Random Forest and LightGBM evaluation |
 | [App coverage experiment](developer/app-coverage.md) | Nested training-app coverage with fixed replay |

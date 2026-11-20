@@ -10,13 +10,12 @@ import time
 from pathlib import Path
 
 import numpy as np
-import pyarrow.parquet as pq
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import confusion_matrix
 
 from experiments.app_coverage_check import summarize_counts, training_stages
 from experiments.random_forest_baseline import _app_partition_signature
-from pipeline.app_partitioning import AppDisjointPartitions
+from pipeline.app_groups import DEFAULT_PATH, AppGroups
 from pipeline.partitioning import FEATURE_COLUMNS
 
 
@@ -88,25 +87,18 @@ def watchdog():
         time.sleep(1)
 
 
-def run(data, sweep_dir, output):
+def run(data, sweep_dir, output, groups_path=DEFAULT_PATH):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
     threading.Thread(target=watchdog, daemon=True).start()
     sweep = Path(sweep_dir)
     prior = json.loads((sweep / 'summary.json').read_text())
-    stages, replay = training_stages(json.loads((sweep / 'app_assignments.json').read_text()))
-    parts = AppDisjointPartitions(data, seed=prior['seed'])
+    groups = AppGroups.load(groups_path)
+    stages, replay = training_stages(groups)
+    parts = groups.partitions(data)
     if _app_partition_signature(data, parts) != prior['dataset_signature']:
         raise ValueError('dataset does not match prior experiment')
-    info = {}
-    for batch in pq.ParquetFile(data).iter_batches(batch_size=65536, columns=['app_id', 'family', 'y']):
-        for app, family, label in batch.to_pandas().itertuples(index=False, name=None):
-            item = (str(family), int(label))
-            if app in info and info[app][:2] != item:
-                raise ValueError(f'inconsistent app metadata: {app}')
-            info[app] = (*item, info.get(app, (*item, 0))[2] + 1)
-    if stages[-1] | replay != set(info):
-        raise ValueError('app assignments do not cover dataset')
+    info = groups.apps  # app_id -> (family, label, flow count); covers every dataset app
     configs = []
     for heldout in ('Selfmite', 'Ewind'):
         for seed in (42, 7):
@@ -172,9 +164,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data', default='data-cleaning/output/flows_sorted.parquet')
     parser.add_argument('--sweep-dir', default='results/model_sweep_20261103')
+    parser.add_argument('--app-groups', default=str(DEFAULT_PATH))
     parser.add_argument('--output', required=True)
     args = parser.parse_args()
-    run(args.data, args.sweep_dir, args.output)
+    run(args.data, args.sweep_dir, args.output, args.app_groups)
 
 
 if __name__ == '__main__':

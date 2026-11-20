@@ -15,7 +15,7 @@ from sklearn.metrics import confusion_matrix
 from drift_detection.drift_psi import Pool, WindowStats, bin_indices, bootstrap_take, calibrate, psi_from_bins
 from experiments.controlled_drift_check import paired_windows, score_parts
 from experiments.random_forest_baseline import _app_partition_signature
-from pipeline.app_partitioning import AppDisjointPartitions
+from pipeline.app_groups import DEFAULT_PATH, AppGroups
 from pipeline.classifier import BaselineClassifier
 
 
@@ -91,7 +91,7 @@ def _matches(original, reproduced):
     return True
 
 
-def run_comparison(data, rf_path, calibration_dir, rf_windows_path, output, *, seed=42):
+def run_comparison(data, rf_path, calibration_dir, rf_windows_path, output, *, seed=42, groups_path=DEFAULT_PATH):
     import lightgbm as lgb
 
     output = Path(output)
@@ -107,15 +107,20 @@ def run_comparison(data, rf_path, calibration_dir, rf_windows_path, output, *, s
             or prior['calibration_adware_share'] != 0.1 or prior['calibration_confidence'] != 0.8
             or prior['calibration_bootstrap_windows'] != 600):
         raise ValueError('calibration settings do not match the comparison')
-    parts = AppDisjointPartitions(data, seed=seed)
+    app_groups = AppGroups.load(groups_path)
+    if app_groups.settings.get('partition_seed') != seed:
+        raise ValueError('app groups were built with a different partition seed')
+    parts = app_groups.partitions(data)
     rf = BaselineClassifier.load(rf_path)
     signature = _app_partition_signature(data, parts)
     if getattr(rf, 'app_partition_signature', None) != signature:
         raise ValueError('Random Forest does not match dataset and training apps')
-    train, cal, replay = (set(assignments[k]) for k in ('train', 'calibration', 'replay'))
-    if (train != parts.training_apps or cal | replay != parts.replay_apps
-            or train & cal or train & replay or cal & replay):
-        raise ValueError('training, calibration and replay app assignments do not match')
+    # These thresholds were calibrated on 2026-11-03, before the held-out apps were split, so
+    # calibration here means validation + detector calibration apps together.
+    train, replay = app_groups.training, app_groups.replay
+    cal = app_groups.validation | app_groups.detector_calibration
+    if set(assignments['calibration']) != cal:
+        raise ValueError('saved calibration artifacts were made with different calibration apps')
     unseen = set(prior['unseen_families'])
     if not unseen or unseen != set(parts.summary['unseen_replay_families']):
         raise ValueError('unseen family assignments do not match')
@@ -248,8 +253,10 @@ def main():
     parser.add_argument('--rf-windows', default='results/controlled_drift_check_20261103/windows.json')
     parser.add_argument('--output', required=True)
     parser.add_argument('--seed', type=int, default=42)
+    parser.add_argument('--app-groups', default=str(DEFAULT_PATH))
     args = parser.parse_args()
-    run_comparison(args.data, args.rf_model, args.calibration_dir, args.rf_windows, args.output, seed=args.seed)
+    run_comparison(args.data, args.rf_model, args.calibration_dir, args.rf_windows, args.output, seed=args.seed,
+                   groups_path=args.app_groups)
 
 
 if __name__ == '__main__':

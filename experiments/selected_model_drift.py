@@ -14,7 +14,7 @@ from drift_detection.drift_psi import Pool, WindowStats, alarms, bin_indices, bo
 from experiments.controlled_drift_check import paired_windows
 from experiments.model_search import _probabilities
 from experiments.random_forest_baseline import _app_partition_signature
-from pipeline.app_partitioning import AppDisjointPartitions
+from pipeline.app_groups import DEFAULT_PATH, AppGroups
 from pipeline.classifier import BaselineClassifier
 
 
@@ -81,24 +81,18 @@ def score(reference, thresholds, windows, decision_threshold):
             'psi_mean': stats.psi_mean, 'flag_rate': stats.flag_rate, 'uncertain_rate': stats.uncertain}
 
 
-def run(sweep_dir, calibration_dir, data, baseline_path, output):
+def run(sweep_dir, calibration_dir, data, baseline_path, output, groups_path=DEFAULT_PATH):
     sweep, cal_dir, output = Path(sweep_dir), Path(calibration_dir), Path(output)
     output.mkdir(parents=True, exist_ok=False)
     summary = json.loads((sweep / 'summary.json').read_text())
-    assign = json.loads((sweep / 'app_assignments.json').read_text())
+    groups = AppGroups.load(groups_path)
     reference = json.loads((cal_dir / 'reference.json').read_text())
-    parts = AppDisjointPartitions(data, seed=summary['seed'])
+    parts = groups.partitions(data)
     signature = _app_partition_signature(data, parts)
     if signature != summary['dataset_signature']:
         raise ValueError('dataset or model training split differs from the search')
-    train, validation, cal, replay = (set(assign[k]) for k in
-                                      ('train_apps', 'validation_apps', 'detector_calibration_apps', 'replay_apps'))
-    if train != parts.training_apps or (validation | cal | replay) != parts.replay_apps:
-        raise ValueError('app assignments do not cover the expected splits')
-    if any(a & b for i, a in enumerate((train, validation, cal, replay))
-           for b in (train, validation, cal, replay)[i + 1:]):
-        raise ValueError('app partitions overlap')
-    unseen = set(assign['unseen_families'])
+    train, validation, cal, replay = groups.training, groups.validation, groups.detector_calibration, groups.replay
+    unseen = set(groups.unseen_families)
     baseline = BaselineClassifier.load(baseline_path)
     if baseline.app_partition_signature != signature:
         raise ValueError('baseline model does not match dataset')
@@ -170,9 +164,10 @@ def main():
     parser.add_argument('--calibration-dir', default='results/real_drift_check_20261103')
     parser.add_argument('--data', default='data-cleaning/output/flows_sorted.parquet')
     parser.add_argument('--baseline', default='results/app_disjoint.joblib')
+    parser.add_argument('--app-groups', default=str(DEFAULT_PATH))
     parser.add_argument('--output', required=True)
     args = parser.parse_args()
-    run(args.sweep_dir, args.calibration_dir, args.data, args.baseline, args.output)
+    run(args.sweep_dir, args.calibration_dir, args.data, args.baseline, args.output, args.app_groups)
 
 
 if __name__ == '__main__':

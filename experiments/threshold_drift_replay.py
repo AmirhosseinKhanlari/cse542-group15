@@ -17,21 +17,9 @@ from drift_detection.drift_psi import WindowStats, bootstrap_take, calibrate, fi
 from experiments.adware_coverage_check import watchdog
 from experiments.random_forest_baseline import _app_partition_signature
 from experiments.selected_model_drift import _pools
-from pipeline.app_partitioning import AppDisjointPartitions
+from pipeline.app_groups import DEFAULT_PATH, AppGroups
 from pipeline.classifier import BaselineClassifier, ThresholdClassifier
 from pipeline.drift_adapter import CalibratedDriftAdapter
-
-
-def verify_assignments(parts, assignments):
-    groups = [set(assignments[k]) for k in ('train_apps', 'validation_apps', 'detector_calibration_apps', 'replay_apps')]
-    if any(a & b for i, a in enumerate(groups) for b in groups[i + 1:]):
-        raise ValueError('app partitions overlap')
-    train, validation, calibration, replay = groups
-    if train != parts.training_apps or validation | calibration | replay != parts.replay_apps:
-        raise ValueError('assignments do not match model partition')
-    if not calibration or not replay:
-        raise ValueError('calibration and replay must be nonempty')
-    return train, calibration, replay
 
 
 def training_reference(parts, model, seed):
@@ -84,20 +72,20 @@ def file_sha256(path):
     return digest.hexdigest()
 
 
-def run(data, model_path, sweep_dir, output):
+def run(data, model_path, sweep_dir, output, groups_path=DEFAULT_PATH):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
     threading.Thread(target=watchdog, daemon=True).start()
     sweep = Path(sweep_dir)
     prior = json.loads((sweep / 'summary.json').read_text())
-    assignments = json.loads((sweep / 'app_assignments.json').read_text())
-    parts = AppDisjointPartitions(data, seed=prior['seed'])
+    groups = AppGroups.load(groups_path)
+    parts = groups.partitions(data)
     signature = _app_partition_signature(data, parts)
     model = BaselineClassifier.load(model_path)
     if signature != prior['dataset_signature'] or signature != model.app_partition_signature:
         raise ValueError('model, dataset and app split signatures differ')
-    train, calibration, replay = verify_assignments(parts, assignments)
-    unseen = set(assignments['unseen_families'])
+    train, calibration, replay = groups.training, groups.detector_calibration, groups.replay
+    unseen = set(groups.unseen_families)
     classifier = ThresholdClassifier(model, 0.2)
     print('Fitting training reference', flush=True)
     reference = training_reference(parts, model, 42)
@@ -111,7 +99,7 @@ def run(data, model_path, sweep_dir, output):
     gc.collect()
     (output / 'reference.json').write_text(json.dumps(reference, indent=2, allow_nan=False) + '\n')
     (output / 'thresholds.json').write_text(json.dumps(asdict(thresholds), indent=2, allow_nan=False) + '\n')
-    (output / 'assignments.json').write_text(json.dumps(assignments, indent=2) + '\n')
+    (output / 'assignments.json').write_text(json.dumps(groups.assignments(), indent=2) + '\n')
     cached_probs = None
     detector = CalibratedDriftAdapter(reference, thresholds, lambda _: cached_probs, retain_history=False)
     matrix = np.zeros((2, 2), dtype=np.int64)
@@ -173,9 +161,10 @@ def main():
     parser.add_argument('--data', default='data-cleaning/output/flows_sorted.parquet')
     parser.add_argument('--model', default='results/app_disjoint.joblib')
     parser.add_argument('--sweep-dir', default='results/model_sweep_20261103')
+    parser.add_argument('--app-groups', default=str(DEFAULT_PATH))
     parser.add_argument('--output', required=True)
     args = parser.parse_args()
-    run(args.data, args.model, args.sweep_dir, args.output)
+    run(args.data, args.model, args.sweep_dir, args.output, args.app_groups)
 
 
 if __name__ == '__main__':

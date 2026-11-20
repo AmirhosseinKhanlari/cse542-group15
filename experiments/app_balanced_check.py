@@ -9,14 +9,13 @@ import time
 from pathlib import Path
 
 import numpy as np
-import pyarrow.parquet as pq
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import confusion_matrix
 
 from experiments.adware_coverage_check import sample_rows, watchdog
 from experiments.app_coverage_check import summarize_counts, training_stages
 from experiments.random_forest_baseline import _app_partition_signature
-from pipeline.app_partitioning import AppDisjointPartitions
+from pipeline.app_groups import DEFAULT_PATH, AppGroups
 from pipeline.partitioning import FEATURE_COLUMNS
 
 
@@ -100,25 +99,19 @@ def balanced_rows(parts, info, apps, total, seed):
     return x, allocation
 
 
-def run(data, sweep_dir, output, resume_from=None, coverage="high", methods=("uniform", "app_balanced")):
+def run(data, sweep_dir, output, resume_from=None, coverage="high", methods=("uniform", "app_balanced"),
+        groups_path=DEFAULT_PATH):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
     threading.Thread(target=watchdog, daemon=True).start()
     sweep = Path(sweep_dir)
     prior = json.loads((sweep / 'summary.json').read_text())
-    stages, replay = training_stages(json.loads((sweep / 'app_assignments.json').read_text()))
-    parts = AppDisjointPartitions(data, seed=prior['seed'])
+    groups = AppGroups.load(groups_path)
+    stages, replay = training_stages(groups)
+    parts = groups.partitions(data)
     if _app_partition_signature(data, parts) != prior['dataset_signature']:
         raise ValueError('Dataset differs from original experiment')
-    info = {}
-    for batch in pq.ParquetFile(data).iter_batches(batch_size=65536, columns=['app_id', 'family', 'y']):
-        for (app, family, label), count in batch.to_pandas().groupby(['app_id', 'family', 'y'], observed=True).size().items():
-            item = (str(family), int(label))
-            if app in info and info[app][:2] != item:
-                raise ValueError('Inconsistent app metadata')
-            info[app] = (*item, info.get(app, (*item, 0))[2] + int(count))
-    if stages[-1] | replay != set(info):
-        raise ValueError('App assignments do not cover dataset')
+    info = groups.apps  # app_id -> (family, label, flow count); covers every dataset app
     configs = [(f, s, *assignments(info, stages[-1], replay, f, s))
                for f in ('Dowgin', 'Gooligan', 'Youmi') for s in (42, 7)]
     if coverage == 'low':
@@ -194,13 +187,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data', default='data-cleaning/output/flows_sorted.parquet')
     parser.add_argument('--sweep-dir', default='results/model_sweep_20261103')
+    parser.add_argument('--app-groups', default=str(DEFAULT_PATH))
     parser.add_argument('--output', required=True)
     parser.add_argument('--resume-from', help='Reuse matching checkpoint from an interrupted run')
     parser.add_argument('--coverage', choices=['low', 'high'], default='high')
     parser.add_argument('--method', choices=['both', 'uniform', 'app_balanced'], default='both')
     args = parser.parse_args()
     methods = ("uniform", "app_balanced") if args.method == "both" else (args.method,)
-    run(args.data, args.sweep_dir, args.output, args.resume_from, args.coverage, methods)
+    run(args.data, args.sweep_dir, args.output, args.resume_from, args.coverage, methods, args.app_groups)
 
 
 if __name__ == '__main__':

@@ -8,13 +8,12 @@ import time
 from pathlib import Path
 
 import numpy as np
-import pyarrow.parquet as pq
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import confusion_matrix
 
 from experiments.model_search import _load_rows
 from experiments.random_forest_baseline import _app_partition_signature
-from pipeline.app_partitioning import AppDisjointPartitions
+from pipeline.app_groups import DEFAULT_PATH, AppGroups
 
 
 def summarize_counts(matrix, family):
@@ -30,43 +29,29 @@ def summarize_counts(matrix, family):
             'unseen_adware_recall': family['unseen_correct'] / family['unseen_total'] if family['unseen_total'] else None}
 
 
-def training_stages(assignments):
-    """Return nested sets; replay stays independent of every training stage."""
-    keys = ('train_apps', 'validation_apps', 'detector_calibration_apps', 'replay_apps')
-    train, validation, calibration, replay = (set(assignments[key]) for key in keys)
-    sets = (train, validation, calibration, replay)
-    if any(left & right for i, left in enumerate(sets) for right in sets[i + 1:]):
-        raise ValueError('app assignment partitions overlap')
-    if any(not group for group in sets):
-        raise ValueError('all app assignment partitions must be nonempty')
-    return [train, train | validation, train | validation | calibration], replay
+def training_stages(groups):
+    """Return nested training sets from `AppGroups`; replay stays independent of every stage.
+
+    `AppGroups` already guarantees the four groups are nonempty and disjoint.
+    """
+    train, validation, calibration = set(groups.training), set(groups.validation), set(groups.detector_calibration)
+    return [train, train | validation, train | validation | calibration], set(groups.replay)
 
 
-def run(data, sweep_dir, output):
+def run(data, sweep_dir, output, groups_path=DEFAULT_PATH):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
     sweep = Path(sweep_dir)
     prior = json.loads((sweep / 'summary.json').read_text())
-    assignments = json.loads((sweep / 'app_assignments.json').read_text())
-    stages, replay_apps = training_stages(assignments)
-    parts = AppDisjointPartitions(data, seed=prior['seed'])
-    if (_app_partition_signature(data, parts) != prior['dataset_signature']
-            or stages[0] != parts.training_apps
-            or (stages[-1] | replay_apps) != (parts.training_apps | parts.replay_apps)):
-        raise ValueError('dataset or app assignments do not match the saved baseline')
-    unseen = set(assignments['unseen_families'])
+    groups = AppGroups.load(groups_path)
+    stages, replay_apps = training_stages(groups)
+    parts = groups.partitions(data)
+    if _app_partition_signature(data, parts) != prior['dataset_signature']:
+        raise ValueError('dataset or app groups do not match the saved baseline')
+    unseen = set(groups.unseen_families)
     if unseen != set(parts.summary['unseen_replay_families']):
         raise ValueError('unseen family does not match the saved baseline')
-    app_info = {}
-    for batch in pq.ParquetFile(data).iter_batches(batch_size=65536, columns=['app_id', 'family', 'y']):
-        for app, family, label in batch.to_pandas().itertuples(index=False, name=None):
-            item = (str(family), int(label))
-            if app in app_info and app_info[app][:2] != item:
-                raise ValueError(f'inconsistent metadata for app {app!r}')
-            previous = app_info.get(app, (item[0], item[1], 0))
-            app_info[app] = (item[0], item[1], previous[2] + 1)
-    if any(app_info[a][0] in unseen for apps in stages for a in apps):
-        raise ValueError('unseen-family app found in training')
+    app_info = groups.apps  # app_id -> (family, label, flow count)
 
     def describe(apps):
         return {'apps': len(apps),
@@ -136,9 +121,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data', default='data-cleaning/output/flows_sorted.parquet')
     parser.add_argument('--sweep-dir', default='results/model_sweep_20261103')
+    parser.add_argument('--app-groups', default=str(DEFAULT_PATH))
     parser.add_argument('--output', required=True)
     args = parser.parse_args()
-    run(args.data, args.sweep_dir, args.output)
+    run(args.data, args.sweep_dir, args.output, args.app_groups)
 
 
 if __name__ == '__main__':
