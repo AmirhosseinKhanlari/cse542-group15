@@ -9,6 +9,7 @@ from unittest.mock import patch
 from pipeline import reserve
 from pipeline.app_partitioning import app_batches
 from pipeline.parquet_replay import ParquetPartitions
+from pipeline.partitioning import load_timestamp_partitions
 from pipeline.reserve import ALLOW_ENV, ReservedDataError, check_not_reserved, reserved_captures
 
 try:                                    # `unittest discover -s tests` puts tests/ on sys.path
@@ -55,8 +56,26 @@ class ReserveTest(unittest.TestCase):
         rows = sum(len(b.labels) for b in ParquetPartitions(self.data, allow_reserved=True).replay_batches(7))
         self.assertGreater(rows, 0)
 
+    def test_legacy_csv_loader_is_guarded(self):
+        import pandas as pd
+        csv = self.data.with_suffix('.csv')
+        pd.read_parquet(self.data).to_csv(csv, index=False)
+        with self.assertRaises(ReservedDataError):
+            load_timestamp_partitions(csv)
+        self.assertGreater(len(load_timestamp_partitions(csv, allow_reserved=True).training.labels), 0)
+
 
 class ReserveManifestTest(unittest.TestCase):
+    def test_missing_manifest_fails_closed(self):
+        with patch.object(reserve, 'RESERVE_MANIFEST', Path('/nonexistent/app_groups_v3.json')), \
+                patch.dict(os.environ, {}, clear=False):
+            os.environ.pop(ALLOW_ENV, None)
+            with self.assertRaisesRegex(ReservedDataError, 'missing'):
+                check_not_reserved({'any-capture'})
+            check_not_reserved({'any-capture'}, allow=True)          # explicit opt-in still works
+            os.environ[ALLOW_ENV] = '1'
+            check_not_reserved({'any-capture'})
+
     def test_current_reserve_is_the_v3_final_test(self):
         data = json.loads(reserve.RESERVE_MANIFEST.read_text())
         self.assertEqual(reserved_captures(), frozenset(data['groups']['final_test']))

@@ -1,12 +1,19 @@
 """Guard for the reserved final-test captures.
 
 The final test group of the current app-group manifest is reserved for the
-final evaluation. Every row reader in `pipeline` (app-filtered batches and the
-global-timestamp replay) calls `check_not_reserved` so that an old script
-cannot silently read those captures. Reading them needs an explicit opt-in:
-`allow_reserved=True` in Python, or the environment variable
-CSE542_ALLOW_FINAL_TEST=1 (for example, to reproduce historical v1 results,
-whose replay contained these captures before they were reserved).
+final evaluation. The file readers in `pipeline` call `check_not_reserved` so
+that an old script cannot silently read those captures:
+- `app_partitioning.app_batches` (used by `AppDisjointPartitions` and `AppGroups`),
+- `parquet_replay.ParquetPartitions` (global-timestamp split of the sorted Parquet),
+- `partitioning.load_timestamp_partitions` (legacy CSV loader).
+`replay.replay` only re-batches data that is already in memory and is not
+covered; neither is the teammate's standalone `drift_detection/drift_psi.py`.
+
+Reading reserved captures needs an explicit opt-in: `allow_reserved=True` in
+Python, or the environment variable CSE542_ALLOW_FINAL_TEST=1 (for example, to
+reproduce historical v1 results, whose replay contained these captures before
+they were reserved). The guard fails closed: if the manifest is missing, reads
+are refused unless the opt-in is given.
 """
 import json
 import os
@@ -25,13 +32,18 @@ class ReservedDataError(RuntimeError):
 def _reserved_from(path):
     path = Path(path)
     if not path.exists():
-        return frozenset()
+        raise ReservedDataError(
+            f'reserve manifest {path} is missing, so reserved final-test captures cannot be excluded. '
+            f'Restore it from Git, or opt in explicitly with allow_reserved=True or {ALLOW_ENV}=1.')
     data = json.loads(path.read_text())
-    return frozenset(data.get('groups', {}).get('final_test', ()))
+    reserved = frozenset(data.get('groups', {}).get('final_test', ()))
+    if not reserved:
+        raise ReservedDataError(f'reserve manifest {path} has no final test group')
+    return reserved
 
 
 def reserved_captures():
-    """Capture IDs in the final test group of the current manifest (empty if it is missing)."""
+    """Capture IDs in the final test group of the current manifest; raises if it is missing or empty."""
     return _reserved_from(str(RESERVE_MANIFEST))
 
 

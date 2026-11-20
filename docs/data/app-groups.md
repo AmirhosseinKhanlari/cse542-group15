@@ -29,7 +29,7 @@ Every final-test capture was part of v1 replay, and v1 replay was evaluated by e
 
 ## Final-test guard
 
-`pipeline/reserve.py` keeps the reserve from being reopened by accident. Every row reader in `pipeline` (app-filtered batches, `AppDisjointPartitions`, `AppGroups.batches` and the global-timestamp `ParquetPartitions`) raises `ReservedDataError` if it would read a capture from the v3 final test. In practice:
+`pipeline/reserve.py` keeps the reserve from being reopened by accident. The pipeline's file readers raise `ReservedDataError` if they would read a capture from the v3 final test. These are app-filtered batches (`app_batches`, used by `AppDisjointPartitions` and `AppGroups.batches`), the global-timestamp `ParquetPartitions`, and the legacy CSV loader `load_timestamp_partitions`. The guard fails closed: if `splits/app_groups_v3.json` is missing, these reads are refused unless explicitly allowed. In practice:
 
 - v2 and v3 replay and detector calibration read normally;
 - v1 replay and v2 final test are blocked, because they contain reserved captures;
@@ -41,7 +41,7 @@ CSE542_ALLOW_FINAL_TEST=1 python3 -m experiments.threshold_drift_replay --output
 
 - in Python, pass `allow_reserved=True`; for the final evaluation itself, use `groups.final_test_batches(data, final_evaluation=True)`.
 
-The teammate's standalone `drift_detection/drift_psi.py` reads data on its own and is not covered by the guard.
+Not covered: `pipeline.replay.replay`, which only re-batches data already in memory, and the teammate's standalone `drift_detection/drift_psi.py`, which reads data on its own.
 
 ## How the groups are created
 

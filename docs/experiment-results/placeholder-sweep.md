@@ -227,7 +227,8 @@ This is the current setup. Changes from the v2 sweep, following an external revi
 - **Batch-level alarm metrics:** each treated batch is compared with its own control; alarms are counted for degraded batches (recall drop or benign-flag rise of at least 0.05) and for the others.
 - **Benign-shift check (new):** a fraction of each batch's benign flows comes from the Benign2017 collection (recorded in June 2017, like the adware) instead of Benign2015/2016. This tests the benign half of the degradation limit, which the Selfmite check cannot reach because its pairs share benign rows.
 - Common-prefix pairs, recorded exhaustion, onset from actual Selfmite rows, unique-fraction and single-onset validation, and full provenance in every output.
-- Runtime: 70 seconds. Artifacts (local, Git-ignored): `results/placeholder_sweep_20261120_v3/` (single base run: `results/mixed_replay_20261120_v3/`; it matches the sweep's base variant exactly).
+- Runtime: 70 seconds. Artifacts (local, Git-ignored): `results/placeholder_sweep_20261120_v3/` (single base run: `results/mixed_replay_20261120_v3/`; it matches the sweep's base variant exactly). Both were reproduced from the clean commit `1aba9aa` (`..._v3_clean/`) with identical results.
+- The variants re-use the same packages, so the sweep is a **sensitivity check**, not a replication across families or splits.
 
 ### Test 1: alarms on normal traffic
 

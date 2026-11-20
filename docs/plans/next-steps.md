@@ -8,7 +8,7 @@ The local data partitioners, Random Forest baseline, and calibrated drift adapte
    - the acceptable false-alarm rate (`acceptance_max_rate`), which is now separate from the calibration budget (`calibration_alpha`);
    - whether the unit of investigation is one batch or a sustained episode;
    - when labels arrive, and how many investigations are affordable.
-2. **Detector findings so far** (package-disjoint [v3 app groups](../data/app-groups.md), base settings):
+2. **Detector baseline, frozen at commit `1aba9aa`** (package-disjoint [v3 app groups](../data/app-groups.md), base settings; reproduced from a clean checkout). Further detector tuning is deferred; the next milestone is the update-strategy comparison (items 5 and 6). On this replay, the alarm was more useful for noticing a rise in benign flows being flagged than for noticing missed adware:
    - **Normal traffic:** the K-fold check gives 4.6%, but the frozen final detector alarms on 8.6% of normal batches from new replay packages (nominal bound 12.0%), varying by app group. Try calibrating below the requirement, then re-check on the frozen detector.
    - **Selfmite:** with all adware switched to Selfmite, recall drops about 0.056 per pair, yet the detector alarmed on 0 of 21 degraded batches. Its flag-rate signal has a wide normal range because normal batches vary from 5% to 30% adware, so a recall drop of this size barely moves it. Coordinate detector changes with its owner.
    - **Benign shift:** with all benign flows from Benign2017, the benign flag rate rises about 9 points and the detector alarmed on 10 of 29 degraded batches.

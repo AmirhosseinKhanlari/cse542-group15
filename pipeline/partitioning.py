@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 
 from .interfaces import Batch
+from .reserve import check_not_reserved
 
 # Explicit allowlist avoids accidentally feeding labels or new metadata to a model.
 FEATURE_COLUMNS = (
@@ -95,17 +96,21 @@ class TimePartitions:
             yield _as_batch(self._flows.iloc[start:start + batch_size], batch_id)
 
 
-def load_timestamp_partitions(csv_path: str | Path) -> TimePartitions:
+def load_timestamp_partitions(csv_path: str | Path, *, allow_reserved: bool = False) -> TimePartitions:
     """Read a cleaned CSV, validate it, and reserve floor(30% of rows) for training.
 
     Equal timestamps retain CSV row order, including at the train/replay boundary.
     All rows are loaded and sorted in memory; only batch creation is lazy.
+    Raises `ReservedDataError` if the CSV contains reserved final-test captures,
+    unless `allow_reserved` (see `pipeline.reserve`).
     """
     flows = pd.read_csv(csv_path)
     required = set(FEATURE_COLUMNS) | set(METADATA_COLUMNS) | {LABEL_COLUMN}
     missing = required - set(flows.columns)
     if missing:
         raise ValueError(f"Missing required columns: {', '.join(sorted(missing))}")
+    check_not_reserved(set(flows["app_id"].astype(str)), allow=allow_reserved,
+                       context="load_timestamp_partitions (legacy CSV)")
     # Ignore unrecognized columns rather than risk incorporating metadata as features.
     flows = flows.loc[:, [*FEATURE_COLUMNS, LABEL_COLUMN, *METADATA_COLUMNS]].copy()
     flows["timestamp"] = pd.to_datetime(flows["timestamp"], errors="raise")

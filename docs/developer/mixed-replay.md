@@ -76,7 +76,7 @@ The run needs the sorted dataset, `results/app_disjoint.joblib` and `splits/app_
 
 ## Results with v3 app groups (2026-11-20)
 
-Base placeholder settings. Local, Git-ignored artifacts: `results/mixed_replay_20261120_v3/`. Other settings are in the [placeholder sweep results](../experiment-results/placeholder-sweep.md).
+Base placeholder settings. Local, Git-ignored artifacts: `results/mixed_replay_20261120_v3/`. Reproduced from the clean commit `1aba9aa` (provenance `dirty: false`) in `results/mixed_replay_20261120_v3_clean/`, with identical results and input hashes. **This is the frozen detector baseline** for the update-strategy comparison. Other settings are in the [placeholder sweep results](../experiment-results/placeholder-sweep.md).
 
 ### Test 1: alarms on normal traffic
 
@@ -101,6 +101,8 @@ The K-fold rate is near the 5% calibration budget. The frozen detector, on packa
 - **Selfmite.** Replacing all known adware with Selfmite lowers recall (pooled 0.699 → 0.647), yet the detector alarmed on none of the 21 batches whose recall dropped by at least 5 points.
 
   The mechanism is visible in the signals. Normal batches vary from 5% to 30% adware, so the calibrated normal flag-rate range is wide (0.32–0.55). A 5-point recall drop on about 17% adware moves the batch flag rate by under 1 point (mean 0.444 → 0.435), and the share of uncertain predictions does not change (0.403 → 0.403).
+
+  In numbers: with identical benign rows, a 5-point recall drop on 17% adware changes the batch flag rate by about 0.17 × 0.05 ≈ 0.9 points; a 9.2-point rise in benign flags on 83% benign traffic moves it by about 7.6 points. This explains the flag-rate signal's weak leverage on the Selfmite shift, not the PSI or uncertainty signals.
 - **Benign shift.** With all benign flows from Benign2017, the detector alarmed on 10 of 29 degraded batches; only 1 of 11 non-degraded batches alarmed. Treated batches alarmed only in 8 pairs and controls only in 2 (McNemar p = 0.11). Most of these alarms came from the uncertainty signal (11 of 11 treated alarms; flag rate 3).
 - Both are batch-level measurements against a paired control from few captures (2 Selfmite captures), so they are noisy estimates for this replay, not population sensitivities. "No significant difference" in alarms is not evidence that the detector is insensitive in general.
 
