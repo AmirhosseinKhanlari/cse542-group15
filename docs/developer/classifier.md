@@ -1,5 +1,7 @@
 # Random Forest baseline
 
+> **Reproducing these results (since 2026-11-20).** The real-data experiments in this guide read v1 replay, which contains captures now reserved as the final test, so the pipeline refuses to run them by default. Prefix a command with `CSE542_ALLOW_FINAL_TEST=1` to reproduce the historical results; do not use them for new tuning. See [app groups](../data/app-groups.md#final-test-guard).
+
 The local baseline in `pipeline/classifier.py` implements the existing `Classifier.predict(features)` contract without depending on Parquet. It uses scikit-learn's `RandomForestClassifier` and does not implement drift detection or retraining. Its `fit_batches(batches, total_rows)` consumes `Batch` objects containing features and labels, materializes their training rows, checks that both classes exist, and fits once. It records model fitting time, excluding reading and preparing the batches.
 
 The model records the training feature names and order, reorders inference columns to match, and rejects missing, extra, duplicate, non-numeric, NaN, or infinite feature values. It does not impute or scale values. Labels must be 0 (benign) or 1 (adware), and 1 is the positive class. Reproducibility uses `random_state` (default 42); scikit-learn versions and hardware can affect exact behavior and timing.

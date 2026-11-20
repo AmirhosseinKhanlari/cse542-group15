@@ -1,45 +1,68 @@
-# Mixed-batch replay and false-alarm check
+# Mixed-batch replay and detector checks
 
-`experiments/mixed_replay_check.py` replaces time-ordered replay with **mixed batches**: each batch combines shuffled pieces of many apps, and its adware share is drawn from a range of normal traffic. It measures how often the drift detector alarms on normal traffic, then replays the replay apps on a schedule in which the unseen family (Selfmite) arrives partway through.
+`experiments/mixed_replay_check.py` replaces time-ordered replay with **mixed batches**: each batch combines shuffled pieces of many apps, and its adware share is drawn from an assumed range of normal traffic. It tests the drift detector in two ways:
 
-**What an alarm means here:** the traffic looks different from normal, so check whether the classifier is still reliable. An alarm is not a retraining decision. No retraining or decision engine runs.
+1. how often it alarms on normal traffic;
+2. whether it alarms when the classifier's performance degrades past an agreed limit.
+
+**What an alarm means here:** the traffic looks different from normal, so check whether the classifier is still reliable. An alarm is not a retraining decision, and no retraining or decision engine runs. Detector alarms are also not classifier false positives: the frozen classifier itself flags about 38% of benign flows at the 0.20 threshold.
 
 ## Why time-ordered replay was replaced
 
-All adware in the dataset was recorded on 2017-06-13..16, and benign traffic from 2017-06-16 to 2017-08-09. Time-ordered batches are therefore almost all-benign or all-adware: of 91 full batches in the [0.20-threshold chronological replay](drift-detection.md#selected-020-baseline-chronological-real-replay-2026-11-04), 65 were 0% adware and 23 were 100% adware. The detector was calibrated on 10%-adware batches, so its flag-rate signal fired on 72 of the 91. Mixed batches avoid this artifact of collection order.
+All adware in the dataset was recorded on 2017-06-13..16. Benign traffic comes from three collections, each recorded in a different period: Benign2017 (June 2017), Benign2016 (July) and Benign2015 (August). Time-ordered batches are therefore almost all-benign or all-adware: of 91 full batches in the [0.20-threshold chronological replay](drift-detection.md#selected-020-baseline-chronological-real-replay-2026-11-04), 65 were 0% adware and 23 were 100% adware, and the detector alarmed on 80. Mixed batches avoid this artifact of collection order. They are a controlled simulation, not a reconstruction of deployment chronology.
 
-Mixing does not remove a second issue. The classes were recorded in different periods, so flow features may carry recording-period differences (for example, network conditions) that the classifier learns along with adware behavior. In the chronological replay, benign flows recorded on 2017-06-16..20 were wrongly flagged 46.5% of the time, compared with about 34% for July and August. This is consistent with a period effect but does not prove one, because each period contains different apps.
+Mixing does not remove two other issues:
+
+- **Recording-period fingerprints.** Flow features may carry differences between recording periods (e.g. network conditions). The classifier flags 43.9% of Benign2017 flows (recorded in June, like the adware) but 36.0% of Benign2015 and 34.1% of Benign2016 flows. This is consistent with a period effect but does not prove one, since each collection contains different apps.
+- **Weak labels.** Labels come from the capture: every flow of an adware capture counts as adware, including routine traffic such as DNS recorded alongside it. "Recall" below means recall on flows from adware-labelled captures. The classifier flags 63.6% of routine and 72.0% of non-routine flows from known-adware captures, and 43.1% of routine against 36.8% of non-routine benign flows.
+
+## Evaluation contract
+
+| Question | Current answer | Status |
+| --- | --- | --- |
+| What is a "new app"? | A **package** the model and detector never saw: [v3 app groups](../data/app-groups.md) are package-disjoint | Implemented |
+| What is normal traffic? | Mixed batches, 5–30% adware, from known families | Placeholder (simulation assumption, not measured prevalence) |
+| What degradation deserves an investigation? | Recall drop ≥ 0.05 or a ≥ 5-point rise in benign flows flagged, against a paired control | Placeholder |
+| Unit of investigation | One batch | Open: a sustained episode (e.g. k of n batches) may be more useful |
+| When do labels arrive? How many investigations are affordable? | Not decided | Open; needed before comparing update strategies |
 
 ## Settings: `configs/drift_experiment.yaml`
 
-All settings are in a YAML file with comments. Settings listed under `placeholders` have **not been agreed by the team**. Each run copies the config into its output and repeats the placeholder list in `summary.json`.
+All settings are in a YAML file with comments; `pipeline/experiment_config.py` loads it with `yaml.safe_load` and rejects missing, misspelled, out-of-range or duplicated values. Settings listed under `placeholders` have **not been agreed by the team**. Each run saves the config file, the fully resolved settings, the code version (Git commit and whether the working tree had changes) and the hashes of the model, dataset and app-group file.
 
 | Setting | Value | Status |
 | --- | --- | --- |
+| `inputs.app_groups` | `splits/app_groups_v3.json` (package-disjoint evaluation groups) | Final test and excluded captures are never read |
+| `degradation_limits` | Recall drop 0.05; benign flagged rise 0.05 (either one) | Placeholder |
 | `classifier.decision_threshold` | 0.20 | Agreed 2026-11-04 |
-| `windows.size` | 1,000 flows | Placeholder. Chosen so the detector calibration apps yield enough distinct test batches (about 60 are needed to claim a ≤5% false-alarm rate) |
-| `windows.adware_share` | 5–30%, drawn uniformly per batch | Placeholder. Must be agreed **without** looking at replay labels |
+| `windows.size` | 1,000 flows | Placeholder |
+| `windows.adware_share` | 5–30%, drawn uniformly per batch | Placeholder; agree on it without looking at replay labels |
 | `windows.app_piece_flows` | 100 | Maximum consecutive flows from one app in a batch piece |
-| `replay.schedule` | 100 known-only batches, then 100 in which a quarter of the adware flows are Selfmite (`unseen_fraction: 0.25`, about 4% of each batch) | Placeholder |
-| `paired_check` | `unseen_fractions` 0.25, 0.5 and 1.0 of the adware flows, 60 pairs each | Test design, not an assumption about normal traffic |
-| `detector.*`, `reference.*` | Same as the earlier 0.20 replay (alpha 0.05, 600 bootstrap batches, 36,000 + 4,000 reference flows, confidence 0.8) | Existing values |
-
-`pipeline/experiment_config.py` loads the file with `yaml.safe_load` and rejects missing, misspelled or out-of-range settings. PyYAML is listed in `requirements.txt`.
+| `detector.calibration_alpha` | 0.05 | Budget used to **set** thresholds (split over the three signals) |
+| `false_alarm_check.acceptance_max_rate` | 0.05 | Placeholder. Requirement used to **judge** a measured rate. Separate from the calibration budget, so the detector can be calibrated below the requirement (e.g. 0.03) and still be judged against 0.05 |
+| `frozen_normal_check.app_groups` | 5 | Replay apps are split into this many groups to show variation |
+| `paired_check` | Selfmite as 25%, 50% and 100% of the adware flows, 40 pairs each | Test design |
+| `benign_shift_check` | Benign2017 as 25%, 50% and 100% of the benign flows, 40 pairs each | Test design |
+| `replay.schedule` | 100 known-only batches, then 100 with a quarter of the adware from Selfmite | Placeholder; one exposure episode only |
+| `detector.*` (other), `reference.*` | As in the earlier 0.20 replay (600 bootstrap batches, 36,000 + 4,000 reference flows, confidence 0.8) | Existing values |
 
 ## What the experiment does
 
-1. Fits the PSI reference on training-app flows.
-2. Scores the detector calibration apps and replay apps once with the frozen Random Forest.
-3. **False-alarm check** (`pipeline.mixed_windows.false_alarm_check`): app-grouped K-fold on the detector calibration apps. For each fold, thresholds are calibrated on the other folds' apps, then tested on distinct, non-overlapping normal batches from the held-out apps. The result is the observed alarm rate and a one-sided 95% Clopper-Pearson upper bound.
-4. Calibrates the final thresholds on all detector calibration apps, with the adware share varying over the same range.
-5. **Scheduled replay** (`pipeline.mixed_windows.scheduled_replay`): mixed batches from replay apps following `replay.schedule`. No flow is used twice.
-6. **Paired check** (`pipeline.mixed_windows.paired_unseen_check`): for each Selfmite fraction in `paired_check.unseen_fractions`, batches paired with a control. Each pair has the same benign flows and the same total adware count; only known-adware flows are swapped for Selfmite. The check reports alarms in each batch, pairs where only one batch alarmed (with an exact McNemar test), and the paired change in recall and F1 (95% CI from the teammate's `delta_f1`).
+1. Fits the PSI reference on training flows.
+2. Scores the detector calibration and replay captures once with the frozen Random Forest. Rows are grouped by **package** (`groups.identity`), so all captures of a package fall in the same fold, app group and app pieces. These scored pools belong to this model; a strategy that updates the model must score flows again.
+3. **K-fold false-alarm check** (`false_alarm_check`), development evidence. App-grouped K-fold on detector calibration: thresholds are calibrated on the other folds' packages, then tested on distinct, non-overlapping normal batches of the held-out packages. Each fold has its own thresholds, so this checks the calibration procedure, not the final detector.
+4. Calibrates the **final thresholds** on all detector calibration packages.
+5. **Frozen-detector check** (`frozen_normal_check`): the final thresholds on normal batches from replay packages (never used for calibration), split into app groups. Per-group counts show variation across apps.
+6. **Paired substitution checks** (`paired_substitution_check`). In each pair, both batches have the same benign rows, the same known-adware rows and the same adware count, except for the substituted sub-population:
+   - *Selfmite*: a fraction of the batch's **adware** flows comes from Selfmite instead of known families (e.g. 100 flows, 10 adware, fraction 0.2 → 90 benign + 8 known + 2 Selfmite);
+   - *benign shift*: a fraction of the batch's **benign** flows comes from Benign2017 instead of Benign2015/2016.
 
-**Selfmite is a fraction of the adware flows, not of the batch.** Each batch's adware count follows its drawn share. `unseen_fraction` then decides how many of those adware flows are Selfmite instead of known families. For example, with 100 flows and 10 adware, `unseen_fraction: 0.2` gives 90 benign + 8 known adware + 2 Selfmite. So asking for Selfmite never changes the class mix, and the family mix within adware is the same in every batch. Selfmite's share of the whole batch then varies with the adware share. Batch tables record it as `unseen_flow_share`, next to `drawn_adware_share` and the actual `adware_share`.
+   Each treated batch is compared with its own control: it is **degraded** if its recall dropped, or its benign flag rate rose, by at least the limit. Alarms are counted separately for degraded batches (detections and misses) and non-degraded ones (unnecessary investigations). The check also reports pairs where only one batch alarmed (exact McNemar test), pooled and mean-per-batch recall, and paired differences with 95% bootstrap CIs over pairs. Summaries use only the windows completed at every fraction (a common prefix), and record requested and completed pairs and which pool ran out.
+7. **Scheduled replay**: known-only batches, then Selfmite mixed in. The onset is the first batch that **actually** contains Selfmite flows; the schedule must not return to zero afterwards. The reported "first post-onset alarm" does not show that Selfmite caused the alarm.
 
-The teammate's `window_counts` uses a share of the whole batch and raises the adware count when the two conflict, so it is not used here. An earlier version of this code, used for the first two sweeps on 2026-11-20, capped a whole-batch share at the adware count. See [the sweep results](../experiment-results/placeholder-sweep.md) for why it was replaced.
+The module reuses the teammate's `drift_detection/drift_psi.py` unchanged (`Pool`, `SequentialStream`, `bootstrap_take`, `calibrate`, `alarms`, `cp_upper`, `detection_delay`, `_app_folds`). The teammate's `window_counts` (a share of the whole batch) is not used. The detector sees only PSI bins and model probabilities; labels, families and collections select rows and are used for evaluation only.
 
-The module reuses the teammate's `drift_detection/drift_psi.py` unchanged: `Pool`, `SequentialStream`, `bootstrap_take`, `calibrate`, `alarms`, `cp_upper` and `detection_delay`. The differences are a per-batch adware share drawn from a range, the classifier's 0.20 threshold for the flag-rate signal (the teammate's default is 0.5), and pools built from the shared [app groups](../data/app-groups.md). The detector sees only PSI bins and model probabilities; labels and families select rows and are used for evaluation only.
+**Nominal bounds.** The Clopper-Pearson upper bounds treat batches as independent trials with one common rate. Batches share packages, so they are nominal bounds, not guarantees, and "59 batches with no alarm" is the independent-trial calculation, not a shortcut around app dependence.
 
 ## Run and test
 
@@ -49,49 +72,59 @@ python3 -m experiments.mixed_replay_check --config my_settings.yaml --output res
 python3 -m unittest tests.test_mixed_windows
 ```
 
-The run needs the sorted dataset, `results/app_disjoint.joblib`, and `splits/app_groups.json`. It refuses an existing output directory and writes `config.yaml`, `summary.json`, `thresholds.json`, `reference.json`, `false_alarm_batches.json`, `replay_batches.json` and `paired_batches.json`. On the full dataset it took about 1 minute with 2.5 GiB peak memory. Two runs with the same config gave identical outputs.
+The run needs the sorted dataset, `results/app_disjoint.joblib` and `splits/app_groups_v3.json`. It refuses an existing output directory. It writes `config.yaml`, `resolved_config.yaml`, `summary.json` (results, provenance, classifier rates per pool, per Selfmite capture, per benign collection and for routine traffic), `thresholds.json`, `reference.json`, and one JSON table per check. On the full dataset it takes about 50 seconds with 2.5 GiB peak memory, and two runs with the same config give identical results.
 
-## Results with the placeholder settings (2026-11-20)
+## Results with v3 app groups (2026-11-20)
 
-Local, Git-ignored artifacts: `results/mixed_replay_20261120/`.
+Base placeholder settings. Local, Git-ignored artifacts: `results/mixed_replay_20261120_v3/`. Other settings are in the [placeholder sweep results](../experiment-results/placeholder-sweep.md).
 
-**False-alarm check.** The detector calibration apps provide 83 distinct normal test batches (116 benign apps, 6 known-adware apps).
+### Test 1: alarms on normal traffic
 
-| Signal | Alarms | Rate |
-| --- | --- | --- |
-| PSI | 2 | 2.4% |
-| Flag rate | 2 | 2.4% |
-| Uncertainty | 4 | 4.8% |
-| **Any** | **6** | **7.2%**, upper bound 13.8% |
-
-The target was 5%. It is **not met**: the upper bound must fall to 5% or below. Five of the six alarms came from one fold (5 of 19 batches); the other four folds had 0, 0, 0 and 1 alarms. With only six adware apps, each held-out fold's adware apps are absent from that fold's calibration, so app-to-app variation is underrepresented.
-
-**Scheduled replay** (200 batches of 1,000 flows, `results/mixed_replay_20261120_fraction/`):
-
-| Phase | Batches | Alarms | Classifier recall | Benign flows flagged |
+| Check | Normal batches | Alarms | Nominal upper bound | Alarms per group |
 | --- | --- | --- | --- | --- |
-| Known families only | 100 | 5 (5%) | 0.689 | 38.4% |
-| A quarter of the adware is Selfmite (4.4% of each batch on average) | 100 | 10 (10%) | 0.684 | 38.2% |
+| K-fold on detector calibration (development) | 367 | 17 (4.6%) | 6.9% | 5/73, 3/68, 1/77, 3/72, 5/77 |
+| **Frozen final detector on replay packages** | 267 | **23 (8.6%)** | 12.0% | 10/71, 4/48, 6/52, 3/53, 0/43 |
 
-Compare these with the 80 of 91 batches that alarmed in the chronological replay. On normal mixed traffic the detector now alarms about as often as calibrated. Whether it reacts to Selfmite cannot be judged from this sequence; the paired check below is designed for that. The teammate's `detection_delay` reports a first alarm 2 batches after Selfmite arrives, but with a 5% alarm rate before arrival, that alarm is indistinguishable from chance. Across the whole replay group, the classifier flags 63.9% of Selfmite flows and 69.6% of known-family adware flows.
+The K-fold rate is near the 5% calibration budget. The frozen detector, on packages it was never calibrated on, alarms more often (8.6%), and the rate varies between app groups (0% to 14%). Neither meets a 5% requirement. The frozen check is the more relevant one for the final detector; calibrating below the requirement is now possible through `calibration_alpha`.
 
-**Paired check (base settings, 60 pairs each):**
+### Test 2: alarms when the classifier degrades
 
-| Selfmite fraction of adware | Selfmite share of batch | Alarms: control | Alarms: with Selfmite | Change in F1 [95% CI] |
-| --- | --- | --- | --- | --- |
-| 0.25 | 4.4% | 3 | 1 | -0.010 [-0.014, -0.005] |
-| 0.50 | 8.8% | 3 | 1 | -0.011 [-0.019, -0.002] |
-| 1.00 | 17.7% | 3 | 4 | -0.023 [-0.034, -0.011] |
+| Substitution | Fraction | Classifier change (per pair, 95% CI) | Degraded batches | Alarms when degraded | Alarms when not degraded | Control alarms |
+| --- | --- | --- | --- | --- | --- | --- |
+| Selfmite (of adware) | 0.25 | recall drop +0.006 [−0.011, +0.022] | 7/40 | 0/7 | 1/33 | 2/40 |
+| Selfmite (of adware) | 0.50 | recall drop +0.027 [−0.002, +0.055] | 17/40 | 1/17 | 0/23 | 2/40 |
+| Selfmite (of adware) | 1.00 | recall drop +0.056 [+0.020, +0.089] | 21/40 | **0/21** | 3/19 | 2/40 |
+| Benign2017 (of benign) | 0.25 | benign flagged +2.7 points [+1.8, +3.5] | 7/40 | 1/7 | 2/33 | 5/40 |
+| Benign2017 (of benign) | 0.50 | benign flagged +4.6 points [+3.0, +6.3] | 18/40 | 2/18 | 1/22 | 5/40 |
+| Benign2017 (of benign) | 1.00 | benign flagged +9.2 points [+6.9, +11.3] | 29/40 | **10/29** | 1/11 | 5/40 |
 
-Replacing known adware with Selfmite makes the classifier measurably worse: every CI excludes zero. The detector's alarms do not change.
+- **Selfmite.** Replacing all known adware with Selfmite lowers recall (pooled 0.699 → 0.647), yet the detector alarmed on none of the 21 batches whose recall dropped by at least 5 points.
 
-Results for other batch sizes, share ranges and Selfmite fractions are recorded in [placeholder sweep results](../experiment-results/placeholder-sweep.md); run them with `python3 -m experiments.placeholder_sweep`.
+  The mechanism is visible in the signals. Normal batches vary from 5% to 30% adware, so the calibrated normal flag-rate range is wide (0.32–0.55). A 5-point recall drop on about 17% adware moves the batch flag rate by under 1 point (mean 0.444 → 0.435), and the share of uncertain predictions does not change (0.403 → 0.403).
+- **Benign shift.** With all benign flows from Benign2017, the detector alarmed on 10 of 29 degraded batches; only 1 of 11 non-degraded batches alarmed. Treated batches alarmed only in 8 pairs and controls only in 2 (McNemar p = 0.11). Most of these alarms came from the uncertainty signal (11 of 11 treated alarms; flag rate 3).
+- Both are batch-level measurements against a paired control from few captures (2 Selfmite captures), so they are noisy estimates for this replay, not population sensitivities. "No significant difference" in alarms is not evidence that the detector is insensitive in general.
+
+### Scheduled replay
+
+1 of 100 known-only batches alarmed, and 4 of 100 after Selfmite arrived (a quarter of the adware, recall 0.710 → 0.687). The first post-onset alarm came 38 batches after onset; with a pre-onset alarm rate of 1%, it does not show attribution.
+
+### Classifier context
+
+Across the replay pools, the classifier flags 70.3% of known-family adware flows, 64.9% of Selfmite flows (64.7% and 65.1% for the two Selfmite captures) and 38.1% of benign flows.
+
+## Earlier results (2026-11-20, before the package fix)
+
+These used capture-disjoint groups and the earlier metrics. Kept for the record; see the [sweep results](../experiment-results/placeholder-sweep.md) for full tables.
+
+- **v1 groups** (`results/mixed_replay_20261120/`): the K-fold check had 83 normal batches from only 6 adware captures; 6 alarmed (7.2%), 5 of them in one fold. Mixed batches alarmed on 5 of 100 known-only batches, compared with 80 of 91 time-ordered batches.
+- **v2 groups** (`results/mixed_replay_20261120_v2/`): 18 of 368 K-fold batches alarmed (4.9%, nominal bound 7.2%). The paired Selfmite check was summarized as "recall dropped 0.095 but alarms rose only from 1 to 3 of 40, so the detector does not fire". That compared a mean drop with alarm counts. At batch level, the detector alarmed on 2 of the 24 batches whose measured recall fell by at least 5 points (and 1 of the other 16): it missed most measured drops, not all of them.
+
+  An earlier note that the two v2 Selfmite captures were "probably harder" was wrong. Whole-pool Selfmite recall was 64.9% in v2 against 63.9% in v1, and the two captures are flagged at nearly the same rate. The larger v2 drop came mostly from a different set of control batches.
 
 ## Limitations
 
-- Batches are assembled from app pieces; they are not a natural deployment stream.
-- Six adware apps in the detector calibration group is too few to represent known-adware variation.
-- The recording-period difference between classes (see above) cannot be fixed by batch construction.
-- One app split, one seed and one unseen family; the replay apps were examined in earlier experiments.
-- The results depend on placeholder settings. Agree on the adware share range and schedule, then re-run.
-- The mixed batches are evaluated from scored pools. They are not yet produced as `Batch` objects for `pipeline.orchestrator`, which retraining experiments will need.
+- Batches are assembled from app pieces, and the 5–30% adware share is an assumption.
+- Recording-period fingerprints and capture-level labels (see above) cannot be fixed by batch construction.
+- One app split and one seed; one unseen family with 2 replay captures; replay captures were examined in earlier experiments.
+- The bounds are nominal; batches are not independent.
+- The scored pools cache the frozen model's probabilities. They are not produced as `Batch` objects for `pipeline.orchestrator`, which retraining experiments will need.

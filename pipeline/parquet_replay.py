@@ -11,6 +11,7 @@ import pyarrow.parquet as pq
 
 from .interfaces import Batch
 from .partitioning import FEATURE_COLUMNS, LABEL_COLUMN, METADATA_COLUMNS
+from .reserve import check_not_reserved
 
 _SORTED_KEY = b"cse542.global_timestamp_sort"
 _SORTED_VALUE = b"stable-input-order-v1"
@@ -120,8 +121,9 @@ def sort_parquet(source, destination, *, chunk_rows=50000, merge_fan_in=8, merge
 
 class ParquetPartitions:
     """Replay an output from sort_parquet; each iterator reads its own file stream."""
-    def __init__(self, path):
+    def __init__(self, path, *, allow_reserved=False):
         self.path = Path(path)
+        self.allow_reserved = allow_reserved  # see pipeline.reserve
         parquet = pq.ParquetFile(self.path)
         schema = parquet.schema_arrow
         if (schema.metadata or {}).get(_SORTED_KEY) != _SORTED_VALUE:
@@ -172,6 +174,9 @@ class ParquetPartitions:
                 pending = rest.to_batches()
                 pending_count -= size
                 frame = table.to_pandas()
+                # Time-ordered reads are not filtered by app, so check each batch for reserved captures.
+                check_not_reserved(set(frame['app_id'].astype(str)), allow=self.allow_reserved,
+                                   context='ParquetPartitions (global timestamp split)')
                 yield Batch(batch_id, frame.loc[:, FEATURE_COLUMNS].reset_index(drop=True),
                             frame[LABEL_COLUMN].reset_index(drop=True),
                             frame.loc[:, METADATA_COLUMNS].reset_index(drop=True))

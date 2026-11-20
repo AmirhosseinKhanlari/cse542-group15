@@ -1,5 +1,7 @@
 # Random Forest and LightGBM comparison
 
+> **Reproducing these results (since 2026-11-20).** The real-data experiments in this guide read v1 replay, which contains captures now reserved as the final test, so the pipeline refuses to run them by default. Prefix a command with `CSE542_ALLOW_FINAL_TEST=1` to reproduce the historical results; do not use them for new tuning. See [app groups](../data/app-groups.md#final-test-guard).
+
 On 2026-11-03, we compared the saved Random Forest with an untuned LightGBM classifier on the same real data and app assignments. This is one exploratory run, not evidence that either model will generalize to every unseen family.
 
 ## Setup

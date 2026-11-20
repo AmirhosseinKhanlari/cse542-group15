@@ -1,5 +1,7 @@
 # Drift detector integration
 
+> **Reproducing these results (since 2026-11-20).** The real-data experiments in this guide read v1 replay, which contains captures now reserved as the final test, so the pipeline refuses to run them by default. Prefix a command with `CSE542_ALLOW_FINAL_TEST=1` to reproduce the historical results; do not use them for new tuning. See [app groups](../data/app-groups.md#final-test-guard).
+
 The teammate's detector and tests were copied unchanged from `upstream/drift-detection` (commit `2227276`), without merging that branch. The upstream `.gitignore` and the current branch both change the same lines, so a future merge requires conflict resolution. See [the teammate's guide](../../drift_detection/README_drift.md) for their standalone experiments and their reported results; those results have not been independently reproduced by this integration.
 
 ## Inputs and calibration

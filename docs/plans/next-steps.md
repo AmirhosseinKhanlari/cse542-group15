@@ -2,11 +2,22 @@
 
 The local data partitioners, Random Forest baseline, and calibrated drift adapter are implemented. The selected demo baseline is the [unweighted Random Forest at a 0.20 threshold](../developer/classifier.md#selected-baseline-for-the-local-drift-demo); a threshold wrapper and dedicated real-data replay implement this choice; the original classifier default remains unchanged. See [architecture](../architecture/overview.md) and [baseline results](../developer/classifier.md) for current behavior; the existing decision engine is a mock.
 
-1. The shared [app groups](../data/app-groups.md) now provide reproducible training, validation, detector calibration and replay apps from one committed file. Agree whether to keep this split or create a fresh one before final claims, and how to cover more unseen families. The split is not a causal time cutoff.
-2. Agree on the normal adware share range, batch size and Selfmite schedule. These are placeholders in `configs/drift_experiment.yaml`. The [mixed-batch false-alarm check](../developer/mixed-replay.md) is implemented; with the placeholders it measured 6 of 83 normal batches alarming (upper bound 13.8%, target 5%), so the target is not yet met. More known-adware apps in the detector calibration group (currently 6) would likely help.
+1. **Freeze the evaluation contract** (team decisions; see [mixed-batch replay](../developer/mixed-replay.md#evaluation-contract)). The placeholders in `configs/drift_experiment.yaml` are:
+   - the normal adware share range and batch size;
+   - the **degradation limits** that deserve an investigation (currently a recall drop of 0.05 or a 5-point rise in benign flows flagged);
+   - the acceptable false-alarm rate (`acceptance_max_rate`), which is now separate from the calibration budget (`calibration_alpha`);
+   - whether the unit of investigation is one batch or a sustained episode;
+   - when labels arrive, and how many investigations are affordable.
+2. **Detector findings so far** (package-disjoint [v3 app groups](../data/app-groups.md), base settings):
+   - **Normal traffic:** the K-fold check gives 4.6%, but the frozen final detector alarms on 8.6% of normal batches from new replay packages (nominal bound 12.0%), varying by app group. Try calibrating below the requirement, then re-check on the frozen detector.
+   - **Selfmite:** with all adware switched to Selfmite, recall drops about 0.056 per pair, yet the detector alarmed on 0 of 21 degraded batches. Its flag-rate signal has a wide normal range because normal batches vary from 5% to 30% adware, so a recall drop of this size barely moves it. Coordinate detector changes with its owner.
+   - **Benign shift:** with all benign flows from Benign2017, the benign flag rate rises about 9 points and the detector alarmed on 10 of 29 degraded batches.
+
+   These come from one split, one seed and a few captures. The final test (310 captures, reserved and guarded from 2026-11-20) was not used, but all of its captures were evaluated earlier as part of v1 replay. A confirmatory result needs unexamined captures or a frozen protocol repeated across several package and family holdouts.
 3. Decide when ground-truth labels become available and how known-family and unseen-family metrics will be reported. Avoid using replay labels for alarm calibration or model selection.
 4. Define what an incremental Random Forest update means and how the decision engine compares update and full-retrain costs. Neither real retraining nor cost-aware decisions are implemented.
-5. Compare strategies on clearly specified, comparable evaluation data, then consider AWS storage and orchestration after the local pipeline is stable.
+5. **Build one replay that every strategy consumes.** Persist row IDs and order, features, and label-release times, so keep / incremental / full retrain run on identical traffic and label budgets. Each strategy must predict before seeing labels, update only from released labels, and score later batches with its own model version. The mixed-batch pools cache the frozen forest's probabilities, so reusing them after retraining would silently evaluate the old model. Decide whether detector thresholds are recalibrated after a model change. Define "incremental" precisely: adding trees to a Random Forest does not update its existing trees.
+6. Compare strategies by recall, benign false-positive rate and F1, alongside investigations, labels consumed, update and inference time, and peak memory. Start locally; AWS is not the blocker.
 
 The [global-time baseline](../developer/classifier.md#real-data-baseline-results) has no adware in replay; the [app-disjoint baseline](../developer/classifier.md#app-disjoint-real-data-results-2026-11-02) has both classes, but mixes known and unseen families. Its score is not directly comparable to the global-time score. A preliminary real-data detector replay has been run, but its thresholds and false-alarm behavior have not been independently validated; see [the diagnostic](../developer/drift-detection.md#exploratory-real-data-replay-2026-11-03).
 

@@ -20,6 +20,10 @@ The standalone [Random Forest baseline](classifier.md) implements `predict` and 
 
 `pipeline.app_partitioning.AppDisjointPartitions` provides the same training and replay batch iterators over whole-app splits, plus app IDs and family/class counts in `summary`. It filters the sorted input lazily. See [partitioning](../data/partitioning.md#app-disjoint-partitioning) for guarantees and limitations. `pipeline.app_groups.AppGroups` builds on it to provide the four shared app groups (training, validation, detector calibration, replay) from the committed `splits/app_groups.json`, with `batches(data, group)` returning the same `Batch` objects; see [app groups](../data/app-groups.md).
 
+**Reserved final test.** `pipeline.reserve` guards the final-test captures of `splits/app_groups_v3.json`: `app_batches`, `AppDisjointPartitions`, `AppGroups.batches` and the global-timestamp `ParquetPartitions` raise `ReservedDataError` before reading them, unless the caller passes `allow_reserved=True` or sets `CSE542_ALLOW_FINAL_TEST=1` (to reproduce results from before 2026-11-20). Use `AppGroups.final_test_batches(data, final_evaluation=True)` only for the final, frozen evaluation.
+
+**Package identity.** Several captures can record one Android package. Code that groups captures (folds, app pieces) should use `AppGroups.identity`, which returns the package for v3 groups. The mixed-batch pools (`pipeline.mixed_windows.build_pools`) cache one model's probabilities; a strategy that updates the model must score flows again rather than reuse them.
+
 The [drift adapter](drift-detection.md) implements `DriftDetector.check` using a separately fitted reference and calibrated thresholds. It obtains probabilities through `BaselineClassifier.predict_adware_probability` and keeps replay labels outside the detector.
 
 ## Code quality and remaining integration decisions

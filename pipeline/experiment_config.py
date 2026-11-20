@@ -8,16 +8,32 @@ DEFAULT_CONFIG = Path(__file__).resolve().parent.parent / 'configs' / 'drift_exp
 REQUIRED = {
     'seed': int,
     'inputs.data': str, 'inputs.app_groups': str, 'inputs.model': str,
+    'degradation_limits.recall_drop': float, 'degradation_limits.benign_flag_rate_rise': float,
     'classifier.decision_threshold': float,
     'windows.size': int, 'windows.app_piece_flows': int,
     'windows.adware_share.min': float, 'windows.adware_share.max': float,
     'reference.benign_flows': int, 'reference.adware_flows': int,
-    'detector.false_alarm_target': float, 'detector.uncertainty_confidence': float,
+    'detector.calibration_alpha': float, 'detector.uncertainty_confidence': float,
     'detector.psi_feature_quantile': float, 'detector.bootstrap_windows': int,
     'false_alarm_check.folds': int, 'false_alarm_check.bound_confidence': float,
+    'false_alarm_check.acceptance_max_rate': float,
+    'frozen_normal_check.app_groups': int,
     'paired_check.unseen_fractions': list, 'paired_check.batches': int,
+    'benign_shift_check.shifted_benign_sets': list, 'benign_shift_check.fractions': list,
+    'benign_shift_check.batches': int,
     'replay.schedule': list,
 }
+
+
+def _check_fractions(name, values):
+    if not values:
+        raise ValueError(f'{name} must not be empty')
+    for i, value in enumerate(values):
+        _check_type(f'{name}[{i}]', value, float)
+        if not 0 < value <= 1:
+            raise ValueError(f'{name}[{i}] must be in (0, 1], got {value}')
+    if len(set(values)) != len(values):
+        raise ValueError(f'{name} must not repeat a value')
 
 
 def get(config, dotted):
@@ -55,10 +71,13 @@ def validate(config):
     between('classifier.decision_threshold', 0, 1)
     between('windows.adware_share.min', 0, 1)
     between('windows.adware_share.max', 0, 1)
-    between('detector.false_alarm_target', 0, 1, open_low=True)
+    between('detector.calibration_alpha', 0, 1, open_low=True)
+    between('false_alarm_check.acceptance_max_rate', 0, 1, open_low=True)
     between('detector.uncertainty_confidence', 0, 1, open_low=True)
     between('detector.psi_feature_quantile', 0, 1, open_low=True)
     between('false_alarm_check.bound_confidence', 0, 1, open_low=True)
+    between('degradation_limits.recall_drop', 0, 1, open_low=True)
+    between('degradation_limits.benign_flag_rate_rise', 0, 1, open_low=True)
     if get(config, 'windows.adware_share.min') > get(config, 'windows.adware_share.max'):
         raise ValueError('windows.adware_share.min must not exceed max')
     for name in ('windows.size', 'windows.app_piece_flows', 'reference.benign_flows',
@@ -67,15 +86,16 @@ def validate(config):
             raise ValueError(f'{name} must be positive')
     if get(config, 'false_alarm_check.folds') < 2:
         raise ValueError('false_alarm_check.folds must be at least 2')
-    fractions = get(config, 'paired_check.unseen_fractions')
-    if not fractions:
-        raise ValueError('paired_check.unseen_fractions must not be empty')
-    for i, fraction in enumerate(fractions):
-        _check_type(f'paired_check.unseen_fractions[{i}]', fraction, float)
-        if not 0 < fraction <= 1:
-            raise ValueError(f'paired_check.unseen_fractions[{i}] must be in (0, 1], got {fraction}')
-    if get(config, 'paired_check.batches') < 1:
-        raise ValueError('paired_check.batches must be positive')
+    if get(config, 'frozen_normal_check.app_groups') < 1:
+        raise ValueError('frozen_normal_check.app_groups must be positive')
+    _check_fractions('paired_check.unseen_fractions', get(config, 'paired_check.unseen_fractions'))
+    _check_fractions('benign_shift_check.fractions', get(config, 'benign_shift_check.fractions'))
+    for name in ('paired_check.batches', 'benign_shift_check.batches'):
+        if get(config, name) < 1:
+            raise ValueError(f'{name} must be positive')
+    sets = get(config, 'benign_shift_check.shifted_benign_sets')
+    if not sets or not all(isinstance(s, str) and s for s in sets):
+        raise ValueError('benign_shift_check.shifted_benign_sets must list benign collection names')
     schedule = get(config, 'replay.schedule')
     if not schedule:
         raise ValueError('replay.schedule must not be empty')
@@ -86,6 +106,11 @@ def validate(config):
         _check_type(f'replay.schedule[{i}].unseen_fraction', phase['unseen_fraction'], float)
         if phase['batches'] < 1 or not 0 <= phase['unseen_fraction'] <= 1:
             raise ValueError(f'replay.schedule[{i}] has an invalid value')
+    # One exposure episode: known-only phases first, then phases with the unseen family.
+    # (Detection delay is measured from the first batch that actually contains unseen flows.)
+    exposed = [phase['unseen_fraction'] > 0 for phase in schedule]
+    if any(exposed[i] and not exposed[i + 1] for i in range(len(exposed) - 1)):
+        raise ValueError('replay.schedule must not return to unseen_fraction 0 after the unseen family appears')
     placeholders = config.get('placeholders', [])
     if not isinstance(placeholders, list):
         raise ValueError('placeholders must be a list of setting names')

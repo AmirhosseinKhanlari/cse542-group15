@@ -1,43 +1,53 @@
 # Settings for the mixed-batch drift experiment (experiments/mixed_replay_check.py).
 #
 # Values listed under `placeholders` have NOT been agreed by the team yet. They are
-# reasonable starting points so the code can run; every run copies this file into
-# its output and repeats the placeholder list in its summary.
+# reasonable starting points so the code can run; every run copies this file (and the
+# fully resolved settings) into its output and repeats the placeholder list in its summary.
 #
 # Group names follow docs/data/app-groups.md: training, validation,
-# detector_calibration, replay.
+# detector_calibration, replay, final_test, excluded. This experiment never reads
+# final_test (reserved) or excluded.
 
 placeholders:
   - windows.size
   - windows.adware_share
   - replay.schedule
+  - degradation_limits
+  - false_alarm_check.acceptance_max_rate
 
 seed: 42                        # one seed for window building, calibration and replay
 
 inputs:
   data: data-cleaning/output/flows_sorted.parquet
-  app_groups: splits/app_groups.json
-  model: results/app_disjoint.joblib        # unweighted Random Forest, 579 training apps
+  app_groups: splits/app_groups_v3.json     # v3: package-disjoint evaluation groups (detector
+                                            # calibration, replay, final test share no package
+                                            # with any other group); training unchanged
+  model: results/app_disjoint.joblib        # unweighted Random Forest, 579 training captures
+
+degradation_limits:             # PLACEHOLDER: classifier degradation that deserves an
+  recall_drop: 0.05             # investigation, judged per batch against its paired control.
+  benign_flag_rate_rise: 0.05   # A batch is "degraded" if EITHER limit is reached.
 
 classifier:
   decision_threshold: 0.20      # agreed 2026-11-04: flag a flow when P(adware) > 0.20
 
 windows:
-  size: 1000                    # PLACEHOLDER: flows per batch. 1,000 gives ~100 distinct
-                                # false-alarm test windows from the detector calibration
-                                # apps; 2,000 gives only ~50 (60 needed to claim <= 5%).
+  size: 1000                    # PLACEHOLDER: flows per batch. At least 59 distinct normal
+                                # batches with no alarm are needed for a nominal claim of a
+                                # <= 5% false-alarm rate.
   app_piece_flows: 100          # a batch is built from shuffled pieces of at most this many
                                 # consecutive flows of one app, so many apps mix in a batch
-  adware_share:                 # PLACEHOLDER: what the team treats as normal traffic. Each
-    min: 0.05                   # batch draws its adware share uniformly from [min, max].
-    max: 0.30                   # Agree on this before looking at replay labels.
+  adware_share:                 # PLACEHOLDER: assumed normal traffic (a simulation assumption,
+    min: 0.05                   # not measured prevalence). Each batch draws its adware share
+    max: 0.30                   # uniformly from [min, max]. Agree on it without replay labels.
 
 reference:                      # training flows the PSI signal compares against
   benign_flows: 36000
   adware_flows: 4000
 
 detector:
-  false_alarm_target: 0.05      # alpha: share of normal batches allowed to alarm (all signals)
+  calibration_alpha: 0.05       # budget used to SET thresholds: share of normal batches allowed
+                                # to alarm (all signals together; split over the 3 signals)
   uncertainty_confidence: 0.8   # a flow is "uncertain" when max(p, 1 - p) < this
   psi_feature_quantile: 0.99    # per-feature PSI threshold quantile (teammate default)
   bootstrap_windows: 600        # resampled normal batches used to set thresholds
@@ -45,16 +55,27 @@ detector:
 false_alarm_check:              # app-grouped K-fold on the detector calibration apps
   folds: 5
   bound_confidence: 0.95        # one-sided Clopper-Pearson upper bound on the false-alarm rate
+  acceptance_max_rate: 0.05     # PLACEHOLDER: requirement used to JUDGE a measured rate. Separate
+                                # from calibration_alpha, so the detector can be calibrated below
+                                # the requirement (e.g. 0.03) and still be judged against 0.05.
 
-paired_check:                   # Paired batches from replay apps. Each pair has the same benign
-  unseen_fractions: [0.25, 0.5, 1.0]  # flows and total adware count; this FRACTION OF THE ADWARE
-  batches: 60                   # flows is switched from known families to Selfmite (1.0 = all
-                                # adware is Selfmite). At 1.0, 60 batches of 1,000 use ~10,500
-                                # of the 12,932 Selfmite flows in the replay apps.
+frozen_normal_check:            # final thresholds (all detector calibration apps), tested on
+  app_groups: 5                 # normal batches of replay apps, split into this many app groups
+
+paired_check:                   # Selfmite substitution, paired batches from replay apps. Each pair
+  unseen_fractions: [0.25, 0.5, 1.0]  # has the same benign flows and adware count; this FRACTION
+  batches: 40                   # OF THE ADWARE flows is switched from known families to Selfmite
+                                # (1.0 = all adware). At 1.0, 40 batches of 1,000 use ~7,000 of
+                                # the 7,125 Selfmite flows in the replay apps.
+
+benign_shift_check:             # Benign substitution, paired batches from replay apps. Control
+  shifted_benign_sets: [Benign2017]   # benign flows come from the other benign collections; this
+  fractions: [0.25, 0.5, 1.0]   # FRACTION OF THE BENIGN flows is switched to the shifted collection.
+  batches: 40                   # Benign2017 apps were recorded in June 2017, like the adware.
 
 replay:
-  schedule:                     # PLACEHOLDER: batches built from replay apps, in order.
-    - batches: 100              # unseen_fraction = fraction of each batch's ADWARE flows that
-      unseen_fraction: 0.0      # are Selfmite (replacing known families). 0.25 with 5-30%
-    - batches: 100              # adware is about 4% of the whole batch on average.
+  schedule:                     # PLACEHOLDER: batches built from replay apps, in order. One
+    - batches: 100              # episode only: known-only phases, then unseen phases (no return).
+      unseen_fraction: 0.0      # unseen_fraction = fraction of each batch's ADWARE flows that are
+    - batches: 100              # Selfmite. 0.25 with 5-30% adware is about 4% of the batch.
       unseen_fraction: 0.25

@@ -9,6 +9,7 @@ import pyarrow.parquet as pq
 from .interfaces import Batch
 from .parquet_replay import ParquetPartitions, _positive
 from .partitioning import FEATURE_COLUMNS, LABEL_COLUMN, METADATA_COLUMNS
+from .reserve import check_not_reserved
 
 
 class AppDisjointPartitions:
@@ -84,19 +85,29 @@ class AppDisjointPartitions:
                         'requested_unseen_families': sorted(held_out),
                         'training_app_ids': sorted(self.training_apps), 'replay_app_ids': sorted(self.replay_apps)}
 
-    def _batches(self, ids, batch_size):
-        return app_batches(self.path, ids, batch_size)
+    def _batches(self, ids, batch_size, allow_reserved=False):
+        return app_batches(self.path, ids, batch_size, allow_reserved=allow_reserved)
 
-    def training_batches(self, batch_size=10000):
-        return self._batches(self.training_apps, batch_size)
+    def training_batches(self, batch_size=10000, allow_reserved=False):
+        return self._batches(self.training_apps, batch_size, allow_reserved)
 
-    def replay_batches(self, batch_size=10000):
-        return self._batches(self.replay_apps, batch_size)
+    def replay_batches(self, batch_size=10000, allow_reserved=False):
+        return self._batches(self.replay_apps, batch_size, allow_reserved)
 
 
-def app_batches(path, ids, batch_size=10000):
-    """Yield chronological `Batch` objects containing only flows from `ids`."""
+def app_batches(path, ids, batch_size=10000, *, allow_reserved=False):
+    """Chronological `Batch` objects containing only flows from `ids`.
+
+    Raises `ReservedDataError` immediately if `ids` include reserved final-test
+    captures, unless reading them is explicitly allowed (see `pipeline.reserve`).
+    """
     _positive(batch_size, 'batch_size')
+    ids = frozenset(ids)
+    check_not_reserved(ids, allow=allow_reserved, context='app_batches')
+    return _app_batches(path, ids, batch_size)
+
+
+def _app_batches(path, ids, batch_size):
     columns = [*FEATURE_COLUMNS, LABEL_COLUMN, *METADATA_COLUMNS]
     value_set = pa.array(sorted(ids), type=pa.string())
     pending, size, batch_id = [], 0, 0

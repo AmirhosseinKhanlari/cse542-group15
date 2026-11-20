@@ -1,5 +1,7 @@
 # App coverage experiment
 
+> **Reproducing these results (since 2026-11-20).** The real-data experiments in this guide read v1 replay, which contains captures now reserved as the final test, so the pipeline refuses to run them by default. Prefix a command with `CSE542_ALLOW_FINAL_TEST=1` to reproduce the historical results; do not use them for new tuning. See [app groups](../data/app-groups.md#final-test-guard).
+
 This classifier-only experiment tests whether adding training apps changes Random Forest performance while replay apps remain fixed. The implementation is `experiments/app_coverage_check.py`.
 
 ## Design
