@@ -1,0 +1,54 @@
+# Settings for the mixed-batch drift experiment (experiments/mixed_replay_check.py).
+#
+# Values listed under `placeholders` have NOT been agreed by the team yet. They are
+# reasonable starting points so the code can run; every run copies this file into
+# its output and repeats the placeholder list in its summary.
+#
+# Group names follow docs/data/app-groups.md: training, validation,
+# detector_calibration, replay.
+
+placeholders:
+  - windows.size
+  - windows.adware_share
+  - replay.schedule
+
+seed: 42                        # one seed for window building, calibration and replay
+
+inputs:
+  data: data-cleaning/output/flows_sorted.parquet
+  app_groups: splits/app_groups.json
+  model: results/app_disjoint.joblib        # unweighted Random Forest, 579 training apps
+
+classifier:
+  decision_threshold: 0.20      # agreed 2026-11-04: flag a flow when P(adware) > 0.20
+
+windows:
+  size: 1000                    # PLACEHOLDER: flows per batch. 1,000 gives ~100 distinct
+                                # false-alarm test windows from the detector calibration
+                                # apps; 2,000 gives only ~50 (60 needed to claim <= 5%).
+  app_piece_flows: 100          # a batch is built from shuffled pieces of at most this many
+                                # consecutive flows of one app, so many apps mix in a batch
+  adware_share:                 # PLACEHOLDER: what the team treats as normal traffic. Each
+    min: 0.05                   # batch draws its adware share uniformly from [min, max].
+    max: 0.30                   # Agree on this before looking at replay labels.
+
+reference:                      # training flows the PSI signal compares against
+  benign_flows: 36000
+  adware_flows: 4000
+
+detector:
+  false_alarm_target: 0.05      # alpha: share of normal batches allowed to alarm (all signals)
+  uncertainty_confidence: 0.8   # a flow is "uncertain" when max(p, 1 - p) < this
+  psi_feature_quantile: 0.99    # per-feature PSI threshold quantile (teammate default)
+  bootstrap_windows: 600        # resampled normal batches used to set thresholds
+
+false_alarm_check:              # app-grouped K-fold on the detector calibration apps
+  folds: 5
+  bound_confidence: 0.95        # one-sided Clopper-Pearson upper bound on the false-alarm rate
+
+replay:
+  schedule:                     # PLACEHOLDER: batches built from replay apps, in order.
+    - batches: 100              # unseen_share = share of the WHOLE batch that is the
+      unseen_share: 0.0         # unseen family (Selfmite); it replaces known adware.
+    - batches: 100
+      unseen_share: 0.05

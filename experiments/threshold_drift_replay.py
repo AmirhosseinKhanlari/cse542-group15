@@ -22,11 +22,11 @@ from pipeline.classifier import BaselineClassifier, ThresholdClassifier
 from pipeline.drift_adapter import CalibratedDriftAdapter
 
 
-def training_reference(parts, model, seed):
+def training_reference(parts, model, seed, benign_flows=36000, adware_flows=4000):
     """Reservoir sampling by random keys, from training apps only."""
     rng = np.random.default_rng(seed)
     names = list(model.feature_names)
-    limits = {0: 36000, 1: 4000}
+    limits = {0: benign_flows, 1: adware_flows}
     reservoir = {label: (np.empty((0, len(names)), dtype=np.float32), np.empty(0)) for label in limits}
     for batch in parts.training_batches(10000):
         labels = batch.labels.to_numpy()

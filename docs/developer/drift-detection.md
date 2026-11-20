@@ -105,3 +105,5 @@ python3 -m experiments.threshold_drift_replay --output results/threshold_drift_r
 ```
 
 The Linux memory watchdog stops the process at 6.5 GiB RSS or below 1 GiB available system memory. Local Git-ignored `results/threshold_drift_replay_20261104/` contains `summary.json`, `windows.json`, `reference.json`, `thresholds.json`, and `assignments.json`. The summary records the model SHA-256 and data/training-app signatures; artifacts and the model must be obtained or reproduced locally by teammates. The app/family counts omit unused categorical levels. Existing result directories are not overwritten. Next, assess no-change alarm behavior on independent representative apps and compare controlled changes across multiple families before connecting decisions or retraining.
+
+A [mixed-batch replay](mixed-replay.md) (2026-11-20) replaces this time-ordered replay. Time-ordered batches are almost all-benign or all-adware because of how the data was recorded. On mixed batches the detector alarmed on 5 of 100 known-only batches, and the false-alarm check measured 6 of 83 normal batches (upper bound 13.8%, target 5%).
