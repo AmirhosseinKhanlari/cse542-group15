@@ -1,12 +1,13 @@
 # Update-strategy comparison
 
-`experiments/update_comparison.py` compares three ways of keeping the classifier current, on one shared replay:
+`experiments/update_comparison.py` compares four ways of keeping the classifier current, on one shared replay:
 
 | Strategy | At each update opportunity with new labels |
 | --- | --- |
 | **keep** | Nothing: the frozen Random Forest (`results/app_disjoint.joblib`) is never updated |
 | **incremental** | Adds new trees (placeholder: 10) fitted only on the labels it has not used yet, using scikit-learn's warm start. Existing trees are never changed, and every tree has an equal vote, so trees added for one kind of traffic also shape predictions on all other traffic |
 | **full retrain** | Refits a new forest with the baseline's hyperparameters (100 trees, `random_state=42`) on the original training data plus every released label |
+| **threshold only** (`retune_threshold`) | Keeps the frozen forest, but re-picks the decision threshold on every released label, with the rule that chose 0.20 on validation: highest F1 over 0.05, 0.10, ..., 0.95, ties broken by precision, then by the higher threshold (F1 is computed exactly, so exact ties go to precision). A re-tune that keeps the same threshold counts as performed but not as an effective update. A control for how much of an update's effect is only a threshold shift |
 
 This is **step 1**: update opportunities come on a fixed schedule, so every strategy gets the same chances to act. Step 2 will compare this scheduled policy with alarm-triggered updates. Without step 1, a silent alarm could make the three strategies look identical simply because none of them got to act. The drift detector is not used here.
 
@@ -29,7 +30,7 @@ Each batch has 1,000 flows with an adware share drawn from 5–30%, as in the de
 - **Schedule** (placeholder): an update opportunity after every 20th batch. An update affects the following batches only; each strategy scores every batch with its own current model.
 - **Opportunities without new labels** (e.g. before the first labels arrive) are skipped by every strategy; full retrain does not refit on unchanged data.
 - **Incremental skips** an opportunity whose new labels contain only one class, because fitting trees on one class would reset the forest's class list. Those labels are kept and used at its next update.
-- **Updated models are scored on later flows from the same replay apps** that supplied their labels, as in deployment (labels come from the apps' own traffic). In the reported runs, every Selfmite flow and most Benign2017 flows came from apps with already released labels. Results are therefore also split into flows from apps with and without released labels at the time.
+- **Updated models are scored on later flows from the same replay apps** that supplied their labels, as in deployment (labels come from the apps' own traffic). After the first update that used Selfmite labels, every Selfmite flow came from an app with released labels. Over the whole Selfmite phase, 41% (placeholder) and 14% (generous labels) of Selfmite flows were scored before their app had any released label. Results are also split into flows from apps with and without released labels at scoring time. "Released" does not mean the scoring model has trained on them yet: under the schedule, labels can wait up to 19 batches for the next update.
 
 ## Measurements
 
@@ -37,8 +38,10 @@ Per batch and per strategy: the confusion matrix with the model version in use, 
 
 Every strategy scores the **same flows**, so strategies are compared directly against `keep`. Comparing one strategy before and after an update is misleading, because the batches themselves differ: `keep` also changes between segments without ever updating.
 
-- **Pooled difference from keep**, for recall and the benign flag rate, with a 95% bootstrap CI that **resamples apps (packages)**, not batches. Batches are not independent: one app's flows are spread over many batches, and a single app can drive a difference. Each comparison also reports the app contributing most and the difference without it.
-- The same difference **split by apps with released labels and apps without**, separating adaptation to apps the model was just trained on from generalisation to other apps.
+- **Pooled difference from keep**, for recall and the benign flag rate, with a 95% bootstrap CI that **resamples apps (packages)**, not batches. Batches are not independent: one app's flows are spread over many batches, and a single app can drive a difference.
+  - The CI is given only when at least 10 apps carry the metric. With fewer, a percentile bootstrap just echoes the per-app values, which are listed instead. This always applies to Selfmite, which has 2 apps.
+  - Each comparison also reports the app with the largest absolute contribution (its signed contribution in metric units), a concentration measure, and the range of the difference when any one app is left out.
+- The same difference **split by apps with released labels and apps without**. This roughly separates apps whose traffic supplied labels from other apps, but not exactly: released labels may not have been used yet.
 - A per-batch mean difference with a batch-level CI is kept in `summary.json` for reference only.
 - **Segments:** all batches of a phase, and "with phase labels": the batches after the first update that used labels from that phase. Keep and full retrain act at the same opportunities, so this segment is shared by every strategy.
 - **Labels by update:** how many released labels, and how many from the unseen family or the shifted benign collection, each update could use. An update's labels only reach the batches after it.
@@ -64,11 +67,24 @@ Results are recorded in [update-strategy results](../experiment-results/update-c
 
 The run refuses an existing output directory. It writes `config.yaml`, `base_config.yaml`, `resolved_config.yaml`, `replay_plan.npz`, one `batches_<strategy>.json` per strategy, `summary.json` (results, update logs, labels by update, flows used, costs, provenance) and `report.md`. The final test group is never read.
 
+## Checkpoint comparison: did continuing to update help?
+
+Comparing a strategy before and after an update mixes the update's effect with differences between batches. `experiments/update_checkpoint_check.py` answers the question directly, for incremental and full retrain:
+
+1. Find T, the first update that could use labels from a shifted phase (Selfmite or benign shift).
+2. Replay the strategy with updates stopped from T (`pipeline.update_checkpoints.StopUpdatingAfter`). Every later batch is then scored by the model as it was just before that update: a saved checkpoint. Everything before T is identical to the continuing run, and this is checked.
+3. Compare the continuing run with the checkpoint on the same batches of the phase after T, with the same app-resampled statistics. The run also reports checkpoint and continuing results against keep.
+
+```sh
+python3 -m experiments.update_checkpoint_check --config configs/update_comparison.yaml --output results/update_checkpoint_repeat
+python3 -m unittest tests.test_update_checkpoints
+```
+
 ## Design notes and limitations
 
 - **Incremental** is one definition among several. Adding trees does not revise what the old trees learned, and equal votes mean trees added during one phase affect every later phase (see the results). Alternatives such as refitting on a sliding window of recent labels, or re-tuning the threshold after updates, are not implemented.
 - **Full retrain** reuses the original training data every time, so new labels are a small share of its training rows and its training cost does not shrink as labels accumulate.
-- The 0.20 decision threshold stays fixed after every update.
+- The decision threshold stays at 0.20 for keep, incremental and full retrain; only the threshold-only strategy changes it.
 - Detector thresholds are not involved in step 1. For step 2, decide whether thresholds are recalibrated after a model change, because the flag-rate and uncertainty signals depend on the model.
 - One plan, one seed and one app split; one unseen family (2 replay captures) and one benign shift scenario.
 - Peak memory is the process high-water mark, not per strategy.

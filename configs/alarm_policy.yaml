@@ -1,0 +1,22 @@
+# Settings for the update-policy comparison, step 2 (experiments/alarm_policy_comparison.py):
+# scheduled updates (step 1) versus updates triggered by drift-detector alarms.
+#
+# The plan, labels, schedule and strategies come from `update_config` (which names its own
+# `base` for data, model, app groups, batch construction, threshold, seed and detector
+# settings), so both policies replay exactly the same batches with the same labels.
+# Values listed under `placeholders` have NOT been agreed by the team.
+
+update_config: configs/update_comparison.yaml
+
+placeholders:
+  - policy.cooldown_batches
+  - detector.recalibrate_after_update
+
+policy:
+  cooldown_batches: 10          # an alarm opens an opportunity only if at least this many batches have
+                                # passed since the last effective update (10: alarms in the 9 batches
+                                # after an update are ignored)
+
+detector:
+  recalibrate_after_update: true  # re-fit alarm thresholds on detector calibration apps scored by the
+                                  # updated model, so "normal" means normal for the current model

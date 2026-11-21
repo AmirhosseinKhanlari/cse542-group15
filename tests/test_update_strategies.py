@@ -11,9 +11,10 @@ from experiments.update_comparison import labels_by_update
 
 from pipeline.experiment_config import DEFAULT_UPDATE_CONFIG, load_config, load_update_config, validate_update
 from pipeline.mixed_windows import WindowSettings
-from pipeline.update_strategies import (GroupData, Incremental, app_totals, build_plan, clustered_difference,
-                                        compare_to_keep, make_strategy, phase_segments, phase_summary, pooled,
-                                        run_strategy)
+from experiments.model_search import choose_threshold as validation_rule
+from pipeline.update_strategies import (GroupData, Incremental, RetuneThreshold, app_totals, build_plan,
+                                        choose_threshold, clustered_difference, compare_to_keep, format_difference,
+                                        make_strategy, phase_segments, phase_summary, pooled, run_strategy)
 
 PHASES = [{'name': 'normal', 'batches': 6, 'unseen_fraction': 0.0, 'benign_shift_fraction': 0.0},
           {'name': 'unseen', 'batches': 6, 'unseen_fraction': 1.0, 'benign_shift_fraction': 0.0},
@@ -234,13 +235,26 @@ class UpdateStrategyTest(unittest.TestCase):
         recall = clustered_difference(mine, keep, 'recall', rng)
         self.assertAlmostEqual(recall['difference'], 5 / 20)              # +5 true positives over 20 adware flows
         self.assertEqual(recall['apps'], 2)                              # only apps with adware flows count
+        self.assertIsNone(recall['ci'])                                  # 2 apps: too few for a CI
+        self.assertEqual(recall['per_app'], {'a': 0.5, 'b': 0.0})
         self.assertEqual(recall['top_app'], 'a')
-        self.assertAlmostEqual(recall['top_app_share_of_difference'], 1.0)
+        self.assertAlmostEqual(recall['top_app_contribution'], 0.25)
+        self.assertAlmostEqual(recall['concentration'], 1.0)
         self.assertAlmostEqual(recall['difference_without_top_app'], 0.0)
-        self.assertLessEqual(recall['ci'][0], recall['difference'])
+        self.assertEqual(recall['leave_one_app_out_range'], [0.0, 0.5])
+        self.assertIn('2 apps: +0.500, +0.000; too few for a CI', format_difference(recall))
         benign = clustered_difference(mine, keep, 'benign_flag_rate', rng)
         self.assertAlmostEqual(benign['difference'], -1 / 10)
         self.assertIsNone(clustered_difference({}, {}, 'recall', rng))
+        # With enough apps there is a CI, and mixed signs keep the concentration below 1.
+        many_keep = {f'x{i}': np.array([0, 0, 5, 5]) for i in range(12)}
+        many_mine = {f'x{i}': np.array([0, 0, 5 - (i % 3 - 1), 5 + (i % 3 - 1)]) for i in range(12)}
+        spread = clustered_difference(many_mine, many_keep, 'recall', rng)
+        self.assertIsNotNone(spread['ci'])
+        self.assertIsNone(spread['per_app'])
+        self.assertLessEqual(spread['ci'][0], spread['difference'])
+        self.assertLess(spread['concentration'], 1.0)
+        self.assertRegex(format_difference(spread), r'^[+-]0\.\d{3} \[[+-]0\.\d{3}, [+-]0\.\d{3}\]$')
 
     def test_labels_by_update_counts_shifted_traffic(self):
         _, _, log, _ = self.replay_with('keep')
@@ -251,6 +265,49 @@ class UpdateStrategyTest(unittest.TestCase):
             self.assertEqual(entry['unseen_family_labels'], int((self.replay.family[rows] == 'Zeta').sum()))
             self.assertEqual(entry['shifted_benign_labels'],
                              int(((self.replay.benign_set[rows] == 'New') & (self.replay.y[rows] == 0)).sum()))
+
+    def test_choose_threshold_breaks_exact_f1_ties_by_precision(self):
+        # Thresholds 0.05-0.25 flag all 8 flows (F1 2/3, precision 0.5); 0.30-0.85 flag only the
+        # two confident adware flows (F1 2/3, precision 1.0): the documented rule takes the higher
+        # precision, then the highest threshold.
+        y = np.array([1, 1, 1, 1, 0, 0, 0, 0])
+        p = np.array([0.9, 0.9, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3])
+        self.assertEqual(choose_threshold(y, p), 0.85)
+
+    def test_choose_threshold_matches_the_validation_rule(self):
+        rng = np.random.default_rng(3)
+        for _ in range(5):
+            y = (rng.random(500) < 0.2).astype(np.int8)
+            p = np.clip(rng.normal(0.25 + 0.35 * y, 0.2), 0, 1)
+            self.assertEqual(choose_threshold(y, p), validation_rule(y, p)[2])
+
+    def test_retune_threshold_keeps_the_model_and_moves_only_the_threshold(self):
+        strategy = make_strategy('retune_threshold', self.model(), new_trees=1, n_jobs=1)
+        model = strategy.model
+        rows, log, _ = run_strategy(strategy, self.plan, self.replay, self.train.X, self.train.y,
+                                    threshold=0.5, interval=4)[0:3]
+        self.assertIs(strategy.model, model)
+        self.assertEqual({r['trees'] for r in rows}, {5})
+        self.assertEqual(rows[0]['threshold'], 0.5)
+        for update in log:
+            self.assertEqual(update['training_rows'], update['labels_released'])     # all released labels
+            released = np.concatenate(self.plan.labelled[:update['newest_labelled_batch'] + 1])
+            expected = choose_threshold(self.replay.y[released],
+                                        strategy.adware_probability(self.replay.X[released]))
+            self.assertEqual(update['threshold'], expected)
+        for row in rows:                                                     # predictions use the current threshold
+            batch = self.plan.batches[row['batch']]
+            pred = strategy.adware_probability(self.replay.X[batch]) > row['threshold']
+            (tn, fp), (fn, tp) = row['confusion_matrix']
+            self.assertEqual(tp + fp, int(pred.sum()))
+        skipped = RetuneThreshold(self.model(), n_jobs=1).update(None, None, None, None, self.train.X[:3],
+                                                                 np.zeros(3, np.int8))
+        self.assertIn('skipped', skipped['action'])
+        for update in log:
+            self.assertIn('changed', update)
+        unchanged = [u for u in log if not u['changed']]
+        if unchanged:                                                        # a re-tune that kept the threshold
+            self.assertTrue(all(u['training_rows'] > 0 for u in unchanged))
 
     def test_full_retrain_releases_the_old_forest_before_fitting(self):
         strategy = make_strategy('full_retrain', self.model(), new_trees=1, n_jobs=1)

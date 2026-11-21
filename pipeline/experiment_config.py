@@ -178,6 +178,8 @@ def validate_update(config, base):
         raise ValueError('strategies.incremental_new_trees must be positive')
     if config['strategies']['n_jobs'] == 0:
         raise ValueError('strategies.n_jobs must not be 0')
+    if not isinstance(config.get('placeholders', []), list):
+        raise ValueError('placeholders must be a list of setting names')
     for name in config.get('placeholders', []):
         try:
             get(config, name)
@@ -191,5 +193,48 @@ def load_update_config(path=DEFAULT_UPDATE_CONFIG):
     config = yaml.safe_load(Path(path).read_text())
     if not isinstance(config, dict) or 'base' not in config:
         raise ValueError('missing setting: base')
+    if not isinstance(config['base'], str):
+        raise ValueError('base must be a path to the drift-experiment config')
     base = load_config(config['base'])
     return base, validate_update(config, base)
+
+
+DEFAULT_ALARM_CONFIG = Path(__file__).resolve().parent.parent / 'configs' / 'alarm_policy.yaml'
+
+
+def validate_alarm(config):
+    """Validate the step-2 (alarm-policy) config on its own; its update config is validated separately."""
+    if not isinstance(config, dict):
+        raise ValueError('configuration must be a mapping')
+    for name, kind in {'update_config': str, 'policy.cooldown_batches': int,
+                       'detector.recalibrate_after_update': bool}.items():
+        try:
+            value = get(config, name)
+        except KeyError:
+            raise ValueError(f'missing setting: {name}') from None
+        if kind is bool:
+            if not isinstance(value, bool):
+                raise ValueError(f'{name} must be true or false, got {value!r}')
+        else:
+            _check_type(name, value, kind)
+    if config['policy']['cooldown_batches'] < 1:
+        raise ValueError('policy.cooldown_batches must be at least 1')
+    if not isinstance(config.get('placeholders', []), list):
+        raise ValueError('placeholders must be a list of setting names')
+    for name in config.get('placeholders', []):
+        try:
+            get(config, name)
+        except KeyError:
+            raise ValueError(f'placeholder {name!r} is not a setting') from None
+    return config
+
+
+def load_alarm_config(path=DEFAULT_ALARM_CONFIG):
+    """Return (base config, update config, alarm config), all validated."""
+    config = yaml.safe_load(Path(path).read_text())
+    if not isinstance(config, dict) or 'update_config' not in config:
+        raise ValueError('missing setting: update_config')
+    if not isinstance(config['update_config'], str):
+        raise ValueError('update_config must be a path to the update-comparison config')
+    base, update = load_update_config(config['update_config'])
+    return base, update, validate_alarm(config)

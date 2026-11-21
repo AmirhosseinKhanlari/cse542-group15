@@ -1,4 +1,4 @@
-"""Update-strategy comparison, step 1: keep / incremental / full retrain with scheduled updates.
+"""Update-strategy comparison, step 1: keep / incremental / full retrain / threshold-only, scheduled updates.
 
 Driven by configs/update_comparison.yaml, which builds on configs/drift_experiment.yaml
 (the frozen v3 detector baseline: same data, model, app groups, batch construction,
@@ -33,9 +33,9 @@ from pipeline.classifier import BaselineClassifier
 from pipeline.experiment_config import DEFAULT_UPDATE_CONFIG, load_update_config
 from pipeline.mixed_windows import WindowSettings
 from pipeline.provenance import code_version, file_sha256
-from pipeline.update_strategies import (STRATEGIES, SUBPOPULATIONS, build_plan, compare_to_keep, load_group,
-                                        make_strategy, phase_segments, phase_summary, pooled, run_strategy,
-                                        subpopulation_masks)
+from pipeline.update_strategies import (STRATEGIES, SUBPOPULATIONS, build_plan, compare_to_keep, format_difference,
+                                        load_group, make_strategy, phase_segments, phase_summary, pooled,
+                                        run_strategy, subpopulation_masks)
 
 
 def peak_rss_bytes():
@@ -70,33 +70,37 @@ def _num(value, digits=3):
 
 
 def _diff(entry, digits=3):
+    return format_difference(entry, digits)
+
+
+def _top(entry):
+    """Largest single-app contribution (signed, in metric units) and the leave-one-app-out range."""
     if not entry:
         return '–'
-    lo, hi = entry['ci']
-    return f"{entry['difference']:+.{digits}f} [{lo:+.{digits}f}, {hi:+.{digits}f}]"
+    low, high = entry['leave_one_app_out_range'] or (None, None)
+    spread = f'{low:+.3f} to {high:+.3f}' if low is not None else '–'
+    return f"{entry['top_app_contribution']:+.3f} ({entry['top_app'][:8]}, {entry['top_app_flows']} flows) / {spread}"
 
 
 def report(summary):
     phases = [p['name'] for p in summary['plan']['phases']]
     compared = summary['compared_to_keep']
-    lines = ['| Phase | Batches | Recall: keep / incremental / full | Benign flagged: keep / incremental / full | '
-             'F1: keep / incremental / full |', '|' + ' --- |' * 5]
+    names = ' / '.join(STRATEGIES)
+    lines = [f'| Phase | Batches | Recall: {names} | Benign flagged: {names} | F1: {names} |', '|' + ' --- |' * 5]
     for phase in phases:
         cells = {metric: ' / '.join(_num(summary['strategies'][n]['phases'][phase]['all'][metric]) for n in STRATEGIES)
                  for metric in ('recall', 'benign_flag_rate', 'f1')}
         batches = summary['strategies']['keep']['phases'][phase]['all']['batches']
         lines.append(f"| {phase} | {batches} | {cells['recall']} | {cells['benign_flag_rate']} | {cells['f1']} |")
     lines += ['', '| Phase | Segment (batches) | Strategy | Recall vs keep [95% CI, apps resampled] | '
-              'Largest single-app share / recall vs keep without it | Benign flagged vs keep [95% CI] |',
+              'Recall: largest single-app contribution / range leaving one app out | Benign flagged vs keep [95% CI] |',
               '|' + ' --- |' * 6]
     for phase in phases:
         for segment in ('all', 'with_phase_labels'):
             for name in STRATEGIES[1:]:
                 entry = compared[name][phase][segment]
                 recall = entry['pooled']['all']['recall']
-                share = '–' if not recall or recall['top_app_share_of_difference'] is None else \
-                    f"{recall['top_app_share_of_difference']:.0%} / {_num(recall['difference_without_top_app'])}"
-                lines.append(f"| {phase} | {segment} ({entry['batches']}) | {name} | {_diff(recall)} | {share} | "
+                lines.append(f"| {phase} | {segment} ({entry['batches']}) | {name} | {_diff(recall)} | {_top(recall)} | "
                              f"{_diff(entry['pooled']['all']['benign_flag_rate'])} |")
     lines += ['', '| Phase | Strategy | Recall vs keep: apps with released labels / without | '
               'Benign flagged vs keep: apps with released labels / without |', '|' + ' --- |' * 4]
@@ -208,11 +212,14 @@ def run(config_path, output):
             'Scheduled update opportunities only; the drift detector is not used (step 2).',
             'Incremental means adding trees fitted on new labels; existing trees are never changed.',
             'Updated models are scored on later flows from the same replay apps that supplied labels; results are '
-            'split into flows from apps with and without released labels.',
+            'split into flows from apps with and without released labels (released, not necessarily used yet).',
+            'With fewer than 10 apps carrying a metric (e.g. the 2 Selfmite apps), no CI is given; per-app values '
+            'are reported instead.',
             'CIs resample apps (packages) within one plan and one fitted model per update; they do not cover '
             'variation across plans, seeds or app splits.',
             'Recall is on flows from adware-labelled captures; labels come from the capture.',
-            'The 0.20 decision threshold is fixed after every update.',
+            'The 0.20 decision threshold stays fixed for keep, incremental and full retrain; retune_threshold '
+            're-picks it on released labels.',
             'Peak memory is the process high-water mark, not per strategy.'],
     }
     (output / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')

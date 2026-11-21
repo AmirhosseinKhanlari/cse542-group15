@@ -7,7 +7,10 @@ batches, the same delayed labels and the same scheduled update opportunities.
   labels not yet used by an incremental update (scikit-learn warm start).
   Existing trees are not changed, and every tree has an equal vote;
 - full_retrain: at each opportunity, refit a new forest with the baseline's
-  hyperparameters on the original training data plus every released label.
+  hyperparameters on the original training data plus every released label;
+- retune_threshold: keep the frozen forest, but at each opportunity re-pick the
+  decision threshold on every released label, with the rule that chose 0.20 on
+  validation. A control for how much of an update's effect is a threshold shift.
 
 Each strategy predicts a batch before any of that batch's labels exist, and
 scores later batches with its own current model. Labels of batch t are
@@ -28,7 +31,7 @@ from sklearn.base import clone
 from drift_detection.drift_psi import SequentialStream
 from pipeline.mixed_windows import TaggedPool, mean_ci
 
-STRATEGIES = ('keep', 'incremental', 'full_retrain')
+STRATEGIES = ('keep', 'incremental', 'full_retrain', 'retune_threshold')
 SUBPOPULATIONS = ('benign_normal', 'benign_shift', 'known', 'unseen')
 SUBSETS = ('all', 'labelled_apps', 'unlabelled_apps')
 
@@ -132,6 +135,28 @@ def build_plan(data, settings, phases, *, unseen_families, shifted_benign_sets, 
     return plan
 
 
+def choose_threshold(labels, probabilities):
+    """Highest F1 over thresholds 0.05, 0.10, ..., 0.95; ties broken by precision, then the higher threshold.
+
+    The rule of `experiments.model_search.choose_threshold`, which picked 0.20 on validation. F1 is
+    computed exactly as 2tp / (2tp + fp + fn), so exact F1 ties go to the precision tie-break as
+    documented (model_search's floating-point 2pr / (p + r) can break such ties arbitrarily).
+    """
+    labels = np.asarray(labels) == 1
+    best = None
+    for threshold in np.arange(1, 20) / 20:
+        pred = probabilities > threshold
+        tp = int((pred & labels).sum())
+        fp = int((pred & ~labels).sum())
+        fn = int((~pred & labels).sum())
+        f1 = 2 * tp / (2 * tp + fp + fn) if (2 * tp + fp + fn) else 0.0
+        precision = tp / (tp + fp) if tp + fp else 0.0
+        key = (f1, precision, float(threshold))
+        if best is None or key > best:
+            best = key
+    return best[2]
+
+
 class Strategy:
     """A classifier plus an update rule. Subclasses implement `update`.
 
@@ -146,6 +171,7 @@ class Strategy:
         self.model = model
         self.n_jobs = n_jobs
         self.model.set_params(n_jobs=1)
+        self.threshold = None               # decision threshold; set by run_strategy, changed by RetuneThreshold
 
     def adware_probability(self, X):
         classes = list(self.model.classes_)
@@ -202,6 +228,18 @@ class FullRetrain(Strategy):
         return {'action': 'refitted', 'training_rows': int(len(y)), 'consumed': True}
 
 
+class RetuneThreshold(Strategy):
+    name = 'retune_threshold'
+
+    def update(self, new_X, new_y, train_X, train_y, all_X, all_y):
+        if len(np.unique(all_y)) < 2:
+            return {'action': 'skipped: released labels contain only one class', 'training_rows': 0,
+                    'consumed': False}
+        old, self.threshold = self.threshold, choose_threshold(all_y, self.adware_probability(all_X))
+        return {'action': f'threshold {old:.2f} -> {self.threshold:.2f}', 'training_rows': int(len(all_y)),
+                'consumed': True, 'threshold': self.threshold, 'changed': self.threshold != old}
+
+
 def make_strategy(name, model, *, new_trees, n_jobs):
     if name == 'keep':
         return Keep(model, n_jobs)
@@ -209,6 +247,8 @@ def make_strategy(name, model, *, new_trees, n_jobs):
         return Incremental(model, new_trees, n_jobs)
     if name == 'full_retrain':
         return FullRetrain(model, n_jobs)
+    if name == 'retune_threshold':
+        return RetuneThreshold(model, n_jobs)
     raise ValueError(f'unknown strategy {name!r}')
 
 
@@ -231,15 +271,42 @@ def _by_app(apps, y, pred, seen):
     return {str(k): [int(a), int(b), int(c), int(d), int(s)] for k, a, b, c, d, s in zip(keys, tn, fp, fn, tp, labelled)}
 
 
-def run_strategy(strategy, plan, data, train_X, train_y, *, threshold, interval):
+class ScheduledPolicy:
+    """An update opportunity after every `interval`-th batch (step 1)."""
+    name = 'scheduled'
+
+    def __init__(self, interval):
+        if interval < 1:
+            raise ValueError('interval must be at least 1 batch')
+        self.interval = interval
+
+    def opportunity(self, t, signals):
+        return (t + 1) % self.interval == 0
+
+    def done(self, t, performed):
+        pass
+
+
+def run_strategy(strategy, plan, data, train_X, train_y, *, threshold, interval=None, policy=None, monitor=None):
     """Replay the plan with one strategy. Returns (per-batch rows, update log, timing).
 
-    At batch t the strategy first predicts all rows of batch t. Then the labels of
-    batch t - delay are released. If t + 1 is a multiple of `interval` (and more
-    batches follow), there is an update opportunity, which affects batches t + 1
-    onward. An opportunity with no labels the strategy has not yet used is skipped
-    for every strategy. Training time covers only the strategy's own update.
+    At batch t the strategy first predicts all rows of batch t (and, with a `monitor`,
+    the drift detector checks the batch using the strategy's current model). Then the
+    labels of batch t - delay are released. If the policy (default: scheduled every
+    `interval` batches; see `pipeline.update_policies` for alarm-triggered) gives an
+    opportunity and more batches follow, the strategy may update; the update affects
+    batches t + 1 onward. An opportunity with no labels the strategy has not yet used is
+    skipped for every strategy. After a performed update the monitor is told, so it can
+    recalibrate. Training time covers only the strategy's own update.
     """
+    if policy is None:
+        if interval is None:
+            raise ValueError('give an update interval or a policy')
+        policy = ScheduledPolicy(interval)
+    if strategy.threshold is None:
+        strategy.threshold = threshold
+    if monitor is not None:
+        monitor.start(strategy)
     released, consumed_until = [], 0
     labelled_apps = set()
     rows_out, log = [], []
@@ -249,18 +316,22 @@ def run_strategy(strategy, plan, data, train_X, train_y, *, threshold, interval)
         started = time.perf_counter()
         probability = strategy.adware_probability(data.X[rows])
         inference_seconds += time.perf_counter() - started
-        pred = probability > threshold
+        pred = probability > strategy.threshold
         y, apps = data.y[rows], data.identity[rows]
+        signals = monitor.check(rows, probability, strategy.threshold) if monitor is not None else None
         seen = np.fromiter((app in labelled_apps for app in apps), dtype=bool, count=len(apps))
         rows_out.append({'batch': t, 'phase': plan.phases[t], 'update_opportunities_so_far': len(log),
-                         'trees': strategy.trees, 'flows': int(len(rows)), 'confusion_matrix': _metrics(y, pred),
+                         'trees': strategy.trees, 'threshold': strategy.threshold, 'flows': int(len(rows)),
+                         'confusion_matrix': _metrics(y, pred),
                          'by_app': _by_app(apps, y, pred, seen),
                          'unseen_flows': plan.counts[t]['unseen'], 'benign_shift_flows': plan.counts[t]['benign_shift']})
+        if signals is not None:
+            rows_out[-1]['detector'] = signals
         newly = plan.released_after(t)
         if len(newly):
             released.append(newly)
             labelled_apps.update(data.identity[newly].tolist())
-        if (t + 1) % interval == 0 and t + 1 < total:
+        if t + 1 < total and policy.opportunity(t, signals):
             all_rows = np.concatenate(released) if released else np.empty(0, dtype=np.int64)
             new_rows = all_rows[consumed_until:]
             if not len(new_rows):
@@ -274,9 +345,15 @@ def run_strategy(strategy, plan, data, train_X, train_y, *, threshold, interval)
             training_seconds += seconds
             if info['consumed']:
                 consumed_until = len(all_rows)
-            log.append({'after_batch': t, 'seconds': seconds, 'labels_released': int(len(all_rows)),
-                        'new_labels': int(len(new_rows)), 'newest_labelled_batch': t - plan.delay,
-                        'trees_after': strategy.trees, **info})
+            # An update that trained but left predictions unchanged (a threshold re-tune that kept the same
+            # threshold) neither restarts the alarm cooldown nor triggers a detector recalibration.
+            effective = info['training_rows'] > 0 and info.get('changed', True)
+            policy.done(t, effective)
+            if effective and monitor is not None:
+                monitor.model_changed(strategy)
+            log.append({'after_batch': t, 'trigger': policy.name, 'seconds': seconds,
+                        'labels_released': int(len(all_rows)), 'new_labels': int(len(new_rows)),
+                        'newest_labelled_batch': t - plan.delay, 'trees_after': strategy.trees, **info})
     return rows_out, log, {'inference_seconds': inference_seconds, 'training_seconds': training_seconds}
 
 
@@ -339,11 +416,18 @@ def app_totals(rows, batches, subset='all'):
     return totals
 
 
-def clustered_difference(mine, keep, metric, rng, n_boot=2000, conf=0.95):
-    """Pooled difference (strategy minus keep) in recall or benign flag rate over the same flows,
-    with a percentile bootstrap that resamples apps (packages), not batches or flows.
+MIN_APPS_FOR_CI = 10
 
-    Also reports the app contributing most to the difference and the difference without it.
+
+def clustered_difference(mine, keep, metric, rng, n_boot=2000, conf=0.95, min_apps=MIN_APPS_FOR_CI):
+    """Pooled difference (strategy minus reference) in recall or benign flag rate over the same flows.
+
+    The 95% CI is a percentile bootstrap that resamples apps (packages), given only when at least
+    `min_apps` apps carry the metric: with fewer clusters the bootstrap just echoes the per-app
+    values, which are reported instead. Also reported: the app with the largest absolute
+    contribution, its signed contribution in metric units, the concentration
+    |largest contribution| / sum of |contributions|, and the range of the difference when any
+    single app is left out.
     """
     numerator_column, positive_columns = {'recall': (3, (2, 3)), 'benign_flag_rate': (1, (0, 1))}[metric]
     apps = [a for a in sorted(keep) if keep[a][list(positive_columns)].sum() > 0]
@@ -353,16 +437,35 @@ def clustered_difference(mine, keep, metric, rng, n_boot=2000, conf=0.95):
     M = np.array([mine[a] for a in apps])
     num = (M[:, numerator_column] - K[:, numerator_column]).astype(float)
     den = K[:, list(positive_columns)].sum(axis=1).astype(float)
-    difference = num.sum() / den.sum()
-    idx = rng.integers(0, len(apps), size=(n_boot, len(apps)))
-    boots = num[idx].sum(axis=1) / den[idx].sum(axis=1)
-    lo, hi = np.quantile(boots, [(1 - conf) / 2, 1 - (1 - conf) / 2])
+    total_num, total_den = num.sum(), den.sum()
+    ci = None
+    if len(apps) >= min_apps:
+        idx = rng.integers(0, len(apps), size=(n_boot, len(apps)))
+        boots = num[idx].sum(axis=1) / den[idx].sum(axis=1)
+        ci = [float(q) for q in np.quantile(boots, [(1 - conf) / 2, 1 - (1 - conf) / 2])]
     top = int(np.argmax(np.abs(num)))
-    rest = den.sum() - den[top]
-    return {'difference': float(difference), 'ci': [float(lo), float(hi)], 'apps': len(apps),
-            'flows': int(den.sum()), 'top_app': apps[top], 'top_app_flows': int(den[top]),
-            'top_app_share_of_difference': float(num[top] / num.sum()) if num.sum() else None,
-            'difference_without_top_app': float((num.sum() - num[top]) / rest) if rest else None}
+    rest = total_den - den
+    leave_one_out = [(total_num - n) / r for n, r in zip(num, rest) if r > 0]
+    magnitude = np.abs(num).sum()
+    return {'difference': float(total_num / total_den), 'ci': ci, 'apps': len(apps), 'flows': int(total_den),
+            'per_app': ({a: float(n / d) for a, n, d in zip(apps, num, den)} if len(apps) < min_apps else None),
+            'top_app': apps[top], 'top_app_flows': int(den[top]),
+            'top_app_contribution': float(num[top] / total_den),
+            'concentration': float(abs(num[top]) / magnitude) if magnitude else None,
+            'difference_without_top_app': float((total_num - num[top]) / rest[top]) if rest[top] > 0 else None,
+            'leave_one_app_out_range': ([float(min(leave_one_out)), float(max(leave_one_out))]
+                                        if leave_one_out else None)}
+
+
+def format_difference(entry, digits=3):
+    """'+0.012 [-0.003, +0.027]' with an app-resampled CI, or '+0.012 (2 apps: +0.010, +0.014)' without one."""
+    if not entry:
+        return '–'
+    value = f"{entry['difference']:+.{digits}f}"
+    if entry['ci'] is not None:
+        return f"{value} [{entry['ci'][0]:+.{digits}f}, {entry['ci'][1]:+.{digits}f}]"
+    per_app = ', '.join(f'{v:+.{digits}f}' for v in entry['per_app'].values())
+    return f"{value} ({entry['apps']} app{'s' if entry['apps'] != 1 else ''}: {per_app}; too few for a CI)"
 
 
 def compare_to_keep(rows_by_strategy, segments, seed, n_boot=2000):
