@@ -29,6 +29,7 @@ Every script except `test.sh`, `update_expected.sh` and `demo_synthetic.sh` need
 | `checkpoint.sh [placeholder\|generous]` | Did continuing to update help, compared with the model before the first shifted-label update? | 1-2 min after `step1.sh` |
 | `all_update_experiments.sh` | All of the above update experiments into one dated folder, in the order that reuses the most from the cache. | ~30 min the first time, minutes after |
 | `cost_benchmark.sh [placeholder\|generous]` | Step 1 with the cache **off**, then training seconds per update for each strategy, for estimating retraining cost (e.g. on AWS). | 3 or 11 min |
+| `feature_sets.sh` | Nine published flow features against the 57-feature forest, both tuned to a 10% validation false-positive budget, on the Step 1 replay plan ([guide](../docs/developer/feature-set-comparison.md)). Needs the Step 1 run `results/update_comparison_20261120_final/`. Not cached: every run refits. | a few minutes, every run |
 
 The first-run times assume an empty cache on a 24-core machine. Later runs reuse every fit and prediction whose inputs and code are unchanged, with identical results ([caching](../docs/developer/caching.md)).
 
