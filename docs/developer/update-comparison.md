@@ -48,7 +48,12 @@ Every strategy scores the **same flows**, so strategies are compared directly ag
 
 These CIs describe one plan, one fitted model per update and one app split. They do not cover variation across plans, seeds or splits.
 
-Costs: updates performed (opportunities with new labels where the strategy trained), labels used in training, training seconds (the strategy's own update only), inference seconds, trees and tree nodes at the end, and the process's peak memory. Prediction runs single-threaded, which makes probabilities bitwise reproducible; fitting uses all cores. Full retrain releases the old forest before fitting the new one, which keeps peak memory near 3.5 GiB on the real data.
+Costs: updates performed (opportunities with new labels where the strategy trained), labels used in training, training seconds, inference seconds, trees and tree nodes at the end, and the process's peak memory.
+
+- **Training seconds** are fitting time for incremental and full retrain (for a fit reused from the [cache](caching.md), the time recorded when it was fitted), and the update's own time for threshold-only.
+- **Prediction** scores the trees on all cores but adds their probabilities in tree order (`forest_probability`), so probabilities are bitwise identical to single-threaded prediction. Fitting also uses all cores.
+- **Full retrain releases the old forest before fitting the new one,** which keeps peak memory near 3.5 GiB on the real data.
+- **For cost measurements, run with `--cache off`:** with cached predictions, inference seconds and peak memory describe the cache, not the computation.
 
 ## Settings: `configs/update_comparison.yaml`
 
@@ -65,14 +70,26 @@ python3 -m unittest tests.test_update_strategies
 
 Results are recorded in [update-strategy results](../experiment-results/update-comparison.md).
 
-The run refuses an existing output directory. It writes `config.yaml`, `base_config.yaml`, `resolved_config.yaml`, `replay_plan.npz`, one `batches_<strategy>.json` per strategy, `summary.json` (results, update logs, labels by update, flows used, costs, provenance) and `report.md`. The final test group is never read.
+Fits and predictions are cached, so a rerun with unchanged inputs takes seconds to a minute and gives identical results. See [caching, snapshots and test tiers](caching.md) for `--cache use|refresh|off` and `--report-from DIR` (reprint a report without rerunning).
+
+The run refuses an existing output directory, and writes it atomically: it appears only when the run is complete. It contains:
+
+- `config.yaml`, `base_config.yaml` and `resolved_config.yaml`;
+- `replay_plan.npz`, the ordered plan with its label-release schedule;
+- one `batches_<strategy>.json` per strategy;
+- `predictions.npz`, every flow's P(adware) per strategy;
+- `summary.json`: results, update logs, labels by update, flows used, costs, cache use and provenance;
+- `report.md`;
+- `snapshot.json`, which identifies the run.
+
+The final test group is never read.
 
 ## Checkpoint comparison: did continuing to update help?
 
 Comparing a strategy before and after an update mixes the update's effect with differences between batches. `experiments/update_checkpoint_check.py` answers the question directly, for incremental and full retrain:
 
 1. Find T, the first update that could use labels from a shifted phase (Selfmite or benign shift).
-2. Replay the strategy with updates stopped from T (`pipeline.update_checkpoints.StopUpdatingAfter`). Every later batch is then scored by the model as it was just before that update: a saved checkpoint. Everything before T is identical to the continuing run, and this is checked.
+2. Replay the strategy with updates stopped from T (`pipeline.update_checkpoints.StopUpdatingAfter`). Every later batch is then scored by the model as it was just before that update: a saved checkpoint. Everything before T is identical to the continuing run, and this is checked. With the cache, the replay up to T reuses the continuing run's fits and predictions; only the checkpoint model's scores on later batches are new.
 3. Compare the continuing run with the checkpoint on the same batches of the phase after T, with the same app-resampled statistics. The run also reports checkpoint and continuing results against keep.
 
 ```sh

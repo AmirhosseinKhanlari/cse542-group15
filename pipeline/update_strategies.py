@@ -19,17 +19,31 @@ once and shared, so strategies differ only in how they update. Updated models
 are scored on later flows from the same replay apps that supplied the labels,
 as in deployment; per-app counts let results be split into flows from apps
 with released labels and flows from apps without.
+
+With a `RunCache` (pipeline/run_cache.py), strategies built from a `BaseForest`
+look predictions up by an exact fingerprint of their current model and the rows
+scored, and load or fit a forest only when a prediction is not cached. Results
+are identical with and without the cache (docs/developer/caching.md).
 """
+import functools
 import gc
+import importlib
+import json
+import os
 import time
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
 from sklearn.base import clone
 
 from drift_detection.drift_psi import SequentialStream
+from pipeline.classifier import BaselineClassifier
 from pipeline.mixed_windows import TaggedPool, mean_ci
+from pipeline.provenance import file_sha256
+from pipeline.run_cache import array_digest, key_for, library_versions, source_digest
 
 STRATEGIES = ('keep', 'incremental', 'full_retrain', 'retune_threshold')
 SUBPOPULATIONS = ('benign_normal', 'benign_shift', 'known', 'unseen')
@@ -157,29 +171,202 @@ def choose_threshold(labels, probabilities):
     return best[2]
 
 
+# ----- deterministic parallel prediction ---------------------------------------------
+
+_POOLS = {}
+
+
+def _workers(n_jobs, tasks):
+    if n_jobs is None or n_jobs == 1:
+        return 1
+    count = n_jobs if n_jobs > 0 else max(1, (os.cpu_count() or 1) + 1 + n_jobs)    # joblib's meaning of -1, -2, ...
+    return max(1, min(count, tasks))
+
+
+def _tree_probability(X, tree):
+    return tree.predict_proba(X, check_input=False)
+
+
+def forest_probability(model, X, n_jobs=1, max_chunk_bytes=64 * 2**20):
+    """`model.predict_proba(X)` of a fitted scikit-learn forest, bit for bit as with n_jobs=1.
+
+    The trees are scored on up to `n_jobs` threads, and their probabilities are then added in tree
+    order, exactly as scikit-learn's single-threaded loop adds them. (scikit-learn's own n_jobs > 1 adds
+    the trees in whatever order the threads finish, which can change the last bit of a probability and
+    so the side of a threshold a flow falls on.) Rows are processed in chunks whose per-tree outputs
+    take at most `max_chunk_bytes`.
+    """
+    if getattr(model, 'n_outputs_', 1) != 1:
+        raise ValueError('only single-output forests are supported')
+    X = model._validate_X_predict(X)
+    trees = model.estimators_
+    workers = _workers(n_jobs, len(trees))
+    classes = model.n_classes_
+    out = np.zeros((X.shape[0], classes), dtype=np.float64)
+    step = max(1, max_chunk_bytes // (8 * classes * len(trees)))
+    for start in range(0, X.shape[0], step):
+        part = X[start:start + step]
+        if workers == 1:
+            outputs = (_tree_probability(part, tree) for tree in trees)
+        else:
+            if workers not in _POOLS:
+                _POOLS[workers] = ThreadPoolExecutor(max_workers=workers, thread_name_prefix='forest-predict')
+            outputs = _POOLS[workers].map(functools.partial(_tree_probability, part), trees)
+        total = np.zeros((part.shape[0], classes), dtype=np.float64)
+        for probability in outputs:
+            total += probability
+        out[start:start + step] = total
+    out /= len(trees)
+    return out
+
+
+def describe_forest(model):
+    return {'trees': len(model.estimators_), 'nodes': int(sum(e.tree_.node_count for e in model.estimators_))}
+
+
+def _class_path(estimator):
+    return f'{type(estimator).__module__}.{type(estimator).__qualname__}'
+
+
+def _plain_json(value):
+    """True if `value` survives a JSON round trip unchanged (so a cached record can stand in for it)."""
+    try:
+        return json.loads(json.dumps(value, allow_nan=False)) == value
+    except (TypeError, ValueError):
+        return False
+
+
+class BaseForest:
+    """The frozen base forest of the experiments, identified by the SHA-256 of its file.
+
+    Strategies built from a BaseForest load the 1.2 GB file only when they need the forest itself, and
+    every `load` returns a fresh copy. With a cache, a description of the file (tree and node counts,
+    hyperparameters, feature names, training-app signature) is stored under its hash, so a run whose
+    predictions are all cached never loads it. `AppGroups.check_model(base)` works as with the classifier.
+    """
+
+    def __init__(self, path, cache=None, sha256=None):
+        self.path = Path(path)
+        self.sha256 = sha256 or file_sha256(self.path)
+        self.fingerprint = key_for('base forest', {'sha256': self.sha256})
+        cache = cache if cache is not None and cache.enabled else None
+        info = cache.get_record('base', self.fingerprint) if cache is not None else None
+        if info is None:
+            classifier = BaselineClassifier.load(self.path)
+            model = classifier.model
+            params = model.get_params(deep=False)
+            info = {'feature_names': list(classifier.feature_names),
+                    'app_partition_signature': getattr(classifier, 'app_partition_signature', None),
+                    'estimator': _class_path(model), 'params': params if _plain_json(params) else None,
+                    **describe_forest(model)}
+            del classifier, model
+            gc.collect()
+            if cache is not None and _plain_json(info):
+                cache.put_record('base', self.fingerprint, info)
+        self.info = info
+        self.feature_names = tuple(info['feature_names'])
+        self.app_partition_signature = info['app_partition_signature']
+
+    def load(self):
+        model = BaselineClassifier.load(self.path).model
+        model.set_params(n_jobs=1)
+        return model
+
+    def template(self):
+        """An unfitted forest with the base forest's hyperparameters, as `sklearn.base.clone` gives."""
+        if self.info['params'] is None:
+            return clone(self.load())
+        module, _, name = self.info['estimator'].rpartition('.')
+        return getattr(importlib.import_module(module), name)(**self.info['params'])
+
+
+def _prediction_code():
+    return source_digest(forest_probability, _tree_probability, Strategy.adware_probability, Strategy._score)
+
+
 class Strategy:
     """A classifier plus an update rule. Subclasses implement `update`.
 
-    `update` returns a dict with 'action', 'training_rows' and 'consumed' (whether
-    the new labels were used; labels not consumed stay available for the next
-    opportunity). Prediction is single-threaded: deterministic, and fast enough
-    for 1,000-row batches. Fitting uses `n_jobs` cores.
+    `update` returns a dict with 'action', 'training_rows' and 'consumed' (whether the new labels were
+    used; labels not consumed stay available for the next opportunity). Rules that fit trees also return
+    'fit_seconds'. Predictions are bitwise reproducible: trees are scored on `n_jobs` threads and added
+    in tree order (`forest_probability`). Fitting uses `n_jobs` cores.
+
+    `model` is a fitted forest or a `BaseForest`. With a BaseForest and an enabled `RunCache`, the strategy
+    keeps a fingerprint of its current model (`pipeline.run_cache`): predictions are looked up by that
+    fingerprint and the exact rows scored, a fit already recorded in the cache is not repeated, and the
+    forest is loaded or rebuilt only when a prediction is missing. A rebuilt forest must match the
+    recorded tree and node counts.
     """
     name = None
 
-    def __init__(self, model, n_jobs=-1):
-        self.model = model
+    def __init__(self, model, n_jobs=-1, cache=None):
+        self.base = model if isinstance(model, BaseForest) else None
+        self._model = None if self.base is not None else model
+        if self._model is not None:
+            self._model.set_params(n_jobs=1)
         self.n_jobs = n_jobs
-        self.model.set_params(n_jobs=1)
+        self.cache = cache if cache is not None and cache.enabled else None
+        self.fingerprint = self.base.fingerprint if self.base is not None and self.cache is not None else None
+        self.described = ({k: self.base.info[k] for k in ('trees', 'nodes')} if self.base is not None else None)
         self.threshold = None               # decision threshold; set by run_strategy, changed by RetuneThreshold
+        self.materializations = 0           # forests loaded or rebuilt on demand
+        self.materialize_seconds = 0.0
 
-    def adware_probability(self, X):
-        classes = list(self.model.classes_)
-        return self.model.predict_proba(X)[:, classes.index(1)]
+    @property
+    def model(self):
+        """The current fitted forest; loaded or rebuilt on first use."""
+        if self._model is None:
+            started = time.perf_counter()
+            model = self._materialize()
+            model.set_params(n_jobs=1)
+            expected = {k: self.described[k] for k in ('trees', 'nodes')}
+            if describe_forest(model) != expected:
+                raise RuntimeError(f'{self.name}: the rebuilt forest {describe_forest(model)} does not match the '
+                                   f'recorded {expected}; delete the cache or run with --cache refresh')
+            self._model = model
+            self.materializations += 1
+            self.materialize_seconds += time.perf_counter() - started
+        return self._model
+
+    def _materialize(self):
+        return self.base.load()
+
+    def adware_probability(self, X, digest=None):
+        """P(adware) per row. `digest` may pass a precomputed `array_digest(X)` of a large, reused X."""
+        if self.fingerprint is None:
+            return self._score(X)
+        key = key_for('proba', {'model': self.fingerprint, 'rows': digest or array_digest(X),
+                                'libraries': library_versions(), 'code': _prediction_code()})
+        probability = self.cache.get_array('proba', key, length=len(X))
+        if probability is None:
+            probability = self._score(X)
+            self.cache.put_array('proba', key, probability)
+        return probability
+
+    def _score(self, X):
+        model = self.model
+        return forest_probability(model, X, self.n_jobs)[:, list(model.classes_).index(1)]
 
     @property
     def trees(self):
-        return len(self.model.estimators_)
+        return len(self._model.estimators_) if self._model is not None else self.described['trees']
+
+    def tree_nodes(self):
+        return describe_forest(self._model)['nodes'] if self._model is not None else self.described['nodes']
+
+    def _reuse_or_fit(self, fingerprint, fit):
+        """A recorded fit for `fingerprint` (then nothing is fitted now) or `fit()`'s result, recorded.
+
+        `fit()` returns (fitted forest, seconds). Returns (record, cache outcome)."""
+        record = self.cache.get_record('fit', fingerprint) if fingerprint is not None else None
+        if record is not None:
+            return record, 'reused'
+        model, seconds = fit()
+        record = {**describe_forest(model), 'fit_seconds': seconds}
+        if fingerprint is not None:
+            self.cache.put_record('fit', fingerprint, record)
+        return record, 'fitted' if self.cache is not None else 'off'
 
     def update(self, new_X, new_y, train_X, train_y, all_X, all_y):
         raise NotImplementedError
@@ -195,37 +382,103 @@ class Keep(Strategy):
 class Incremental(Strategy):
     name = 'incremental'
 
-    def __init__(self, model, new_trees, n_jobs=-1):
-        super().__init__(model, n_jobs)
+    def __init__(self, model, new_trees, n_jobs=-1, cache=None):
+        super().__init__(model, n_jobs, cache)
         self.new_trees = new_trees
+        self.history = []                   # (X, y) of every update, to rebuild a forest that is not in memory
+
+    def _materialize(self):
+        model = self.base.load()
+        for X, y in self.history:
+            self._add_trees(model, X, y)
+        return model
+
+    def _add_trees(self, model, X, y):
+        """Warm start: fit `new_trees` more trees on (X, y); returns the fitting seconds."""
+        model.set_params(warm_start=True, n_estimators=len(model.estimators_) + self.new_trees, n_jobs=self.n_jobs)
+        started = time.perf_counter()
+        model.fit(X, y)
+        seconds = time.perf_counter() - started
+        model.set_params(n_jobs=1)
+        return seconds
 
     def update(self, new_X, new_y, *args):
         if len(np.unique(new_y)) < 2:
             # Fitting new trees on one class would also reset the forest's classes. Skip,
             # and keep these labels for the next opportunity.
             return {'action': 'skipped: new labels contain only one class', 'training_rows': 0, 'consumed': False}
-        self.model.set_params(warm_start=True, n_estimators=self.trees + self.new_trees, n_jobs=self.n_jobs)
-        self.model.fit(new_X, new_y)
-        self.model.set_params(n_jobs=1)
-        return {'action': f'added {self.new_trees} trees', 'training_rows': int(len(new_y)), 'consumed': True}
+        fingerprint = None
+        if self.fingerprint is not None:
+            # The new forest is fixed by the current one, the new labels and the warm-start code.
+            fingerprint = key_for('incremental', {'parent': self.fingerprint, 'X': array_digest(new_X),
+                                                  'y': array_digest(new_y), 'new_trees': self.new_trees,
+                                                  'libraries': library_versions(),
+                                                  'code': source_digest(Incremental._add_trees)})
+
+        def fit():
+            model = self.model                  # the current forest (rebuilt from the history if needed)
+            return model, self._add_trees(model, new_X, new_y)
+
+        if self._model is not None:             # in memory: adding trees is cheap, so always do it
+            model, seconds = fit()
+            record = {**describe_forest(model), 'fit_seconds': seconds}
+            if fingerprint is not None:
+                self.cache.put_record('fit', fingerprint, record)
+            outcome = 'fitted' if self.cache is not None else 'off'
+        else:
+            record, outcome = self._reuse_or_fit(fingerprint, fit)
+        self.history.append((new_X, new_y))
+        self.fingerprint, self.described = fingerprint, {k: record[k] for k in ('trees', 'nodes')}
+        return {'action': f'added {self.new_trees} trees', 'training_rows': int(len(new_y)), 'consumed': True,
+                'fit_seconds': record['fit_seconds'], 'cache': outcome}
 
 
 class FullRetrain(Strategy):
     name = 'full_retrain'
 
-    def __init__(self, model, n_jobs=-1):
-        super().__init__(model, n_jobs)
-        self.template = clone(model)        # same hyperparameters, unfitted
+    def __init__(self, model, n_jobs=-1, cache=None):
+        super().__init__(model, n_jobs, cache)
+        # Same hyperparameters, unfitted.
+        self.template = self.base.template() if self.base is not None else clone(model)
+        self.fit_inputs = None              # inputs of the current forest's fit, to rebuild it when needed
+
+    def _materialize(self):
+        return self.base.load() if self.fit_inputs is None else self._fit(*self.fit_inputs)[0]
+
+    def _fit(self, train_X, train_y, all_X, all_y):
+        X, y = np.concatenate([train_X, all_X]), np.concatenate([train_y, all_y])
+        model = clone(self.template).set_params(n_jobs=self.n_jobs)
+        started = time.perf_counter()
+        model.fit(X, y)
+        seconds = time.perf_counter() - started
+        model.set_params(n_jobs=1)
+        return model, seconds
+
+    def _fingerprint(self, train_X, train_y, all_X, all_y):
+        """Everything the refit depends on, or None if it cannot be reproduced exactly."""
+        params = {k: v for k, v in self.template.get_params(deep=False).items() if k not in ('n_jobs', 'verbose')}
+        seed = params.get('random_state')
+        if not isinstance(seed, int) or isinstance(seed, bool) or not _plain_json(params):
+            return None                     # an unseeded forest differs on every fit, so it is never reused
+        return key_for('full retrain', {'estimator': _class_path(self.template), 'params': params,
+                                        'X': [array_digest(train_X), array_digest(all_X)],
+                                        'y': [array_digest(train_y), array_digest(all_y)],
+                                        'libraries': library_versions(), 'code': source_digest(FullRetrain._fit)})
 
     def update(self, new_X, new_y, train_X, train_y, all_X, all_y):
-        X, y = np.concatenate([train_X, all_X]), np.concatenate([train_y, all_y])
-        self.model = None                   # release the old forest before building the new one (peak memory)
+        self._model = None                  # release the old forest before building the new one (peak memory)
         gc.collect()
-        model = clone(self.template).set_params(n_jobs=self.n_jobs)
-        model.fit(X, y)
-        model.set_params(n_jobs=1)
-        self.model = model
-        return {'action': 'refitted', 'training_rows': int(len(y)), 'consumed': True}
+        self.fit_inputs = (train_X, train_y, all_X, all_y)
+        fingerprint = self._fingerprint(*self.fit_inputs) if self.cache is not None else None
+
+        def fit():
+            self._model, seconds = self._fit(*self.fit_inputs)
+            return self._model, seconds
+
+        record, outcome = self._reuse_or_fit(fingerprint, fit)
+        self.fingerprint, self.described = fingerprint, {k: record[k] for k in ('trees', 'nodes')}
+        return {'action': 'refitted', 'training_rows': int(len(train_y) + len(all_y)), 'consumed': True,
+                'fit_seconds': record['fit_seconds'], 'cache': outcome}
 
 
 class RetuneThreshold(Strategy):
@@ -240,15 +493,16 @@ class RetuneThreshold(Strategy):
                 'consumed': True, 'threshold': self.threshold, 'changed': self.threshold != old}
 
 
-def make_strategy(name, model, *, new_trees, n_jobs):
+def make_strategy(name, model, *, new_trees, n_jobs, cache=None):
+    """`model`: a fitted forest (used as is) or a `BaseForest` (loaded only when needed)."""
     if name == 'keep':
-        return Keep(model, n_jobs)
+        return Keep(model, n_jobs, cache)
     if name == 'incremental':
-        return Incremental(model, new_trees, n_jobs)
+        return Incremental(model, new_trees, n_jobs, cache)
     if name == 'full_retrain':
-        return FullRetrain(model, n_jobs)
+        return FullRetrain(model, n_jobs, cache)
     if name == 'retune_threshold':
-        return RetuneThreshold(model, n_jobs)
+        return RetuneThreshold(model, n_jobs, cache)
     raise ValueError(f'unknown strategy {name!r}')
 
 
@@ -287,7 +541,8 @@ class ScheduledPolicy:
         pass
 
 
-def run_strategy(strategy, plan, data, train_X, train_y, *, threshold, interval=None, policy=None, monitor=None):
+def run_strategy(strategy, plan, data, train_X, train_y, *, threshold, interval=None, policy=None, monitor=None,
+                 probabilities=None):
     """Replay the plan with one strategy. Returns (per-batch rows, update log, timing).
 
     At batch t the strategy first predicts all rows of batch t (and, with a `monitor`,
@@ -297,7 +552,11 @@ def run_strategy(strategy, plan, data, train_X, train_y, *, threshold, interval=
     opportunity and more batches follow, the strategy may update; the update affects
     batches t + 1 onward. An opportunity with no labels the strategy has not yet used is
     skipped for every strategy. After a performed update the monitor is told, so it can
-    recalibrate. Training time covers only the strategy's own update.
+    recalibrate. If `probabilities` is a list, each batch's P(adware) is appended to it.
+
+    Training seconds are fitting time (for a fit reused from the cache, the time recorded when it
+    was fitted); otherwise the update's own time. Loading or rebuilding a forest on demand is
+    counted separately (`materialize_seconds`), not as training or inference.
     """
     if policy is None:
         if interval is None:
@@ -313,9 +572,11 @@ def run_strategy(strategy, plan, data, train_X, train_y, *, threshold, interval=
     inference_seconds = training_seconds = 0.0
     total = len(plan.batches)
     for t, rows in enumerate(plan.batches):
-        started = time.perf_counter()
+        loading, started = strategy.materialize_seconds, time.perf_counter()
         probability = strategy.adware_probability(data.X[rows])
-        inference_seconds += time.perf_counter() - started
+        inference_seconds += time.perf_counter() - started - (strategy.materialize_seconds - loading)
+        if probabilities is not None:
+            probabilities.append(probability)
         pred = probability > strategy.threshold
         y, apps = data.y[rows], data.identity[rows]
         signals = monitor.check(rows, probability, strategy.threshold) if monitor is not None else None
@@ -335,13 +596,15 @@ def run_strategy(strategy, plan, data, train_X, train_y, *, threshold, interval=
             all_rows = np.concatenate(released) if released else np.empty(0, dtype=np.int64)
             new_rows = all_rows[consumed_until:]
             if not len(new_rows):
-                info, seconds = {'action': 'skipped: no new labels', 'training_rows': 0, 'consumed': False}, 0.0
+                info, seconds, wall = {'action': 'skipped: no new labels', 'training_rows': 0, 'consumed': False}, 0.0, 0.0
             else:
                 new_X, new_y = data.X[new_rows], data.y[new_rows]
                 all_X, all_y = data.X[all_rows], data.y[all_rows]
-                started = time.perf_counter()
+                loading, started = strategy.materialize_seconds, time.perf_counter()
                 info = strategy.update(new_X, new_y, train_X, train_y, all_X, all_y)
-                seconds = time.perf_counter() - started
+                wall = time.perf_counter() - started
+                fit = info.pop('fit_seconds', None)
+                seconds = fit if fit is not None else wall - (strategy.materialize_seconds - loading)
             training_seconds += seconds
             if info['consumed']:
                 consumed_until = len(all_rows)
@@ -351,10 +614,12 @@ def run_strategy(strategy, plan, data, train_X, train_y, *, threshold, interval=
             policy.done(t, effective)
             if effective and monitor is not None:
                 monitor.model_changed(strategy)
-            log.append({'after_batch': t, 'trigger': policy.name, 'seconds': seconds,
+            log.append({'after_batch': t, 'trigger': policy.name, 'seconds': seconds, 'wall_seconds': wall,
                         'labels_released': int(len(all_rows)), 'new_labels': int(len(new_rows)),
                         'newest_labelled_batch': t - plan.delay, 'trees_after': strategy.trees, **info})
-    return rows_out, log, {'inference_seconds': inference_seconds, 'training_seconds': training_seconds}
+    return rows_out, log, {'inference_seconds': inference_seconds, 'training_seconds': training_seconds,
+                           'materializations': strategy.materializations,
+                           'materialize_seconds': strategy.materialize_seconds}
 
 
 def pooled(rows):

@@ -3,6 +3,8 @@
 __pycache__/
 *.pyc
 results/
+# Experiment cache (pipeline/run_cache.py); safe to delete.
+cache/
 *.joblib
 *.pkl
 

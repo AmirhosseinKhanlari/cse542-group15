@@ -20,6 +20,7 @@ import pandas as pd
 
 from drift_detection.drift_psi import WindowStats, alarms, bin_indices, psi_from_bins
 from pipeline.mixed_windows import TaggedPool, calibrate_range
+from pipeline.run_cache import array_digest
 
 
 class AlarmPolicy:
@@ -67,22 +68,20 @@ class DetectorMonitor:
         self.initial_calibration_seconds = 0.0
         self.recalibrations = 0
         self.recalibration_seconds = 0.0
+        self.calibration_digest = None           # array_digest of the calibration flows, computed once
 
     def calibrate(self, strategy):
         """Thresholds from bootstrap normal batches of the calibration apps, scored by the strategy's model.
 
         With the frozen model and threshold 0.20 this reproduces the v3 baseline's final thresholds
-        (same pools, same settings, same generator seed).
+        (same pools, same settings, same generator seed). Scoring is bitwise deterministic, so it does
+        exactly, field for field. Loading or rebuilding the strategy's forest is not counted here.
         """
-        started = time.perf_counter()
+        started, loading = time.perf_counter(), strategy.materialize_seconds
         cal = self.calibration
-        # Re-scoring ~400,000 flows: use the fitting cores here (tiny floating-point differences
-        # between thread orders cannot move these rate quantiles in practice), then restore n_jobs=1.
-        strategy.model.set_params(n_jobs=strategy.n_jobs)
-        try:
-            P = strategy.adware_probability(cal.X)
-        finally:
-            strategy.model.set_params(n_jobs=1)
+        if strategy.fingerprint is not None and self.calibration_digest is None:
+            self.calibration_digest = array_digest(cal.X)
+        P = strategy.adware_probability(cal.X, digest=self.calibration_digest)
         pools = {}
         for key, mask in (('benign', cal.y == 0), ('known', cal.y == 1)):
             pools[key] = TaggedPool(self.calibration_bins[mask], P[mask], cal.y[mask].astype(bool), cal.family[mask],
@@ -92,7 +91,7 @@ class DetectorMonitor:
                                           bootstrap_windows=self.bootstrap_windows, alpha=self.alpha,
                                           q_feat=self.q_feat, rng=np.random.default_rng(self.seed))
         self.calibrations += 1
-        self.calibration_seconds += time.perf_counter() - started
+        self.calibration_seconds += time.perf_counter() - started - (strategy.materialize_seconds - loading)
 
     def start(self, strategy):
         before = self.calibration_seconds

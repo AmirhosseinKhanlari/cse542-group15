@@ -1,0 +1,52 @@
+# Scripts
+
+Shortcuts for rerunning demos, experiments and checks:
+
+- Run them from anywhere; each changes to the repository root first.
+- Each script is a thin wrapper around a documented command, so the guides in [`docs/`](../docs/index.md) stay the reference for what the experiments do.
+- Results go to a **new dated folder** under `results/` (Git-ignored), so nothing is overwritten. Set `OUTPUT=results/my_name` to choose the folder.
+- Extra options are passed on to the experiment, e.g. `scripts/step1.sh generous --cache off`.
+
+Every script except `test.sh`, `update_expected.sh` and `demo_synthetic.sh` needs the local data: `data-cleaning/output/flows_sorted.parquet` and `results/app_disjoint.joblib`.
+
+## Checks
+
+| Script | What it does | Time |
+| --- | --- | --- |
+| `test.sh` | The fast suite before every commit: all unit tests (including the replay regression fixture), then the teammate's detector tests. No real data needed. | ~30 s |
+| `test_integration.sh` | Real-data integration test: on a small slice, cached and uncached runs must match exactly, a warm run must load and fit nothing, and the final-test guard must hold. | ~1 min |
+| `update_expected.sh` | After an **intended** behavior change: regenerate the regression fixture's expected outputs and show the diff to review. | seconds |
+| `check_data.sh` | Check the v3 app groups and that the local dataset is the file they were built from. | seconds |
+
+## Demos and experiments
+
+| Script | What it does | Time |
+| --- | --- | --- |
+| `demo_synthetic.sh` | The synthetic end-to-end demo with mock components. | seconds |
+| `detector_baseline.sh` | The frozen v3 drift-detector baseline: false-alarm check and Selfmite and benign-shift checks ([mixed-batch replay](../docs/developer/mixed-replay.md)). | ~1 min |
+| `step1.sh [placeholder\|generous]` | Update-strategy comparison: keep, incremental, full retrain and threshold only, with scheduled updates ([guide](../docs/developer/update-comparison.md)). | 3 or 11 min the first time, seconds after |
+| `step2.sh` | Scheduled versus alarm-triggered updates, with the drift detector ([guide](../docs/developer/alarm-policy.md)). | ~7.5 min the first time, ~1 min after |
+| `checkpoint.sh [placeholder\|generous]` | Did continuing to update help, compared with the model before the first shifted-label update? | 1-2 min after `step1.sh` |
+| `all_update_experiments.sh` | All of the above update experiments into one dated folder, in the order that reuses the most from the cache. | ~30 min the first time, minutes after |
+| `cost_benchmark.sh [placeholder\|generous]` | Step 1 with the cache **off**, then training seconds per update for each strategy, for estimating retraining cost (e.g. on AWS). | 3 or 11 min |
+
+The first-run times assume an empty cache on a 24-core machine. Later runs reuse every fit and prediction whose inputs and code are unchanged, with identical results ([caching](../docs/developer/caching.md)).
+
+## Looking at results
+
+| Script | What it does |
+| --- | --- |
+| `report.sh results/<run>` | Reprint a run's report from its `summary.json` without rerunning anything. |
+| `compare.sh results/<A> results/<B>` | Same results? Ignores timings, cache use and provenance; exits with status 1 on a difference. |
+| `cache.sh [info\|clear]` | Size of the experiment cache, or delete it. Deleting is always safe. |
+
+## Typical uses
+
+```sh
+scripts/test.sh                                              # before committing
+scripts/step1.sh                                             # rerun step 1 after a change
+scripts/compare.sh results/update_comparison_20261120_final results/update_comparison_placeholder_<date>
+scripts/cost_benchmark.sh                                    # on a new machine, e.g. an EC2 instance
+```
+
+When you add a script, keep it a thin wrapper, give it a header comment (what, usage, time), and add it to this table.

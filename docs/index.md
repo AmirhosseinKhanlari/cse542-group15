@@ -5,6 +5,7 @@ This is the starting point for contributors working on the local drift-aware mal
 | Guide | What it covers |
 | --- | --- |
 | [Getting started](getting-started/local-demo.md) | Install dependencies, run the synthetic demo, and run tests |
+| [Scripts](../scripts/index.md) | One-line shortcuts to rerun demos, experiments, tests and comparisons |
 | [Architecture](architecture/overview.md) | Pipeline stages, ownership boundaries, and implementation status |
 | [Data and partitioning](data/partitioning.md) | Cleaned dataset, chronological split, and evaluation limitations |
 | [App groups](data/app-groups.md) | Shared app groups (v1–v3), package identity, and the reserved final test |
@@ -18,11 +19,12 @@ This is the starting point for contributors working on the local drift-aware mal
 | [Update-strategy comparison](developer/update-comparison.md) | Keep / incremental / full retrain on one shared replay with delayed labels |
 | [Update-policy comparison (step 2)](developer/alarm-policy.md) | Scheduled vs alarm-triggered updates, with the drift detector monitoring each strategy |
 | [Update-strategy results](experiment-results/update-comparison.md) | Results of the update-strategy comparison |
+| [Caching, snapshots and test tiers](developer/caching.md) | Why reruns are fast, how cached results stay exact, run snapshots, and which tests to run when |
 | [Developer interfaces](developer/interfaces.md) | Batch and component contracts, with an AI handoff |
 | [Plans and decisions](plans/next-steps.md) | Integration work and decisions still open |
 | [Local pipeline reference](local-pipeline.md) | Existing detailed partitioning instructions and work log |
 | [Data cleaning README](../data-cleaning/README.md) | Cleaning process and the original dataset |
 
-The synthetic demo uses mocks. A standalone Random Forest baseline is implemented. A calibrated drift detector adapter and synthetic integration demo are available, with mixed-batch detector checks on real data. An offline update comparison is implemented: step 1 (keep / incremental / full retrain / threshold only, scheduled updates) and step 2 (scheduled versus alarm-triggered updates). Pipeline-integrated retraining, cost-aware decisions and AWS integration remain to be implemented.
+The synthetic demo uses mocks. A standalone Random Forest baseline is implemented. A calibrated drift detector adapter and synthetic integration demo are available, with mixed-batch detector checks on real data. An offline update comparison is implemented: step 1 (keep / incremental / full retrain / threshold only, scheduled updates) and step 2 (scheduled versus alarm-triggered updates). Their fits and predictions are cached, so reruns take a fraction of the first run's time with identical results; every run directory is a self-describing snapshot. Pipeline-integrated retraining, cost-aware decisions and AWS integration remain to be implemented.
 
 The final-test captures of `splits/app_groups_v3.json` are reserved for the final evaluation, and the pipeline's row readers refuse to read them. Experiments written before 2026-11-20 read v1 replay, which contains those captures; to reproduce their historical results, run them with `CSE542_ALLOW_FINAL_TEST=1`. See [app groups](data/app-groups.md#final-test-guard).
