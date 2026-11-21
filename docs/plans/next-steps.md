@@ -13,6 +13,49 @@ The local experiment is ready to demonstrate **whether an alarm improves update 
      - reruns reuse every fit and prediction whose inputs and code are unchanged, so only the affected strategy and policy pairs cost time.
 3. **Choose the next milestone based on the course requirement.** If distributed execution is required, put the versioned inputs and plan in S3. Run scheduled full retraining on one EC2 worker and alarm-triggered full retraining on another, with the same CPU limit and instance type. Keep batches ordered inside each job. Merge the two outputs only after their code and input hashes match; compare update events and predictive results against the local reference, and measure elapsed time and total compute cost separately. If AWS is optional and time is limited, prioritize repeating the frozen protocol with a second held-out adware family and a model and detector calibrated for that split. This tests whether the Selfmite result generalizes without tuning on the existing replay.
 
+## Next: can we beat the current forest's recall without flagging more benign traffic? (planned 2026-11-21)
+
+**Question.** At a fixed benign false-positive budget, can any change to the classifier catch more adware than the current forest? A lower threshold buys recall with more benign flags (in the [threshold check](../developer/model-search.md#threshold-check-2026-11-04), 0.50 → 0.20 took recall from 34% to 69% and benign flags from 10% to 38%). A genuinely better classifier catches more adware **at the same budget**. Class weighting, LightGBM and a broad model sweep have already been tried; answer this one question rather than run another sweep.
+
+**Already built (not merged, not run on real data): branch `feature-set-comparison`** (pushed to `origin`, commit `cf4ccdb`). It contains:
+
+- `experiments/feature_set_comparison.py`, `pipeline/feature_sets.py` and `configs/feature_set_comparison.yaml`;
+- tests: `tests/test_feature_set_comparison.py` and `tests/test_feature_set_end_to_end.py`;
+- docs: `docs/developer/feature-set-comparison.md` and `docs/experiment-results/feature-set-comparison.md`.
+
+The experiment compares the saved 57-feature forest with a forest trained on nine published CICAndMal2017 flow features. Only the columns differ: same v3 training rows and order, labels, hyperparameters and seed. Each forest's cutoff is the one with the highest validation recall that flags at most 10% of benign validation flows (P > threshold). Validation excludes the 3 packages it shares with training. Both cutoffs are frozen before replay, and both forests are scored on the existing 130,000-flow Step 1 plan. That plan is verified, and the saved forest at 0.20 must reproduce the keep baseline (TN=67,039, FP=40,078, FN=7,059, TP=15,824) or the run stops.
+
+- Synthetic tests pass. **The real-data run has not been done**: it was written on a machine without the dataset, the saved forest or `results/update_comparison_20261120_final/`.
+- Row 2 of its table (the current forest at its validation-selected cutoff) is the baseline for every step below.
+
+**Rules for every candidate** (agree before looking at results):
+
+- Each candidate gets its own cutoff, chosen on validation without the training-shared packages, under the same budget (placeholder: at most 10% of benign flows flagged; an example, not a deployment standard).
+- Detector calibration, replay and the reserved final test are never used to choose models or cutoffs. Do not transplant cutoffs from earlier replays.
+- Candidates change one thing at a time, with the same training rows, order, labels and seed (as in the feature-set experiment).
+- If a candidate catches more adware but flags materially more benign flows, report a tradeoff, not a win.
+
+**Steps, in order:**
+
+1. **Clean reference snapshot.** Rerun the reference from a clean commit. The existing Step 2 cache-check snapshot records `dirty: true`.
+2. **Run the feature-set comparison on the real data** (branch `feature-set-comparison`):
+   - `python3 -m experiments.feature_set_comparison --config configs/feature_set_comparison.yaml --output results/feature_set_comparison_<date>`;
+   - investigate any `HistoricalBaselineMismatch` or refit caution before interpreting;
+   - record the result in its results doc, then merge the branch.
+3. **Add error slices to that experiment's report.** Add:
+   - recall per adware family, not only known vs Selfmite;
+   - the benign flag rate per benign collection;
+   - per package;
+   - routine vs non-routine flows (`is_routine`).
+
+   Labels describe the capture: a routine DNS flow recorded while adware ran is labelled adware even if nothing in it distinguishes it from benign DNS. Report these slices; do not drop the difficult rows.
+4. **Generalize the experiment to a list of candidate forests** with the same rules, and add Codex's regularized forests: the current forest with `min_samples_leaf` 5 and 20 (hypothesis: less specific leaves generalize better to unfamiliar packages). The nine-feature forest stays a candidate.
+5. **Confirm the winner on a second held-out family**, chosen and written down before fitting. Keep its packages out of training and selection, and compare the original and candidate forests on identical evaluation flows. A gain only on the repeatedly examined Selfmite replay is weak evidence. Only if the candidate catches more adware at comparable benign cost across holdouts: recalibrate the drift detector for it, and repeat the scheduled-versus-alarm comparison. The previous policy result stays the baseline.
+6. **Paper-style baseline, for context only.** Report the same forest on a random flow-level split of our data (the protocol behind many published CICAndMal2017 scores) next to the app-disjoint result. This explains the gap to the literature. Never use it to choose a model or cutoff. Cite the paper's own numbers only as a different protocol.
+7. **Later, if time allows:** classify per time window or per app (combining flow scores) instead of per flow. This targets the capture-level labels and may be the largest gain. It changes the unit of evaluation, so it is a separate experiment with its own baseline, not a row in the flow-level table.
+
+AWS distribution can proceed separately if the course requires it; it does not change this tradeoff.
+
 ## Evaluation decisions and experiment history
 
 The local data partitioners, Random Forest baseline, and calibrated drift adapter are implemented. The selected demo baseline is the [unweighted Random Forest at a 0.20 threshold](../developer/classifier.md#selected-baseline-for-the-local-drift-demo); a threshold wrapper and dedicated real-data replay implement this choice; the original classifier default remains unchanged. See [architecture](../architecture/overview.md) and [baseline results](../developer/classifier.md) for current behavior; the existing decision engine is a mock.
