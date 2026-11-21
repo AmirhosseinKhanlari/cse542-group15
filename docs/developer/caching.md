@@ -133,6 +133,25 @@ CSE542_UPDATE_EXPECTED=1 python3 -m unittest tests.test_replay_regression
 git diff tests/expected/replay_regression.json
 ```
 
-## Validation
+## Validation (2026-11-21)
 
-Full-scale validation results are added below once the comparison runs complete.
+Every run below used the new code. Each was compared with `python3 -m pipeline.snapshots compare` against the `_final` run of 2026-11-20, made with the old code and no cache. Outputs are in `results/cache_check_20261121/` (local).
+
+| Run (cache state) | Old code | New code | Results against the old run |
+| --- | --- | --- | --- |
+| Step 1, placeholder labels (empty cache) | 212 s | 174 s | identical |
+| Step 1, placeholder labels (rerun) | 212 s | **12 s** | identical |
+| Checkpoint check (after step 1) | 408 s | **74 s** | identical; only the config path is spelled differently (absolute against relative) |
+| Step 2 (after step 1) | 521 s | 446 s | identical per batch (alarms, updates, confusion matrices); the initial thresholds now equal the v3 baseline (`True`, was `False`), and the "not bitwise deterministic" limitation is gone |
+| Step 2 (rerun) | 521 s | **50 s** | same as the line above |
+| Step 1, generous labels (empty cache) | 656 s | 660 s | identical; this run is almost all first-time fitting |
+| Checkpoint check, generous labels (after step 1) | 1,474 s | **100 s** | identical |
+| Step 1, placeholder labels, `--cache off` | 212 s | 208 s | identical |
+
+The cache held 93 MB after these runs.
+
+The tests also pass:
+- the fast suite: 151 tests (2 skipped: the integration tests) and the detector tests, 20/20;
+- the real-data integration test: in 48 s, cold and warm cached runs equal the uncached run for all four strategies.
+
+Not yet done at the time of writing: applying the findings of a code review of these changes.
