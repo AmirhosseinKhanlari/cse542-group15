@@ -78,6 +78,8 @@ An HMM could in principle detect behavioral sequences that an independent-flow c
 
 Pursue an HMM only if genuine order shows a reproducible advantage over those simpler alternatives. **It is a conditional extension, not a core requirement.**
 
+**Tested (2026-11-21):** [the temporal feasibility check](experiment-results/temporal-feasibility.md) found no value in window order: an ordered HMM equalled its shuffled control, and both lost to simple capture-level aggregation. HMM work is stopped. Aggregation looked strong, but its gain is confound-prone, and E1 stays optional.
+
 ## Engineering roadmap
 
 1. Complete E2 and identify promising retraining strategies.
