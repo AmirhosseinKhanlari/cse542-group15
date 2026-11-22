@@ -46,7 +46,7 @@ This is the starting point for teammates. The project builds a drift-aware Andro
 | [Placeholder sweep results](experiment-results/placeholder-sweep.md) | Detector checks for different batch sizes, adware shares and Selfmite shares |
 | [Update-strategy results](experiment-results/update-comparison.md) | Results of the update-strategy and update-policy comparisons |
 | [Stage 0 results](experiment-results/retraining-stage0.md) | Reproduction check and matched-FPR results |
-| [Temporal feasibility results](experiment-results/temporal-feasibility.md) | Window order adds nothing (ordered = shuffled HMM); capture-level aggregation beats the HMM; stop HMM work |
+| [Temporal feasibility results](experiment-results/temporal-feasibility.md) | No measurable order advantage for the tested HMM; the continuous capture mean ranks higher |
 | [Part C results](experiment-results/retraining-part-c.md) | Benign2017 adaptation: no improvement at matched known-family recall; the abundant-label arms trade recall for FPR |
 | [Part A results](experiment-results/retraining-part-a.md) | Selfmite retraining ladder: weighting did not help on this session; flow-level ambiguity supported, not proven |
 
@@ -54,6 +54,7 @@ This is the starting point for teammates. The project builds a drift-aware Andro
 
 | Page | What it covers |
 | --- | --- |
+| [Independent capture-AUC audit](plans/capture-auc-audit.md) | Verification of 0.980, recording-date confounding, what the HMM comparison rules out, and evidence limits on retraining |
 | [Final research assessment](plans/research-assessment-final.md) | Hypotheses, experiment ranking and the E2 design (decision record) |
 | [Interim research assessment](plans/research-assessment-interim.md) | Earlier assessment, kept for the record |
 | [Plans and decisions](plans/next-steps.md) | Integration work and decisions still open |

@@ -28,7 +28,7 @@ The aim is not maximum absolute accuracy. It is to:
 - avoid harmful updates;
 - control retraining cost.
 
-**This is a proposed architecture.** The validation gate and selective deployment are not implemented yet. See [status](architecture/overview.md#implementation-status).
+**The offline gate is experimental.** Selective deployment in the live pipeline is not implemented. See [status](architecture/overview.md#implementation-status).
 
 ## Experiments that inform the design
 
@@ -78,9 +78,11 @@ An HMM could in principle detect behavioral sequences that an independent-flow c
 
 Pursue an HMM only if genuine order shows a reproducible advantage over those simpler alternatives. **It is a conditional extension, not a core requirement.**
 
-**Tested (2026-11-21):** [the temporal feasibility check](experiment-results/temporal-feasibility.md) found no value in window order: an ordered HMM equalled its shuffled control, and both lost to simple capture-level aggregation. HMM work is stopped. Aggregation looked strong, but its gain is confound-prone, and E1 stays optional.
+**Tested (2026-11-21):** [the temporal feasibility check](experiment-results/temporal-feasibility.md) found no measurable advantage for the ordered HMM over its shuffled control. HMM work is stopped. The [independent audit](plans/capture-auc-audit.md) verified the aggregate's 0.980 AUC, but only 60 of 35,374 adware–benign capture pairs share a recording date. E1 stays optional.
 
 ## Engineering roadmap
+
+**Next bounded systems check:** compare fit-first validation with checking the same evidence minima before training, on the fixed placeholder replay. Measure fits avoided and time saved, conditional on identical deployment decisions and predictions ([audit recommendation](plans/capture-auc-audit.md#recommendations)).
 
 1. Complete E2 and identify promising retraining strategies.
 2. Run E3-min to evaluate generalization and validation methodology.
