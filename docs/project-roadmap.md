@@ -82,7 +82,7 @@ Pursue an HMM only if genuine order shows a reproducible advantage over those si
 
 1. Complete E2 and identify promising retraining strategies.
 2. Run E3-min to evaluate generalization and validation methodology.
-3. Implement a candidate-model validation gate.
+3. Implement a candidate-model validation gate. *(Offline component implemented: [validation gate](developer/validation-gate.md); criteria still placeholders.)*
 4. Integrate it into the existing drift-detection and retraining pipeline.
 5. Connect the shared Python pipeline with the AWS implementation, which a teammate owns.
 6. Evaluate the final system against frozen-model and unconditional-retraining baselines.

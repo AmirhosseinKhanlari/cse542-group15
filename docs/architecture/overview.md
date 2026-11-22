@@ -38,7 +38,8 @@ replay batches -> classifier -> drift detector -> (drift + enough labels?) -> tr
 | E2 Stage 0 and Part A | Done (offline experiments; see the results pages). Parts B and C not started. |
 | AWS integration | In progress, owned by a teammate. |
 | Decision engine in the orchestrator | Mock. |
-| Candidate validation gate, selective deployment | Planned. |
+| Candidate validation gate | Implemented as an offline update strategy (`GatedRetrain`) with tests and a real-data smoke test ([guide](../developer/validation-gate.md)). Not yet in the orchestrator; acceptance criteria are placeholders; not yet evaluated. |
+| Selective deployment in the live pipeline | Planned. |
 | Pipeline-integrated retraining, end-to-end evaluation | Planned. |
 
 The synthetic demo exercises the connections with a synthetic distribution change. It does not implement actual unseen-family replay or validate malware detection. See [plans](../plans/next-steps.md) for outstanding decisions.

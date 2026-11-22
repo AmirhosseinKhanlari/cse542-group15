@@ -9,6 +9,8 @@
 | **full retrain** | Refits a new forest with the baseline's hyperparameters (100 trees, `random_state=42`) on the original training data plus every released label |
 | **threshold only** (`retune_threshold`) | Keeps the frozen forest, but re-picks the decision threshold on every released label, with the rule that chose 0.20 on validation: highest F1 over 0.05, 0.10, ..., 0.95, ties broken by precision, then by the higher threshold (F1 is computed exactly, so exact ties go to precision). A re-tune that keeps the same threshold counts as performed but not as an effective update. A control for how much of an update's effect is only a threshold shift |
 
+A fifth strategy, **gated retrain** (`pipeline.validation_gate.GatedRetrain`), puts full retraining behind a validation gate. It is not part of the step-1 or step-2 runs; see the [validation gate](validation-gate.md). For it, `run_strategy` also passes the package of each released label to strategies that set `needs_groups = True`. The other strategies receive exactly the same arguments as before.
+
 This is **step 1**: update opportunities come on a fixed schedule, so every strategy gets the same chances to act. Step 2 will compare this scheduled policy with alarm-triggered updates. Without step 1, a silent alarm could make the three strategies look identical simply because none of them got to act. The drift detector is not used here.
 
 ## Shared replay plan
