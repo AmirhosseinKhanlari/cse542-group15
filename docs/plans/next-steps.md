@@ -148,6 +148,51 @@ With the AWS teammate, benchmark the integrated pipeline: runtime, training cost
 - dynamic model selection;
 - E2 Part B (optional Feiwo replication).
 
+## Proposed research direction: for team discussion
+
+**Status: a suggestion (2026-11-22), not a team decision.** It would make [Priority 2](#priority-2-growing-data-retraining-experiment-the-proposed-main-research-direction) the main experiment and shift the emphasis from classifier accuracy to **whether retraining pays for its computational cost**. The arms and measurements are listed under Priority 2; this section adds the reasoning, the risks and the decisions the team would need to make. E1 (Priority 3) and the other directions stay open.
+
+**Motivation:**
+
+- In our completed experiments, retraining the existing forest did not meaningfully improve detection, and the dataset's limitations make further accuracy tuning hard to interpret: the date-label correlation, reboot artifacts, few independent adware sessions.
+- Real systems often start with few labels and accumulate more.
+- The evidence-first precheck already shows that the gating architecture can save compute without changing decisions.
+
+A growing-data scenario asks the systems question directly: **how much detection does each retraining policy buy, and at what cost?**
+
+**A possible design:**
+
+- **Fixed roles.** An app-group-disjoint split into four groups: initial training apps, a release pool, gate validation apps and held-out evaluation apps. The roles are fixed before any fit; the reserved final test is untouched.
+- **Releases.** Apps from the pool are released in preregistered batches.
+- **Comparison.** Frozen, scheduled, drift-triggered and evidence-gated retraining, compared on the same held-out apps.
+- **Reporting.** Detection at a fixed benign-FPR budget on the held-out apps, against labels released, model fits, training and wall time, and accepted vs rejected updates.
+
+**Caveats and weaknesses** (the main one first):
+
+1. **Scale and timing.** Any gain mostly measures the **learning curve, and its size is set by where we start**. Starting smaller makes retraining look better, so a single initial size can manufacture or hide a benefit.
+   - Mitigation: report the result over a preregistered grid of initial sizes (for example 25%, 50% and 75% of the available adware app groups), not one chosen size.
+   - Mitigation: run a cheap **learning-curve check first**, as a go/no-go.
+2. **Existing evidence suggests modest headroom.** Earlier app-coverage runs (v1, examined replay) found more adware apps raised overall F1 by 2–4 points at a fixed training size, while held-out-family recall stayed roughly flat ([app coverage](../developer/app-coverage.md)).
+   - Gains may appear for known families only.
+   - The experiment may mainly show **compute savings**, which is still a valid systems result if stated that way.
+3. **Growing data is not concept drift.** Releasing more apps from the same collection does not shift the distribution in the way the drift detector is built to notice.
+   - The drift-triggered arm may rarely fire, or fire for unrelated reasons.
+   - A label-volume trigger may be the fairer comparison.
+   - Results must not be described as adaptation to drift.
+4. **Statistical power.** About 83 adware captures outside the final test, in roughly 10 recording sessions, must be split across four roles. Intervals will be wide, and the validation gate will often lack evidence: the [same limitation](../developer/validation-gate.md#feasibility-under-the-replays-label-budgets-2026-11-21) measured on the replay.
+5. **Releasing whole apps is optimistic.** Real labels arrive for apps an analyst chose to label; that selection bias is not modeled.
+6. **The confounds remain.** Date, reboot and session artifacts stay. Use the v2 pre-reboot or comparable-window filters once they are verified (Priority 1).
+
+**Open decisions for the team:**
+
+- Primary or secondary? Is this the primary experiment, with E1 secondary, or both?
+- Which dataset version: run on v2 after Priority 1, or v1 for comparability with the recorded results?
+- Initial-size grid and release schedule (count of apps per release, families held out).
+- The primary metric and FPR budget.
+- What counts as a meaningful gain, versus a cost-only result.
+- How the drift-triggered arm is defined here.
+- How the work is divided with the AWS benchmark (Priority 4).
+
 ---
 
 ## Plan log (superseded, kept for the record)
