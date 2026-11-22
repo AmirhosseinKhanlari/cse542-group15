@@ -22,7 +22,7 @@ The validation gate is **proposed, not yet implemented**. See the [project goal 
 | Status | What |
 | --- | --- |
 | **Implemented** (local) | Data cleaning and global sort; app-disjoint groups with a reserved, guarded final test; batch replay; Random Forest classifier; the teammate's drift detector integrated through a calibrated adapter; offline retraining experiments (keep, incremental, full retrain, threshold only; scheduled vs alarm-triggered) with caching and reproducible run snapshots |
-| **In progress** | E2 retraining-effectiveness experiments (Stage 0 and Part A done; Parts B and C not started); AWS integration (owned by a teammate) |
+| **In progress** | E2 retraining-effectiveness experiments (Stage 0, Part A and Part C done; Part B not started); AWS integration (owned by a teammate) |
 | **Implemented, not yet evaluated** | Candidate validation gate as an offline update strategy ([guide](docs/developer/validation-gate.md)) |
 | **Planned** | Selective deployment in the live pipeline; integration into the drift and retraining pipeline; end-to-end evaluation against frozen and always-retrain baselines |
 

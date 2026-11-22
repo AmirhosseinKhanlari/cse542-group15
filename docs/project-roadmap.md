@@ -49,7 +49,7 @@ Its parts tell us which candidate-training strategies the controller should cons
 | Stage 0 | Reproduce the original retraining results; compare at matched benign false-positive rates | Done ([results](experiment-results/retraining-stage0.md)) |
 | Part A | Why retraining barely helped Selfmite | Done: weighting did not help Selfmite; the preregistered verdict, flow-level ambiguity, is supported but not proven ([results](experiment-results/retraining-part-a.md)) |
 | Part B | Replication on a second family (Feiwo) | Not started; optional, see the Part A results |
-| Part C | Benign-shift adaptation | Not started |
+| Part C | Benign-shift adaptation | Done: no improvement at matched recall; extra benign data only trades recall for FPR ([results](experiment-results/retraining-part-c.md)) |
 
 ### E3-min: evaluation methodology (recommended)
 

@@ -45,6 +45,7 @@ This is the starting point for teammates. The project builds a drift-aware Andro
 | [Placeholder sweep results](experiment-results/placeholder-sweep.md) | Detector checks for different batch sizes, adware shares and Selfmite shares |
 | [Update-strategy results](experiment-results/update-comparison.md) | Results of the update-strategy and update-policy comparisons |
 | [Stage 0 results](experiment-results/retraining-stage0.md) | Reproduction check and matched-FPR results |
+| [Part C results](experiment-results/retraining-part-c.md) | Benign2017 adaptation: no improvement at matched known-family recall; the abundant-label arms trade recall for FPR |
 | [Part A results](experiment-results/retraining-part-a.md) | Selfmite retraining ladder: weighting did not help on this session; flow-level ambiguity supported, not proven |
 
 ## Research plans and history

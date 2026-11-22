@@ -35,7 +35,7 @@ replay batches -> classifier -> drift detector -> (drift + enough labels?) -> tr
 | Classifier | Implemented: Random Forest baseline with persistence and a 0.20 threshold wrapper. |
 | Drift detector | Implemented. The teammate's PSI, flag-rate and uncertainty detector runs through a calibrated adapter, with mixed-batch real-data checks. |
 | Offline retraining experiments | Implemented: keep, incremental, full retrain and threshold-only strategies; scheduled vs alarm-triggered updates; caching and run snapshots; E2 Stage 0 tooling. |
-| E2 Stage 0 and Part A | Done (offline experiments; see the results pages). Parts B and C not started. |
+| E2 Stage 0, Part A and Part C | Done (offline experiments; see the results pages). Part B not started. |
 | AWS integration | In progress, owned by a teammate. |
 | Decision engine in the orchestrator | Mock. |
 | Candidate validation gate | Implemented as an offline update strategy (`GatedRetrain`) with tests and a real-data smoke test ([guide](../developer/validation-gate.md)). Not yet in the orchestrator; acceptance criteria are placeholders; not yet evaluated. |
