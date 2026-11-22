@@ -64,6 +64,20 @@ scikit-learn's `predict_proba` with `n_jobs > 1` adds the trees' probabilities i
 
 `forest_probability` scores the trees on all cores but adds them in tree order, which is bit for bit the single-threaded result (tested). Scoring is about 10 times faster than the single-threaded prediction used before, and step 2's detector calibration is now deterministic.
 
+## Reproducibility across machines (2026-11-21)
+
+**Cached results and exact reproduction hold within one platform, not across platforms.** Stage 0 found two things ([results](../experiment-results/retraining-stage0.md#local-reproduction-macos-arm64)):
+
+- **Prediction from a saved forest is bitwise identical** on Linux x86_64 and macOS ARM64.
+- **Fitting a new forest is not.** The fits were deterministic on each machine. But with the same training rows, seed and library versions (scikit-learn 1.7.2, numpy 1.26.4), the Mac and Linux fits shared 0 of 100 trees and gave different probabilities on most flows. The cause is not verified; compiled floating-point differences in the tree builder are plausible.
+
+Consequences:
+
+- **Fit every arm of a comparison on one machine, in one environment.** Compare a refit only with baselines refitted there. E2 Part A does this: every arm against its seed-matched baseline refit from the same run ([guide](retraining-part-a.md)).
+- **Platform differences are not experimental effects.** A difference between a Mac-trained model and the Linux-trained frozen forest (`results/app_disjoint.joblib`) mixes the change under test with the platform, so treat the frozen forest as a historical reference for Mac-trained models.
+- **Platform is part of a run's identity.** Cache keys and snapshots record the machine and library versions. Do not mix fits from different platforms in one comparison, and expect `verify` to fail across platforms.
+- **Moving work to other machines** (for example AWS, which a teammate handles separately) changes fitted models whenever the CPU architecture or library build changes. Re-establish baselines on the new machine before comparing predictive results. Timing measurements are unaffected.
+
 ## Using it
 
 The cache is on by default (`use`).

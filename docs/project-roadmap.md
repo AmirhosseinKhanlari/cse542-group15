@@ -1,0 +1,96 @@
+# Project goal and roadmap
+
+This page explains what the project is building, why, and which experiments and development stages remain. Research details stay in the linked documents; this page does not change them.
+
+## Goal: validation-gated adaptive retraining
+
+We are building a **cloud-deployable, drift-aware Android adware detection system**. It should adapt to changing network traffic without blindly replacing its model after every retraining attempt.
+
+```text
+Network traffic -> batch processing -> ML classification -> drift detection
+                -> candidate retraining -> model validation -> accept / reject update
+```
+
+**Why validation matters.** The original design assumed that detecting drift and retraining would improve detection. Our experiments so far show that it does not have to: on the local replay, scheduled and alarm-triggered full retraining gave essentially the same recall for an unseen adware family as the frozen model. See [update-strategy results](experiment-results/update-comparison.md) and [Stage 0](experiment-results/retraining-stage0.md).
+
+The proposed engineering improvement is **selective model updating**. When drift is detected, the system would:
+
+1. decide whether retraining is appropriate and enough labeled data is available;
+2. train one or more candidate models, using strategies our experiments support;
+3. evaluate each candidate against the deployed model on independent labeled validation data;
+4. deploy a candidate only if it meets predefined improvement and safety criteria;
+5. otherwise keep the current model.
+
+The aim is not maximum absolute accuracy. It is to:
+
+- keep useful malware recall;
+- limit benign false positives;
+- avoid harmful updates;
+- control retraining cost.
+
+**This is a proposed architecture.** The validation gate and selective deployment are not implemented yet. See [status](architecture/overview.md#implementation-status).
+
+## Experiments that inform the design
+
+### E2: retraining effectiveness (highest priority; in progress)
+
+E2 is an **offline investigation, not the controller itself**. It asks:
+
+- Is standard retraining insufficient because new labeled examples have too little influence?
+- Does weighting recent examples help?
+- Do gains generalize across captures and malware families?
+- Can an alternative learner do better than the Random Forest?
+- Does adapting to benign traffic shifts reduce false positives?
+
+Its parts tell us which candidate-training strategies the controller should consider:
+
+| Part | Topic | Status |
+| --- | --- | --- |
+| Stage 0 | Reproduce the original retraining results; compare at matched benign false-positive rates | Done ([results](experiment-results/retraining-stage0.md)) |
+| Part A | Why retraining barely helped Selfmite | Done: verdict "flow-level ambiguity"; weighting does not help ([results](experiment-results/retraining-part-a.md)) |
+| Part B | Replication on a second family (Feiwo) | Not started; optional, see the Part A results |
+| Part C | Benign-shift adaptation | Not started |
+
+### E3-min: evaluation methodology (recommended)
+
+E3-min compares random-flow splits with app-disjoint splits, to measure how optimistic random splitting is on our data. The validation gate needs this answer: it must not approve models that only look better because of recording-specific patterns or leakage. Keep E3 small and focused.
+
+### E1: application-level aggregation (optional)
+
+The classifier labels individual flows. E1 would test whether combining flow predictions per application or capture gives more reliable detection. This becomes more relevant if E2 suggests individual flows carry too little information.
+
+The dataset's recording-session and reboot confounds mean any gain needs careful controls. **E1 is not part of the required roadmap** unless later evidence justifies it.
+
+### Temporal models and HMMs (conditional future research)
+
+An HMM could in principle detect behavioral sequences that an independent-flow classifier misses. Our data limits this:
+
+- timestamps have one-second granularity;
+- network flows overlap;
+- there are few independent adware recordings;
+- reboot and recording-session artifacts are present.
+
+**First test whether temporal order carries predictive information.** Compare, on independent captures where possible:
+
+- correctly ordered sequences;
+- shuffled sequences;
+- order-independent aggregation.
+
+Pursue an HMM only if genuine order shows a reproducible advantage over those simpler alternatives. **It is a conditional extension, not a core requirement.**
+
+## Engineering roadmap
+
+1. Complete E2 and identify promising retraining strategies.
+2. Run E3-min to evaluate generalization and validation methodology.
+3. Implement a candidate-model validation gate.
+4. Integrate it into the existing drift-detection and retraining pipeline.
+5. Connect the shared Python pipeline with the AWS implementation, which a teammate owns.
+6. Evaluate the final system against frozen-model and unconditional-retraining baselines.
+
+**The core improvement is selective model updating.** We do not commit to multiple deployed models, dynamic model selection, E1 or HMMs unless experimental evidence supports their value. More complex adaptation policies are optional.
+
+## Reproducibility and collaboration
+
+- **Environments.** macOS ARM64 is the primary local development environment. Earlier experiments, including the recorded update comparisons, ran on Linux x86_64.
+- **Fits differ across architectures.** Random Forest refits can differ between architectures even with pinned libraries, while predictions from a saved model do not. Compare models only within one controlled environment, and record seeds, dependency versions, dataset hashes and split metadata. Experiment snapshots do this automatically. See [reproducibility across machines](developer/caching.md#reproducibility-across-machines-2026-11-21).
+- **AWS ownership.** AWS integration is owned by another teammate. This repository's Python pipeline is the shared interface; see [developer interfaces](developer/interfaces.md).

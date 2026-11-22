@@ -1,32 +1,58 @@
 # CSE 542 Group 15 documentation
 
-This is the starting point for contributors working on the local drift-aware malware detection pipeline. The project aims to move to AWS after a local demonstration works.
+This is the starting point for teammates. The project builds a drift-aware Android adware detector whose retraining is **validation-gated**: a retrained model replaces the current one only if it is validated as better. Work is local first; AWS integration is owned by a teammate.
+
+## Start here
 
 | Guide | What it covers |
 | --- | --- |
-| [Getting started](getting-started/local-demo.md) | Install dependencies, run the synthetic demo, and run tests |
+| [Project goal and roadmap](project-roadmap.md) | Why validation-gated retraining, which experiments inform it (E2, E3-min; E1 and HMMs are conditional), remaining engineering stages |
+| [Architecture](architecture/overview.md) | Current pipeline, the proposed validation-gated pipeline, implementation status |
+| [Getting started](getting-started/local-demo.md) | Install dependencies, run the synthetic demo and tests |
 | [Scripts](../scripts/index.md) | One-line shortcuts to rerun demos, experiments, tests and comparisons |
-| [Architecture](architecture/overview.md) | Pipeline stages, ownership boundaries, and implementation status |
-| [Data and partitioning](data/partitioning.md) | Cleaned dataset, chronological split, and evaluation limitations |
-| [App groups](data/app-groups.md) | Shared app groups (v1–v3), package identity, and the reserved final test |
-| [Random Forest baseline](developer/classifier.md) | Training, model persistence, evaluation and memory |
-| [Model comparison](developer/model-comparison.md) | Matched Random Forest and LightGBM evaluation |
-| [App coverage experiment](developer/app-coverage.md) | Nested training-app coverage with fixed replay |
-| [Classifier search](developer/model-search.md) | Validation-based model and threshold comparison |
-| [Drift detector](developer/drift-detection.md) | Calibration, signals, adapter, and integration demo |
-| [Mixed-batch replay](developer/mixed-replay.md) | YAML config, false-alarm check, scheduled replay with mixed batches |
-| [Placeholder sweep results](experiment-results/placeholder-sweep.md) | Results for different batch sizes, adware share ranges and Selfmite shares |
-| [Update-strategy comparison](developer/update-comparison.md) | Keep / incremental / full retrain on one shared replay with delayed labels |
-| [Update-policy comparison (step 2)](developer/alarm-policy.md) | Scheduled vs alarm-triggered updates, with the drift detector monitoring each strategy |
-| [Update-strategy results](experiment-results/update-comparison.md) | Results of the update-strategy comparison |
-| [Retraining ladder, Stage 0](developer/retraining-stage0.md) | Reproduce the retraining runs exactly and compare frozen vs retrained at matched benign FPR |
-| [Stage 0 results](experiment-results/retraining-stage0.md) | Reproduction check and matched-FPR results |
-| [Retraining ladder, Part A (preregistration)](developer/retraining-part-a.md) | Why retraining barely helped Selfmite: populations, arms, read-off and decision rules, fixed before fitting |
-| [Caching, snapshots and test tiers](developer/caching.md) | Why reruns are fast, how cached results stay exact, run snapshots, and which tests to run when |
-| [Developer interfaces](developer/interfaces.md) | Batch and component contracts, with an AI handoff |
-| [Plans and decisions](plans/next-steps.md) | Integration work and decisions still open |
-| [Local pipeline reference](local-pipeline.md) | Existing detailed partitioning instructions and work log |
+| [Developer interfaces](developer/interfaces.md) | Batch and component contracts (also the interface for the AWS work) |
+
+## Data
+
+| Guide | What it covers |
+| --- | --- |
 | [Data cleaning README](../data-cleaning/README.md) | Cleaning process and the original dataset |
+| [Data and partitioning](data/partitioning.md) | Cleaned dataset, chronological split, evaluation limitations |
+| [App groups](data/app-groups.md) | Shared app groups (v1–v3), package identity, the reserved final test |
+
+## Components and experiments
+
+| Guide | What it covers |
+| --- | --- |
+| [Random Forest baseline](developer/classifier.md) | Training, model persistence, evaluation, memory |
+| [Model comparison](developer/model-comparison.md) | Matched Random Forest and LightGBM evaluation |
+| [Classifier search](developer/model-search.md) | Validation-based model and threshold comparison |
+| [App coverage experiment](developer/app-coverage.md) | Nested training-app coverage with fixed replay |
+| [Drift detector](developer/drift-detection.md) | Calibration, signals, adapter, integration demo |
+| [Mixed-batch replay](developer/mixed-replay.md) | YAML config, false-alarm check, scheduled replay with mixed batches |
+| [Update-strategy comparison](developer/update-comparison.md) | Keep / incremental / full retrain on one shared replay with delayed labels |
+| [Update-policy comparison (step 2)](developer/alarm-policy.md) | Scheduled vs alarm-triggered updates |
+| [E2 Stage 0](developer/retraining-stage0.md) | Reproduce the retraining runs exactly; compare frozen vs retrained at matched benign FPR |
+| [E2 Part A (preregistration)](developer/retraining-part-a.md) | Why retraining barely helped Selfmite: populations, arms, decision rules fixed before fitting |
+| [Caching, snapshots and test tiers](developer/caching.md) | Fast exact reruns, run snapshots, reproducibility across machines, test tiers |
+
+## Results
+
+| Page | What it covers |
+| --- | --- |
+| [Placeholder sweep results](experiment-results/placeholder-sweep.md) | Detector checks for different batch sizes, adware shares and Selfmite shares |
+| [Update-strategy results](experiment-results/update-comparison.md) | Results of the update-strategy and update-policy comparisons |
+| [Stage 0 results](experiment-results/retraining-stage0.md) | Reproduction check and matched-FPR results |
+| [Part A results](experiment-results/retraining-part-a.md) | Selfmite retraining ladder: weighting does not help; verdict flow-level ambiguity |
+
+## Research plans and history
+
+| Page | What it covers |
+| --- | --- |
+| [Final research assessment](plans/research-assessment-final.md) | Hypotheses, experiment ranking and the E2 design (decision record) |
+| [Interim research assessment](plans/research-assessment-interim.md) | Earlier assessment, kept for the record |
+| [Plans and decisions](plans/next-steps.md) | Integration work and decisions still open |
+| [Local pipeline reference](local-pipeline.md) | Detailed partitioning instructions and work log |
 
 The synthetic demo uses mocks. A standalone Random Forest baseline is implemented. A calibrated drift detector adapter and synthetic integration demo are available, with mixed-batch detector checks on real data. An offline update comparison is implemented: step 1 (keep / incremental / full retrain / threshold only, scheduled updates) and step 2 (scheduled versus alarm-triggered updates). Their fits and predictions are cached, so reruns take a fraction of the first run's time with identical results; every run directory is a self-describing snapshot. Pipeline-integrated retraining, cost-aware decisions and AWS integration remain to be implemented.
 

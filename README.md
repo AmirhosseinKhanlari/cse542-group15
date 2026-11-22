@@ -1,40 +1,52 @@
-# CSE 542 Group 15: drift-aware malware detection
+# CSE 542 Group 15: validation-gated, drift-aware Android adware detection
 
-This project prepares Android network-flow data, replays it in batches, classifies flows as benign or adware, and explores drift detection. The Random Forest baseline and a synthetic integration with the teammate's PSI, flag-rate, and uncertainty detector run locally. Real-data drift calibration, retraining decisions, strategy comparison, and AWS integration are still planned.
+We are building a drift-aware Android adware detection system that can be deployed in the cloud. It classifies network flows from Android apps, monitors the traffic for drift, and retrains when needed. It should replace its model **only when a retrained candidate is validated as better** on independent labeled data.
+
+## Why validation-gated retraining?
+
+Our experiments on CICAndMal2017 traffic show that retraining after drift does not automatically help. For an adware family unseen in training (Selfmite), frozen, scheduled-retraining and alarm-triggered-retraining models reached nearly the same recall. So the system should:
+
+- check that a candidate model actually improves malware recall;
+- keep benign false positives limited and avoid harmful updates;
+- keep the current model otherwise, which also limits retraining cost.
+
+```text
+Network traffic -> batch processing -> ML classification -> drift detection
+                -> candidate retraining -> model validation -> accept / reject update
+```
+
+The validation gate is **proposed, not yet implemented**. See the [project goal and roadmap](docs/project-roadmap.md).
+
+## Status
+
+| Status | What |
+| --- | --- |
+| **Implemented** (local) | Data cleaning and global sort; app-disjoint groups with a reserved, guarded final test; batch replay; Random Forest classifier; the teammate's drift detector integrated through a calibrated adapter; offline retraining experiments (keep, incremental, full retrain, threshold only; scheduled vs alarm-triggered) with caching and reproducible run snapshots |
+| **In progress** | E2 retraining-effectiveness experiments (Stage 0 and Part A done; Parts B and C not started); AWS integration (owned by a teammate) |
+| **Planned** | Candidate validation gate and selective deployment; integration into the drift and retraining pipeline; end-to-end evaluation against frozen and always-retrain baselines |
 
 ## Quick start
 
-Run from the repository root:
+From the repository root:
 
 ```sh
 python3 -m pip install -r requirements.txt
-python3 -m experiments.synthetic_demo --output /tmp/cse542-mock-demo.csv
-python3 -m experiments.drift_demo --output /tmp/cse542-drift-demo.json
 python3 -m unittest discover -s tests
 python3 drift_detection/test_drift_psi.py
+python3 -m experiments.drift_demo --output /tmp/cse542-drift-demo.json   # synthetic end-to-end demo
 ```
 
-The first demo uses mocks; the second trains a small synthetic classifier and uses the real detector with synthetic calibration and a mock decision engine. Choose new output paths for repeated runs: the mock demo can overwrite its output, while the drift demo refuses an existing destination. See [getting started](docs/getting-started/local-demo.md).
+**Real-data experiments** need the cleaned, globally sorted dataset and the saved frozen forest. Both are ignored by Git; obtain them from a teammate or regenerate them as described in [data cleaning](data-cleaning/README.md) and [partitioning](docs/data/partitioning.md). [Scripts](scripts/index.md) has one-line commands for the main experiments.
 
-## Working with the dataset
+## Reproducibility
 
-The cleaned Parquet and generated models/results are Git-ignored and must be obtained or generated locally. To regenerate the cleaned file from the two source ZIPs, follow [data cleaning](data-cleaning/README.md); the cleaning script reads the archives directly. It sorts within each app, so create a globally sorted file once for replay:
+- **Environments.** macOS ARM64 is the primary development environment; earlier experiments ran on Linux x86_64.
+- **Fits differ across architectures.** Random Forest refits can differ between architectures even with pinned libraries, so compare models within one controlled environment.
+- **Snapshots.** Every experiment run records seeds, library versions, dataset and split hashes, and the Git commit.
+- **Final test.** The final-test captures are reserved, and the pipeline refuses to read them.
 
-```sh
-python3 -m pipeline.parquet_replay data-cleaning/output/flows_clean.parquet \
-  data-cleaning/output/flows_sorted.parquet
-```
-
-The sort refuses to overwrite an existing destination. For a real-data app-disjoint classifier experiment, choose new output paths:
-
-```sh
-python3 -m experiments.random_forest_baseline data-cleaning/output/flows_sorted.parquet \
-  --partition-strategy app_disjoint --partition-seed 42 --seed 42 --batch-size 10000 \
-  --model-out results/app_disjoint_example.joblib --output results/app_disjoint_example.json
-```
-
-See [partitioning](docs/data/partitioning.md) and the [classifier guide](docs/developer/classifier.md) for alternatives, memory needs, and evaluation limitations. The current app split does not guarantee that training precedes replay in time. The raw ZIP files are ignored and remain local. Previously committed copies remain in Git history.
+See [reproducibility across machines](docs/developer/caching.md#reproducibility-across-machines-2026-11-21).
 
 ## Documentation
 
-Start with the [documentation index](docs/index.md), [architecture](docs/architecture/overview.md), and [component interfaces](docs/developer/interfaces.md). The [drift integration guide](docs/developer/drift-detection.md) explains calibration and the teammate's standalone detector. Real-data experiments share committed app groups (training, validation, detector calibration, replay, and a reserved final test); see [app groups](docs/data/app-groups.md). The pipeline refuses to read the reserved final-test captures; experiments written before 2026-11-20 need `CSE542_ALLOW_FINAL_TEST=1` to reproduce their historical results. The detector's false-alarm rate on independent unchanged traffic still needs validating before real-data drift alarms can be interpreted.
+Start at the [documentation index](docs/index.md). The [architecture overview](docs/architecture/overview.md) shows component status.
