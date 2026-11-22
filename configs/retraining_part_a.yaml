@@ -1,0 +1,56 @@
+# E2 Part A: Selfmite retraining ladder (docs/developer/retraining-part-a.md;
+# docs/plans/research-assessment-final.md, Sections 5.2-5.7). Every value here is preregistered:
+# change nothing after the preregistration is committed. `experiments.retraining_part_a run` refuses to start
+# unless this file and the populations file are committed and unchanged, and the populations hash matches.
+
+base: configs/drift_experiment.yaml          # data, frozen model, v3 app groups, decision threshold 0.20
+
+populations_file: splits/e2_part_a_populations.json   # written once by `prepare`; prelists every population
+populations_sha256: 0fbab43df6d41c7b3549c521aa10ab65360104a561fc13b7ea94e120a3a3d824      # sha256 of the populations file; the run refuses a mismatch
+
+seeds: [42, 7, 1]                            # RF arms with 3 seeds use all; single-seed arms use the first
+
+captures:                                    # the two v3 replay Selfmite captures (one 14-Jun session)
+  A: 06_14_2017-ad-selfmite-fortinet-b3a694ab3b58de4a944a3d4a03f67c6d
+  B: 06_14_2017-ad-selfmite-fortinet-c124947a5df6b8fd6eee98dc1d63badd
+
+controls:                                    # mass-matched to A at the mass-reference weight
+  R5: 06_13_2017-ad-kemoge-lookout-6a66635b6b7116e70e996e0ee697ad66    # generic mass, different day
+  R5p: 06_14_2017-ad-shuanet-lookout-5e548fabeca93cb2045d7c88a61ad865  # same morning (session/environment)
+
+weights:
+  cross_capture: [4.1, 20]                   # R3: 3 seeds at 20, 1 seed at 4.1
+  within_capture: 20                         # R4a / R4b train blocks
+  leaky: 20                                  # R4c random within-capture half
+  mass_reference_weight: 20                  # R5 / R5' weight = flows(A) x 20 / flows(control)
+
+blocks:                                      # R4a: train / guard / test / guard cycle, per reboot phase
+  block_seconds: 120
+  guard_seconds: 120                         # >= the extractor's 120 s flow cap; checked per capture
+  boot_burst_seconds: 120                    # first 2 min after the reboot never in a test readout
+  leaky_split_salt: 4                        # R4c split: default_rng([first seed, salt, ord(label)])
+
+populations:
+  h1_seed: 20261123                          # Part C half H1: replay Benign2017 packages, seeded halving
+  reserve:                                   # N0 null addition: replay benign captures outside H1
+    seed: 20261122
+    per_set: {Benign2015: 2, Benign2016: 2, Benign2017: 1}
+    min_flows: 2300
+    max_flows: 3500
+    max_attempts: 1000
+
+cl:                                          # learnability ceiling: dedicated Selfmite-vs-benign learners
+  learners: [hgb, rf_msl5]                   # HistGradientBoosting (balanced; required), RF min_samples_leaf=5 balanced
+  benign_training_sample: 50000              # fixed sample of v3 training benign flows
+  sample_seed: 42
+
+rules:                                       # Part A decision rules (Section 5.6), fixed before fitting
+  effect_points: 0.05                        # delta recall at FPR* (seed mean) and on non-twin flows
+  noise_multiple: 2                          # delta > 2 x range of the R0r and N0 deltas on the same test set
+  benign2017_guard_points: 0.02              # Benign2017 FPR rise at the arm's FPR* point, at most 2 points
+  null_points: 0.03                          # an arm is null if every delta < 3 points
+  comparable_fraction: 0.5                   # a control "matches" R3 if its gain >= half of R3's gain
+  cl_pass_points: 0.10                       # CL passes: pAUC >= R0's + 0.10 on both captures' test blocks
+  cl_fail_points: 0.03                       # CL fails: pAUC < R0's + 0.03 on both
+  secondary_fpr: 0.10                        # secondary read-off point
+  pauc_max_fpr: 0.10                         # standardized partial AUC (McClish), FPR <= 0.10

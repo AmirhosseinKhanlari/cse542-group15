@@ -19,6 +19,9 @@ This is the starting point for contributors working on the local drift-aware mal
 | [Update-strategy comparison](developer/update-comparison.md) | Keep / incremental / full retrain on one shared replay with delayed labels |
 | [Update-policy comparison (step 2)](developer/alarm-policy.md) | Scheduled vs alarm-triggered updates, with the drift detector monitoring each strategy |
 | [Update-strategy results](experiment-results/update-comparison.md) | Results of the update-strategy comparison |
+| [Retraining ladder, Stage 0](developer/retraining-stage0.md) | Reproduce the retraining runs exactly and compare frozen vs retrained at matched benign FPR |
+| [Stage 0 results](experiment-results/retraining-stage0.md) | Reproduction check and matched-FPR results |
+| [Retraining ladder, Part A (preregistration)](developer/retraining-part-a.md) | Why retraining barely helped Selfmite: populations, arms, read-off and decision rules, fixed before fitting |
 | [Caching, snapshots and test tiers](developer/caching.md) | Why reruns are fast, how cached results stay exact, run snapshots, and which tests to run when |
 | [Developer interfaces](developer/interfaces.md) | Batch and component contracts, with an AI handoff |
 | [Plans and decisions](plans/next-steps.md) | Integration work and decisions still open |
