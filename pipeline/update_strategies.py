@@ -601,7 +601,10 @@ def run_strategy(strategy, plan, data, train_X, train_y, *, threshold, interval=
                 new_X, new_y = data.X[new_rows], data.y[new_rows]
                 all_X, all_y = data.X[all_rows], data.y[all_rows]
                 loading, started = strategy.materialize_seconds, time.perf_counter()
-                info = strategy.update(new_X, new_y, train_X, train_y, all_X, all_y)
+                # A gated strategy also needs each released label's package, to keep its validation packages
+                # out of candidate training (pipeline/validation_gate.py). Other strategies are unchanged.
+                extra = {'all_groups': data.identity[all_rows]} if getattr(strategy, 'needs_groups', False) else {}
+                info = strategy.update(new_X, new_y, train_X, train_y, all_X, all_y, **extra)
                 wall = time.perf_counter() - started
                 fit = info.pop('fit_seconds', None)
                 seconds = fit if fit is not None else wall - (strategy.materialize_seconds - loading)

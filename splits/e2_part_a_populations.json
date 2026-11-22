@@ -1,0 +1,239 @@
+{
+ "app_groups": "splits/app_groups_v3.json",
+ "blocks": {
+  "A": {
+   "capture": "06_14_2017-ad-selfmite-fortinet-b3a694ab3b58de4a944a3d4a03f67c6d",
+   "first_flow_v1": 1497409193.0,
+   "flows": 3450,
+   "post": {
+    "test": 441,
+    "train": 632
+   },
+   "pre": {
+    "test": 236,
+    "train": 349
+   },
+   "reboot_clock": 1497410750.0,
+   "reboot_source": {
+    "reboot_minute": "25.95",
+    "v2_first_time": "2017-06-14 02:59:53"
+   }
+  },
+  "B": {
+   "capture": "06_14_2017-ad-selfmite-fortinet-c124947a5df6b8fd6eee98dc1d63badd",
+   "first_flow_v1": 1497413030.0,
+   "flows": 3675,
+   "post": {
+    "test": 357,
+    "train": 458
+   },
+   "pre": {
+    "test": 486,
+    "train": 320
+   },
+   "reboot_clock": 1497414592.8,
+   "reboot_source": {
+    "reboot_minute": "26.03",
+    "v2_first_time": "2017-06-14 04:03:51"
+   }
+  }
+ },
+ "captures": {
+  "A": {
+   "flows": 3450,
+   "id": "06_14_2017-ad-selfmite-fortinet-b3a694ab3b58de4a944a3d4a03f67c6d"
+  },
+  "B": {
+   "flows": 3675,
+   "id": "06_14_2017-ad-selfmite-fortinet-c124947a5df6b8fd6eee98dc1d63badd"
+  }
+ },
+ "cl_benign_sample": {
+  "rows": 50000,
+  "training_rows_sha256": "ac67dafbe5e370aaecd27f0aba5a956c66c8993b68df4b52751de13bfc337b06"
+ },
+ "config_settings_sha256": "f4aa46f23ce6301bcce1c6ee144fdbad69e28567d02c11c815abbbecea096d1e",
+ "controls": {
+  "R5": {
+   "flows": 3856,
+   "id": "06_13_2017-ad-kemoge-lookout-6a66635b6b7116e70e996e0ee697ad66",
+   "weight": 17.894190871369293
+  },
+  "R5p": {
+   "flows": 3903,
+   "id": "06_14_2017-ad-shuanet-lookout-5e548fabeca93cb2045d7c88a61ad865",
+   "weight": 17.67870868562644
+  }
+ },
+ "dataset_sha256": "a104b8b592d869a2542a1e56eeba86c07d1815cb3509ee75a9850673a663e72c",
+ "e_b": {
+  "by_set": {
+   "Benign2015": 57032,
+   "Benign2016": 84262,
+   "Benign2017": 49917
+  },
+  "captures": 239,
+  "flows": 191211,
+  "rows_sha256": "e0c7f771628e2eb686cfa4fa330205a65f201668cba72e3c78f4778c1f89fbbb"
+ },
+ "h1": {
+  "captures": [
+   "06_16_2017-be-20170216-apps-air.nn.mobile.app.main",
+   "06_16_2017-be-20170222-apps-com.atomic.apps.ringtone.cutter",
+   "06_17_2017-be-20170216-apps-baby.com.CrazyFunKids",
+   "06_17_2017-be-20170216-apps-bibleverses.bibleverse.bible.biblia.verse.devotion",
+   "06_17_2017-be-20170222-apps-com.explorationbase.ExplorationLite",
+   "06_17_2017-be-20170222-apps-com.gragedev.princess.fakecall",
+   "06_17_2017-be-20170222-apps-com.kailabs.slug",
+   "06_17_2017-be-20170222-apps-com.noon.guideforwhatsapp",
+   "06_18_2017-be-20170222-apps-com.softbolt.redkaraoke",
+   "06_18_2017-be-20170222-apps-mobi.pdf417",
+   "06_18_2017-be-20170222-apps-sk.shortcut.videocalls",
+   "06_18_2017-be-20170222-apps-uk.co.avoir.accord",
+   "06_18_2017-be-20170223-apps-com.alidevebakan.alihdcamerapro",
+   "06_19_2017-be-20170216-apps-ca.blood.giveblood",
+   "06_19_2017-be-20170216-apps-ca.crea.realtor",
+   "06_19_2017-be-20170223-apps-com.freegame.simulatorfnafsljumpscare",
+   "06_19_2017-be-20170223-apps-com.guideforgeometre.geo",
+   "06_20_2017-be-20170216-apps-com.alibaba.aliexpresshd",
+   "06_20_2017-be-20170216-apps-com.amctv.thewalkingdead.deadyourself",
+   "06_20_2017-be-20170216-apps-com.andymstone.metronome",
+   "06_20_2017-be-20170220-apps-com.aleskovacic.messenger",
+   "06_20_2017-be-20170220-apps-com.bmo.investorline",
+   "06_20_2017-be-20170223-apps-com.kiddoware.kidsafebrowser",
+   "06_20_2017-be-20170223-apps-com.magazinecloner.anpt",
+   "06_20_2017-be-20170223-apps-com.midva.HiddenObjectLoveInParis",
+   "06_20_2017-be-20170223-apps-com.mirraw.android",
+   "06_20_2017-be-20170223-apps-com.mobilityware.freecell",
+   "06_20_2017-be-20170223-apps-com.nweave.zenfie",
+   "06_20_2017-be-20170223-apps-com.ridewithgps.mobile",
+   "06_20_2017-be-20170223-apps-com.rmsoft.likemeter",
+   "06_20_2017-be-20170223-apps-com.sitefinder.oiltraxcanada",
+   "06_21_2017-be-20170216-apps-com.AngleApp.HappyValentinesWishes",
+   "06_21_2017-be-20170216-apps-com.aoemoji.keyboard",
+   "06_21_2017-be-20170216-apps-com.ap.leb",
+   "06_21_2017-be-20170216-apps-com.appcom.hikster",
+   "06_21_2017-be-20170220-apps-com.chestclash.royalsimulator",
+   "06_21_2017-be-20170220-apps-com.easilydo",
+   "06_21_2017-be-20170220-apps-com.finperssaver",
+   "06_21_2017-be-20170223-apps-com.voboo.sterlime.easy",
+   "06_21_2017-be-20170223-apps-cover.designer.maker.scopic",
+   "06_22_2017-be-20170216-apps-com.autodesk.autocadws",
+   "06_22_2017-be-20170216-apps-com.baiwang.styleinstabox",
+   "06_22_2017-be-20170216-apps-com.bestweatherfor.bibleoffline_pt_ra",
+   "06_22_2017-be-20170216-apps-com.bible.kids",
+   "06_22_2017-be-20170220-apps-com.htsu.hsbcpersonalbanking",
+   "06_22_2017-be-20170220-apps-com.lubangsemut.TopGuidePokemonGO",
+   "06_22_2017-be-20170220-apps-com.maatto.rush",
+   "06_22_2017-be-20170227-apps-berkah25com.guideforroblox.guideforroblox",
+   "06_22_2017-be-20170227-apps-com.alarm.alarmmobile.android",
+   "06_22_2017-be-20170227-apps-com.antutu.ABenchMark",
+   "06_23_2017-be-20170216-apps-com.clear.loud",
+   "06_23_2017-be-20170227-apps-com.ArbiterSports.ArbiterSports",
+   "06_23_2017-be-20170227-apps-com.appswiz.papersplease",
+   "07_02_2017-be-2016-air.nn.mobile.app.main",
+   "07_05_2017-be-2016-com.alibaba.aliexpresshd",
+   "07_07_2017-be-2016-com.bestweatherfor.bibleoffline_pt_ra"
+  ],
+  "flows": 34181,
+  "packages": [
+   "air.nn.mobile.app.main",
+   "baby.com.CrazyFunKids",
+   "berkah25com.guideforroblox.guideforroblox",
+   "bibleverses.bibleverse.bible.biblia.verse.devotion",
+   "ca.blood.giveblood",
+   "ca.crea.realtor",
+   "com.AngleApp.HappyValentinesWishes",
+   "com.ArbiterSports.ArbiterSports",
+   "com.alarm.alarmmobile.android",
+   "com.aleskovacic.messenger",
+   "com.alibaba.aliexpresshd",
+   "com.alidevebakan.alihdcamerapro",
+   "com.amctv.thewalkingdead.deadyourself",
+   "com.andymstone.metronome",
+   "com.antutu.ABenchMark",
+   "com.aoemoji.keyboard",
+   "com.ap.leb",
+   "com.appcom.hikster",
+   "com.appswiz.papersplease",
+   "com.atomic.apps.ringtone.cutter",
+   "com.autodesk.autocadws",
+   "com.baiwang.styleinstabox",
+   "com.bestweatherfor.bibleoffline_pt_ra",
+   "com.bible.kids",
+   "com.bmo.investorline",
+   "com.chestclash.royalsimulator",
+   "com.clear.loud",
+   "com.easilydo",
+   "com.explorationbase.ExplorationLite",
+   "com.finperssaver",
+   "com.freegame.simulatorfnafsljumpscare",
+   "com.gragedev.princess.fakecall",
+   "com.guideforgeometre.geo",
+   "com.htsu.hsbcpersonalbanking",
+   "com.kailabs.slug",
+   "com.kiddoware.kidsafebrowser",
+   "com.lubangsemut.TopGuidePokemonGO",
+   "com.maatto.rush",
+   "com.magazinecloner.anpt",
+   "com.midva.HiddenObjectLoveInParis",
+   "com.mirraw.android",
+   "com.mobilityware.freecell",
+   "com.noon.guideforwhatsapp",
+   "com.nweave.zenfie",
+   "com.ridewithgps.mobile",
+   "com.rmsoft.likemeter",
+   "com.sitefinder.oiltraxcanada",
+   "com.softbolt.redkaraoke",
+   "com.voboo.sterlime.easy",
+   "cover.designer.maker.scopic",
+   "mobi.pdf417",
+   "sk.shortcut.videocalls",
+   "uk.co.avoir.accord"
+  ]
+ },
+ "known_side_effect": {
+  "captures": [
+   "06_13_2017-ad-ewind-koodous-1de012d8de8b0be0d0b27da1a0c03f52",
+   "06_13_2017-ad-ewind-koodous-2bcf8dd1233186ae267a67479fdd1e4b",
+   "06_13_2017-ad-feiwo-fortinet-5d184dc03310ab257e97cf07141a553b",
+   "06_14_2017-ad-Chinese-koodous-13dd34ee4cbaf6a54f6183ef80486e71",
+   "06_14_2017-ad-Chinese-koodous-7865234464c08031f39e1b59bd3e6668",
+   "06_14_2017-ad-dowgin-gdata-31c657bf77ea817893d9ba13dbcdf749",
+   "06_14_2017-ad-dowgin-gdata-4b3206b49960db5937ff9ab83eade925",
+   "06_14_2017-ad-mobidash-net32-2ed1303f058b1bf4a3911d177b6b461e",
+   "06_14_2017-ad-mobidash-net32-3a895a2d19f040d7826e68c2f9596c55",
+   "06_15_2017-ad-feiwo-fortinet-b51837d70ca12d6ccfafd1a204e39b4a",
+   "06_15_2017-ad-feiwo-fortinet-b9b5ac2c9ea9c72c220d560bcaf265b7",
+   "06_15_2017-ad-gooligan-fortinet-eda506a6c01c3c7e149ebaebcf929c40",
+   "06_15_2017-ad-youmi-gdata-3d2f3690fcb3d3836161f12f6f14c633",
+   "06_15_2017-ad-youmi-gdata-42d735fac7ad7576922f0027c591622f",
+   "06_16_2017-ad-gooligan-fortinet-a3b05085eacffa08528ba2b93c40faa6",
+   "06_16_2017-ad-gooligan-fortinet-a4fcaf1992da47e554810837da2c9ca2"
+  ],
+  "flows": 75908
+ },
+ "mass_reference": {
+  "capture": "A",
+  "effective_rows": 69000,
+  "weight": 20
+ },
+ "n0_reserve": {
+  "attempt": 2,
+  "captures": [
+   "06_21_2017-be-20170223-apps-com.wyptb",
+   "07_07_2017-be-2016-OK-1-com.ubercab",
+   "07_21_2017-be-2016-OK-com.rubycell.violin",
+   "08_04_2017-be-2015-OK-1-com.chatterbox.android.stud_detector",
+   "08_05_2017-be-2015-com.jb.gokeyboard.theme.gosms.deer"
+  ],
+  "flows": {
+   "06_21_2017-be-20170223-apps-com.wyptb": 416,
+   "07_07_2017-be-2016-OK-1-com.ubercab": 604,
+   "07_21_2017-be-2016-OK-com.rubycell.violin": 486,
+   "08_04_2017-be-2015-OK-1-com.chatterbox.android.stud_detector": 475,
+   "08_05_2017-be-2015-com.jb.gokeyboard.theme.gosms.deer": 476
+  },
+  "total_flows": 2457
+ }
+}

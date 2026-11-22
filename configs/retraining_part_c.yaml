@@ -1,0 +1,32 @@
+# E2 Part C: does adding labelled Benign2017 traffic reduce benign false positives on held-out Benign2017
+# packages, at matched known-family recall? Preregistration addendum: docs/developer/retraining-part-c.md.
+# Every value here is preregistered; change nothing after the addendum is committed.
+
+part_a_config: configs/retraining_part_a.yaml          # base config, populations (H1/H2, E_b, known16), seeds
+part_a_populations_sha256: 0fbab43df6d41c7b3549c521aa10ab65360104a561fc13b7ea94e120a3a3d824
+
+# Null arms for the noise band come from the locked Part A run on this machine. The Part C seed-42 baseline
+# refit must equal Part A's R0r_s42 bit for bit, or the run stops (environment changed).
+part_a_run: results/e2_part_a_20261121_mac
+part_a_predictions_sha256: 74bacf6753823634f47f8e33e1e1c7df48cf99a910057ae5d7e95d7359b65b90
+null_arms: [R0r_s7, R0r_s1, N0_s42, N0_s7, N0_s1]     # each compared with its seed-matched R0r
+
+seed: 42                                              # every Part C refit (one seed, as planned)
+
+arms:                                                 # training additions from H1 (Benign2017, held out of E_b)
+  C_w1: {source: h1_all, weight: 1}                   # all H1 Benign2017 flows (34,181): abundant labels
+  C_w5: {source: h1_all, weight: 5}
+  Cb_placeholder: {source: h1_sample, flows: 806, weight: 1}    # = Benign2017 labels released by the last
+  Cb_generous: {source: h1_sample, flows: 4697, weight: 1}      #   update reaching the shift phase (step 1)
+
+h1_sample_seed: 20261124                              # nested samples: the 806 are the first 806 of the 4,697
+
+rules:
+  success_fpr_reduction: 0.03       # primary: H2 Benign2017 FPR down >= 3 points at matched known-family recall
+  noise_multiple: 2                 # |delta| > 2 x range of the null deltas on the same metric
+  bootstrap_confidence: 0.90        # one-sided package bootstrap over H2 packages: upper bound of delta < 0
+  n_boot: 2000
+  max_other_benign_fpr_rise: 0.01   # regression limit: Benign2015/2016 FPR (E_b) rises at most 1 point
+  max_selfmite_recall_loss: 0.02    # regression limit: Selfmite recall falls at most 2 points
+  tradeoff_fixed_fpr_reduction: 0.03  # "threshold trade-off": H2 FPR at 0.20 falls >= 3 points but the
+                                      # matched-recall criterion fails

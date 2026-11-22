@@ -1,0 +1,5791 @@
+{
+ "counts": {
+  "adware": 46,
+  "benign": 769,
+  "families": 10
+ },
+ "dataset_sha256": "a104b8b592d869a2542a1e56eeba86c07d1815cb3509ee75a9850673a663e72c",
+ "eligible": {
+  "06_13_2017-ad-ewind-koodous-1de012d8de8b0be0d0b27da1a0c03f52": {
+   "benign_set": "",
+   "family": "Ewind",
+   "fold": 1,
+   "identity": "1de012d8de8b0be0d0b27da1a0c03f52",
+   "y": 1
+  },
+  "06_13_2017-ad-ewind-koodous-1e680e1a75f5508f48f56b85bbc254fe": {
+   "benign_set": "",
+   "family": "Ewind",
+   "fold": 1,
+   "identity": "1e680e1a75f5508f48f56b85bbc254fe",
+   "y": 1
+  },
+  "06_13_2017-ad-ewind-koodous-2bcf8dd1233186ae267a67479fdd1e4b": {
+   "benign_set": "",
+   "family": "Ewind",
+   "fold": 1,
+   "identity": "2bcf8dd1233186ae267a67479fdd1e4b",
+   "y": 1
+  },
+  "06_13_2017-ad-ewind-koodous-3b5702c2996aea7d4a940417745b6a70": {
+   "benign_set": "",
+   "family": "Ewind",
+   "fold": 1,
+   "identity": "3b5702c2996aea7d4a940417745b6a70",
+   "y": 1
+  },
+  "06_13_2017-ad-feiwo-fortinet-5d184dc03310ab257e97cf07141a553b": {
+   "benign_set": "",
+   "family": "Feiwo",
+   "fold": 3,
+   "identity": "5d184dc03310ab257e97cf07141a553b",
+   "y": 1
+  },
+  "06_13_2017-ad-kemoge-lookout-6a66635b6b7116e70e996e0ee697ad66": {
+   "benign_set": "",
+   "family": "Kemoge",
+   "fold": 3,
+   "identity": "6a66635b6b7116e70e996e0ee697ad66",
+   "y": 1
+  },
+  "06_13_2017-ad-kemoge-lookout-aa31e77775f5ce3e85ebf3bdb09f590e": {
+   "benign_set": "",
+   "family": "Kemoge",
+   "fold": 3,
+   "identity": "aa31e77775f5ce3e85ebf3bdb09f590e",
+   "y": 1
+  },
+  "06_13_2017-ad-kemoge-lookout-abaf6cb1972d55702b559725983e134a": {
+   "benign_set": "",
+   "family": "Kemoge",
+   "fold": 3,
+   "identity": "abaf6cb1972d55702b559725983e134a",
+   "y": 1
+  },
+  "06_13_2017-ad-kemoge-lookout-b36a751d72e2bdea80e7ff72b6fb3a41": {
+   "benign_set": "",
+   "family": "Kemoge",
+   "fold": 3,
+   "identity": "b36a751d72e2bdea80e7ff72b6fb3a41",
+   "y": 1
+  },
+  "06_14_2017-ad-Chinese-koodous-13dd34ee4cbaf6a54f6183ef80486e71": {
+   "benign_set": "",
+   "family": "Koodous",
+   "fold": 4,
+   "identity": "13dd34ee4cbaf6a54f6183ef80486e71",
+   "y": 1
+  },
+  "06_14_2017-ad-Chinese-koodous-7344f2d8f1e9cbee419d254a9b307ab4": {
+   "benign_set": "",
+   "family": "Koodous",
+   "fold": 4,
+   "identity": "7344f2d8f1e9cbee419d254a9b307ab4",
+   "y": 1
+  },
+  "06_14_2017-ad-Chinese-koodous-7865234464c08031f39e1b59bd3e6668": {
+   "benign_set": "",
+   "family": "Koodous",
+   "fold": 4,
+   "identity": "7865234464c08031f39e1b59bd3e6668",
+   "y": 1
+  },
+  "06_14_2017-ad-dowgin-gdata-1d15765ffee294f27da4865356a994bd": {
+   "benign_set": "",
+   "family": "Dowgin",
+   "fold": 2,
+   "identity": "1d15765ffee294f27da4865356a994bd",
+   "y": 1
+  },
+  "06_14_2017-ad-dowgin-gdata-31c657bf77ea817893d9ba13dbcdf749": {
+   "benign_set": "",
+   "family": "Dowgin",
+   "fold": 2,
+   "identity": "31c657bf77ea817893d9ba13dbcdf749",
+   "y": 1
+  },
+  "06_14_2017-ad-dowgin-gdata-41172f215cdf0086a58d6fd023b3bc3b": {
+   "benign_set": "",
+   "family": "Dowgin",
+   "fold": 2,
+   "identity": "41172f215cdf0086a58d6fd023b3bc3b",
+   "y": 1
+  },
+  "06_14_2017-ad-dowgin-gdata-4b3206b49960db5937ff9ab83eade925": {
+   "benign_set": "",
+   "family": "Dowgin",
+   "fold": 2,
+   "identity": "4b3206b49960db5937ff9ab83eade925",
+   "y": 1
+  },
+  "06_14_2017-ad-dowgin-gdata-4b3b5b7d8d36301ac099b1de94f97c11": {
+   "benign_set": "",
+   "family": "Dowgin",
+   "fold": 2,
+   "identity": "4b3b5b7d8d36301ac099b1de94f97c11",
+   "y": 1
+  },
+  "06_14_2017-ad-mobidash-net32-1c59152a29d6a286f0a45706b8b28ea8": {
+   "benign_set": "",
+   "family": "Mobidash",
+   "fold": 1,
+   "identity": "1c59152a29d6a286f0a45706b8b28ea8",
+   "y": 1
+  },
+  "06_14_2017-ad-mobidash-net32-2ed1303f058b1bf4a3911d177b6b461e": {
+   "benign_set": "",
+   "family": "Mobidash",
+   "fold": 1,
+   "identity": "2ed1303f058b1bf4a3911d177b6b461e",
+   "y": 1
+  },
+  "06_14_2017-ad-mobidash-net32-3a895a2d19f040d7826e68c2f9596c55": {
+   "benign_set": "",
+   "family": "Mobidash",
+   "fold": 1,
+   "identity": "3a895a2d19f040d7826e68c2f9596c55",
+   "y": 1
+  },
+  "06_14_2017-ad-selfmite-fortinet-b3a694ab3b58de4a944a3d4a03f67c6d": {
+   "benign_set": "",
+   "family": "Selfmite",
+   "fold": 2,
+   "identity": "b3a694ab3b58de4a944a3d4a03f67c6d",
+   "y": 1
+  },
+  "06_14_2017-ad-selfmite-fortinet-c124947a5df6b8fd6eee98dc1d63badd": {
+   "benign_set": "",
+   "family": "Selfmite",
+   "fold": 2,
+   "identity": "c124947a5df6b8fd6eee98dc1d63badd",
+   "y": 1
+  },
+  "06_14_2017-ad-shuanet-lookout-1ef96d3b8e4b5d44eb4932a6da59b6da": {
+   "benign_set": "",
+   "family": "Shuanet",
+   "fold": 0,
+   "identity": "1ef96d3b8e4b5d44eb4932a6da59b6da",
+   "y": 1
+  },
+  "06_14_2017-ad-shuanet-lookout-5e548fabeca93cb2045d7c88a61ad865": {
+   "benign_set": "",
+   "family": "Shuanet",
+   "fold": 0,
+   "identity": "5e548fabeca93cb2045d7c88a61ad865",
+   "y": 1
+  },
+  "06_14_2017-ad-shuanet-lookout-68c9b7be13a2baef87370d291a5190ac": {
+   "benign_set": "",
+   "family": "Shuanet",
+   "fold": 0,
+   "identity": "68c9b7be13a2baef87370d291a5190ac",
+   "y": 1
+  },
+  "06_14_2017-ad-shuanet-lookout-8c667700571663de6c983d6eedeb61e8": {
+   "benign_set": "",
+   "family": "Shuanet",
+   "fold": 0,
+   "identity": "8c667700571663de6c983d6eedeb61e8",
+   "y": 1
+  },
+  "06_15_2017-ad-Chinese-koodous-e8290db04c7004ec8bb53f7cda155eb9": {
+   "benign_set": "",
+   "family": "Koodous",
+   "fold": 4,
+   "identity": "e8290db04c7004ec8bb53f7cda155eb9",
+   "y": 1
+  },
+  "06_15_2017-ad-feiwo-fortinet-b464a695cfacb29ae4b0c6ae934f217f": {
+   "benign_set": "",
+   "family": "Feiwo",
+   "fold": 3,
+   "identity": "b464a695cfacb29ae4b0c6ae934f217f",
+   "y": 1
+  },
+  "06_15_2017-ad-feiwo-fortinet-b51837d70ca12d6ccfafd1a204e39b4a": {
+   "benign_set": "",
+   "family": "Feiwo",
+   "fold": 3,
+   "identity": "b51837d70ca12d6ccfafd1a204e39b4a",
+   "y": 1
+  },
+  "06_15_2017-ad-feiwo-fortinet-b6d0bb5f7e7a5d1cd151a6a979b9e38d": {
+   "benign_set": "",
+   "family": "Feiwo",
+   "fold": 3,
+   "identity": "b6d0bb5f7e7a5d1cd151a6a979b9e38d",
+   "y": 1
+  },
+  "06_15_2017-ad-feiwo-fortinet-b9b5ac2c9ea9c72c220d560bcaf265b7": {
+   "benign_set": "",
+   "family": "Feiwo",
+   "fold": 3,
+   "identity": "b9b5ac2c9ea9c72c220d560bcaf265b7",
+   "y": 1
+  },
+  "06_15_2017-ad-gooligan-fortinet-030423f26809f9112188c3f9e1cea201": {
+   "benign_set": "",
+   "family": "Gooligan",
+   "fold": 0,
+   "identity": "030423f26809f9112188c3f9e1cea201",
+   "y": 1
+  },
+  "06_15_2017-ad-gooligan-fortinet-1652df0226b10d8add1e909f28fae149": {
+   "benign_set": "",
+   "family": "Gooligan",
+   "fold": 0,
+   "identity": "1652df0226b10d8add1e909f28fae149",
+   "y": 1
+  },
+  "06_15_2017-ad-gooligan-fortinet-b479621b02074c006c00a7b1d36d90f7": {
+   "benign_set": "",
+   "family": "Gooligan",
+   "fold": 0,
+   "identity": "b479621b02074c006c00a7b1d36d90f7",
+   "y": 1
+  },
+  "06_15_2017-ad-gooligan-fortinet-bdb6fea9d867202eac91a87581f4a340": {
+   "benign_set": "",
+   "family": "Gooligan",
+   "fold": 0,
+   "identity": "bdb6fea9d867202eac91a87581f4a340",
+   "y": 1
+  },
+  "06_15_2017-ad-gooligan-fortinet-eda506a6c01c3c7e149ebaebcf929c40": {
+   "benign_set": "",
+   "family": "Gooligan",
+   "fold": 0,
+   "identity": "eda506a6c01c3c7e149ebaebcf929c40",
+   "y": 1
+  },
+  "06_15_2017-ad-youmi-gdata-111f0d6f5d576fe77d45a5a3b61659f2": {
+   "benign_set": "",
+   "family": "Youmi",
+   "fold": 4,
+   "identity": "111f0d6f5d576fe77d45a5a3b61659f2",
+   "y": 1
+  },
+  "06_15_2017-ad-youmi-gdata-3d2f3690fcb3d3836161f12f6f14c633": {
+   "benign_set": "",
+   "family": "Youmi",
+   "fold": 4,
+   "identity": "3d2f3690fcb3d3836161f12f6f14c633",
+   "y": 1
+  },
+  "06_15_2017-ad-youmi-gdata-42d735fac7ad7576922f0027c591622f": {
+   "benign_set": "",
+   "family": "Youmi",
+   "fold": 4,
+   "identity": "42d735fac7ad7576922f0027c591622f",
+   "y": 1
+  },
+  "06_15_2017-ad-youmi-gdata-a381b88927adccb29ff92efb9580310a": {
+   "benign_set": "",
+   "family": "Youmi",
+   "fold": 4,
+   "identity": "a381b88927adccb29ff92efb9580310a",
+   "y": 1
+  },
+  "06_15_2017-ad-youmi-gdata-e725c82055032ef20a8bb44a2cab8dc6": {
+   "benign_set": "",
+   "family": "Youmi",
+   "fold": 4,
+   "identity": "e725c82055032ef20a8bb44a2cab8dc6",
+   "y": 1
+  },
+  "06_16_2017-ad-feiwo-fortinet-caed8a52a079ea0679071d976c698f35": {
+   "benign_set": "",
+   "family": "Feiwo",
+   "fold": 3,
+   "identity": "caed8a52a079ea0679071d976c698f35",
+   "y": 1
+  },
+  "06_16_2017-ad-feiwo-fortinet-d2417708de2e2b7d82c7e0908083855c": {
+   "benign_set": "",
+   "family": "Feiwo",
+   "fold": 3,
+   "identity": "d2417708de2e2b7d82c7e0908083855c",
+   "y": 1
+  },
+  "06_16_2017-ad-feiwo-fortinet-d92f94c58c07e6c8ea65184b74e5c5c1": {
+   "benign_set": "",
+   "family": "Feiwo",
+   "fold": 3,
+   "identity": "d92f94c58c07e6c8ea65184b74e5c5c1",
+   "y": 1
+  },
+  "06_16_2017-ad-gooligan-fortinet-a3b05085eacffa08528ba2b93c40faa6": {
+   "benign_set": "",
+   "family": "Gooligan",
+   "fold": 0,
+   "identity": "a3b05085eacffa08528ba2b93c40faa6",
+   "y": 1
+  },
+  "06_16_2017-ad-gooligan-fortinet-a4fcaf1992da47e554810837da2c9ca2": {
+   "benign_set": "",
+   "family": "Gooligan",
+   "fold": 0,
+   "identity": "a4fcaf1992da47e554810837da2c9ca2",
+   "y": 1
+  },
+  "06_16_2017-be-20170216-apps-a.envisionmobile.caa": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "a.envisionmobile.caa",
+   "y": 0
+  },
+  "06_16_2017-be-20170216-apps-air.com.adobe.connectpro": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "air.com.adobe.connectpro",
+   "y": 0
+  },
+  "06_16_2017-be-20170216-apps-air.com.hypah.io.slither": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "air.com.hypah.io.slither",
+   "y": 0
+  },
+  "06_16_2017-be-20170216-apps-air.com.indiegoes.archangelmichael": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "air.com.indiegoes.archangelmichael",
+   "y": 0
+  },
+  "06_16_2017-be-20170216-apps-air.nn.mobile.app.main": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "air.nn.mobile.app.main",
+   "y": 0
+  },
+  "06_16_2017-be-20170216-apps-ak.alizandro.smartaudiobookplayer": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "ak.alizandro.smartaudiobookplayer",
+   "y": 0
+  },
+  "06_16_2017-be-20170216-apps-andrewgilman.dartsscoreboard": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "andrewgilman.dartsscoreboard",
+   "y": 0
+  },
+  "06_16_2017-be-20170222-apps-com.anddoes.launcher": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.anddoes.launcher",
+   "y": 0
+  },
+  "06_16_2017-be-20170222-apps-com.andrewtretiakov.followers_assistant": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.andrewtretiakov.followers_assistant",
+   "y": 0
+  },
+  "06_16_2017-be-20170222-apps-com.andromo.dev565496.app554379": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.andromo.dev565496.app554379",
+   "y": 0
+  },
+  "06_16_2017-be-20170222-apps-com.atomic.apps.ringtone.cutter": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.atomic.apps.ringtone.cutter",
+   "y": 0
+  },
+  "06_16_2017-be-20170222-apps-com.bizlog.triplog": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.bizlog.triplog",
+   "y": 0
+  },
+  "06_17_2017-be-20170216-apps-app.medicalid.free": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "app.medicalid.free",
+   "y": 0
+  },
+  "06_17_2017-be-20170216-apps-baby.com.CrazyFunKids": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "baby.com.CrazyFunKids",
+   "y": 0
+  },
+  "06_17_2017-be-20170216-apps-baby.com.FunToyzCollector": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "baby.com.FunToyzCollector",
+   "y": 0
+  },
+  "06_17_2017-be-20170216-apps-baby.com.Kiddyzuzaa": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "baby.com.Kiddyzuzaa",
+   "y": 0
+  },
+  "06_17_2017-be-20170216-apps-baby.com.KidsandToys": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "baby.com.KidsandToys",
+   "y": 0
+  },
+  "06_17_2017-be-20170216-apps-baby.com.SurpriseCollector": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "baby.com.SurpriseCollector",
+   "y": 0
+  },
+  "06_17_2017-be-20170216-apps-baby.com.ToysToSee": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "baby.com.ToysToSee",
+   "y": 0
+  },
+  "06_17_2017-be-20170216-apps-bible.bibleverse.bibleverses.biblia.holywrit.scripture.verse.devotion": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "bible.bibleverse.bibleverses.biblia.holywrit.scripture.verse.devotion",
+   "y": 0
+  },
+  "06_17_2017-be-20170216-apps-bibleverses.bibleverse.bible.biblia.verse.devotion": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "bibleverses.bibleverse.bible.biblia.verse.devotion",
+   "y": 0
+  },
+  "06_17_2017-be-20170216-apps-biz.bookdesign.librivox": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "biz.bookdesign.librivox",
+   "y": 0
+  },
+  "06_17_2017-be-20170216-apps-br.com.escolhatecnologia.vozdonarrador": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "br.com.escolhatecnologia.vozdonarrador",
+   "y": 0
+  },
+  "06_17_2017-be-20170222-apps-com.cool.raftsurvival": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.cool.raftsurvival",
+   "y": 0
+  },
+  "06_17_2017-be-20170222-apps-com.dydbook.bible": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.dydbook.bible",
+   "y": 0
+  },
+  "06_17_2017-be-20170222-apps-com.explorationbase.ExplorationLite": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.explorationbase.ExplorationLite",
+   "y": 0
+  },
+  "06_17_2017-be-20170222-apps-com.fast.memory.booster.master.speed": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.fast.memory.booster.master.speed",
+   "y": 0
+  },
+  "06_17_2017-be-20170222-apps-com.funny.whosdaddy": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.funny.whosdaddy",
+   "y": 0
+  },
+  "06_17_2017-be-20170222-apps-com.gentoozero.memecreator": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.gentoozero.memecreator",
+   "y": 0
+  },
+  "06_17_2017-be-20170222-apps-com.globalinto.legoninjagoshadow": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.globalinto.legoninjagoshadow",
+   "y": 0
+  },
+  "06_17_2017-be-20170222-apps-com.gragedev.princess.fakecall": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.gragedev.princess.fakecall",
+   "y": 0
+  },
+  "06_17_2017-be-20170222-apps-com.idmiranappss.phoneringtones2016.mobileringtones": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.idmiranappss.phoneringtones2016.mobileringtones",
+   "y": 0
+  },
+  "06_17_2017-be-20170222-apps-com.iggnovation.offhck": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.iggnovation.offhck",
+   "y": 0
+  },
+  "06_17_2017-be-20170222-apps-com.intsig.camcard.sfdc": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.intsig.camcard.sfdc",
+   "y": 0
+  },
+  "06_17_2017-be-20170222-apps-com.jrzheng.supervpnfree": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.jrzheng.supervpnfree",
+   "y": 0
+  },
+  "06_17_2017-be-20170222-apps-com.kailabs.slug": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.kailabs.slug",
+   "y": 0
+  },
+  "06_17_2017-be-20170222-apps-com.mindex.vbookz_pdf": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.mindex.vbookz_pdf",
+   "y": 0
+  },
+  "06_17_2017-be-20170222-apps-com.mobilecreatures.drinkwater": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.mobilecreatures.drinkwater",
+   "y": 0
+  },
+  "06_17_2017-be-20170222-apps-com.musician.tuner": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.musician.tuner",
+   "y": 0
+  },
+  "06_17_2017-be-20170222-apps-com.noon.guideforwhatsapp": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.noon.guideforwhatsapp",
+   "y": 0
+  },
+  "06_18_2017-be-20170222-apps-com.seoboxs.viruskill": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.seoboxs.viruskill",
+   "y": 0
+  },
+  "06_18_2017-be-20170222-apps-com.singlegateway.guidegame2": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.singlegateway.guidegame2",
+   "y": 0
+  },
+  "06_18_2017-be-20170222-apps-com.softbolt.redkaraoke": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.softbolt.redkaraoke",
+   "y": 0
+  },
+  "06_18_2017-be-20170222-apps-com.softxpert.android.fax": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.softxpert.android.fax",
+   "y": 0
+  },
+  "06_18_2017-be-20170222-apps-com.videotron.android.wificlient": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.videotron.android.wificlient",
+   "y": 0
+  },
+  "06_18_2017-be-20170222-apps-com.vpro.inc.mcpemod": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.vpro.inc.mcpemod",
+   "y": 0
+  },
+  "06_18_2017-be-20170222-apps-com.wifi.phone": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.wifi.phone",
+   "y": 0
+  },
+  "06_18_2017-be-20170222-apps-com.yadavapp.keypadlockscreen": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.yadavapp.keypadlockscreen",
+   "y": 0
+  },
+  "06_18_2017-be-20170222-apps-de.hinterhofapps.sliderwidget": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "de.hinterhofapps.sliderwidget",
+   "y": 0
+  },
+  "06_18_2017-be-20170222-apps-mobi.pdf417": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "mobi.pdf417",
+   "y": 0
+  },
+  "06_18_2017-be-20170222-apps-net.zaim.android": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "net.zaim.android",
+   "y": 0
+  },
+  "06_18_2017-be-20170222-apps-sk.shortcut.videocalls": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "sk.shortcut.videocalls",
+   "y": 0
+  },
+  "06_18_2017-be-20170222-apps-uk.co.avoir.accord": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "uk.co.avoir.accord",
+   "y": 0
+  },
+  "06_18_2017-be-20170222-apps-wikem.chris": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "wikem.chris",
+   "y": 0
+  },
+  "06_18_2017-be-20170223-apps-air.G2JCuteBoySwimmingEscape": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "air.G2JCuteBoySwimmingEscape",
+   "y": 0
+  },
+  "06_18_2017-be-20170223-apps-air.com.articulate.articulatemobileplayer": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "air.com.articulate.articulatemobileplayer",
+   "y": 0
+  },
+  "06_18_2017-be-20170223-apps-co.gotitapp.android": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "co.gotitapp.android",
+   "y": 0
+  },
+  "06_18_2017-be-20170223-apps-com.alidevebakan.alihdcamerapro": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.alidevebakan.alihdcamerapro",
+   "y": 0
+  },
+  "06_18_2017-be-20170223-apps-com.areyouinterested.android": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.areyouinterested.android",
+   "y": 0
+  },
+  "06_19_2017-be-20170216-apps-ca.blood.giveblood": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "ca.blood.giveblood",
+   "y": 0
+  },
+  "06_19_2017-be-20170216-apps-ca.crea.realtor": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "ca.crea.realtor",
+   "y": 0
+  },
+  "06_19_2017-be-20170216-apps-ca.lapresse.android.lapressemobile": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "ca.lapresse.android.lapressemobile",
+   "y": 0
+  },
+  "06_19_2017-be-20170216-apps-ca.manulife.android": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "ca.manulife.android",
+   "y": 0
+  },
+  "06_19_2017-be-20170216-apps-ca.mississauga.roads": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "ca.mississauga.roads",
+   "y": 0
+  },
+  "06_19_2017-be-20170216-apps-ca.tsn.mobile.android": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "ca.tsn.mobile.android",
+   "y": 0
+  },
+  "06_19_2017-be-20170216-apps-ca.windmobile.selfcare.prod": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "ca.windmobile.selfcare.prod",
+   "y": 0
+  },
+  "06_19_2017-be-20170216-apps-cc.dreamspark.intervaltimer": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "cc.dreamspark.intervaltimer",
+   "y": 0
+  },
+  "06_19_2017-be-20170216-apps-cgeo.geocaching": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "cgeo.geocaching",
+   "y": 0
+  },
+  "06_19_2017-be-20170216-apps-ch.protonmail.android": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "ch.protonmail.android",
+   "y": 0
+  },
+  "06_19_2017-be-20170216-apps-chumob.valentine.photo.frames": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "chumob.valentine.photo.frames",
+   "y": 0
+  },
+  "06_19_2017-be-20170216-apps-cmsecurity.applock.theme.golddiamond": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "cmsecurity.applock.theme.golddiamond",
+   "y": 0
+  },
+  "06_19_2017-be-20170216-apps-cn.wps.moffice_eng": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "cn.wps.moffice_eng",
+   "y": 0
+  },
+  "06_19_2017-be-20170216-apps-co.bitx.android.wallet": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "co.bitx.android.wallet",
+   "y": 0
+  },
+  "06_19_2017-be-20170216-apps-co.ifwe.hi5.live": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "co.ifwe.hi5.live",
+   "y": 0
+  },
+  "06_19_2017-be-20170216-apps-codematics.universal.tv.remote.control": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "codematics.universal.tv.remote.control",
+   "y": 0
+  },
+  "06_19_2017-be-20170216-apps-com.aadhk.restpos": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.aadhk.restpos",
+   "y": 0
+  },
+  "06_19_2017-be-20170220-apps-ali.coupon.code.sale.all": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "ali.coupon.code.sale.all",
+   "y": 0
+  },
+  "06_19_2017-be-20170220-apps-apptrends.love_photo_frames_hd_and_love_greetings": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "apptrends.love_photo_frames_hd_and_love_greetings",
+   "y": 0
+  },
+  "06_19_2017-be-20170220-apps-browser.flowers2": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "browser.flowers2",
+   "y": 0
+  },
+  "06_19_2017-be-20170223-apps-com.GeorgeBeaumont.TrickyShot": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.GeorgeBeaumont.TrickyShot",
+   "y": 0
+  },
+  "06_19_2017-be-20170223-apps-com.atistudios.italk.cs": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.atistudios.italk.cs",
+   "y": 0
+  },
+  "06_19_2017-be-20170223-apps-com.bizzabo.client": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.bizzabo.client",
+   "y": 0
+  },
+  "06_19_2017-be-20170223-apps-com.bjoernbartels.fourplus": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.bjoernbartels.fourplus",
+   "y": 0
+  },
+  "06_19_2017-be-20170223-apps-com.bratbull.gesturecall": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.bratbull.gesturecall",
+   "y": 0
+  },
+  "06_19_2017-be-20170223-apps-com.catdaddy.cat22": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.catdaddy.cat22",
+   "y": 0
+  },
+  "06_19_2017-be-20170223-apps-com.conard.nerosinfernoslots": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.conard.nerosinfernoslots",
+   "y": 0
+  },
+  "06_19_2017-be-20170223-apps-com.depadstudio.sugardaddy": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.depadstudio.sugardaddy",
+   "y": 0
+  },
+  "06_19_2017-be-20170223-apps-com.eiref.boatcoach": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.eiref.boatcoach",
+   "y": 0
+  },
+  "06_19_2017-be-20170223-apps-com.enzuredigital.weatherbomb": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.enzuredigital.weatherbomb",
+   "y": 0
+  },
+  "06_19_2017-be-20170223-apps-com.freegame.simulatorfnafsljumpscare": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.freegame.simulatorfnafsljumpscare",
+   "y": 0
+  },
+  "06_19_2017-be-20170223-apps-com.gau.go.weatherex.appbilling.systemwidgetskin.miniland.cc": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.gau.go.weatherex.appbilling.systemwidgetskin.miniland.cc",
+   "y": 0
+  },
+  "06_19_2017-be-20170223-apps-com.guideforgeometre.geo": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.guideforgeometre.geo",
+   "y": 0
+  },
+  "06_19_2017-be-20170223-apps-com.htgames.animesama": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.htgames.animesama",
+   "y": 0
+  },
+  "06_19_2017-be-20170223-apps-com.iherb": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.iherb",
+   "y": 0
+  },
+  "06_19_2017-be-20170223-apps-com.ikeyboard.theme.distantgalaxy": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.ikeyboard.theme.distantgalaxy",
+   "y": 0
+  },
+  "06_19_2017-be-20170223-apps-com.immediatemedia.crossstitchcrazymag": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.immediatemedia.crossstitchcrazymag",
+   "y": 0
+  },
+  "06_20_2017-be-20170216-apps-com.acer.ccd": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.acer.ccd",
+   "y": 0
+  },
+  "06_20_2017-be-20170216-apps-com.active.aps.meetmobile": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.active.aps.meetmobile",
+   "y": 0
+  },
+  "06_20_2017-be-20170216-apps-com.adamapps.tipsforsupermario.guide": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.adamapps.tipsforsupermario.guide",
+   "y": 0
+  },
+  "06_20_2017-be-20170216-apps-com.adi.dev.java.android.wallpaper.live.analogclock": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.adi.dev.java.android.wallpaper.live.analogclock",
+   "y": 0
+  },
+  "06_20_2017-be-20170216-apps-com.adobe.air": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.adobe.air",
+   "y": 0
+  },
+  "06_20_2017-be-20170216-apps-com.adpog.diary": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.adpog.diary",
+   "y": 0
+  },
+  "06_20_2017-be-20170216-apps-com.aerilys.acr.android": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.aerilys.acr.android",
+   "y": 0
+  },
+  "06_20_2017-be-20170216-apps-com.airbnb.android": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.airbnb.android",
+   "y": 0
+  },
+  "06_20_2017-be-20170216-apps-com.airwaysnews.airwaysmagazine": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.airwaysnews.airwaysmagazine",
+   "y": 0
+  },
+  "06_20_2017-be-20170216-apps-com.aldiko.android": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.aldiko.android",
+   "y": 0
+  },
+  "06_20_2017-be-20170216-apps-com.alibaba.aliexpresshd": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.alibaba.aliexpresshd",
+   "y": 0
+  },
+  "06_20_2017-be-20170216-apps-com.alibaba.intl.android.apps.poseidon": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.alibaba.intl.android.apps.poseidon",
+   "y": 0
+  },
+  "06_20_2017-be-20170216-apps-com.allmyelegance.GlitterWallpapers": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.allmyelegance.GlitterWallpapers",
+   "y": 0
+  },
+  "06_20_2017-be-20170216-apps-com.alpinereplay.android": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.alpinereplay.android",
+   "y": 0
+  },
+  "06_20_2017-be-20170216-apps-com.alzex.finance": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.alzex.finance",
+   "y": 0
+  },
+  "06_20_2017-be-20170216-apps-com.amble43.MemeBroker": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.amble43.MemeBroker",
+   "y": 0
+  },
+  "06_20_2017-be-20170216-apps-com.amctv.thewalkingdead.deadyourself": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.amctv.thewalkingdead.deadyourself",
+   "y": 0
+  },
+  "06_20_2017-be-20170216-apps-com.ancestry.android.apps.ancestry": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.ancestry.android.apps.ancestry",
+   "y": 0
+  },
+  "06_20_2017-be-20170216-apps-com.androidaplicativos.phonetrackerbynumber": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.androidaplicativos.phonetrackerbynumber",
+   "y": 0
+  },
+  "06_20_2017-be-20170216-apps-com.andromo.dev281819.app407963": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.andromo.dev281819.app407963",
+   "y": 0
+  },
+  "06_20_2017-be-20170216-apps-com.andromo.dev540217.app558305": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.andromo.dev540217.app558305",
+   "y": 0
+  },
+  "06_20_2017-be-20170220-apps-com.afl.psychicslive.view": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.afl.psychicslive.view",
+   "y": 0
+  },
+  "06_20_2017-be-20170220-apps-com.airasia.mobile": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.airasia.mobile",
+   "y": 0
+  },
+  "06_20_2017-be-20170220-apps-com.aleskovacic.messenger": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.aleskovacic.messenger",
+   "y": 0
+  },
+  "06_20_2017-be-20170220-apps-com.aminlogic.NavigationCompass": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.aminlogic.NavigationCompass",
+   "y": 0
+  },
+  "06_20_2017-be-20170220-apps-com.ap.lhc": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.ap.lhc",
+   "y": 0
+  },
+  "06_20_2017-be-20170220-apps-com.appcom.lecampeur": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.appcom.lecampeur",
+   "y": 0
+  },
+  "06_20_2017-be-20170220-apps-com.arabe.banatchat.mobachircamera": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.arabe.banatchat.mobachircamera",
+   "y": 0
+  },
+  "06_20_2017-be-20170220-apps-com.astone.manhairstyle.editor": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.astone.manhairstyle.editor",
+   "y": 0
+  },
+  "06_20_2017-be-20170220-apps-com.atistudios.italk.us": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.atistudios.italk.us",
+   "y": 0
+  },
+  "06_20_2017-be-20170220-apps-com.balleight.pool.guide": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.balleight.pool.guide",
+   "y": 0
+  },
+  "06_20_2017-be-20170220-apps-com.beakerapps.instameter2": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.beakerapps.instameter2",
+   "y": 0
+  },
+  "06_20_2017-be-20170220-apps-com.beautyapps.makeup.beauty.photo.effects": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.beautyapps.makeup.beauty.photo.effects",
+   "y": 0
+  },
+  "06_20_2017-be-20170220-apps-com.blackbirdwallpapers.hdlivewallpapers": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.blackbirdwallpapers.hdlivewallpapers",
+   "y": 0
+  },
+  "06_20_2017-be-20170220-apps-com.camiu.camera": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.camiu.camera",
+   "y": 0
+  },
+  "06_20_2017-be-20170220-apps-com.chartmobi.chartmobi_canada": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.chartmobi.chartmobi_canada",
+   "y": 0
+  },
+  "06_20_2017-be-20170223-apps-com.MMMonsterMaster.pandaBubbleShooter.free": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.MMMonsterMaster.pandaBubbleShooter.free",
+   "y": 0
+  },
+  "06_20_2017-be-20170223-apps-com.ShakeMe.shake": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.ShakeMe.shake",
+   "y": 0
+  },
+  "06_20_2017-be-20170223-apps-com.im.urbancyclist": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.im.urbancyclist",
+   "y": 0
+  },
+  "06_20_2017-be-20170223-apps-com.instantgaming.android": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.instantgaming.android",
+   "y": 0
+  },
+  "06_20_2017-be-20170223-apps-com.ketchapp.stack": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.ketchapp.stack",
+   "y": 0
+  },
+  "06_20_2017-be-20170223-apps-com.kiddoware.kidsafebrowser": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.kiddoware.kidsafebrowser",
+   "y": 0
+  },
+  "06_20_2017-be-20170223-apps-com.magazinecloner.anpt": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.magazinecloner.anpt",
+   "y": 0
+  },
+  "06_20_2017-be-20170223-apps-com.midva.HiddenObjectLoveInParis": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.midva.HiddenObjectLoveInParis",
+   "y": 0
+  },
+  "06_20_2017-be-20170223-apps-com.mindbowser.yougovi": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.mindbowser.yougovi",
+   "y": 0
+  },
+  "06_20_2017-be-20170223-apps-com.mirraw.android": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.mirraw.android",
+   "y": 0
+  },
+  "06_20_2017-be-20170223-apps-com.my.mail": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.my.mail",
+   "y": 0
+  },
+  "06_20_2017-be-20170223-apps-com.myndos.myndosbroken": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.myndos.myndosbroken",
+   "y": 0
+  },
+  "06_20_2017-be-20170223-apps-com.newspicks": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.newspicks",
+   "y": 0
+  },
+  "06_20_2017-be-20170223-apps-com.nweave.zenfie": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.nweave.zenfie",
+   "y": 0
+  },
+  "06_20_2017-be-20170223-apps-com.parseapp.snapphoto": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.parseapp.snapphoto",
+   "y": 0
+  },
+  "06_20_2017-be-20170223-apps-com.perracolabs.cpd": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.perracolabs.cpd",
+   "y": 0
+  },
+  "06_20_2017-be-20170223-apps-com.promitor.fleek": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.promitor.fleek",
+   "y": 0
+  },
+  "06_20_2017-be-20170223-apps-com.ridewithgps.mobile": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.ridewithgps.mobile",
+   "y": 0
+  },
+  "06_20_2017-be-20170223-apps-com.rmsoft.likemeter": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.rmsoft.likemeter",
+   "y": 0
+  },
+  "06_20_2017-be-20170223-apps-com.sitefinder.oiltraxcanada": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.sitefinder.oiltraxcanada",
+   "y": 0
+  },
+  "06_21_2017-be-20170216-apps-com.AngleApp.HappyValentinesWishes": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.AngleApp.HappyValentinesWishes",
+   "y": 0
+  },
+  "06_21_2017-be-20170216-apps-com.anghami": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.anghami",
+   "y": 0
+  },
+  "06_21_2017-be-20170216-apps-com.antakiojuice.fremleckatapp": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.antakiojuice.fremleckatapp",
+   "y": 0
+  },
+  "06_21_2017-be-20170216-apps-com.anvilgard.moonknight": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.anvilgard.moonknight",
+   "y": 0
+  },
+  "06_21_2017-be-20170216-apps-com.anydo": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.anydo",
+   "y": 0
+  },
+  "06_21_2017-be-20170216-apps-com.aos.clean.security.android.boost": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.aos.clean.security.android.boost",
+   "y": 0
+  },
+  "06_21_2017-be-20170216-apps-com.ap.leb": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.ap.leb",
+   "y": 0
+  },
+  "06_21_2017-be-20170216-apps-com.apalon.optimizer": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.apalon.optimizer",
+   "y": 0
+  },
+  "06_21_2017-be-20170216-apps-com.appcom.hikster": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.appcom.hikster",
+   "y": 0
+  },
+  "06_21_2017-be-20170216-apps-com.apple.movetoios": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.apple.movetoios",
+   "y": 0
+  },
+  "06_21_2017-be-20170216-apps-com.appnana.android.giftcardrewards": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.appnana.android.giftcardrewards",
+   "y": 0
+  },
+  "06_21_2017-be-20170216-apps-com.appswiz.kodisetup": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.appswiz.kodisetup",
+   "y": 0
+  },
+  "06_21_2017-be-20170216-apps-com.apptales.classifieds": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.apptales.classifieds",
+   "y": 0
+  },
+  "06_21_2017-be-20170216-apps-com.appxy.pocketexpense": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.appxy.pocketexpense",
+   "y": 0
+  },
+  "06_21_2017-be-20170216-apps-com.apusapps.launcher": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.apusapps.launcher",
+   "y": 0
+  },
+  "06_21_2017-be-20170216-apps-com.astroid.yodha": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.astroid.yodha",
+   "y": 0
+  },
+  "06_21_2017-be-20170216-apps-com.asurion.android.wm.mobilesecurity": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.asurion.android.wm.mobilesecurity",
+   "y": 0
+  },
+  "06_21_2017-be-20170216-apps-com.atistudios.italk.es": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.atistudios.italk.es",
+   "y": 0
+  },
+  "06_21_2017-be-20170216-apps-com.atistudios.italk.pl": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.atistudios.italk.pl",
+   "y": 0
+  },
+  "06_21_2017-be-20170216-apps-com.atistudios.mondly.languages": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.atistudios.mondly.languages",
+   "y": 0
+  },
+  "06_21_2017-be-20170220-apps-com.chestclash.royalsimulator": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.chestclash.royalsimulator",
+   "y": 0
+  },
+  "06_21_2017-be-20170220-apps-com.code_breaker.RubikCubeSolver2x2": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.code_breaker.RubikCubeSolver2x2",
+   "y": 0
+  },
+  "06_21_2017-be-20170220-apps-com.dannyconnell.android.fudget": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.dannyconnell.android.fudget",
+   "y": 0
+  },
+  "06_21_2017-be-20170220-apps-com.delco.courier": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.delco.courier",
+   "y": 0
+  },
+  "06_21_2017-be-20170220-apps-com.dev36.chest": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.dev36.chest",
+   "y": 0
+  },
+  "06_21_2017-be-20170220-apps-com.dojomadness.lolsumo": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.dojomadness.lolsumo",
+   "y": 0
+  },
+  "06_21_2017-be-20170220-apps-com.easilydo": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.easilydo",
+   "y": 0
+  },
+  "06_21_2017-be-20170220-apps-com.epocrates": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.epocrates",
+   "y": 0
+  },
+  "06_21_2017-be-20170220-apps-com.everycircuit.free": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.everycircuit.free",
+   "y": 0
+  },
+  "06_21_2017-be-20170220-apps-com.excelatlife.motivation": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.excelatlife.motivation",
+   "y": 0
+  },
+  "06_21_2017-be-20170220-apps-com.finperssaver": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.finperssaver",
+   "y": 0
+  },
+  "06_21_2017-be-20170220-apps-com.freekikchat.freekikchatmessengertips": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.freekikchat.freekikchatmessengertips",
+   "y": 0
+  },
+  "06_21_2017-be-20170220-apps-com.gameloft.android.ANMP.GloftL2HM": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.gameloft.android.ANMP.GloftL2HM",
+   "y": 0
+  },
+  "06_21_2017-be-20170220-apps-com.guidetodownload.modpixelmon": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.guidetodownload.modpixelmon",
+   "y": 0
+  },
+  "06_21_2017-be-20170220-apps-com.happyroome.simulatortricks": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.happyroome.simulatortricks",
+   "y": 0
+  },
+  "06_21_2017-be-20170223-apps-com.touringplans.dlrlines.android": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.touringplans.dlrlines.android",
+   "y": 0
+  },
+  "06_21_2017-be-20170223-apps-com.voboo.sterlime.easy": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.voboo.sterlime.easy",
+   "y": 0
+  },
+  "06_21_2017-be-20170223-apps-com.workoutapps.dayFatBurnWorkout": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.workoutapps.dayFatBurnWorkout",
+   "y": 0
+  },
+  "06_21_2017-be-20170223-apps-com.workshophk.t2rcmecy": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.workshophk.t2rcmecy",
+   "y": 0
+  },
+  "06_21_2017-be-20170223-apps-com.wyptb": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.wyptb",
+   "y": 0
+  },
+  "06_21_2017-be-20170223-apps-com.zentertain.rapidhitcasino": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.zentertain.rapidhitcasino",
+   "y": 0
+  },
+  "06_21_2017-be-20170223-apps-cover.designer.maker.scopic": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "cover.designer.maker.scopic",
+   "y": 0
+  },
+  "06_21_2017-be-20170223-apps-fm.guillaume.pleymojis": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "fm.guillaume.pleymojis",
+   "y": 0
+  },
+  "06_21_2017-be-20170223-apps-info.lovelyfreechat.newimofreevideocallstips": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "info.lovelyfreechat.newimofreevideocallstips",
+   "y": 0
+  },
+  "06_21_2017-be-20170223-apps-me.doubledutch.maritztravelhq": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "me.doubledutch.maritztravelhq",
+   "y": 0
+  },
+  "06_21_2017-be-20170223-apps-mobi.charmer.fotocollage": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "mobi.charmer.fotocollage",
+   "y": 0
+  },
+  "06_21_2017-be-20170223-apps-mobi.recyclecoach.worldster.pack": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "mobi.recyclecoach.worldster.pack",
+   "y": 0
+  },
+  "06_21_2017-be-20170223-apps-mrs.mobile.dk": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "mrs.mobile.dk",
+   "y": 0
+  },
+  "06_21_2017-be-20170223-apps-net.hubalek.android.apps.barometer": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "net.hubalek.android.apps.barometer",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.at.meme.maker": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.at.meme.maker",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.atlasappco.draftkingsdailyfootball": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.atlasappco.draftkingsdailyfootball",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.atlasappco.fanduellineups": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.atlasappco.fanduellineups",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.audiobooks.androidapp": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.audiobooks.androidapp",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.autodesk.autocadws": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.autodesk.autocadws",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.avast.android.mobilesecurity": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.avast.android.mobilesecurity",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.awe.dev.pro.tv": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.awe.dev.pro.tv",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.axion.voicescreenlock": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.axion.voicescreenlock",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.azure.authenticator": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.azure.authenticator",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.baiwang.styleinstabox": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.baiwang.styleinstabox",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.baloota.dumpster": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.baloota.dumpster",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.berrybongobrother.donaldtrumpsoundboard": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.berrybongobrother.donaldtrumpsoundboard",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.bestweatherfor.bibleoffline_pt_ra": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.bestweatherfor.bibleoffline_pt_ra",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.bible.kids": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.bible.kids",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.bidgely.mobile.energyfit": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.bidgely.mobile.energyfit",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.bitdefender.security": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.bitdefender.security",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.bitmisrow.legobatman": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.bitmisrow.legobatman",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.bitmisrow.legoninjagorebooted": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.bitmisrow.legoninjagorebooted",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.bitsmedia.android.muslimpro": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.bitsmedia.android.muslimpro",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.blackberry.docstogo.gdapp": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.blackberry.docstogo.gdapp",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.bleacherreport.android.teamstream": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.bleacherreport.android.teamstream",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.blodhgard.easybudget": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.blodhgard.easybudget",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.bookmark.money": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.bookmark.money",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.boosty.followplus": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.boosty.followplus",
+   "y": 0
+  },
+  "06_22_2017-be-20170216-apps-com.brakefield.painter": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.brakefield.painter",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.MegaMemeProductions.MEMESoundBoard": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.MegaMemeProductions.MEMESoundBoard",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.MobileSportsTime.MiniGolfEldoradoGolfCourse": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.MobileSportsTime.MiniGolfEldoradoGolfCourse",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.hellochinese": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.hellochinese",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.hi5.app": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.hi5.app",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.hmobile.frenchbible": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.hmobile.frenchbible",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.hoteltonight.android.prod": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.hoteltonight.android.prod",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.htsu.hsbcpersonalbanking": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.htsu.hsbcpersonalbanking",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.ikeyboard.theme.SpringTime": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.ikeyboard.theme.SpringTime",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.itlogy.awardwallet": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.itlogy.awardwallet",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.jb.gokeyboardpro": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.jb.gokeyboardpro",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.joaomgcd.autoappshub": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.joaomgcd.autoappshub",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.kkkeyboard.emoji.keyboard.theme.Basketball": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.kkkeyboard.emoji.keyboard.theme.Basketball",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.krissitop.mobdroguidestreaming": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.krissitop.mobdroguidestreaming",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.lasteek.qtp.app": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.lasteek.qtp.app",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.lightinthebox.android": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.lightinthebox.android",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.linecentury.stockmobi": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.linecentury.stockmobi",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.lsbr.ipsos.mobile": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.lsbr.ipsos.mobile",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.lubangsemut.TopGuidePokemonGO": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.lubangsemut.TopGuidePokemonGO",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.maatto.rush": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.maatto.rush",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.magicpen.snapphoto": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.magicpen.snapphoto",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.mediadjz.pianomixer": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.mediadjz.pianomixer",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.minds.mobile": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.minds.mobile",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.mobileapps.freestufftimes": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.mobileapps.freestufftimes",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.msi.logogame": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.msi.logogame",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.mydiabetes": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.mydiabetes",
+   "y": 0
+  },
+  "06_22_2017-be-20170220-apps-com.mytowntonight.aviationweather": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.mytowntonight.aviationweather",
+   "y": 0
+  },
+  "06_22_2017-be-20170227-apps-air.im.phantom.earthquakes": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "air.im.phantom.earthquakes",
+   "y": 0
+  },
+  "06_22_2017-be-20170227-apps-berkah25com.guideforroblox.guideforroblox": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "berkah25com.guideforroblox.guideforroblox",
+   "y": 0
+  },
+  "06_22_2017-be-20170227-apps-bpst.met.sharinganlockscreen": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "bpst.met.sharinganlockscreen",
+   "y": 0
+  },
+  "06_22_2017-be-20170227-apps-ca.cahrc_ccrha.cyff": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "ca.cahrc_ccrha.cyff",
+   "y": 0
+  },
+  "06_22_2017-be-20170227-apps-ca.geoactivity.geoactivityrigs.MobilePro": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "ca.geoactivity.geoactivityrigs.MobilePro",
+   "y": 0
+  },
+  "06_22_2017-be-20170227-apps-cmsecurity.applock.theme.triangletech": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "cmsecurity.applock.theme.triangletech",
+   "y": 0
+  },
+  "06_22_2017-be-20170227-apps-com.adamrocker.android.input.simeji.global.sticker.ugh.top": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.adamrocker.android.input.simeji.global.sticker.ugh.top",
+   "y": 0
+  },
+  "06_22_2017-be-20170227-apps-com.agus.cnd.calendar": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.agus.cnd.calendar",
+   "y": 0
+  },
+  "06_22_2017-be-20170227-apps-com.airwatch.email": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.airwatch.email",
+   "y": 0
+  },
+  "06_22_2017-be-20170227-apps-com.alarm.alarmmobile.android": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.alarm.alarmmobile.android",
+   "y": 0
+  },
+  "06_22_2017-be-20170227-apps-com.amaxlwps.ocean3d": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.amaxlwps.ocean3d",
+   "y": 0
+  },
+  "06_22_2017-be-20170227-apps-com.antutu.ABenchMark": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.antutu.ABenchMark",
+   "y": 0
+  },
+  "06_22_2017-be-20170227-apps-com.appblockgames.freecraftexploration": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.appblockgames.freecraftexploration",
+   "y": 0
+  },
+  "06_23_2017-be-20170216-apps-com.bravolang.phrasebook": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.bravolang.phrasebook",
+   "y": 0
+  },
+  "06_23_2017-be-20170216-apps-com.brother.mfc.brprint": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.brother.mfc.brprint",
+   "y": 0
+  },
+  "06_23_2017-be-20170216-apps-com.buymeapie.bmap": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.buymeapie.bmap",
+   "y": 0
+  },
+  "06_23_2017-be-20170216-apps-com.cg.android.pregnancytracker": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.cg.android.pregnancytracker",
+   "y": 0
+  },
+  "06_23_2017-be-20170216-apps-com.cgspecialfx.newlovecollageframeshdphoto": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.cgspecialfx.newlovecollageframeshdphoto",
+   "y": 0
+  },
+  "06_23_2017-be-20170216-apps-com.clashofclans.gemscoc": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.clashofclans.gemscoc",
+   "y": 0
+  },
+  "06_23_2017-be-20170216-apps-com.classiclistening.freemusic": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.classiclistening.freemusic",
+   "y": 0
+  },
+  "06_23_2017-be-20170216-apps-com.clean.security.memory.booster.battery": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.clean.security.memory.booster.battery",
+   "y": 0
+  },
+  "06_23_2017-be-20170216-apps-com.cleanmaster.mguard": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.cleanmaster.mguard",
+   "y": 0
+  },
+  "06_23_2017-be-20170216-apps-com.clear.loud": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.clear.loud",
+   "y": 0
+  },
+  "06_23_2017-be-20170216-apps-com.clusor.ice": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.clusor.ice",
+   "y": 0
+  },
+  "06_23_2017-be-20170216-apps-com.cmcm.locker.theme.l102837289": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.cmcm.locker.theme.l102837289",
+   "y": 0
+  },
+  "06_23_2017-be-20170220-apps-com.ninjakiwi.towerkeepers": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.ninjakiwi.towerkeepers",
+   "y": 0
+  },
+  "06_23_2017-be-20170220-apps-com.ogrepixel.warcher": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.ogrepixel.warcher",
+   "y": 0
+  },
+  "06_23_2017-be-20170227-apps-com.ArbiterSports.ArbiterSports": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.ArbiterSports.ArbiterSports",
+   "y": 0
+  },
+  "06_23_2017-be-20170227-apps-com.Best.guidecandycrushsodasaga": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.Best.guidecandycrushsodasaga",
+   "y": 0
+  },
+  "06_23_2017-be-20170227-apps-com.app.sporttvlive": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.app.sporttvlive",
+   "y": 0
+  },
+  "06_23_2017-be-20170227-apps-com.appswiz.kodistreamings": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.appswiz.kodistreamings",
+   "y": 0
+  },
+  "06_23_2017-be-20170227-apps-com.appswiz.papersplease": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.appswiz.papersplease",
+   "y": 0
+  },
+  "06_23_2017-be-20170227-apps-com.bp.fingerprint.bloodpressure.prank.free": {
+   "benign_set": "Benign2017",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.bp.fingerprint.bloodpressure.prank.free",
+   "y": 0
+  },
+  "06_30_2017-be-2016-air.beingfashiondesigner": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "air.beingfashiondesigner",
+   "y": 0
+  },
+  "06_30_2017-be-2016-air.br.com.buracojustificadomano.mobile": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "air.br.com.buracojustificadomano.mobile",
+   "y": 0
+  },
+  "06_30_2017-be-2016-air.com.bxapps.CleaningKidsBedroom": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "air.com.bxapps.CleaningKidsBedroom",
+   "y": 0
+  },
+  "06_30_2017-be-2016-air.com.bxapps.SantaGiftsForBaby": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "air.com.bxapps.SantaGiftsForBaby",
+   "y": 0
+  },
+  "06_30_2017-be-2016-air.com.bxapps.TornieAtDentist": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "air.com.bxapps.TornieAtDentist",
+   "y": 0
+  },
+  "06_30_2017-be-2016-air.com.cocosapps.LittleCuteBabyCare": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "air.com.cocosapps.LittleCuteBabyCare",
+   "y": 0
+  },
+  "06_30_2017-be-2016-air.com.freakinware.mitosis": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "air.com.freakinware.mitosis",
+   "y": 0
+  },
+  "07_01_2017-be-2016-air.HardTime": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "air.HardTime",
+   "y": 0
+  },
+  "07_01_2017-be-2016-air.HavenACi": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "air.HavenACi",
+   "y": 0
+  },
+  "07_01_2017-be-2016-air.com.KalromSystems.WomenWorkout": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "air.com.KalromSystems.WomenWorkout",
+   "y": 0
+  },
+  "07_01_2017-be-2016-air.com.gogvo.Conference": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "air.com.gogvo.Conference",
+   "y": 0
+  },
+  "07_01_2017-be-2016-air.com.mobigrow.canyouescapetower": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "air.com.mobigrow.canyouescapetower",
+   "y": 0
+  },
+  "07_01_2017-be-2016-air.com.noxgames.PuppetSoccer2014": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "air.com.noxgames.PuppetSoccer2014",
+   "y": 0
+  },
+  "07_01_2017-be-2016-air.com.zyncstudio.BabiesWithNanny": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "air.com.zyncstudio.BabiesWithNanny",
+   "y": 0
+  },
+  "07_01_2017-be-2016-air.com.zyncstudio.IroningClothes": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "air.com.zyncstudio.IroningClothes",
+   "y": 0
+  },
+  "07_01_2017-be-2016-air.com.zyncstudio.WomanGivesBirthTriplets": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "air.com.zyncstudio.WomanGivesBirthTriplets",
+   "y": 0
+  },
+  "07_01_2017-be-2016-air.goyungames.adamas": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "air.goyungames.adamas",
+   "y": 0
+  },
+  "07_01_2017-be-2016-air.net.m7g7.GrandDaughterGivesBirth": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "air.net.m7g7.GrandDaughterGivesBirth",
+   "y": 0
+  },
+  "07_02_2017-be-2016-air.SchoolPublic": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "air.SchoolPublic",
+   "y": 0
+  },
+  "07_02_2017-be-2016-air.net.m7g7.HandDoctorTreatment": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "air.net.m7g7.HandDoctorTreatment",
+   "y": 0
+  },
+  "07_02_2017-be-2016-air.net.ozonedevelopment.BeautifulMotherGiveBirthABaby": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "air.net.ozonedevelopment.BeautifulMotherGiveBirthABaby",
+   "y": 0
+  },
+  "07_02_2017-be-2016-air.nn.mobile.app.main": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "air.nn.mobile.app.main",
+   "y": 0
+  },
+  "07_02_2017-be-2016-air.thread": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "air.thread",
+   "y": 0
+  },
+  "07_02_2017-be-2016-ams.newsfeed.activity": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "ams.newsfeed.activity",
+   "y": 0
+  },
+  "07_02_2017-be-2016-app.com.binauralbeatsapp.com.binauralbeats": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "app.com.binauralbeatsapp.com.binauralbeats",
+   "y": 0
+  },
+  "07_02_2017-be-2016-arrasol.games.ninja.hero": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "arrasol.games.ninja.hero",
+   "y": 0
+  },
+  "07_02_2017-be-2016-at.nerbrothers.SuperJump": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "at.nerbrothers.SuperJump",
+   "y": 0
+  },
+  "07_02_2017-be-2016-au.com.penguinapps.android.babyphone": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "au.com.penguinapps.android.babyphone",
+   "y": 0
+  },
+  "07_02_2017-be-2016-au.gov.dhs.centrelinkexpressplus": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "au.gov.dhs.centrelinkexpressplus",
+   "y": 0
+  },
+  "07_02_2017-be-2016-au.gov.energyrating": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "au.gov.energyrating",
+   "y": 0
+  },
+  "07_02_2017-be-2016-be.ibad.villobrussels": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "be.ibad.villobrussels",
+   "y": 0
+  },
+  "07_02_2017-be-2016-be.thomashermine.prochainbus": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "be.thomashermine.prochainbus",
+   "y": 0
+  },
+  "07_02_2017-be-2016-bo.com.atb.videoplayer": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "bo.com.atb.videoplayer",
+   "y": 0
+  },
+  "07_02_2017-be-2016-br.com.curriculum": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "br.com.curriculum",
+   "y": 0
+  },
+  "07_02_2017-be-2016-br.com.dafiti": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "br.com.dafiti",
+   "y": 0
+  },
+  "07_02_2017-be-2016-br.com.easytaxi": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "br.com.easytaxi",
+   "y": 0
+  },
+  "07_02_2017-be-2016-br.com.frizeiro.bibliadra": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "br.com.frizeiro.bibliadra",
+   "y": 0
+  },
+  "07_02_2017-be-2016-br.com.gerenciadorfinanceiro.controller": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "br.com.gerenciadorfinanceiro.controller",
+   "y": 0
+  },
+  "07_02_2017-be-2016-br.com.grubster.android": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "br.com.grubster.android",
+   "y": 0
+  },
+  "07_02_2017-be-2016-br.com.mobicare.oiwifi": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "br.com.mobicare.oiwifi",
+   "y": 0
+  },
+  "07_02_2017-be-2016-br.com.radios.radiosmobile.radiosnet": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "br.com.radios.radiosmobile.radiosnet",
+   "y": 0
+  },
+  "07_03_2017-be-2016-br.com.tapps.minequest2": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "br.com.tapps.minequest2",
+   "y": 0
+  },
+  "07_03_2017-be-2016-br.uol.noticias": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "br.uol.noticias",
+   "y": 0
+  },
+  "07_03_2017-be-2016-ca.guylyhey.studdetector.free": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "ca.guylyhey.studdetector.free",
+   "y": 0
+  },
+  "07_03_2017-be-2016-ca.honeygarlic.garibaldi": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "ca.honeygarlic.garibaldi",
+   "y": 0
+  },
+  "07_03_2017-be-2016-ccc71.pmw": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "ccc71.pmw",
+   "y": 0
+  },
+  "07_03_2017-be-2016-ch.smalltech.battery.free": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "ch.smalltech.battery.free",
+   "y": 0
+  },
+  "07_03_2017-be-2016-champcash.com": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "champcash.com",
+   "y": 0
+  },
+  "07_03_2017-be-2016-chat.lesbiandating": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "chat.lesbiandating",
+   "y": 0
+  },
+  "07_04_2017-be-2016-co.aureolin.labs.jumpgateforeve": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "co.aureolin.labs.jumpgateforeve",
+   "y": 0
+  },
+  "07_04_2017-be-2016-co.brainly": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "co.brainly",
+   "y": 0
+  },
+  "07_04_2017-be-2016-co.gotitapp.android": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "co.gotitapp.android",
+   "y": 0
+  },
+  "07_04_2017-be-2016-co.gradeup.android": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "co.gradeup.android",
+   "y": 0
+  },
+  "07_04_2017-be-2016-co.id.haji.guide": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "co.id.haji.guide",
+   "y": 0
+  },
+  "07_04_2017-be-2016-codematics.universal.tv.remote.control": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "codematics.universal.tv.remote.control",
+   "y": 0
+  },
+  "07_04_2017-be-2016-com.a0soft.gphone.app2sd": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.a0soft.gphone.app2sd",
+   "y": 0
+  },
+  "07_04_2017-be-2016-com.a0soft.gphone.bfont": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.a0soft.gphone.bfont",
+   "y": 0
+  },
+  "07_04_2017-be-2016-com.aa2.generaladaptiveapps": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.aa2.generaladaptiveapps",
+   "y": 0
+  },
+  "07_04_2017-be-2016-com.aadhk.restpos": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.aadhk.restpos",
+   "y": 0
+  },
+  "07_04_2017-be-2016-com.aadhk.woinvoice": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.aadhk.woinvoice",
+   "y": 0
+  },
+  "07_04_2017-be-2016-com.abnamro.nl.mobile.payments": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.abnamro.nl.mobile.payments",
+   "y": 0
+  },
+  "07_04_2017-be-2016-com.aboutjsp.thedaybefore": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.aboutjsp.thedaybefore",
+   "y": 0
+  },
+  "07_04_2017-be-2016-com.abs.cpu_z_advance": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.abs.cpu_z_advance",
+   "y": 0
+  },
+  "07_04_2017-be-2016-com.abtnprojects.ambatana": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.abtnprojects.ambatana",
+   "y": 0
+  },
+  "07_04_2017-be-2016-com.access_company.android.nfcommunicator": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.access_company.android.nfcommunicator",
+   "y": 0
+  },
+  "07_04_2017-be-2016-com.acm_honey": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.acm_honey",
+   "y": 0
+  },
+  "07_04_2017-be-2016-com.addenergie.reseauver": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.addenergie.reseauver",
+   "y": 0
+  },
+  "07_04_2017-be-2016-com.additioapp.additio": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.additioapp.additio",
+   "y": 0
+  },
+  "07_04_2017-be-2016-com.affinity.royals": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.affinity.royals",
+   "y": 0
+  },
+  "07_04_2017-be-2016-com.agilebits.onepassword": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.agilebits.onepassword",
+   "y": 0
+  },
+  "07_05_2017-be-2016-OK-1-com.teamlease.associate": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.teamlease.associate",
+   "y": 0
+  },
+  "07_05_2017-be-2016-OK-1-com.teamtol.livedota": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.teamtol.livedota",
+   "y": 0
+  },
+  "07_05_2017-be-2016-OK-1-com.tebakgambar": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.tebakgambar",
+   "y": 0
+  },
+  "07_05_2017-be-2016-OK-1-com.telepacket.TpSmart": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.telepacket.TpSmart",
+   "y": 0
+  },
+  "07_05_2017-be-2016-OK-1-com.textmeinc.textme": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.textmeinc.textme",
+   "y": 0
+  },
+  "07_05_2017-be-2016-OK-com.iwaredesigns.prodarts": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.iwaredesigns.prodarts",
+   "y": 0
+  },
+  "07_05_2017-be-2016-OK-com.jabong.android": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.jabong.android",
+   "y": 0
+  },
+  "07_05_2017-be-2016-OK-com.jacksontempra.apps.whatsup": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.jacksontempra.apps.whatsup",
+   "y": 0
+  },
+  "07_05_2017-be-2016-OK-com.jb.security": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.jb.security",
+   "y": 0
+  },
+  "07_05_2017-be-2016-com.ag.tilephonedarktheme": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.ag.tilephonedarktheme",
+   "y": 0
+  },
+  "07_05_2017-be-2016-com.ahzs.an.en4399": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.ahzs.an.en4399",
+   "y": 0
+  },
+  "07_05_2017-be-2016-com.airgoat.goat": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.airgoat.goat",
+   "y": 0
+  },
+  "07_05_2017-be-2016-com.akosha.directtalk": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.akosha.directtalk",
+   "y": 0
+  },
+  "07_05_2017-be-2016-com.al.crimsontide.android": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.al.crimsontide.android",
+   "y": 0
+  },
+  "07_05_2017-be-2016-com.alaskaairlines.android": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.alaskaairlines.android",
+   "y": 0
+  },
+  "07_05_2017-be-2016-com.ali.babasecurity.privacyknight": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.ali.babasecurity.privacyknight",
+   "y": 0
+  },
+  "07_05_2017-be-2016-com.alibaba.aliexpresshd": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.alibaba.aliexpresshd",
+   "y": 0
+  },
+  "07_05_2017-be-2016-com.allproperty.android.consumer.id": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.allproperty.android.consumer.id",
+   "y": 0
+  },
+  "07_05_2017-be-2016-com.almamedia.kioski.satakunnankansa": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.almamedia.kioski.satakunnankansa",
+   "y": 0
+  },
+  "07_05_2017-be-2016-com.altermyth.bima.tablet": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.altermyth.bima.tablet",
+   "y": 0
+  },
+  "07_05_2017-be-2016-com.androidwasabi.app.xray": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.androidwasabi.app.xray",
+   "y": 0
+  },
+  "07_05_2017-be-2016-com.andromo.dev466637.app506509": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.andromo.dev466637.app506509",
+   "y": 0
+  },
+  "07_05_2017-be-2016-com.andtek.sevenhabits": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.andtek.sevenhabits",
+   "y": 0
+  },
+  "07_05_2017-be-2016-com.anndconsulting.dealnodeal": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.anndconsulting.dealnodeal",
+   "y": 0
+  },
+  "07_05_2017-be-2016-com.ao.generaladaptiveapps": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.ao.generaladaptiveapps",
+   "y": 0
+  },
+  "07_05_2017-be-2016-com.aotsinc.app.android.tamilchristiansongs": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.aotsinc.app.android.tamilchristiansongs",
+   "y": 0
+  },
+  "07_05_2017-be-2016-com.apalon.myclockfree": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.apalon.myclockfree",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-1-com.thepandasteam.playtubedemo": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.thepandasteam.playtubedemo",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-1-com.thirdmobile.modelcanvas": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.thirdmobile.modelcanvas",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-1-com.til.ooty_guide": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.til.ooty_guide",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-1-com.timidventures.silver": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.timidventures.silver",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-1-com.timp.clinicalevante": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.timp.clinicalevante",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-1-com.tiple100.slots": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.tiple100.slots",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-1-com.tippingcanoe.peppernl": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.tippingcanoe.peppernl",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-1-com.tmt.app.livescore": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.tmt.app.livescore",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-1-com.toi.reader.activities": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.toi.reader.activities",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-1-com.tranzmate": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.tranzmate",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-1-com.tricosys.resumemaker": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.tricosys.resumemaker",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-1-com.triposo.droidguide.bolivia": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.triposo.droidguide.bolivia",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-1-com.triposo.droidguide.nottingham": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.triposo.droidguide.nottingham",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-1-com.triposo.droidguide.prague": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.triposo.droidguide.prague",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-1-com.triposo.droidguide.republic_of_macedonia": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.triposo.droidguide.republic_of_macedonia",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-1-com.tripwolf.miniapp_13332_free": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.tripwolf.miniapp_13332_free",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-1-com.tripwolf.miniapp_9470_free": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.tripwolf.miniapp_9470_free",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-com.app.pepperfry": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.app.pepperfry",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-com.app_wes2.layout": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.app_wes2.layout",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-com.apps2you.MOPH": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.apps2you.MOPH",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-com.appsorama.bday": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.appsorama.bday",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-com.appszonebd.ramadancalendar2016": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.appszonebd.ramadancalendar2016",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-com.apusapps.launcher": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.apusapps.launcher",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-com.aqreadd.lw.clockdown.lite.gle": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.aqreadd.lw.clockdown.lite.gle",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-com.arzastudio.wheeliebike": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.arzastudio.wheeliebike",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-com.ashokvarma.cocguidewiki": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.ashokvarma.cocguidewiki",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-com.askfm": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.askfm",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-com.jgrue.vgpc": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.jgrue.vgpc",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-com.jrummyapps.rootchecker": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.jrummyapps.rootchecker",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-com.just4fun.buginphone": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.just4fun.buginphone",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-com.justdial.search": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.justdial.search",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-com.justeat.app.ca": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.justeat.app.ca",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-com.kabouzeid.gramophone": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.kabouzeid.gramophone",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-com.kajokangin.indosaham": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.kajokangin.indosaham",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-com.kamat.isquare.kamet": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.kamat.isquare.kamet",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-com.karvy.kprism": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.karvy.kprism",
+   "y": 0
+  },
+  "07_06_2017-be-2016-OK-com.keerby.videotogif": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.keerby.videotogif",
+   "y": 0
+  },
+  "07_06_2017-be-2016-com.apkikismat.bnaye": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.apkikismat.bnaye",
+   "y": 0
+  },
+  "07_06_2017-be-2016-com.app.americanenglishconversation": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.app.americanenglishconversation",
+   "y": 0
+  },
+  "07_06_2017-be-2016-com.app.nimbuzzgulf": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.app.nimbuzzgulf",
+   "y": 0
+  },
+  "07_06_2017-be-2016-com.app_kbernha6.layout": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.app_kbernha6.layout",
+   "y": 0
+  },
+  "07_06_2017-be-2016-com.appgenix.bizcal": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.appgenix.bizcal",
+   "y": 0
+  },
+  "07_06_2017-be-2016-com.appmahal.app": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.appmahal.app",
+   "y": 0
+  },
+  "07_06_2017-be-2016-com.appmakr.adoradorfiel1": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.appmakr.adoradorfiel1",
+   "y": 0
+  },
+  "07_06_2017-be-2016-com.apposter.watchmaker": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.apposter.watchmaker",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-1-com.trulia.android": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.trulia.android",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-1-com.tuenti.messenger": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.tuenti.messenger",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-1-com.twoo": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.twoo",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-1-com.uberblic.parceltrack": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.uberblic.parceltrack",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-1-com.ubercab": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.ubercab",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-1-com.upsccds": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.upsccds",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-1-com.urbanclap.urbanclap": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.urbanclap.urbanclap",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-1-com.vacuapps.photowindow": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.vacuapps.photowindow",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-1-com.vampirewallpaper.vampirepictures.skull.art.graphics.dracula.funny.background.creepy.scary.horror.hd.free": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.vampirewallpaper.vampirepictures.skull.art.graphics.dracula.funny.background.creepy.scary.horror.hd.free",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-1-com.venticake.retrica": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.venticake.retrica",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-1-com.vitotechnology.StarWalk2Free": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.vitotechnology.StarWalk2Free",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-1-com.vividseats.android": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.vividseats.android",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-1-com.vlcforandroid.vlcdirectprofree": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.vlcforandroid.vlcdirectprofree",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-1-com.vox.mosippro": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.vox.mosippro",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-1-com.vsl.marketingmanagement": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.vsl.marketingmanagement",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.KnowledgeAdventure.SchoolOfDragons": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.KnowledgeAdventure.SchoolOfDragons",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.at.textileduniya": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.at.textileduniya",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.au.generaladaptiveapps": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.au.generaladaptiveapps",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.auco.android": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.auco.android",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.australia.onlinejobsinaustralia": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.australia.onlinejobsinaustralia",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.autodesk.homestyler": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.autodesk.homestyler",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.auxwave.morph": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.auxwave.morph",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.avai.amp.mrn": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.avai.amp.mrn",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.avaya.ScsCommander": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.avaya.ScsCommander",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.avg.cleaner": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.avg.cleaner",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.avuscapital.trading212": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.avuscapital.trading212",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.azure.authenticator": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.azure.authenticator",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.baidu.baiducamera": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.baidu.baiducamera",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.baidu.dusecurity.hydrogen": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.baidu.dusecurity.hydrogen",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.balysv.loop": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.balysv.loop",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.bamnetworks.mobile.android.gameday.atbat": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.bamnetworks.mobile.android.gameday.atbat",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.keyideas.indianrailways": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.keyideas.indianrailways",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.kiddoware.kidsplace": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.kiddoware.kidsplace",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.kiddoware.kidsvideoplayer": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.kiddoware.kidsvideoplayer",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.king.candycrushjellysaga": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.king.candycrushjellysaga",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.kmplayer": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.kmplayer",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.kober.headset": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.kober.headset",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.kostfos.dailycolumnists": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.kostfos.dailycolumnists",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.ktcs.whowho": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.ktcs.whowho",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.labcave.aircraftsurvival": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.labcave.aircraftsurvival",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.laikaboss.roaddriverslegacy": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.laikaboss.roaddriverslegacy",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.lazada.android": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.lazada.android",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.lemonde.androidapp": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.lemonde.androidapp",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.leonardosystem.leonardomonitor": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.leonardosystem.leonardomonitor",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.level9.anaconda.attack.wild.simulator": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.level9.anaconda.attack.wild.simulator",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.life360.android.safetymapd": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.life360.android.safetymapd",
+   "y": 0
+  },
+  "07_07_2017-be-2016-OK-com.lifekraze.android": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.lifekraze.android",
+   "y": 0
+  },
+  "07_07_2017-be-2016-com.bearwww2.android": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.bearwww2.android",
+   "y": 0
+  },
+  "07_07_2017-be-2016-com.bercodingstudio.doabulanpuasaramadhan": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.bercodingstudio.doabulanpuasaramadhan",
+   "y": 0
+  },
+  "07_07_2017-be-2016-com.bestweatherfor.bibleoffline_pt_ra": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.bestweatherfor.bibleoffline_pt_ra",
+   "y": 0
+  },
+  "07_07_2017-be-2016-com.bf.app85621a": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.bf.app85621a",
+   "y": 0
+  },
+  "07_07_2017-be-2016-com.bigduckgames.flowbridges": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.bigduckgames.flowbridges",
+   "y": 0
+  },
+  "07_07_2017-be-2016-com.biggu.shopsavvy": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.biggu.shopsavvy",
+   "y": 0
+  },
+  "07_07_2017-be-2016-com.bitdefender.security": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.bitdefender.security",
+   "y": 0
+  },
+  "07_07_2017-be-2016-com.bitonlab.tracking": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.bitonlab.tracking",
+   "y": 0
+  },
+  "07_07_2017-be-2016-com.blackboard.community.elizabeth": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.blackboard.community.elizabeth",
+   "y": 0
+  },
+  "07_07_2017-be-2016-com.blackboard.mosaic.lousdk12caus": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.blackboard.mosaic.lousdk12caus",
+   "y": 0
+  },
+  "07_07_2017-be-2016-com.bleacherreport.android.teamstream": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.bleacherreport.android.teamstream",
+   "y": 0
+  },
+  "07_07_2017-be-2016-com.blockycars.online": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.blockycars.online",
+   "y": 0
+  },
+  "07_08_2017-be-2016-OK-1-com.watchup": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.watchup",
+   "y": 0
+  },
+  "07_08_2017-be-2016-OK-1-com.wealth.sapient": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.wealth.sapient",
+   "y": 0
+  },
+  "07_08_2017-be-2016-OK-1-com.weheartit": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.weheartit",
+   "y": 0
+  },
+  "07_08_2017-be-2016-OK-1-com.weighdown.app": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.weighdown.app",
+   "y": 0
+  },
+  "07_08_2017-be-2016-OK-1-com.whaff.whaffapp": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.whaff.whaffapp",
+   "y": 0
+  },
+  "07_08_2017-be-2016-OK-1-com.whenair.language": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.whenair.language",
+   "y": 0
+  },
+  "07_08_2017-be-2016-OK-1-com.whitbread.thehub": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.whitbread.thehub",
+   "y": 0
+  },
+  "07_08_2017-be-2016-OK-1-com.whitepages.search": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.whitepages.search",
+   "y": 0
+  },
+  "07_08_2017-be-2016-OK-1-com.whtm.android.weather": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.whtm.android.weather",
+   "y": 0
+  },
+  "07_08_2017-be-2016-OK-1-com.wiley.jas.cei": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.wiley.jas.cei",
+   "y": 0
+  },
+  "07_08_2017-be-2016-OK-1-com.williamsinteractive.jackpotparty": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.williamsinteractive.jackpotparty",
+   "y": 0
+  },
+  "07_08_2017-be-2016-OK-1-com.withings.wiscale2": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.withings.wiscale2",
+   "y": 0
+  },
+  "07_08_2017-be-2016-OK-1-com.wizer.newton.demo": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.wizer.newton.demo",
+   "y": 0
+  },
+  "07_08_2017-be-2016-OK-1-com.wonder": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.wonder",
+   "y": 0
+  },
+  "07_08_2017-be-2016-OK-1-com.wongnai.android": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.wongnai.android",
+   "y": 0
+  },
+  "07_08_2017-be-2016-OK-1-com.woozilli.gpscoordinates": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.woozilli.gpscoordinates",
+   "y": 0
+  },
+  "07_08_2017-be-2016-OK-1-com.wordbox.barbadosRadio": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.wordbox.barbadosRadio",
+   "y": 0
+  },
+  "07_08_2017-be-2016-OK-1-com.wrike": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.wrike",
+   "y": 0
+  },
+  "07_08_2017-be-2016-OK-1-com.wwe.universe": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.wwe.universe",
+   "y": 0
+  },
+  "07_08_2017-be-2016-OK-1-com.x3.angolotesti": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.x3.angolotesti",
+   "y": 0
+  },
+  "07_08_2017-be-2016-OK-1-com.xiaomi.xy.sportscamera": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.xiaomi.xy.sportscamera",
+   "y": 0
+  },
+  "07_08_2017-be-2016-OK-1-com.xodo.pdf.reader": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.xodo.pdf.reader",
+   "y": 0
+  },
+  "07_08_2017-be-2016-OK-1-com.yahoo.mobile.client.android.mail": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.yahoo.mobile.client.android.mail",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.bosch.cove.driverapp": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.bosch.cove.driverapp",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.bosphorus.lion.hunting.sniper.challenge": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.bosphorus.lion.hunting.sniper.challenge",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.br.motorbike.driving": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.br.motorbike.driving",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.breakout.knocklockapps": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.breakout.knocklockapps",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.brokenscreen.prank.relax": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.brokenscreen.prank.relax",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.browze": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.browze",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.budgestudios.MissHollywood2": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.budgestudios.MissHollywood2",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.buscaalimento.android": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.buscaalimento.android",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.buzzpia.aqua.launcher": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.buzzpia.aqua.launcher",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.calm.android": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.calm.android",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.cambo.seafood": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.cambo.seafood",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.cammaxapp.games.higuessthecharacter": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.cammaxapp.games.higuessthecharacter",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.campung.smartid": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.campung.smartid",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.carfax.mycarfax": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.carfax.mycarfax",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.ccwilcox.meteorshower": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.ccwilcox.meteorshower",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.cellartracker.app": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.cellartracker.app",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.chaks.quran": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.chaks.quran",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.chargeanywhere.chargeanywhere": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.chargeanywhere.chargeanywhere",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.cheetah.flashlightandroid": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.cheetah.flashlightandroid",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.chi.Crime": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.chi.Crime",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.chi.Ni": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.chi.Ni",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.chineseskill": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.chineseskill",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.choicehotels.android": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.choicehotels.android",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.cibgHippo.Babyshop": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.cibgHippo.Babyshop",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.citymapper.app.release": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.citymapper.app.release",
+   "y": 0
+  },
+  "07_08_2017-be-2016-com.ciwili.booster": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.ciwili.booster",
+   "y": 0
+  },
+  "07_09_2017-be-2016-com.colorsnap": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.colorsnap",
+   "y": 0
+  },
+  "07_14_2017-be-2016-OK-com.mint": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.mint",
+   "y": 0
+  },
+  "07_16_2017-be-2016-OK-1-jun.talk": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "jun.talk",
+   "y": 0
+  },
+  "07_20_2017-be-2016-OK-1-se.dn": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "se.dn",
+   "y": 0
+  },
+  "07_20_2017-be-2016-OK-com.raken": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.raken",
+   "y": 0
+  },
+  "07_21_2017-be-2016-OK-1-com.spartonix.spartania": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.spartonix.spartania",
+   "y": 0
+  },
+  "07_21_2017-be-2016-OK-1-wsj.reader_sp": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "wsj.reader_sp",
+   "y": 0
+  },
+  "07_21_2017-be-2016-OK-1-you.in.spark.energy": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "you.in.spark.energy",
+   "y": 0
+  },
+  "07_21_2017-be-2016-OK-1-zok.android.numbers": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "zok.android.numbers",
+   "y": 0
+  },
+  "07_21_2017-be-2016-OK-com.revesoft.mobiledialerplus": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.revesoft.mobiledialerplus",
+   "y": 0
+  },
+  "07_21_2017-be-2016-OK-com.rijadeja.main": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.rijadeja.main",
+   "y": 0
+  },
+  "07_21_2017-be-2016-OK-com.roidapp.photogrid": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.roidapp.photogrid",
+   "y": 0
+  },
+  "07_21_2017-be-2016-OK-com.roomster": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.roomster",
+   "y": 0
+  },
+  "07_21_2017-be-2016-OK-com.rovio.angrybirdsfriends": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.rovio.angrybirdsfriends",
+   "y": 0
+  },
+  "07_21_2017-be-2016-OK-com.rrpub.specguide": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.rrpub.specguide",
+   "y": 0
+  },
+  "07_21_2017-be-2016-OK-com.rst.bedbooking": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.rst.bedbooking",
+   "y": 0
+  },
+  "07_21_2017-be-2016-OK-com.ruanmei.ithome": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.ruanmei.ithome",
+   "y": 0
+  },
+  "07_21_2017-be-2016-OK-com.rubycell.pianisthd": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.rubycell.pianisthd",
+   "y": 0
+  },
+  "07_21_2017-be-2016-OK-com.rubycell.violin": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.rubycell.violin",
+   "y": 0
+  },
+  "07_21_2017-be-2016-OK-com.runar.issdetector": {
+   "benign_set": "Benign2016",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.runar.issdetector",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.ChatFriendforKiK": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.ChatFriendforKiK",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.ChildrensSongsNurseryRhymes.a253B6816M": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.ChildrensSongsNurseryRhymes.a253B6816M",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.buzz.RedLight": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.buzz.RedLight",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.byolegs.couponmichaels": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.byolegs.couponmichaels",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.cabanasrd": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.cabanasrd",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.caissepopclare.mobileapp": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.caissepopclare.mobileapp",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.callapp.contacts": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.callapp.contacts",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.calm.android": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.calm.android",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.camera51.android": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.camera51.android",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.capigami.outofmilk": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.capigami.outofmilk",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.car2go": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.car2go",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.cardinal.childrensheartencyclopedia": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.cardinal.childrensheartencyclopedia",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.carprank.free": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.carprank.free",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.catdaddy.darwincat": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.catdaddy.darwincat",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.centifreerecharge.app": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.centifreerecharge.app",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.centralmedia.ferriz": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.centralmedia.ferriz",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.centris_mobile": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.centris_mobile",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.cfinc.cunpic": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.cfinc.cunpic",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.cfinc.homee.themepack.princess_tiara": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.cfinc.homee.themepack.princess_tiara",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.cg.android.countdown": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.cg.android.countdown",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.cgi.android.events.visionpdg": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.cgi.android.events.visionpdg",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.chase.sig.android": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.chase.sig.android",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.chatgum.chat.rooms": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.chatgum.chat.rooms",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.chatterbox.android.stud_detector": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.chatterbox.android.stud_detector",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.chatviacam.chatroulette": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.chatviacam.chatroulette",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.cheatz.android": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.cheatz.android",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.checkpoint.ZoneAlarm.Capsule": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.checkpoint.ZoneAlarm.Capsule",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.chenoa.mquest": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.chenoa.mquest",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.chmodsoft.perfectvocal": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.chmodsoft.perfectvocal",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-1-com.chmy.player": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.chmy.player",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-3-com.isoft.vchannel": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.isoft.vchannel",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-3-com.isysway.free.alquran": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.isysway.free.alquran",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-3-com.itbenefit.android.calendar": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.itbenefit.android.calendar",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-3-com.itsoftgroup.medicine": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.itsoftgroup.medicine",
+   "y": 0
+  },
+  "08_04_2017-be-2015-OK-3-com.iws.newsbtc": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.iws.newsbtc",
+   "y": 0
+  },
+  "08_04_2017-be-2015-com.google.android.apps.authenticator2": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.google.android.apps.authenticator2",
+   "y": 0
+  },
+  "08_04_2017-be-2015-com.google.android.apps.blogger": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.google.android.apps.blogger",
+   "y": 0
+  },
+  "08_04_2017-be-2015-com.google.android.apps.chromecast.app": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.google.android.apps.chromecast.app",
+   "y": 0
+  },
+  "08_04_2017-be-2015-com.google.android.apps.inbox": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.google.android.apps.inbox",
+   "y": 0
+  },
+  "08_04_2017-be-2015-com.google.android.apps.unveil": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.google.android.apps.unveil",
+   "y": 0
+  },
+  "08_04_2017-be-2015-com.google.android.apps.youtube.creator": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.google.android.apps.youtube.creator",
+   "y": 0
+  },
+  "08_04_2017-be-2015-com.google.android.tv.remote": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.google.android.tv.remote",
+   "y": 0
+  },
+  "08_04_2017-be-2015-com.google.zxing.client.android": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.google.zxing.client.android",
+   "y": 0
+  },
+  "08_04_2017-be-2015-com.google.zxing.client.androidtest": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.google.zxing.client.androidtest",
+   "y": 0
+  },
+  "08_04_2017-be-2015-com.goseet.VidTrim": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.goseet.VidTrim",
+   "y": 0
+  },
+  "08_04_2017-be-2015-com.gotv.nflgamecenter.us.lite": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.gotv.nflgamecenter.us.lite",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.chopracenter.meditationexperience": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.chopracenter.meditationexperience",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.chris.mydays": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.chris.mydays",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.chry.player": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.chry.player",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.ciamedia.caller.id": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.ciamedia.caller.id",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.circlesocialnetwork.app": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.circlesocialnetwork.app",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.citc.aag": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.citc.aag",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.citc.weather": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.citc.weather",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.citrixonline.android.gotomeeting": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.citrixonline.android.gotomeeting",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.citybeetles.newsedmonton": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.citybeetles.newsedmonton",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.citybeetles.newshaiti": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.citybeetles.newshaiti",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.citybeetles.newsmontreal": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.citybeetles.newsmontreal",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.citybeetles.newsottawa": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.citybeetles.newsottawa",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.citybeetles.newswinnipeg": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.citybeetles.newswinnipeg",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.citybeetles.sportselsalvador": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.citybeetles.sportselsalvador",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.citybeetles.therealtruth": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.citybeetles.therealtruth",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.cleanmaster.mguard": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.cleanmaster.mguard",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.clinical.quicklabreference": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.clinical.quicklabreference",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.clipper.main": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.clipper.main",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.cloudmagic.mail": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.cloudmagic.mail",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.mediagrif.lespac.app": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.mediagrif.lespac.app",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.mediagrif.reseaucontact.app": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.mediagrif.reseaucontact.app",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.medialook.originaldjmixer": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.medialook.originaldjmixer",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.medical.EssentialSkeleton": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.medical.EssentialSkeleton",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.mediconecta.mediconecta1": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.mediconecta.mediconecta1",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.medscape.android": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.medscape.android",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.meetup": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.meetup",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.meihillman.eyeprotection": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.meihillman.eyeprotection",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.melodis.midomiMusicIdentifier.freemium": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.melodis.midomiMusicIdentifier.freemium",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.meridian.android": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.meridian.android",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.mesegana.APP": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.mesegana.APP",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.metago.astro": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.metago.astro",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-1-com.metro.bangalore": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.metro.bangalore",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-3-com.jacklee.wadual": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.jacklee.wadual",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-3-com.jackoaltampipafield.doglickingscreen": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.jackoaltampipafield.doglickingscreen",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-3-com.jagbani": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.jagbani",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-3-com.jamal.live.tv.streaming.channels": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.jamal.live.tv.streaming.channels",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-3-com.jangomobile.android": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.jangomobile.android",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-3-com.japani.egl": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.japani.egl",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-3-com.jaspervanriet.huntingthatproduct": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.jaspervanriet.huntingthatproduct",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-3-com.jawaniKoZayanaKijiye.rizo": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.jawaniKoZayanaKijiye.rizo",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-3-com.jb.gokeyboard.plugin.facecombination.funny": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.jb.gokeyboard.plugin.facecombination.funny",
+   "y": 0
+  },
+  "08_05_2017-be-2015-OK-3-com.jb.gokeyboard.theme.glassgokeyboard.getjar": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.jb.gokeyboard.theme.glassgokeyboard.getjar",
+   "y": 0
+  },
+  "08_05_2017-be-2015-com.govivo": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.govivo",
+   "y": 0
+  },
+  "08_05_2017-be-2015-com.goyangdangdutlengkap.bbmtablet.bbmfortab.bbmfortablet.bbmtabletandroid.autorotatebbm.bbmplus.bbmtheme": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.goyangdangdutlengkap.bbmtablet.bbmfortab.bbmfortablet.bbmtabletandroid.autorotatebbm.bbmplus.bbmtheme",
+   "y": 0
+  },
+  "08_05_2017-be-2015-com.greencopper.android.junoawards": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.greencopper.android.junoawards",
+   "y": 0
+  },
+  "08_05_2017-be-2015-com.greenowl.traffic1130.android": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.greenowl.traffic1130.android",
+   "y": 0
+  },
+  "08_05_2017-be-2015-com.greyhound.mobile.consumer": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.greyhound.mobile.consumer",
+   "y": 0
+  },
+  "08_05_2017-be-2015-com.grindrapp.android": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.grindrapp.android",
+   "y": 0
+  },
+  "08_05_2017-be-2015-com.groupon": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.groupon",
+   "y": 0
+  },
+  "08_05_2017-be-2015-com.gtp.nextlauncher.trial": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.gtp.nextlauncher.trial",
+   "y": 0
+  },
+  "08_05_2017-be-2015-com.guides.shihedo.mh4ucompanion": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.guides.shihedo.mh4ucompanion",
+   "y": 0
+  },
+  "08_05_2017-be-2015-com.jb.gokeyboard.theme.gosms.deer": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.jb.gokeyboard.theme.gosms.deer",
+   "y": 0
+  },
+  "08_05_2017-be-2015-com.jb.gokeyboard.theme.lovestruckkeyboard.getjar": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.jb.gokeyboard.theme.lovestruckkeyboard.getjar",
+   "y": 0
+  },
+  "08_05_2017-be-2015-com.jb.gokeyboard.theme.newglitter.getjar": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.jb.gokeyboard.theme.newglitter.getjar",
+   "y": 0
+  },
+  "08_05_2017-be-2015-com.jb.gokeyboard.theme.shininglove.getjar": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.jb.gokeyboard.theme.shininglove.getjar",
+   "y": 0
+  },
+  "08_05_2017-be-2015-com.jb.gokeyboard.theme.shiningloveii.getjar": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.jb.gokeyboard.theme.shiningloveii.getjar",
+   "y": 0
+  },
+  "08_05_2017-be-2015-com.jb.gokeyboard.theme.simple.getjar": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.jb.gokeyboard.theme.simple.getjar",
+   "y": 0
+  },
+  "08_05_2017-be-2015-com.jb.gokeyboard.theme.venus.getjar": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.jb.gokeyboard.theme.venus.getjar",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.MMgems.spongeruncoins": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.MMgems.spongeruncoins",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.MilitaryPhotoMontage.FashionPhotoMontage": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.MilitaryPhotoMontage.FashionPhotoMontage",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.Ming.RadioScanner_Air": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.Ming.RadioScanner_Air",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.mico": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.mico",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.microphone.earspy": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.microphone.earspy",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.microsoft.amp.apps.bingnews": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.microsoft.amp.apps.bingnews",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.microsoft.amp.apps.bingweather": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.microsoft.amp.apps.bingweather",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.microsoft.bing": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.microsoft.bing",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.microsoft.rdc.android": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.microsoft.rdc.android",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.microsoft.xboxone.smartglass": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.microsoft.xboxone.smartglass",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.midasplayer.apps.bubblewitchsaga2": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.midasplayer.apps.bubblewitchsaga2",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.middlesoft.lupa": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.middlesoft.lupa",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.mindifi.deepsleephypnosis": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.mindifi.deepsleephypnosis",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.minecraft.full": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.minecraft.full",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.miniclip.eightballpool": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.miniclip.eightballpool",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.miniinthebox.android": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.miniinthebox.android",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.miniloft.worldcup": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.miniloft.worldcup",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.mint": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.mint",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.minus.android": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.minus.android",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.miracle_ear.geniusdemoapp": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.miracle_ear.geniusdemoapp",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.mississaugastransitsystem": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.mississaugastransitsystem",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.miteksystems.android.mobiledeposit.brandable.rbcgeorgia": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.miteksystems.android.mobiledeposit.brandable.rbcgeorgia",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.mm.m31": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.mm.m31",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.mobile.aceretail.acemobilepos": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.mobile.aceretail.acemobilepos",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.mobile.bizo.reverse": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.mobile.bizo.reverse",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.mobile.bizo.slowmotion": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.mobile.bizo.slowmotion",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.mobile.bizo.tattoo.two": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.mobile.bizo.tattoo.two",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.mobilecartel.thetragicallyhip": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.mobilecartel.thetragicallyhip",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.mobilefootie.wc2010": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.mobilefootie.wc2010",
+   "y": 0
+  },
+  "08_06_2017-be-2015-OK-1-com.mobilemotion.dubsmash": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.mobilemotion.dubsmash",
+   "y": 0
+  },
+  "08_06_2017-be-2015-com.jb.gosms.pctheme.frozen.zeroyau": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.jb.gosms.pctheme.frozen.zeroyau",
+   "y": 0
+  },
+  "08_06_2017-be-2015-com.jb.gosms.pctheme.venus": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.jb.gosms.pctheme.venus",
+   "y": 0
+  },
+  "08_06_2017-be-2015-com.jb.gosms.theme.getjar.fdinterstellar": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.jb.gosms.theme.getjar.fdinterstellar",
+   "y": 0
+  },
+  "08_06_2017-be-2015-com.jb.gosms.theme.getjar.fdunique": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.jb.gosms.theme.getjar.fdunique",
+   "y": 0
+  },
+  "08_06_2017-be-2015-com.jb.gosms.theme.getjar.littlelove": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.jb.gosms.theme.getjar.littlelove",
+   "y": 0
+  },
+  "08_07_2017-be-2015-OK-1-com.mobiloud.android.adaymag": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.mobiloud.android.adaymag",
+   "y": 0
+  },
+  "08_07_2017-be-2015-OK-1-com.mobincube.android.sc_4TLDA": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.mobincube.android.sc_4TLDA",
+   "y": 0
+  },
+  "08_07_2017-be-2015-OK-1-com.mobirix.slideking": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.mobirix.slideking",
+   "y": 0
+  },
+  "08_07_2017-be-2015-OK-1-com.mobisystems.fileman": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.mobisystems.fileman",
+   "y": 0
+  },
+  "08_07_2017-be-2015-OK-1-com.mobisystems.mobiscanner": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.mobisystems.mobiscanner",
+   "y": 0
+  },
+  "08_07_2017-be-2015-OK-1-com.mobisystems.msdict.embedded.wireless.mcgrawhill.investopedia": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.mobisystems.msdict.embedded.wireless.mcgrawhill.investopedia",
+   "y": 0
+  },
+  "08_07_2017-be-2015-OK-1-com.moblynx.galleryics": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.moblynx.galleryics",
+   "y": 0
+  },
+  "08_07_2017-be-2015-OK-1-com.modoohut.dialer": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.modoohut.dialer",
+   "y": 0
+  },
+  "08_07_2017-be-2015-OK-1-com.momdeveloper.octonautsvideos": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.momdeveloper.octonautsvideos",
+   "y": 0
+  },
+  "08_07_2017-be-2015-OK-1-com.momsoorgychiw.makeupwizard": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.momsoorgychiw.makeupwizard",
+   "y": 0
+  },
+  "08_07_2017-be-2015-OK-1-com.monefy.app.lite": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.monefy.app.lite",
+   "y": 0
+  },
+  "08_07_2017-be-2015-OK-1-com.moneris.pos": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.moneris.pos",
+   "y": 0
+  },
+  "08_07_2017-be-2015-com.JoLoMo.rms.blusterys": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.JoLoMo.rms.blusterys",
+   "y": 0
+  },
+  "08_07_2017-be-2015-com.jee.flash": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.jee.flash",
+   "y": 0
+  },
+  "08_07_2017-be-2015-com.jesttek.quickcurrency": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.jesttek.quickcurrency",
+   "y": 0
+  },
+  "08_07_2017-be-2015-com.jetcost.jetcost": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.jetcost.jetcost",
+   "y": 0
+  },
+  "08_07_2017-be-2015-com.jiubang.goscreenlock": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.jiubang.goscreenlock",
+   "y": 0
+  },
+  "08_07_2017-be-2015-com.jiubang.goscreenlock.theme.cjpbackup": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.jiubang.goscreenlock.theme.cjpbackup",
+   "y": 0
+  },
+  "08_07_2017-be-2015-com.jiwire.android.finder": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.jiwire.android.finder",
+   "y": 0
+  },
+  "08_07_2017-be-2015-com.jk.dailytext": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.jk.dailytext",
+   "y": 0
+  },
+  "08_07_2017-be-2015-com.joeware.android.gpulumera": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.joeware.android.gpulumera",
+   "y": 0
+  },
+  "08_07_2017-be-2015-com.joshbegley.dronestream": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.joshbegley.dronestream",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.money.earn": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.money.earn",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.monte.funny.recorder": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.monte.funny.recorder",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.moodtools.moodtools": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.moodtools.moodtools",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.motionpixtheater.therapy": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.motionpixtheater.therapy",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.mp3tube.mp3converter": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.mp3tube.mp3converter",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.ms365.newshd": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.ms365.newshd",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.msi.maturedating": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.msi.maturedating",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.msr.cosmos.forensic": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.msr.cosmos.forensic",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.mstar": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.mstar",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.music.player.mp3player.white": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.music.player.mp3player.white",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.musixmatch.android.lyrify": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.musixmatch.android.lyrify",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.mxtech.ffmpeg.v5te": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.mxtech.ffmpeg.v5te",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.mxtech.videoplayer.ad": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.mxtech.videoplayer.ad",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.my.mail": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.my.mail",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.myboyfriendisageek.videocatcher.demo": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.myboyfriendisageek.videocatcher.demo",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.mycolorscreen.themer": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.mycolorscreen.themer",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.mygdx.game2015face": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.mygdx.game2015face",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.mygica.stbemu": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.mygica.stbemu",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.myinvitation": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.myinvitation",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.myntra.android": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.myntra.android",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.myrapps.musictheory": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.myrapps.musictheory",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.myswimpro.android.app": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.myswimpro.android.app",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.mywickr.wickr2": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.mywickr.wickr2",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.nalby.zoop.lockscreen.wine": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.nalby.zoop.lockscreen.wine",
+   "y": 0
+  },
+  "08_08_2017-be-2015-OK-1-com.nambudenki.android.fow": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.nambudenki.android.fow",
+   "y": 0
+  },
+  "08_08_2017-be-2015-com.jrtstudio.music": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.jrtstudio.music",
+   "y": 0
+  },
+  "08_08_2017-be-2015-com.jrtstudio.music.musicplayer.theme.player.charcoal.pink": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.jrtstudio.music.musicplayer.theme.player.charcoal.pink",
+   "y": 0
+  },
+  "08_08_2017-be-2015-com.jrummy.apps.google.play.api": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.jrummy.apps.google.play.api",
+   "y": 0
+  },
+  "08_08_2017-be-2015-com.jsdev.instasize": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.jsdev.instasize",
+   "y": 0
+  },
+  "08_08_2017-be-2015-com.july.cricinfo": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.july.cricinfo",
+   "y": 0
+  },
+  "08_08_2017-be-2015-com.junglelabs.daytonapocket": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.junglelabs.daytonapocket",
+   "y": 0
+  },
+  "08_08_2017-be-2015-com.jurassicmodsnew.nov": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.jurassicmodsnew.nov",
+   "y": 0
+  },
+  "08_08_2017-be-2015-com.justeat.app.ca": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.justeat.app.ca",
+   "y": 0
+  },
+  "08_09_2017-be-2015-OK-1-com.namcobandaigames.pacmantournaments": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.namcobandaigames.pacmantournaments",
+   "y": 0
+  },
+  "08_09_2017-be-2015-OK-1-com.namcobandaigames.spmoja010E": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.namcobandaigames.spmoja010E",
+   "y": 0
+  },
+  "08_09_2017-be-2015-OK-1-com.naresdeloper.superwallpapers": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.naresdeloper.superwallpapers",
+   "y": 0
+  },
+  "08_09_2017-be-2015-OK-1-com.natenai.glowhockey": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.natenai.glowhockey",
+   "y": 0
+  },
+  "08_09_2017-be-2015-OK-1-com.naver.linewebtoon": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.naver.linewebtoon",
+   "y": 0
+  },
+  "08_09_2017-be-2015-OK-1-com.navfree.android.OSM.ALL": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.navfree.android.OSM.ALL",
+   "y": 0
+  },
+  "08_09_2017-be-2015-OK-1-com.nbaimd.gametime.nba2011": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.nbaimd.gametime.nba2011",
+   "y": 0
+  },
+  "08_09_2017-be-2015-OK-1-com.neco": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.neco",
+   "y": 0
+  },
+  "08_09_2017-be-2015-OK-1-com.nekobukiya.endlessvibrator": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.nekobukiya.endlessvibrator",
+   "y": 0
+  },
+  "08_09_2017-be-2015-OK-1-com.nestlabs.android": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.nestlabs.android",
+   "y": 0
+  },
+  "08_09_2017-be-2015-OK-1-com.netcosports.andjdm": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.netcosports.andjdm",
+   "y": 0
+  },
+  "08_09_2017-be-2015-OK-1-com.netcosports.andjdq": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.netcosports.andjdq",
+   "y": 0
+  },
+  "08_09_2017-be-2015-OK-1-com.netqin.mobileguard": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.netqin.mobileguard",
+   "y": 0
+  },
+  "08_09_2017-be-2015-OK-1-com.netqin.ps": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.netqin.ps",
+   "y": 0
+  },
+  "08_09_2017-be-2015-OK-1-com.netsuite.nsforandroid.app": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.netsuite.nsforandroid.app",
+   "y": 0
+  },
+  "08_09_2017-be-2015-OK-1-com.neulion.smartphone.ufc.android": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 3,
+   "identity": "com.neulion.smartphone.ufc.android",
+   "y": 0
+  },
+  "08_09_2017-be-2015-OK-1-com.neurio.neuriohome": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 4,
+   "identity": "com.neurio.neuriohome",
+   "y": 0
+  },
+  "08_09_2017-be-2015-OK-1-com.neurocue": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 1,
+   "identity": "com.neurocue",
+   "y": 0
+  },
+  "08_09_2017-be-2015-OK-1-com.newdroidworld.dbljha": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 0,
+   "identity": "com.newdroidworld.dbljha",
+   "y": 0
+  },
+  "08_09_2017-be-2015-OK-1-com.newdroidworld.egyptfunnydubsmash": {
+   "benign_set": "Benign2015",
+   "family": "Benign",
+   "fold": 2,
+   "identity": "com.newdroidworld.egyptfunnydubsmash",
+   "y": 0
+  }
+ },
+ "excluded": {
+  "06_13_2017-ad-ewind-koodous-5dc565a01bb789d8d171c20f52ac34c8": "clock-reordered",
+  "06_14_2017-ad-Chinese-koodous-4dfb36ce42608ba7692540febfc97b48": "clock-reordered",
+  "06_14_2017-ad-ewind-koodous-7c6f09574962328ddedb1b2e962eec7c": "clock-reordered",
+  "06_14_2017-ad-mobidash-net32-080b0ed2d9bf87e9f3d061a1ba48da33": "clock-reordered",
+  "06_15_2017-ad-gooligan-fortinet-1634b1fb3b353019e9d3b7b3d21507ab": "reboot inside window",
+  "06_16_2017-be-20170216-apps-air.G2JValentineRoseEscape2017": "short",
+  "06_16_2017-be-20170216-apps-air.com.ercangigi.sitesin3d": "short",
+  "06_16_2017-be-20170216-apps-air.com.trailmapps.AND.skypilot": "short",
+  "06_16_2017-be-20170222-apps-com.calculator.gems.coc.guide.clashofclans": "clock-reordered",
+  "06_17_2017-be-20170216-apps-baby.com.KidsSurpriseFun": "short",
+  "06_17_2017-be-20170216-apps-basic.guru.gforms": "short",
+  "06_17_2017-be-20170216-apps-business.card.maker.scopic": "short",
+  "06_17_2017-be-20170222-apps-com.kidscrape.king": "short",
+  "06_19_2017-be-20170216-apps-cc.pacer.androidapp": "short",
+  "06_19_2017-be-20170220-apps-br.com.gerenciadorfinanceiro.controller": "short",
+  "06_20_2017-be-20170216-apps-com.andymstone.metronome": "clock-reordered",
+  "06_20_2017-be-20170220-apps-com.bauermedia.us.epaper.intouch": "short",
+  "06_20_2017-be-20170220-apps-com.bmo.investorline": "short",
+  "06_20_2017-be-20170220-apps-com.chatgum.chat.rooms": "clock-reordered",
+  "06_20_2017-be-20170223-apps-com.mobilityware.freecell": "clock-reordered",
+  "06_21_2017-be-20170216-apps-com.aoemoji.keyboard": "short",
+  "06_21_2017-be-20170216-apps-com.appspot.scruffapp": "clock-reordered",
+  "06_21_2017-be-20170220-apps-com.fevdev.nakedbrowser": "short",
+  "06_22_2017-be-20170227-apps-com.app.kitchenjukebox": "clock-reordered",
+  "06_30_2017-be-2016-air.com.enconcept.myself": "short",
+  "07_01_2017-be-2016-air.com.mobigrow.canyouescapeadventure": "short",
+  "07_02_2017-be-2016-air.net.ozonedevelopment.HorseBabyBirth": "clock-reordered",
+  "07_02_2017-be-2016-app.fastfacebook.com": "short",
+  "07_02_2017-be-2016-au.com.commbank.propertyguide": "short",
+  "07_02_2017-be-2016-br.com.edeploy.gol.checkin.activities": "short",
+  "07_03_2017-be-2016-ca.autotrader.userapp": "short",
+  "07_03_2017-be-2016-ch.sbb.mobile.android.preview": "short",
+  "07_03_2017-be-2016-cn.wps.moffice_i18n": "clock-reordered",
+  "07_05_2017-be-2016-com.ahnlab.v3mobileplus": "short",
+  "07_05_2017-be-2016-com.amitech.allevents": "short",
+  "07_05_2017-be-2016-com.annabellehan.webchon.m": "short",
+  "07_05_2017-be-2016-com.ap.adval": "reboot inside window",
+  "07_05_2017-be-2016-com.apartments.mobile.android": "clock-reordered",
+  "07_06_2017-be-2016-OK-1-com.themascoteers.dropple": "clock-reordered",
+  "07_06_2017-be-2016-OK-1-com.tools.screenshot": "short",
+  "07_06_2017-be-2016-OK-com.ashberrysoft.leadertask": "short",
+  "07_06_2017-be-2016-com.apex.icrf": "short",
+  "07_06_2017-be-2016-com.appkarma.app": "clock-reordered",
+  "07_07_2017-be-2016-OK-1-com.vestedfinance.student": "short",
+  "07_07_2017-be-2016-OK-1-com.wantedly.android.visit": "clock-reordered",
+  "07_07_2017-be-2016-OK-com.lagardere.apublic": "clock-reordered",
+  "07_07_2017-be-2016-com.bcel.bcelone": "short",
+  "07_07_2017-be-2016-com.bmb.statusforwhatsapp": "short",
+  "07_08_2017-be-2016-com.bog.aircraftcombat": "short",
+  "07_08_2017-be-2016-com.bt.bms": "short",
+  "07_08_2017-be-2016-com.cabify.rider": "short",
+  "07_08_2017-be-2016-com.cesayazilim.sorsoruyu": "short",
+  "07_08_2017-be-2016-com.chimani.parks.free": "short",
+  "07_21_2017-be-2016-OK-1-com.spinachsoftware.immigration.uscis.casestatus": "short",
+  "07_21_2017-be-2016-OK-1-xcxin.filexpert": "clock-reordered",
+  "08_04_2017-be-2015-OK-1-com.buytopia.snap": "short",
+  "08_04_2017-be-2015-OK-1-com.buzzerapps.OntarioJuniorAHockeyLeague": "clock-reordered",
+  "08_04_2017-be-2015-OK-1-com.cheaptickets": "short",
+  "08_04_2017-be-2015-OK-3-com.itunestoppodcastplayer.app": "short",
+  "08_04_2017-be-2015-com.google.android.apps.fitness": "clock-reordered",
+  "08_05_2017-be-2015-OK-1-com.clickmein.faxngo": "clock-reordered",
+  "08_05_2017-be-2015-OK-1-com.medoli.valentinesday": "short",
+  "08_05_2017-be-2015-OK-3-com.jackthreads.android": "clock-reordered",
+  "08_06_2017-be-2015-OK-1-com.microsoft.smartglass": "short",
+  "08_06_2017-be-2015-OK-1-com.mn2square.slowmotionplayer": "short",
+  "08_06_2017-be-2015-OK-1-com.mobage.ww.a953.Fuzion_Android": "short",
+  "08_06_2017-be-2015-OK-1-com.mobfirst.nuvemshop.cocliquot": "short",
+  "08_06_2017-be-2015-OK-1-com.mobilebrokerage.CIBC": "short",
+  "08_07_2017-be-2015-OK-1-com.mobilesrepublic.appygeek": "clock-reordered",
+  "08_07_2017-be-2015-com.jefit.workoutpal": "short",
+  "08_08_2017-be-2015-OK-1-com.monotype.android.font.free.fifty.written": "short",
+  "08_08_2017-be-2015-OK-1-com.mxtech.ffmpeg.v6_vfp": "short",
+  "08_08_2017-be-2015-OK-1-com.mxtech.ffmpeg.v7_neon": "short"
+ },
+ "settings_sha256": "ca982792b9bbabdbddf1dc10f0684c86ef7abb2ca8a7a1ee9e274760a9de2587"
+}

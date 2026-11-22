@@ -112,6 +112,10 @@ def test_label_and_metadata_columns_are_never_features():
                         "benign_set": ["", "", "Benign2015", "Benign2016"], "category": "x",
                         "y": np.array([1, 1, 0, 0], dtype="int8"), "is_routine": [True, False, False, True],
                         "timestamp": pd.Timestamp("2017-06-13"), "Flow Duration": [1.0, 2.0, 3.0, 4.0],
+                        "app_group": ["h1", "h1", "pkg.b", "pkg.b"],
+                        "minutes_into_capture": np.array([0.0, 30.0, 1.0, 2.0], dtype="float32"),
+                        "is_fragment": [True, False, False, True],
+                        "after_reboot": np.array([0, 1, 0, 0], dtype="int8"),
                         "Protocol": [6, 17, 6, 6]})
     df = d.prepare(raw, "app_id", "family", "Label")
     feats = d.select_features(df)

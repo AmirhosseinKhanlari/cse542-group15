@@ -29,6 +29,7 @@ Every script except `test.sh`, `update_expected.sh` and `demo_synthetic.sh` need
 | `checkpoint.sh [placeholder\|generous]` | Did continuing to update help, compared with the model before the first shifted-label update? | 1-2 min after `step1.sh` |
 | `all_update_experiments.sh` | All of the above update experiments into one dated folder, in the order that reuses the most from the cache. | ~30 min the first time, minutes after |
 | `cost_benchmark.sh [placeholder\|generous]` | Step 1 with the cache **off**, then training seconds per update for each strategy, for estimating retraining cost (e.g. on AWS). | 3 or 11 min |
+| `stage0.sh` | E2 Stage 0: rerun step 1, step 2 and generous step 1 from an empty cache, stop unless each matches the recorded `_final` run exactly, check the cache, then compare frozen vs retrained at matched benign FPR ([guide](../docs/developer/retraining-stage0.md)). Needs `ACCEPT_E1_EXPOSURE=1` or a committed `E1_PREREG`. | ~25 min |
 
 The first-run times assume an empty cache on a 24-core machine. Later runs reuse every fit and prediction whose inputs and code are unchanged, with identical results ([caching](../docs/developer/caching.md)).
 

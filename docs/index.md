@@ -1,31 +1,66 @@
 # CSE 542 Group 15 documentation
 
-This is the starting point for contributors working on the local drift-aware malware detection pipeline. The project aims to move to AWS after a local demonstration works.
+This is the starting point for teammates. The project builds a drift-aware Android adware detector whose retraining is **validation-gated**: a retrained model replaces the current one only if it is validated as better. Work is local first; the [AWS pipeline](developer/aws.md) reruns the same experiments on EC2.
+
+## Start here
 
 | Guide | What it covers |
 | --- | --- |
-| [Getting started](getting-started/local-demo.md) | Install dependencies, run the synthetic demo, and run tests |
+| [Status and next steps](plans/next-steps.md) | **Canonical** current status (completed / partial / planned), verified results, dataset v2 status, known limitations, prioritized next steps |
+| [Project goal and roadmap](project-roadmap.md) | Why validation-gated retraining, which experiments inform it (E2, E3-min; E1 and HMMs are conditional), remaining engineering stages |
+| [Architecture](architecture/overview.md) | Current pipeline, the proposed validation-gated pipeline, implementation status |
+| [Getting started](getting-started/local-demo.md) | Install dependencies, run the synthetic demo and tests |
 | [Scripts](../scripts/index.md) | One-line shortcuts to rerun demos, experiments, tests and comparisons |
-| [Architecture](architecture/overview.md) | Pipeline stages, ownership boundaries, and implementation status |
-| [Data and partitioning](data/partitioning.md) | Cleaned dataset, chronological split, and evaluation limitations |
-| [App groups](data/app-groups.md) | Shared app groups (v1–v3), package identity, and the reserved final test |
-| [Random Forest baseline](developer/classifier.md) | Training, model persistence, evaluation and memory |
-| [Model comparison](developer/model-comparison.md) | Matched Random Forest and LightGBM evaluation |
-| [App coverage experiment](developer/app-coverage.md) | Nested training-app coverage with fixed replay |
-| [Classifier search](developer/model-search.md) | Validation-based model and threshold comparison |
-| [Drift detector](developer/drift-detection.md) | Calibration, signals, adapter, and integration demo |
-| [Mixed-batch replay](developer/mixed-replay.md) | YAML config, false-alarm check, scheduled replay with mixed batches |
-| [Placeholder sweep results](experiment-results/placeholder-sweep.md) | Results for different batch sizes, adware share ranges and Selfmite shares |
-| [Update-strategy comparison](developer/update-comparison.md) | Keep / incremental / full retrain on one shared replay with delayed labels |
-| [Update-policy comparison (step 2)](developer/alarm-policy.md) | Scheduled vs alarm-triggered updates, with the drift detector monitoring each strategy |
-| [Update-strategy results](experiment-results/update-comparison.md) | Results of the update-strategy comparison |
-| [Caching, snapshots and test tiers](developer/caching.md) | Why reruns are fast, how cached results stay exact, run snapshots, and which tests to run when |
-| [AWS pipeline](developer/aws.md) | Frozen inputs in S3, code bundles, one EC2 instance per job, cost tables, and the contract experiments keep for AWS |
-| [Developer interfaces](developer/interfaces.md) | Batch and component contracts, with an AI handoff |
-| [Plans and decisions](plans/next-steps.md) | Integration work and decisions still open |
-| [Local pipeline reference](local-pipeline.md) | Existing detailed partitioning instructions and work log |
-| [Data cleaning README](../data-cleaning/README.md) | Cleaning process and the original dataset |
+| [Developer interfaces](developer/interfaces.md) | Batch and component contracts (also the interface for the AWS work) |
 
-The synthetic demo uses mocks. A standalone Random Forest baseline is implemented. A calibrated drift detector adapter and synthetic integration demo are available, with mixed-batch detector checks on real data. An offline update comparison is implemented: step 1 (keep / incremental / full retrain / threshold only, scheduled updates) and step 2 (scheduled versus alarm-triggered updates). Their fits and predictions are cached, so reruns take a fraction of the first run's time with identical results; every run directory is a self-describing snapshot. The [AWS pipeline](developer/aws.md) runs these experiments unchanged on EC2 from frozen inputs in S3 (smoke-tested; the first full cloud run is still to do). Pipeline-integrated retraining and cost-aware decisions remain to be implemented.
+## Data
+
+| Guide | What it covers |
+| --- | --- |
+| [Data cleaning README](../data-cleaning/README.md) | Cleaning process and the original dataset |
+| [Data and partitioning](data/partitioning.md) | Cleaned dataset, chronological split, evaluation limitations |
+| [App groups](data/app-groups.md) | Shared app groups (v1–v3), package identity, the reserved final test |
+
+## Components and experiments
+
+| Guide | What it covers |
+| --- | --- |
+| [Random Forest baseline](developer/classifier.md) | Training, model persistence, evaluation, memory |
+| [Model comparison](developer/model-comparison.md) | Matched Random Forest and LightGBM evaluation |
+| [Classifier search](developer/model-search.md) | Validation-based model and threshold comparison |
+| [App coverage experiment](developer/app-coverage.md) | Nested training-app coverage with fixed replay |
+| [Drift detector](developer/drift-detection.md) | Calibration, signals, adapter, integration demo |
+| [Mixed-batch replay](developer/mixed-replay.md) | YAML config, false-alarm check, scheduled replay with mixed batches |
+| [Update-strategy comparison](developer/update-comparison.md) | Keep / incremental / full retrain on one shared replay with delayed labels |
+| [Update-policy comparison (step 2)](developer/alarm-policy.md) | Scheduled vs alarm-triggered updates |
+| [E2 Stage 0](developer/retraining-stage0.md) | Reproduce the retraining runs exactly; compare frozen vs retrained at matched benign FPR |
+| [E2 Part A (preregistration)](developer/retraining-part-a.md) | Why retraining barely helped Selfmite: populations, arms, decision rules fixed before fitting |
+| [E2 Part C (preregistration addendum)](developer/retraining-part-c.md) | Does labeled Benign2017 traffic reduce false positives on held-out Benign2017 packages at matched known-family recall? |
+| [Temporal feasibility (preregistration)](developer/temporal-feasibility.md) | Exploratory: does the order of time windows add capture-level information beyond aggregation? Data-quality limits of timestamps |
+| [Validation gate](developer/validation-gate.md) | Accept a retrained candidate only if it beats the deployed model on held-out labeled packages; criteria, independence rules, limitations |
+| [Caching, snapshots and test tiers](developer/caching.md) | Fast exact reruns, run snapshots, reproducibility across machines, test tiers |
+| [AWS pipeline](developer/aws.md) | Frozen inputs in S3, code bundles, one EC2 instance per job, cost tables, the contract experiments keep for AWS, first cloud run results |
+
+## Results
+
+| Page | What it covers |
+| --- | --- |
+| [Placeholder sweep results](experiment-results/placeholder-sweep.md) | Detector checks for different batch sizes, adware shares and Selfmite shares |
+| [Update-strategy results](experiment-results/update-comparison.md) | Results of the update-strategy and update-policy comparisons |
+| [Stage 0 results](experiment-results/retraining-stage0.md) | Reproduction check and matched-FPR results |
+| [Temporal feasibility results](experiment-results/temporal-feasibility.md) | No measurable order advantage for the tested HMM; the continuous capture mean ranks higher |
+| [Part C results](experiment-results/retraining-part-c.md) | Benign2017 adaptation: no improvement at matched known-family recall; the abundant-label arms trade recall for FPR |
+| [Part A results](experiment-results/retraining-part-a.md) | Selfmite retraining ladder: weighting did not help on this session; flow-level ambiguity supported, not proven |
+
+## Research plans and history
+
+| Page | What it covers |
+| --- | --- |
+| [Independent capture-AUC audit](plans/capture-auc-audit.md) | Verification of 0.980, recording-date confounding, what the HMM comparison rules out, and evidence limits on retraining |
+| [Final research assessment](plans/research-assessment-final.md) | Hypotheses, experiment ranking and the E2 design (decision record) |
+| [Interim research assessment](plans/research-assessment-interim.md) | Earlier assessment, kept for the record |
+| [Local pipeline reference](local-pipeline.md) | Detailed partitioning instructions and work log |
+
+The synthetic demo uses mocks. A standalone Random Forest baseline is implemented. A calibrated drift detector adapter and synthetic integration demo are available, with mixed-batch detector checks on real data. An offline update comparison is implemented: step 1 (keep / incremental / full retrain / threshold only, scheduled updates) and step 2 (scheduled versus alarm-triggered updates). Their fits and predictions are cached, so reruns take a fraction of the first run's time with identical results; every run directory is a self-describing snapshot. The [AWS pipeline](developer/aws.md) runs these experiments unchanged on EC2 from frozen inputs in S3; its first full run reproduces the local results except where trees are retrained (scikit-learn version, being pinned). Pipeline-integrated retraining and cost-aware decisions remain to be implemented.
 
 The final-test captures of `splits/app_groups_v3.json` are reserved for the final evaluation, and the pipeline's row readers refuse to read them. Experiments written before 2026-11-20 read v1 replay, which contains those captures; to reproduce their historical results, run them with `CSE542_ALLOW_FINAL_TEST=1`. See [app groups](data/app-groups.md#final-test-guard).

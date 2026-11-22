@@ -1,0 +1,50 @@
+# Temporal feasibility: does the ORDER of time windows add capture-level detection information beyond
+# order-independent aggregation of frozen-forest flow scores? Preregistration:
+# docs/developer/temporal-feasibility.md. Every value is fixed before fitting; `run` refuses to start unless
+# this file, the preregistration and the populations file are committed and unchanged.
+
+base: configs/drift_experiment.yaml          # canonical v1 data, frozen forest, v3 app groups
+populations_file: splits/temporal_populations.json
+populations_sha256: 1bd073477ad783f330c7c63ece7c4d7b603edbae638963977761ba6c2c53779a      # sha256 of the populations file
+
+groups: [validation, detector_calibration, replay]   # development captures the frozen forest never trained on
+                                                     # (validation minus its 3 training-shared packages);
+                                                     # training and the reserved final test are never used
+eligibility:
+  min_duration_minutes: 10                   # avoids end-of-capture truncation inside the window
+  max_internal_gap_seconds: 3600             # v1 clock-reordered captures (12-hour clock) are excluded
+  min_reboot_minute: 5                       # captures whose v2 reboot falls inside the window are excluded
+
+windows:
+  start: first_flow                          # t0 = the capture's first flow
+  seconds: 30                                # 10 windows of 30 s over [0, 300) s: before benign recordings go idle
+  count: 10
+
+observation:                                 # one symbol per window, the same for every method
+  symbols: 4                                 # 0 = empty window; 1-3 = tertile of the window's mean frozen-forest P
+  cutpoints: training_fold_tertiles          # tertiles of non-empty TRAINING-fold window means (both classes)
+
+hmm:                                         # class-conditional HMMs; score = log P(seq | adware) - log P(seq | benign)
+  library: hmmlearn.hmm.CategoricalHMM
+  states: 2
+  n_iter: 200
+  tol: 0.0001
+  restarts: [42, 43, 44, 45, 46]             # best training log-likelihood kept; not a hyperparameter search
+  emission_floor: 0.001                      # smoothing so an unseen symbol never gives log(0)
+
+shuffle_seed: 20261128                       # control C: window order permuted within each capture (train and test)
+
+folds:                                       # cross-fitting; adware grouped by FAMILY (session proxy),
+  count: 5                                   # benign grouped by package
+  seed: 20261129
+
+metrics:
+  capture_fpr: [0.05, 0.10]                  # capture-level recall at these benign FPRs (ROC read-off)
+  bootstrap: {n_boot: 2000, confidence: 0.90, seed: 0}   # two-level: adware families and benign packages
+
+rules:                                       # outcome rules (preregistered)
+  order_gain_auc: 0.03                       # Outcome 1 needs B - C and B - A >= 0.03 with 90% lower bounds > 0,
+                                             # positive in every leave-one-family-out, and positive with
+                                             # Benign2017-only negatives
+  aggregation_gain_auc: 0.05                 # Outcome 2 needs A (capture) - flow-level AUC >= 0.05, lower bound > 0,
+                                             # and positive with Benign2017-only negatives
