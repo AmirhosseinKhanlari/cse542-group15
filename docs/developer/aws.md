@@ -1,8 +1,8 @@
 # AWS pipeline
 
 Runs the existing experiments unchanged on EC2, from frozen inputs in S3, and measures what each update
-strategy costs. Owner: Wenjun. Status: smoke-tested on `m7i-flex.large` (2026-11-21: inputs and hashes
-verified, `check_data.sh` and `test.sh` passed); the first full run is still to do.
+strategy costs. Owner: Wenjun. Status: first full run (`all`) on `m7i-flex.large` on 2026-11-22: 4.1 h, about
+$0.39 ([results](#first-full-run-2026-11-22)).
 
 The AWS layer only wraps the scripts in [`scripts/`](../../scripts/index.md). It never changes what an
 experiment computes, so a run on EC2 must give the same results as the same commit and inputs locally
@@ -103,7 +103,10 @@ scripts and this page in the same change.
      `overall.benign_flag_rate`; top-level `runtime_seconds` and `peak_rss_bytes`;
    - step 1 (`summary.json` with `strategies`): `strategies[name].updates[i]` with `seconds` and
      `training_rows`; top-level `runtime_seconds`.
-5. **Dependencies** are in `requirements.txt` and install with pip on Ubuntu 24.04 (Python 3.12).
+5. **Dependencies** install with pip on Ubuntu 24.04 (Python 3.12). `requirements-lock.txt` (a `pip freeze`
+   of the machine that produced the reference results) pins exact versions and is used when present;
+   `requirements.txt` only gives lower bounds. The Python environment lives outside the clone (`~/venv`),
+   so `aws_run.json` reports a clean checkout. Every run saves `pip-freeze.txt` next to its results.
 
 Adding an optional parameter (for example a `label_weight` for full retraining) needs no AWS change.
 
@@ -148,7 +151,8 @@ Done for `cse542-g15` on 2026-11-21; kept here for a new account.
    sudo apt-get update -y && sudo apt-get install -y python3-venv python3-pip unzip tmux
    curl -sS https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o awscliv2.zip && unzip -q awscliv2.zip && sudo ./aws/install
    aws s3 cp s3://cse542-g15/code/aws-run.bundle repo.bundle && git clone -q -b aws-run repo.bundle cse542-group15 && cd cse542-group15
-   python3 -m venv .venv && . .venv/bin/activate && pip install -q -r requirements.txt
+   python3 -m venv ~/venv && . ~/venv/bin/activate
+   if [ -f requirements-lock.txt ]; then pip install -q -r requirements-lock.txt; else pip install -q -r requirements.txt; fi
    export BUCKET=cse542-g15
    scripts/aws_run.sh smoke
    tmux new -s run      # then: SHUTDOWN=1 scripts/aws_run.sh all   (Ctrl+B, D to detach)
@@ -188,3 +192,21 @@ for one full retrain is under a cent; the real cost of an alarm-triggered policy
 - No NAT gateway or Elastic IP is needed; use the default VPC.
 - `inputs/vN` is never overwritten (`aws_publish.sh` refuses); results go to new folders.
 - The bucket is private; the instance role and teammates' keys reach only this bucket.
+
+## First full run (2026-11-22)
+
+`all` on `m7i-flex.large` (2 vCPU) from bundle `25a6d92` and inputs `v3`: exit status 0, 14,697 s
+(about $0.39), peak memory 4.0 GiB. Run folder: `s3://cse542-g15/results/aws/all_m7i-flex.large_20261122_144936/`.
+
+| Step 2 | Local reference (24 cores) | EC2 m7i-flex.large |
+| --- | --- | --- |
+| Whole run | 521 s | 2,245 s ($0.060) |
+| One full retrain | about 22 s | 112-116 s ($0.003) |
+| keep, incremental, retune_threshold (both policies); full_retrain scheduled | updates, investigations, recall and benign flag rate | same (per-batch `compare.sh` check pending) |
+| full_retrain alarm-triggered | 8 updates, 19 investigations, recall 0.703 | 9 updates, 20 investigations, recall 0.702 |
+
+The one difference is in the only setting that retrains trees from scratch and lets those trees decide
+later alarms. The likely cause is the scikit-learn version (1.7.2 locally, 1.9.1 on EC2, since
+`requirements.txt` was not pinned); `requirements-lock.txt` fixes this for later runs. The most expensive
+setting, 25 full retrains with generous labels, cost $0.076 of compute; at an assumed 15 analyst minutes
+per investigation and $50/h, the 20 investigations of alarm-triggered full retraining cost about $250.
