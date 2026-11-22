@@ -136,7 +136,12 @@ ID_COLS = {"Flow ID", "Source IP", "Src IP", "Destination IP", "Dst IP",
            "Source Port", "Src Port", "Destination Port", "Dst Port"}
 META_COLS = {"app", "family", "is_adware", "Label", "label", "Timestamp", "app_raw", "family_raw",
              # columns written by the team's clean_data.py (y is the label itself!)
-             "app_id", "category", "benign_set", "y", "timestamp", "is_routine"}
+             "app_id", "category", "benign_set", "y", "timestamp", "is_routine",
+             # evaluation columns from clean_data.py v2 (minutes_into_capture would leak:
+             # adware captures run ~4x longer than benign ones)
+             "app_group", "minutes_into_capture", "is_fragment",
+             # only adware captures include a reboot, so this would leak the label
+             "after_reboot"}
 DUP_COLS = {"Fwd Header Length.1"}
 
 # App-level split fractions. Each app goes entirely to ONE part, so the model,
