@@ -7,7 +7,7 @@ update opportunity (schedule or drift alarm) -> candidate retraining -> validati
                                              -> deploy the candidate, or keep the current model
 ```
 
-**Status: implemented as an offline update strategy, tested on synthetic data, and smoke-tested on real data.**
+**Status: experimental and opt-in.** It is implemented as an offline update strategy, tested on synthetic data, and smoke-tested on real data. No existing experiment or script uses it unless it is constructed explicitly. It is not a demonstrated improvement.
 
 - It is **not** integrated into `pipeline.orchestrator`, whose decision engine is still a mock.
 - It has **not** been evaluated against frozen or unconditional retraining.

@@ -38,7 +38,7 @@ replay batches -> classifier -> drift detector -> (drift + enough labels?) -> tr
 | E2 Stage 0, Part A and Part C | Done (offline experiments; see the results pages). Part B not started. |
 | AWS integration | In progress, owned by a teammate. |
 | Decision engine in the orchestrator | Mock. |
-| Candidate validation gate | Implemented as an offline update strategy (`GatedRetrain`) with tests and a real-data smoke test ([guide](../developer/validation-gate.md)). Not yet in the orchestrator; acceptance criteria are placeholders; not yet evaluated. |
+| Candidate validation gate | Experimental and opt-in: implemented as an offline update strategy (`GatedRetrain`) with tests and a real-data smoke test ([guide](../developer/validation-gate.md)). Not yet in the orchestrator; acceptance criteria are placeholders; not yet evaluated. |
 | Selective deployment in the live pipeline | Planned. |
 | Pipeline-integrated retraining, end-to-end evaluation | Planned. |
 
