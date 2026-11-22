@@ -6,6 +6,7 @@ This is the starting point for teammates. The project builds a drift-aware Andro
 
 | Guide | What it covers |
 | --- | --- |
+| [Status and next steps](plans/next-steps.md) | **Canonical** current status (completed / partial / planned), verified results, dataset v2 status, known limitations, prioritized next steps |
 | [Project goal and roadmap](project-roadmap.md) | Why validation-gated retraining, which experiments inform it (E2, E3-min; E1 and HMMs are conditional), remaining engineering stages |
 | [Architecture](architecture/overview.md) | Current pipeline, the proposed validation-gated pipeline, implementation status |
 | [Getting started](getting-started/local-demo.md) | Install dependencies, run the synthetic demo and tests |
@@ -57,7 +58,6 @@ This is the starting point for teammates. The project builds a drift-aware Andro
 | [Independent capture-AUC audit](plans/capture-auc-audit.md) | Verification of 0.980, recording-date confounding, what the HMM comparison rules out, and evidence limits on retraining |
 | [Final research assessment](plans/research-assessment-final.md) | Hypotheses, experiment ranking and the E2 design (decision record) |
 | [Interim research assessment](plans/research-assessment-interim.md) | Earlier assessment, kept for the record |
-| [Plans and decisions](plans/next-steps.md) | Integration work and decisions still open |
 | [Local pipeline reference](local-pipeline.md) | Detailed partitioning instructions and work log |
 
 The synthetic demo uses mocks. A standalone Random Forest baseline is implemented. A calibrated drift detector adapter and synthetic integration demo are available, with mixed-batch detector checks on real data. An offline update comparison is implemented: step 1 (keep / incremental / full retrain / threshold only, scheduled updates) and step 2 (scheduled versus alarm-triggered updates). Their fits and predictions are cached, so reruns take a fraction of the first run's time with identical results; every run directory is a self-describing snapshot. Pipeline-integrated retraining, cost-aware decisions and AWS integration remain to be implemented.

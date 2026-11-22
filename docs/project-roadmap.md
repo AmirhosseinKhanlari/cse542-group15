@@ -32,7 +32,7 @@ The aim is not maximum absolute accuracy. It is to:
 
 ## Experiments that inform the design
 
-### E2: retraining effectiveness (highest priority; in progress)
+### E2: retraining effectiveness (completed, except the optional Part B)
 
 E2 is an **offline investigation, not the controller itself**. It asks:
 
@@ -81,6 +81,8 @@ Pursue an HMM only if genuine order shows a reproducible advantage over those si
 **Tested (2026-11-21):** [the temporal feasibility check](experiment-results/temporal-feasibility.md) found no measurable advantage for the ordered HMM over its shuffled control. HMM work is stopped. The [independent audit](plans/capture-auc-audit.md) verified the aggregate's 0.980 AUC, but only 60 of 35,374 adware–benign capture pairs share a recording date. E1 stays optional.
 
 ## Engineering roadmap
+
+**For current priorities, see [status and next steps](plans/next-steps.md#recommended-next-steps).** That page supersedes the ordering below. The list below is the original plan from 2026-11-21.
 
 **Completed offline systems check:** checking released validation evidence before training avoided four of six candidate fits on the fixed placeholder replay. All decisions and 130,000 predictions matched the fit-first gate; measured wall time fell from 479.15 to 206.78 seconds. See the [benchmark and scope](developer/validation-gate.md#fit-first-versus-evidence-first-benchmark-2026-11-22). The separate comparison against frozen and unconditional retraining remains open.
 

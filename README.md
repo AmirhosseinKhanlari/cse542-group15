@@ -15,16 +15,16 @@ Network traffic -> batch processing -> ML classification -> drift detection
                 -> candidate retraining -> model validation -> accept / reject update
 ```
 
-The validation gate is **proposed, not yet implemented**. See the [project goal and roadmap](docs/project-roadmap.md).
+An offline validation gate exists but is **experimental and opt-in**, and selective deployment in the live pipeline is not implemented. See the [project goal and roadmap](docs/project-roadmap.md). **Current status and next steps:** [docs/plans/next-steps.md](docs/plans/next-steps.md).
 
 ## Status
 
 | Status | What |
 | --- | --- |
-| **Implemented** (local) | Data cleaning and global sort; app-disjoint groups with a reserved, guarded final test; batch replay; Random Forest classifier; the teammate's drift detector integrated through a calibrated adapter; offline retraining experiments (keep, incremental, full retrain, threshold only; scheduled vs alarm-triggered) with caching and reproducible run snapshots |
-| **In progress** | E2 retraining-effectiveness experiments (Stage 0, Part A and Part C done; Part B not started); AWS integration (owned by a teammate) |
-| **Experimental, opt-in, not yet evaluated** | Candidate validation gate as an offline update strategy ([guide](docs/developer/validation-gate.md)); not used by default and not a demonstrated improvement |
-| **Planned** | Selective deployment in the live pipeline; integration into the drift and retraining pipeline; end-to-end evaluation against frozen and always-retrain baselines |
+| **Implemented** (local, dataset v1) | Data cleaning and global sort; app-disjoint groups with a reserved, guarded final test; batch replay; Random Forest classifier; the teammate's drift detector integrated through a calibrated adapter; offline retraining experiments (keep, incremental, full retrain, threshold only; scheduled vs alarm-triggered) with caching and reproducible run snapshots; E2 Stage 0, Part A and Part C; HMM feasibility check (stopped: no order advantage) |
+| **In progress** | Dataset v2: cleaning code merged as opt-in, full artifact not yet validated; AWS integration (owned by a teammate, separate branch) |
+| **Experimental, opt-in** | Candidate validation gate with an evidence-first precheck ([guide](docs/developer/validation-gate.md)). The precheck cut candidate fits from 6 to 2 and wall time by 56.8% on one v1 replay, with identical decisions: a compute saving, not a detection improvement |
+| **Planned** | Dataset v2 verification; growing-data retraining experiment; E1 aggregation validation; final systems evaluation with AWS ([priorities](docs/plans/next-steps.md#recommended-next-steps)) |
 
 ## Quick start
 

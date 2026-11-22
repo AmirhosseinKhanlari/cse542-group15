@@ -39,10 +39,13 @@ replay batches -> classifier -> drift detector -> (drift + enough labels?) -> tr
 | AWS integration | In progress, owned by a teammate. |
 | Decision engine in the orchestrator | Mock. |
 | Candidate validation gate | Experimental and opt-in: implemented as an offline update strategy (`GatedRetrain`) with tests and a real-data smoke test ([guide](../developer/validation-gate.md)). Not yet in the orchestrator; acceptance criteria are placeholders; not yet evaluated. |
+| Evidence-first precheck | Implemented in the gate: evidence minimums are checked before a candidate is fitted. On one v1 replay it gave identical decisions with 4 fewer fits and 56.8% less wall time ([benchmark](../developer/validation-gate.md#fit-first-versus-evidence-first-benchmark-2026-11-22)). |
+| Dataset v2 cleaner | Merged as opt-in (`data-cleaning/v2/`). v1 stays the default; the full v2 artifact is not yet validated ([status](../plans/next-steps.md#dataset-v2)). |
+| HMM / temporal modelling | Feasibility check done; stopped (no order advantage). |
 | Selective deployment in the live pipeline | Planned. |
 | Pipeline-integrated retraining, end-to-end evaluation | Planned. |
 
-The synthetic demo exercises the connections with a synthetic distribution change. It does not implement actual unseen-family replay or validate malware detection. See [plans](../plans/next-steps.md) for outstanding decisions.
+The synthetic demo exercises the connections with a synthetic distribution change. It does not implement actual unseen-family replay or validate malware detection. See [status and next steps](../plans/next-steps.md) for current priorities.
 
 App-disjoint selection keeps whole apps on one side and can hold out selected adware families. Both strategies replay their selected rows chronologically, but the app-disjoint training data may include timestamps later than replay data. The real-data experiments use shared [app groups](../data/app-groups.md) that also set aside validation and detector calibration apps; the detector's false-alarm rate on independent unchanged traffic is still unvalidated. See [data and partitioning](../data/partitioning.md) before interpreting results.
 
