@@ -103,6 +103,9 @@ if missing:
     sys.exit(f'configs/drift_experiment.yaml needs {missing}, which are not in SHA256SUMS: publish new inputs')
 EOF
 
+# Record the exact package versions next to the results.
+python3 -m pip freeze > "$root/pip-freeze.txt" 2>/dev/null || true
+
 echo "=== Checks"
 scripts/check_data.sh
 if [ "${SKIP_TESTS:-0}" != 1 ]; then scripts/test.sh; fi

@@ -202,11 +202,18 @@ for one full retrain is under a cent; the real cost of an alarm-triggered policy
 | --- | --- | --- |
 | Whole run | 521 s | 2,245 s ($0.060) |
 | One full retrain | about 22 s | 112-116 s ($0.003) |
-| keep, incremental, retune_threshold (both policies); full_retrain scheduled | updates, investigations, recall and benign flag rate | same (per-batch `compare.sh` check pending) |
+| keep, incremental, retune_threshold (both policies); full_retrain scheduled | updates, investigations, recall and benign flag rate | same |
 | full_retrain alarm-triggered | 8 updates, 19 investigations, recall 0.703 | 9 updates, 20 investigations, recall 0.702 |
 
-The one difference is in the only setting that retrains trees from scratch and lets those trees decide
-later alarms. The likely cause is the scikit-learn version (1.7.2 locally, 1.9.1 on EC2, since
-`requirements.txt` was not pinned); `requirements-lock.txt` fixes this for later runs. The most expensive
+Per batch (`compare.sh` against `*_20261120_final`): every run that only uses the saved forest
+(`keep`, `retune_threshold`, and `incremental` with placeholder labels, in steps 1 and 2) matches batch for
+batch. Every run that trains new trees differs from its first retrain on: full retraining in all five
+experiments (step 2 from batch 14 or 20, step 1 from batch 20, generous labels from batch 5) and incremental
+updates with generous labels (from batch 105). The differences are small (step-1 full-retrain recall
+0.7000 vs 0.7003, generous 0.7094 vs 0.7097; benign flag rate within 0.0014), except that in step 2 they
+change one alarm and so one retrain. The likely cause is the scikit-learn version: the reference used
+1.7.2 (the saved forest's version), EC2 installed 1.9.1 because `requirements.txt` was not pinned. The
+local finals also ran on uncommitted code before the caching commit, a second possible cause. A rerun with
+`requirements-lock.txt` from the reference machine separates the two. The most expensive
 setting, 25 full retrains with generous labels, cost $0.076 of compute; at an assumed 15 analyst minutes
 per investigation and $50/h, the 20 investigations of alarm-triggered full retraining cost about $250.
