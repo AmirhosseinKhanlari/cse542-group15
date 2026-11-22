@@ -84,7 +84,7 @@ The full per-test-set table is in the run's `report.md`.
 | **S** session/environment lift | **Contradicted** (no lift to explain) | Neither R3 nor the same-morning control gained. |
 | **G** generic mass / leaf flip | **Contradicted** | The mass-matched different-day control did not shift scores upward. |
 | **K** capture-specific signal | **Contradicted** | Same-capture interleaved training did not help either. |
-| **A** flow-level ambiguity | **Supported, as the preregistered verdict, with a caveat** | The strongest evidence is from the RF arms: no Selfmite data, same-capture or not, heavily weighted, moves recall at FPR\* by 5 points, and even the leaky random split adds only about 3. Many missed Selfmite flows look like benign flows to this feature set and forest. But the CL "ceiling" was weaker than the baseline (1k positives and 50k benign, against the baseline's 486k-row training set), so CL failing adds little. |
+| **A** flow-level ambiguity | **Supported (the preregistered verdict), not proven** | The strongest evidence is from the RF arms: no Selfmite data, same-capture or not, heavily weighted, moves recall at FPR\* by 5 points, and even the leaky random split adds only about 3. This is consistent with many missed Selfmite flows being indistinguishable from benign flows for this feature set and forest. It does not show they are indistinguishable for every learner or feature set. But the CL "ceiling" was weaker than the baseline (1k positives and 50k benign, against the baseline's 486k-row training set), so CL failing adds little. |
 | **L** learner limit | **Not excluded; weakly informative** | The preregistered CL test failed, but it did not test a strong alternative learner. The descriptive cross-capture HistGB gain (+3 points) is below the effect size, but hints that a different learner with more positives might help modestly. Exploratory only. |
 
 **Scope.** These are statements about one Selfmite recording session, the 57 CICFlowMeter features, Random Forests, and the two dedicated learners tried. They do not show that flow features can never detect new adware, or that other families behave the same way.
@@ -92,10 +92,10 @@ The full per-test-set table is in the run's `report.md`.
 ### What this means
 
 - **For the retraining question (E2):**
-  - The small Selfmite effect of full retraining (+1.3 at matched FPR in Stage 0) is not a dilution artifact. Weighting new labels is not a promising candidate-training strategy for this case. It also costs some known-family recall.
+  - On this session, dilution does not explain the small Selfmite effect of full retraining (+1.3 at matched FPR in Stage 0). Weighting new labels is not a promising candidate-training strategy for this case. It also costs some known-family recall.
   - Under the preregistered stopping rule, Part A permits **no follow-up update-rule arm**. Weighted re-runs of steps 1 and 2 were allowed only after outcome D, and R6 only after outcome L.
 - **For the validation-gated design ([roadmap](../project-roadmap.md)):**
   - For an unseen family like Selfmite, retraining candidates should be expected to show little or no gain at matched benign FPR. A gate should reject them rather than deploy them.
   - Stage 0 showed full retraining does give modest gains on known families (+1 to +3.5 points at matched FPR), so a gate has something to accept there.
-- **For E1:** flow-level ambiguity is the condition under which application-level aggregation becomes more relevant. E1 stays optional and confound-prone ([roadmap](../project-roadmap.md#e1-application-level-aggregation-optional)).
+- **For E1:** if flow-level ambiguity holds, application-level aggregation becomes more relevant. E1 stays optional and confound-prone ([roadmap](../project-roadmap.md#e1-application-level-aggregation-optional)).
 - **Not run:** Part B (Feiwo replication) and Part C (benign shift).
