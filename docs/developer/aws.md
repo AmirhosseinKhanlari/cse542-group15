@@ -1,29 +1,120 @@
-# Running the update experiments on AWS
+# AWS pipeline
 
-Goal: rerun the local update experiments on an EC2 instance from versioned inputs in S3, check that the
-results match the local reference exactly, and measure what each update strategy costs.
+Runs the existing experiments unchanged on EC2, from frozen inputs in S3, and measures what each update
+strategy costs. Owner: Wenjun. Status: smoke-tested on `m7i-flex.large` (2026-11-21: inputs and hashes
+verified, `check_data.sh` and `test.sh` passed); the first full run is still to do.
 
-The classifier may still change (see [next steps](../plans/next-steps.md)). Everything here takes the
-model and data as inputs, so a new frozen model means uploading new inputs and rerunning one command
-(about an hour and a few dollars). Report final cost numbers only from the frozen setup.
+The AWS layer only wraps the scripts in [`scripts/`](../../scripts/index.md). It never changes what an
+experiment computes, so a run on EC2 must give the same results as the same commit and inputs locally
+(`scripts/compare.sh` checks this, ignoring timings).
 
-## What it costs (us-east-2, on-demand, checked 2026-11-21)
+## How a run flows
 
-| Item | Price | Expected use | Cost |
-| --- | --- | --- | --- |
-| EC2 c6i.2xlarge (8 vCPU, 16 GiB) | $0.34/h (spot about $0.15/h) | about 5 h including setup | about $1.70 |
-| S3 Standard | $0.023 per GB-month; same-region transfer to EC2 free | about 3 GB | about $0.07 per month |
-| EBS root volume, 30 GB gp3 | about $0.08 per GB-month | a few days | under $0.10 |
+```
+your machine                      S3 (s3://cse542-g15)                  EC2 (one instance per job)
+--------------------------------  ------------------------------------  -----------------------------------
+aws_publish.sh code      ──────▶  code/<branch>.bundle          ──────▶ clone the bundle, pip install
+aws_publish.sh inputs vN ──────▶  inputs/vN/SHA256SUMS + files  ──────▶ aws_run.sh: fetch, verify hashes,
+                                                                         check_data.sh, test.sh, run JOB,
+                                  results/<who>/<job>_<type>_<time>/ ◀── upload run folder (also on failure)
+aws s3 sync, compare.sh,  ◀─────                                         power off (user-data runs)
+aws_cost.py
+```
 
-Set an AWS Budget alert at $10 before starting. The free-tier t3.micro (1 GiB) cannot run these
-experiments: step 2 peaks at about 4.2 GiB.
+1. **Freeze inputs** (once per data/model version): `scripts/aws_publish.sh inputs vN PATH...`.
+2. **Publish code** (after each commit you want to run): `scripts/aws_publish.sh code`.
+3. **Launch** one EC2 instance per job, with [`scripts/aws_user_data.sh`](../../scripts/aws_user_data.sh) as
+   user data (unattended), or connect and run `scripts/aws_run.sh JOB` yourself.
+4. **Collect**: download the run folder, `scripts/compare.sh` against a local reference, and
+   `scripts/aws_cost.py` for the cost table.
 
-## 1. One-time setup (AWS console)
+Two jobs on two instances run in parallel; nothing needs merging, because every run folder is a complete
+snapshot (commit, resolved config, input hashes; see [caching](caching.md)). A run from a published bundle
+is a clean checkout, so it also serves as the clean reference run asked for in
+[next steps](../plans/next-steps.md).
 
-1. **Budget:** Billing and Cost Management > Budgets > create a $10 cost budget with an email alert.
-2. **Bucket:** S3 > Create bucket, e.g. `cse542-g15` in `us-east-2` (Ohio); launch the instance in the same region; keep "Block all public access" on.
-3. **Role for the instance:** IAM > Roles > Create role > trusted entity "EC2". Attach an inline
-   policy that allows only this bucket:
+## Scripts
+
+| Script | Where | What it does |
+| --- | --- | --- |
+| `aws_publish.sh code` | your machine (AWS CLI) | Bundles the current branch to `code/<branch>.bundle` (latest) and `code/<branch>-<commit>.bundle` (kept). Only committed work goes in. |
+| `aws_publish.sh inputs vN PATH...` | your machine (AWS CLI) | Uploads files or folders to `inputs/vN/<repository path>` and writes `SHA256SUMS` last. Refuses an existing `vN`. |
+| `aws_user_data.sh` | EC2 user data | Installs Python and the AWS CLI, clones the bundle, runs one job as `ubuntu`, terminates. Hard limit `MAX_HOURS` (default 8). |
+| `aws_run.sh JOB [options]` | EC2 instance | Fetches and verifies the inputs, runs `check_data.sh` and `test.sh`, runs the job into `results/aws/<run>/`, writes `cost.md` and `aws_run.json`, uploads the folder to `results/$RUN_BY/<run>/`. |
+| `aws_cost.py RUN_DIR --price-per-hour P` | anywhere | Cost table (and optional chart) from step-1 and step-2 summaries. |
+
+Jobs for `aws_run.sh`:
+
+| Job | Runs | Time on m7i-flex.large (2 vCPU) |
+| --- | --- | --- |
+| `smoke` | inputs, hashes, `check_data.sh`, `test.sh` | ~2 min |
+| `all` | `all_update_experiments.sh --cache off`, then `cost_benchmark.sh placeholder` | estimate 3-6 h (30 min on 24 cores) |
+| `step2`, `step1`, `checkpoint`, `cost_benchmark`, `detector_baseline`, `feature_sets`, ... | that wrapper in `scripts/`, with any extra options passed on | proportionally |
+
+Any new experiment wrapper in `scripts/` becomes a job automatically if it follows the existing convention
+(see the contract). Pass `--cache off` when you want training times to be measured rather than reused.
+
+Environment of `aws_run.sh`: `BUCKET` (required), `INPUTS` (default `inputs/v3`), `RUN_BY` (results
+subfolder, default `aws`), `PRICE_PER_HOUR` (needed for instance types not in its price table; also for
+spot), `SKIP_TESTS=1`, `SHUTDOWN=1`.
+
+## S3 layout
+
+```
+s3://cse542-g15/
+├── code/
+│   ├── aws-run.bundle                 latest bundle of a branch
+│   └── aws-run-6b760e8.bundle         every published commit, kept
+├── inputs/
+│   └── v3/                            frozen; never overwritten
+│       ├── SHA256SUMS                 "<sha256>  <repository path>" per file
+│       ├── data-cleaning/output/flows_sorted.parquet
+│       ├── results/app_disjoint.joblib
+│       ├── results/mixed_replay_20261120_v3_clean/thresholds.json
+│       └── results/update_comparison_20261120_final/...   (Step 1 plan, needed by feature_sets)
+└── results/
+    ├── aws/<job>_<instance>_<UTC time>/   runs from aws_run.sh
+    └── <name>/...                         anyone's local runs, e.g. results/kalvin/<run>/
+```
+
+`inputs/v3` is the frozen v3 setup: dataset v1 (`a104b8b5…`, the file `splits/app_groups_v3.json` was built
+from) and the saved forest (`1a668fc2…`). A new model or dataset goes to `inputs/v4` with its own manifest;
+`aws_run.sh` refuses to run if `configs/drift_experiment.yaml` names a data or model path that the manifest
+does not list.
+
+## Contract
+
+What the AWS scripts rely on. `tests/test_aws_contract.py` checks each item in the fast suite
+(`scripts/test.sh`), so a change that breaks AWS fails locally first. To change an item, update the AWS
+scripts and this page in the same change.
+
+1. **Experiment wrappers** in `scripts/*.sh` write their results to `$OUTPUT` when it is set, accept
+   extra options after their own arguments, and are committed executable (`100755`; on Windows run
+   `git update-index --chmod=+x scripts/<name>.sh`). Checks and tools that are not jobs are listed in
+   `NOT_JOBS` in the test and in `aws_run.sh`.
+2. **`scripts/check_data.sh`, `test.sh`, `all_update_experiments.sh` and `cost_benchmark.sh`** keep their
+   names and arguments.
+3. **Inputs** are repository-relative paths in `configs/drift_experiment.yaml` (`inputs.data`,
+   `inputs.model`, `inputs.app_groups`); app groups stay in Git. Any other git-ignored file a job reads
+   (like the Step 1 run for `feature_sets`) must be in the published inputs.
+4. **Summary fields** read by `aws_cost.py`:
+   - step 2 (`summary.json` with `runs` and `alarm_minus_scheduled`): `runs[strategy][policy]` with
+     `timing.training_seconds`, `updates_performed`, `investigations`, `overall.recall`,
+     `overall.benign_flag_rate`; top-level `runtime_seconds` and `peak_rss_bytes`;
+   - step 1 (`summary.json` with `strategies`): `strategies[name].updates[i]` with `seconds` and
+     `training_rows`; top-level `runtime_seconds`.
+5. **Dependencies** are in `requirements.txt` and install with pip on Ubuntu 24.04 (Python 3.12).
+
+Adding an optional parameter (for example a `label_weight` for full retraining) needs no AWS change.
+
+## First-time setup (account owner, AWS console)
+
+Done for `cse542-g15` on 2026-11-21; kept here for a new account.
+
+1. Budgets: a $10 monthly cost budget with an email alert (verify the email).
+2. S3: bucket `cse542-g15` in `us-east-2` (Ohio), Block all public access on. Launch instances in the
+   same region: same-region transfer between S3 and EC2 is free.
+3. IAM role `cse542-ec2` (trusted entity EC2) with an inline policy for this bucket only:
 
    ```json
    {"Version": "2012-10-17", "Statement": [
@@ -31,81 +122,69 @@ experiments: step 2 peaks at about 4.2 GiB.
      {"Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject"], "Resource": "arn:aws:s3:::cse542-g15/*"}]}
    ```
 
-   Name it `cse542-drift-ec2`. No access keys go on the instance.
-4. **Your own CLI access** (for uploading from your laptop): install the AWS CLI and run `aws configure`
-   with an IAM user's keys (not the root account's), or use `aws configure sso`.
+   Instances get temporary credentials from the role; no keys go on an instance.
+4. Teammates who run jobs get an IAM user with an access key for the AWS CLI (`aws configure`, region
+   `us-east-2`): full access to this bucket, EC2, and `iam:PassRole` on `cse542-ec2` only. Keys are sent
+   privately, never committed, and deleted when the project ends.
 
-## 2. Upload the inputs (from your laptop, repository root)
+## Launching a run
 
-The inputs are Git-ignored; get them from the person who froze the model. `check_data.sh` refuses a
-dataset that differs from the one the app groups were built from.
+1. EC2 > Launch instance, region **us-east-2**:
+   - Ubuntu Server **24.04** LTS, 64-bit (x86). (26.04 ships a newer Python that our pinned wheels may not
+     support yet.)
+   - Instance type: **m7i-flex.large** on the AWS Free plan (2 vCPU, 8 GiB; step 2 peaks at about
+     4.2 GiB). The Free plan refuses larger types such as `c6i.2xlarge`; a paid plan can use them.
+     `t3.micro` (1 GiB) and `c7i-flex.large` (4 GiB) are too small.
+   - Key pair: none (connect with EC2 Instance Connect in the browser). Storage: **30 GiB gp3**.
+   - Advanced details: IAM instance profile **cse542-ec2**, Shutdown behavior **Terminate**.
+   - Advanced details > User data: paste `scripts/aws_user_data.sh` and edit `JOB` (and `CODE`/`BRANCH`
+     if you published another branch). Leave it empty to work interactively instead.
+2. Unattended: nothing more to do. Watch with EC2 Instance Connect and
+   `tail -f /var/log/cloud-init-output.log`; the run folder appears under `results/aws/` in S3 and the
+   instance terminates itself.
+3. Interactive (no user data): connect, then
 
-```sh
-sha256sum data-cleaning/output/flows_sorted.parquet results/app_disjoint.joblib \
-  | sed 's#  .*/#  #' > SHA256SUMS
-aws s3 cp data-cleaning/output/flows_sorted.parquet s3://cse542-g15/inputs/v3/
-aws s3 cp results/app_disjoint.joblib s3://cse542-g15/inputs/v3/
-aws s3 cp SHA256SUMS s3://cse542-g15/inputs/v3/
-# optional, for step 2's "initial thresholds equal the v3 baseline" check:
-aws s3 cp results/mixed_replay_20261120_v3_clean/thresholds.json s3://cse542-g15/inputs/v3/
+   ```sh
+   sudo apt-get update -y && sudo apt-get install -y python3-venv python3-pip unzip tmux
+   curl -sS https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o awscliv2.zip && unzip -q awscliv2.zip && sudo ./aws/install
+   aws s3 cp s3://cse542-g15/code/aws-run.bundle repo.bundle && git clone -q -b aws-run repo.bundle cse542-group15 && cd cse542-group15
+   python3 -m venv .venv && . .venv/bin/activate && pip install -q -r requirements.txt
+   export BUCKET=cse542-g15
+   scripts/aws_run.sh smoke
+   tmux new -s run      # then: SHUTDOWN=1 scripts/aws_run.sh all   (Ctrl+B, D to detach)
+   ```
 
-# The code, as a Git bundle: the instance needs no GitHub token, and runs record the commit.
-git bundle create repo.bundle HEAD main
-aws s3 cp repo.bundle s3://cse542-g15/code/
-```
-
-On Windows, run these in Git Bash (for `sha256sum` and `sed`), or in PowerShell use
-`Get-FileHash -Algorithm SHA256` and write `SHA256SUMS` as `<lowercase hash>  <file name>` lines.
-
-## 3. Launch the instance
-
-EC2 > Launch instance:
-
-- AMI: Ubuntu Server 24.04 LTS (x86_64); type `c6i.2xlarge`; storage 30 GB gp3.
-- Advanced details: IAM instance profile `cse542-drift-ec2`; **Shutdown behavior: Terminate**.
-- Key pair for SSH, or no key and connect with EC2 Instance Connect / Session Manager.
-- Optional: "Request Spot Instances" (about half the price; the run may be interrupted, rerun if so).
-
-Then, on the instance:
+## Collecting and reporting
 
 ```sh
-sudo apt-get update && sudo apt-get install -y python3-venv unzip
-curl -s https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o awscli.zip && unzip -q awscli.zip && sudo ./aws/install
-aws s3 cp s3://cse542-g15/code/repo.bundle . && git clone -q repo.bundle cse542-group15 && cd cse542-group15
-python3 -m venv .venv && . .venv/bin/activate && pip install -q -r requirements.txt
-```
-
-## 4. Run
-
-```sh
-export BUCKET=cse542-g15
-scripts/aws_run.sh smoke                    # minutes: inputs, hashes, check_data.sh, test.sh
-tmux new -s run                             # keeps running if SSH drops
-SHUTDOWN=1 scripts/aws_run.sh all           # about 1-1.5 h; uploads results, then powers off (terminates)
-```
-
-`aws_run.sh` writes `results/aws_<instance>_<stamp>/` with `run.log`, every experiment's snapshot,
-`cost.md` and the input hashes, and syncs it to `s3://$BUCKET/results/...`. For a spot instance, pass its
-price: `PRICE_PER_HOUR=0.15 scripts/aws_run.sh all`.
-
-## 5. Check and report
-
-```sh
-aws s3 sync s3://cse542-g15/results/aws_c6i.2xlarge_<stamp> results/aws_c6i.2xlarge_<stamp>
-scripts/compare.sh results/alarm_policy_20261120_final results/aws_c6i.2xlarge_<stamp>/experiments/step2
-python3 scripts/aws_cost.py results/aws_c6i.2xlarge_<stamp> --price-per-hour 0.34 --instance c6i.2xlarge \
+aws s3 sync s3://cse542-g15/results/aws/<run> results/aws/<run>
+scripts/compare.sh results/alarm_policy_20261120_final results/aws/<run>/experiments/step2
+python3 scripts/aws_cost.py results/aws/<run> --price-per-hour 0.0958 --instance m7i-flex.large \
     --minutes-per-investigation 15 --analyst-per-hour 50 --plot cost.png
 ```
 
-- **Reproducibility:** `compare.sh` ignores timings and provenance; matching results mean the cloud run
-  reproduces the local reference on a different machine.
+- **Reproducibility:** `compare.sh` ignores timings, cache use and provenance; a match means the cloud run
+  reproduces the local result on a different machine.
 - **Cost:** compute cost is training seconds / 3600 × hourly price, the marginal cost of updates on a
-  running instance. The analyst cost per investigation (minutes, hourly rate) is a **placeholder
-  assumption**; state it next to any total.
+  running instance; `aws_run.json` and `cost.md` also give the whole run's instance time. The analyst
+  cost per investigation is a **placeholder assumption**; state it next to any total.
 
-## Do not leave anything running
+## What it costs (on-demand Linux, us-east-2, checked 2026-11-21)
 
-- Confirm in EC2 > Instances that the instance is **terminated** (stopped instances still pay for EBS),
-  and in EC2 > Volumes that no volume is left.
-- No NAT gateway and no Elastic IP are needed; use the default VPC.
-- Delete the bucket's contents when the project ends, or keep only `results/`.
+| Item | Price | Typical use | Cost |
+| --- | --- | --- | --- |
+| EC2 m7i-flex.large | $0.0958/h | `all`: 3-6 h | about $0.30-0.60 |
+| EC2 c6i.2xlarge (paid plan only) | $0.34/h | `all`: about 1-1.5 h | about $0.35-0.50 |
+| S3 Standard | $0.023 per GB-month; same-region transfer free | about 2-4 GB | under $0.10 per month |
+| EBS gp3 root volume, 30 GiB | about $0.08 per GB-month, only while the instance exists | hours | cents |
+
+On the Free plan these are paid from the account's credits; the plan cannot charge beyond them. Training
+for one full retrain is under a cent; the real cost of an alarm-triggered policy is its investigations.
+
+## Safety
+
+- Every instance is launched with Shutdown behavior **Terminate**; user-data runs also schedule a hard
+  power-off after `MAX_HOURS`. Check EC2 > Instances shows **terminated** and EC2 > Volumes is empty.
+- No NAT gateway or Elastic IP is needed; use the default VPC.
+- `inputs/vN` is never overwritten (`aws_publish.sh` refuses); results go to new folders.
+- The bucket is private; the instance role and teammates' keys reach only this bucket.

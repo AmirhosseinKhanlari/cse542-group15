@@ -40,6 +40,19 @@ The first-run times assume an empty cache on a 24-core machine. Later runs reuse
 | `compare.sh results/<A> results/<B>` | Same results? Ignores timings, cache use and provenance; exits with status 1 on a difference. |
 | `cache.sh [info\|clear]` | Size of the experiment cache, or delete it. Deleting is always safe. |
 
+## AWS
+
+Run any experiment job above on EC2 from frozen inputs in S3; see the [AWS pipeline](../docs/developer/aws.md).
+
+| Script | What it does |
+| --- | --- |
+| `aws_publish.sh code` / `aws_publish.sh inputs vN PATH...` | Publish the current branch as a bundle, or freeze input files under `inputs/vN` with a `SHA256SUMS` manifest (needs the AWS CLI). |
+| `aws_run.sh JOB [options]` | On an instance: fetch and verify the inputs, run `check_data.sh` and `test.sh`, run the job (`smoke`, `all`, or any wrapper above that writes to `$OUTPUT`), upload the run folder to S3. |
+| `aws_user_data.sh` | EC2 user data for an unattended run that terminates the instance when done. |
+| `aws_cost.py RUN_DIR --price-per-hour P` | Cost per strategy and policy from step-1 and step-2 summaries. |
+
+Experiment wrappers must keep writing to `$OUTPUT` and stay executable; `tests/test_aws_contract.py` checks this.
+
 ## Typical uses
 
 ```sh

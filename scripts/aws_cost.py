@@ -4,12 +4,14 @@ Reads every step-2 summary (scheduled vs alarm-triggered updates) and step-1 sum
 results directory, and prints a Markdown table: updates, training seconds, compute cost on the given
 instance, investigations, an optional analyst cost, and recall / benign flag rate.
 
-    python3 scripts/aws_cost.py results/aws_c6i.2xlarge_<stamp> --price-per-hour 0.34
-    python3 scripts/aws_cost.py results/update_experiments_<stamp> --price-per-hour 0.34 \
+    python3 scripts/aws_cost.py results/aws/<run> --price-per-hour 0.0958 --instance m7i-flex.large
+    python3 scripts/aws_cost.py results/<run> --price-per-hour 0.34 \
         --minutes-per-investigation 15 --analyst-per-hour 50 --plot cost.png
 
 Compute cost = training seconds / 3600 x hourly price: the marginal cost of the updates on an instance
 that is running anyway. The analyst cost is a placeholder assumption, off unless both options are given.
+The summary fields read here are part of the AWS contract (docs/developer/aws.md#contract), checked by
+tests/test_aws_contract.py.
 """
 import argparse
 import json
@@ -18,10 +20,13 @@ from pathlib import Path
 
 def find(root, kind):
     for path in sorted(Path(root).rglob('summary.json')):
-        summary = json.loads(path.read_text())
+        try:
+            summary = json.loads(path.read_text())
+        except (OSError, ValueError):
+            continue
         if kind == 'step2' and 'runs' in summary and 'alarm_minus_scheduled' in summary:
             yield path, summary
-        if kind == 'step1' and 'strategies' in summary:
+        if kind == 'step1' and isinstance(summary.get('strategies'), dict):
             yield path, summary
 
 
@@ -29,53 +34,70 @@ def fmt(value, digits=3):
     return '–' if value is None else f'{value:.{digits}f}'
 
 
-def main():
+def step2_rows(summary, price, analyst):
+    """(name, policy, updates, training s, compute $, investigations, analyst $, total $, recall, benign)."""
+    for name, policies in summary['runs'].items():
+        for policy, r in policies.items():
+            seconds = r['timing']['training_seconds']
+            compute = seconds * price
+            people = r['investigations'] * analyst if analyst is not None else None
+            yield (name, policy, r['updates_performed'], seconds, compute, r['investigations'], people,
+                   compute + (people or 0.0), r['overall']['recall'], r['overall']['benign_flag_rate'])
+
+
+def step1_rows(summary, price):
+    """(name, updates, training s, s per update, $ per update, compute $)."""
+    for name, s in summary['strategies'].items():
+        seconds = [u['seconds'] for u in s['updates'] if u['training_rows']]
+        total = sum(seconds)
+        per = total / len(seconds) if seconds else 0.0
+        yield name, len(seconds), total, per, per * price, total * price
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('root')
     parser.add_argument('--price-per-hour', type=float, required=True, help='instance price, USD per hour')
-    parser.add_argument('--instance', default='', help='label for the table, e.g. c6i.2xlarge')
+    parser.add_argument('--instance', default='', help='label for the table, e.g. m7i-flex.large')
     parser.add_argument('--minutes-per-investigation', type=float, help='analyst minutes per alarm (placeholder)')
     parser.add_argument('--analyst-per-hour', type=float, help='analyst cost, USD per hour (placeholder)')
     parser.add_argument('--plot', help='write a cost vs recall / benign-flag chart to this PNG (needs matplotlib)')
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     price = args.price_per_hour / 3600
     analyst = (args.minutes_per_investigation / 60 * args.analyst_per_hour
                if args.minutes_per_investigation is not None and args.analyst_per_hour is not None else None)
 
     points = []
+    found = False
     print(f'# Update cost on {args.instance or "this machine"} at ${args.price_per_hour}/h\n')
     for path, s in find(args.root, 'step2'):
+        found = True
         print(f'## Step 2: scheduled vs alarm-triggered (`{path.parent}`)\n')
         head = ['Strategy', 'Policy', 'Updates', 'Training s', 'Compute $', 'Investigations']
         if analyst is not None:
             head += ['Analyst $', 'Total $']
         head += ['Recall', 'Benign flagged']
         print('| ' + ' | '.join(head) + ' |\n|' + ' --- |' * len(head))
-        for name, policies in s['runs'].items():
-            for policy, r in policies.items():
-                seconds = r['timing']['training_seconds']
-                compute = seconds * price
-                row = [name, policy, str(r['updates_performed']), f'{seconds:.1f}', f'{compute:.4f}',
-                       str(r['investigations'])]
-                total = compute
-                if analyst is not None:
-                    total = compute + r['investigations'] * analyst
-                    row += [f"{r['investigations'] * analyst:.2f}", f'{total:.2f}']
-                row += [fmt(r['overall']['recall']), fmt(r['overall']['benign_flag_rate'])]
-                print('| ' + ' | '.join(row) + ' |')
-                points.append((f'{name}/{policy}', total, r['overall']['recall'], r['overall']['benign_flag_rate']))
+        for name, policy, updates, seconds, compute, inv, people, total, recall, benign in step2_rows(s, price, analyst):
+            row = [name, policy, str(updates), f'{seconds:.1f}', f'{compute:.4f}', str(inv)]
+            if analyst is not None:
+                row += [f'{people:.2f}', f'{total:.2f}']
+            row += [fmt(recall), fmt(benign)]
+            print('| ' + ' | '.join(row) + ' |')
+            points.append((f'{name}/{policy}', total, recall, benign))
         print(f"\nWhole run {s['runtime_seconds']:.0f} s (${s['runtime_seconds'] * price:.3f} of instance time); "
               f"peak memory {s['peak_rss_bytes'] / 2**30:.1f} GiB.\n")
 
     for path, s in find(args.root, 'step1'):
+        found = True
         print(f'## Step 1: scheduled updates (`{path.parent}`)\n')
         print('| Strategy | Updates | Training s | s per update | $ per update | Compute $ |\n|' + ' --- |' * 6)
-        for name, st in s['strategies'].items():
-            seconds = [u['seconds'] for u in st['updates'] if u['training_rows']]
-            total = sum(seconds)
-            per = total / len(seconds) if seconds else 0.0
-            print(f'| {name} | {len(seconds)} | {total:.1f} | {per:.3f} | {per * price:.5f} | {total * price:.4f} |')
+        for name, n, total, per, per_cost, cost in step1_rows(s, price):
+            print(f'| {name} | {n} | {total:.1f} | {per:.3f} | {per_cost:.5f} | {cost:.4f} |')
         print(f"\nWhole run {s['runtime_seconds']:.0f} s (${s['runtime_seconds'] * price:.3f} of instance time).\n")
+
+    if not found:
+        print('No step-1 or step-2 summary.json found; nothing to cost.')
 
     if args.plot and points:
         import matplotlib
