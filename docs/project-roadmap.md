@@ -82,7 +82,7 @@ Pursue an HMM only if genuine order shows a reproducible advantage over those si
 
 ## Engineering roadmap
 
-**Next bounded systems check:** compare fit-first validation with checking the same evidence minima before training, on the fixed placeholder replay. Measure fits avoided and time saved, conditional on identical deployment decisions and predictions ([audit recommendation](plans/capture-auc-audit.md#recommendations)).
+**Completed offline systems check:** checking released validation evidence before training avoided four of six candidate fits on the fixed placeholder replay. All decisions and 130,000 predictions matched the fit-first gate; measured wall time fell from 479.15 to 206.78 seconds. See the [benchmark and scope](developer/validation-gate.md#fit-first-versus-evidence-first-benchmark-2026-11-22). The separate comparison against frozen and unconditional retraining remains open.
 
 1. Complete E2 and identify promising retraining strategies.
 2. Run E3-min to evaluate generalization and validation methodology.

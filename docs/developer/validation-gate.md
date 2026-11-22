@@ -3,8 +3,8 @@
 `pipeline/validation_gate.py` implements the smallest practical form of the project's core idea ([roadmap](../project-roadmap.md)): **a retrained candidate replaces the deployed model only if it is better on independent labeled validation data.** Otherwise the deployed model stays.
 
 ```text
-update opportunity (schedule or drift alarm) -> candidate retraining -> validation -> accept / reject
-                                             -> deploy the candidate, or keep the current model
+update opportunity -> enough released validation evidence?  no -> keep; skip fit
+                       yes -> train candidate -> validate quality -> deploy or keep
 ```
 
 **Status: experimental and opt-in.** It is implemented as an offline update strategy, tested on synthetic data, and smoke-tested on real data. No existing experiment or script uses it unless it is constructed explicitly. It is not a demonstrated improvement.
@@ -41,10 +41,10 @@ Every decision is returned as a JSON-ready dict. It contains the reason, counts,
 
 At an update opportunity, `run_strategy` passes only **released** labels (batch t's labels arrive after batch t + delay), so no future labels are used. A gated strategy also receives each label's package (`needs_groups`; other strategies are unchanged). Then:
 
-1. **Split.** Released labels of validation packages are held out, and **never used to train a candidate**; a test checks this. The candidate is fitted on the original training data plus the released labels of the other packages, using the base forest's hyperparameters.
-2. **Score.** Both the candidate and the deployed model score the held-out validation labels.
-3. **Decide.** Only if `evaluate` accepts does the candidate become the deployed model. Otherwise the deployed object is untouched, and every batch is scored exactly as before (tested: identical predictions to `keep`).
-4. **Separate roles.** Inference always uses the deployed model; the candidate is only scored on validation rows.
+1. **Split and count before fitting.** Apply the same package mask to the cumulative released labels. Check the four configurable `GateCriteria` minimums before building the training matrix. A shortfall records the same reason and counts as the fit-first gate, with zero actual `training_rows`, `candidate_training_rows` and `fit_seconds`. The opportunity is consumed, but all released labels remain available at later opportunities. These minimums are heuristics, not statistically calibrated guarantees that packages represent independent sessions. Passing them says only that validation can proceed.
+2. **Fit.** Train on the original training rows plus the released labels of non-validation packages. Validation packages never train the candidate.
+3. **Score.** Both the candidate and the deployed model score the held-out validation labels.
+4. **Decide.** Only if `evaluate` accepts does the candidate become the deployed model. Otherwise the deployed object is untouched. Inference always uses the deployed model.
 5. **Detector link.** A rejected update reports `changed: False`, so under the alarm policy it neither restarts the cooldown nor triggers detector recalibration.
 
 The candidate fit is not cached, unlike `full_retrain`, because it uses a different training set.
@@ -62,6 +62,27 @@ keep_for_metrics = evaluation_mask(replay.identity, 0.3)   # final metrics only 
 ```
 
 Tests: `python3 -m unittest tests.test_validation_gate`.
+
+## Fit-first versus evidence-first benchmark (2026-11-22)
+
+The audit predicted four avoidable fits. One measured pair on the saved v1 placeholder replay gave:
+
+| Metric | Historical fit-first | Evidence-first | Saved |
+| --- | ---: | ---: | ---: |
+| Scheduled opportunities | 6 | 6 | — |
+| Candidate fits / skips | 6 / 0 | 2 / 4 | 4 fits (66.7%) |
+| Candidate training | 467.46 s | 195.96 s | 271.50 s (58.1%) |
+| End-to-end arm wall time | 479.15 s | 206.78 s | 272.38 s (56.8%) |
+
+Both kept the deployed forest at all six opportunities. After batches 19, 39, 59 and 79 the counts were insufficient; after 99 and 119 the candidates trained on 488,839 and 489,372 rows respectively and were rejected for negligible improvement. Decision reasons, counts and available quality metrics matched. All **130,000 probabilities were bitwise identical**, as were the 130 batch records. A synthetic replay separately checks equivalence through an accepted deployment. This is a compute result for one label budget, not an accuracy or update-efficacy result.
+
+**Reproduce** from the repository root, with the original `results/update_comparison_20261120_final/replay_plan.npz`, sorted v1 Parquet and saved RF available:
+
+```sh
+python3 -m experiments.evidence_precheck --output results/evidence_precheck_repeat
+```
+
+Use a new output directory. The benchmark loads the original gate from Git commit `52c4f24` in isolation; each arm separately loads the same inputs, reconstructs and checks the plan (including release times), and runs with caching off. Wall time includes per-arm input checks/loading, plan verification and replay, excluding shared reporting. Fit-first ran first; this single sequential pair does not control for filesystem warming or machine load. The number of avoided fits follows from the counts; the timing percentage is machine-dependent. Local snapshot: `results/evidence_precheck_52c4f24_mac/` (macOS ARM64, sklearn 1.7.2; prediction archive SHA-256 `592017277a53f49f34c9478a4206f73ea317f62da7219707ae51d222b755f246`).
 
 ## Smoke test on real data (2026-11-21; plumbing only, not an experiment)
 

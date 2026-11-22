@@ -10,7 +10,7 @@ See docs/developer/validation-gate.md.
 - `evaluate(...)`: the decision for one candidate against the deployed model on the same validation flows,
   both at the deployed decision threshold. Pure: it receives scores, never trains anything.
 - `GatedRetrain`: an update strategy for `pipeline.update_strategies.run_strategy`. At an update
-  opportunity it fits a candidate (the base forest's hyperparameters) on the training data plus the
+  opportunity with sufficient released validation evidence it fits a candidate on the training data plus the
   released labels of non-validation packages, scores both models on the released labels of validation
   packages, and swaps the candidate in only if the gate accepts it. Batches are always scored by the
   deployed model. Every decision is returned in the update log.
@@ -95,6 +95,20 @@ def _bootstrap(y, groups, flag_c, flag_d, criteria):
     return d_recall[np.isfinite(d_recall)], d_fpr[np.isfinite(d_fpr)]
 
 
+def _evidence(y, groups, criteria):
+    """Score-independent part of the gate; preserve the order of the original rejection reasons."""
+    if not set(np.unique(y).tolist()) <= {0, 1}:
+        return {'reason': 'invalid: labels must be 0 or 1'}
+    pos, neg = y == 1, y == 0
+    counts = {'adware_flows': int(pos.sum()), 'benign_flows': int(neg.sum()),
+              'adware_packages': len(set(groups[pos].astype(str))),
+              'benign_packages': len(set(groups[neg].astype(str)))}
+    short = [key for key, value in counts.items() if value < getattr(criteria, 'min_' + key)]
+    if short:
+        return {'counts': counts, 'reason': f"insufficient evidence: too few {', '.join(short)}"}
+    return {'counts': counts}
+
+
 def evaluate(candidate_scores, deployed_scores, y, groups, threshold, criteria=GateCriteria()):
     """Accept or reject a candidate. Both models are judged on the same validation flows at `threshold`.
 
@@ -108,18 +122,9 @@ def evaluate(candidate_scores, deployed_scores, y, groups, threshold, criteria=G
         return {**out, 'reason': 'invalid: candidate, deployed scores, labels and packages differ in length'}
     if len(c) and (not np.all(np.isfinite(c)) or c.min() < 0 or c.max() > 1):
         return {**out, 'reason': 'invalid: candidate scores are not probabilities in [0, 1]'}
-    if not set(np.unique(y).tolist()) <= {0, 1}:
-        return {**out, 'reason': 'invalid: labels must be 0 or 1'}
-    pos, neg = y == 1, y == 0
-    counts = {'adware_flows': int(pos.sum()), 'benign_flows': int(neg.sum()),
-              'adware_packages': int(len(set(groups[pos].astype(str)))),
-              'benign_packages': int(len(set(groups[neg].astype(str))))}
-    out['counts'] = counts
-    short = [k for k, need in (('adware_flows', criteria.min_adware_flows), ('benign_flows', criteria.min_benign_flows),
-                               ('adware_packages', criteria.min_adware_packages),
-                               ('benign_packages', criteria.min_benign_packages)) if counts[k] < need]
-    if short:
-        return {**out, 'reason': f"insufficient evidence: too few {', '.join(short)}"}
+    out.update(_evidence(y, groups, criteria))
+    if 'reason' in out:
+        return out
     flag_c, flag_d = c > threshold, d > threshold
     (r_c, f_c), (r_d, f_d) = _rates(y, flag_c), _rates(y, flag_d)
     dr, df = r_c - r_d, f_c - f_d
@@ -174,6 +179,11 @@ class GatedRetrain(Strategy):
         if all_groups is None or len(all_groups) != len(all_y):
             raise ValueError('GatedRetrain needs the package of every released label (all_groups)')
         val = validation_packages(all_groups, self.validation_fraction, self.salt)
+        y_val, groups_val = all_y[val], np.asarray(all_groups)[val]
+        evidence = _evidence(y_val, groups_val, self.criteria)
+        if 'reason' in evidence:
+            decision = {'accepted': False, 'criteria': asdict(self.criteria), 'threshold': float(self.threshold), **evidence}
+            return self._record(decision, 0, 0.0, len(y_val), len(all_y))
         fit_X = np.concatenate([train_X, all_X[~val]])
         fit_y = np.concatenate([train_y, all_y[~val]])
         started = time.perf_counter()
@@ -183,13 +193,16 @@ class GatedRetrain(Strategy):
         deployed_scores = self.adware_probability(all_X[val]) if val.any() else np.empty(0)
         candidate_scores = (forest_probability(candidate, all_X[val], self.n_jobs)[:, list(candidate.classes_).index(1)]
                             if val.any() else np.empty(0))
-        decision = evaluate(candidate_scores, deployed_scores, all_y[val], np.asarray(all_groups)[val],
-                            self.threshold, self.criteria)
-        decision.update({'candidate_training_rows': int(len(fit_y)), 'validation_rows': int(val.sum()),
-                         'released_labels': int(len(all_y))})
-        self.decisions.append(decision)
+        decision = evaluate(candidate_scores, deployed_scores, y_val, groups_val, self.threshold, self.criteria)
         if decision['accepted']:
             self._model = candidate
             self.described = describe_forest(candidate)
-        return {'action': decision['reason'], 'training_rows': int(len(fit_y)), 'consumed': True,
-                'changed': decision['accepted'], 'fit_seconds': fit_seconds, 'cache': 'off', 'gate': decision}
+        return self._record(decision, len(fit_y), fit_seconds, len(y_val), len(all_y))
+
+    def _record(self, decision, training_rows, fit_seconds, validation_rows, released_labels):
+        decision.update(candidate_training_rows=training_rows, validation_rows=validation_rows, released_labels=released_labels)
+        self.decisions.append(decision)
+        # Consume the opportunity as before. All released labels remain available at the next one.
+        return {'action': decision['reason'], 'training_rows': training_rows, 'consumed': True,
+                'changed': decision['accepted'], 'fit_seconds': fit_seconds,
+                'cache': 'off' if training_rows else 'skipped', 'gate': decision}

@@ -1,6 +1,7 @@
 """Tests for the validation gate (pipeline/validation_gate.py): decisions, package split, gated replay."""
 import json
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 from sklearn.ensemble import RandomForestClassifier
@@ -211,8 +212,63 @@ class GatedReplayTest(unittest.TestCase):
         for u in log:
             if 'gate' in u:
                 g = u['gate']
-                self.assertEqual(g['candidate_training_rows'] + g['validation_rows'],
-                                 len(self.train.X) + g['released_labels'])
+                if u['training_rows']:
+                    self.assertEqual(g['candidate_training_rows'] + g['validation_rows'],
+                                     len(self.train.X) + g['released_labels'])
+
+    def test_many_flows_from_one_validation_app_do_not_trigger_fit(self):
+        gate = GatedRetrain(self.model, n_jobs=1)
+        gate.threshold = 0.2
+        keys = np.array([f'pkg{k}' for k in range(200)])
+        held = keys[validation_packages(keys, 0.3)]
+        groups = np.repeat(held[:11], [200] + [100] * 10)
+        y = np.repeat([1, 0], [200, 1000])
+        X = np.zeros((len(y), 3))
+        with patch.object(RandomForestClassifier, 'fit', side_effect=AssertionError('unexpected fit')):
+            u = gate.update(X, y, self.train.X, self.train.y, X, y, groups)
+        self.assertIs(gate.model, self.model)
+        self.assertEqual((u['training_rows'], u['fit_seconds'], u['changed']), (0, 0.0, False))
+        self.assertEqual(u['action'], 'insufficient evidence: too few adware_packages')
+        self.assertEqual(u['gate']['counts']['adware_packages'], 1)
+        # Identical flow counts but now exactly three positive held-out packages.
+        groups[:200] = np.resize(held[10:13], 200)  # disjoint identities from the negatives below
+        groups[200:] = np.repeat(held[:10], 100)
+        u = gate.update(X, y, self.train.X, self.train.y, X, y, groups)
+        self.assertEqual(u['training_rows'], len(self.train.y))
+        self.assertIn('candidate', u['gate'])
+
+    def test_delayed_cumulative_labels_match_fit_first_including_deployment(self):
+        # Compare against the old fit-then-evaluate path on the same released rows.
+        # A deterministic candidate gives both modes the same forest on eligible updates.
+        class FitFirst(GatedRetrain):
+            def update(inner, new_X, new_y, train_X, train_y, all_X, all_y, all_groups):
+                from sklearn.base import clone
+                val = validation_packages(all_groups, inner.validation_fraction, inner.salt)
+                candidate = clone(inner.template).fit(np.concatenate([train_X, all_X[~val]]),
+                                                      np.concatenate([train_y, all_y[~val]]))
+                d = evaluate(candidate.predict_proba(all_X[val])[:, 1], inner.adware_probability(all_X[val]),
+                             all_y[val], all_groups[val], inner.threshold, inner.criteria)
+                if d['accepted']:
+                    inner._model = candidate
+                return dict(action=d['reason'], changed=d['accepted'], consumed=True, training_rows=len(train_y), gate=d)
+
+        criteria = GateCriteria(**{**LOOSE.__dict__, 'min_benign_flows': 100})
+        def replay(cls):
+            return self.replay_with(cls(self.model, criteria, validation_fraction=0.4, n_jobs=1))
+        old_rows, old_log, old_p = replay(FitFirst)
+        rows, log, p = replay(GatedRetrain)
+        self.assertEqual(rows, old_rows)
+        np.testing.assert_array_equal(p, old_p)
+        self.assertEqual([(u['action'], u['changed']) for u in log], [(u['action'], u['changed']) for u in old_log])
+        self.assertEqual(log[0]['training_rows'], 0)
+        self.assertTrue(any(u['changed'] for u in log))
+        for u in log:
+            last = u['after_batch'] - self.plan.delay
+            released = np.concatenate(self.plan.labelled[:last + 1])
+            held = released[validation_packages(self.replay.identity[released], 0.4)]
+            self.assertEqual(u['gate']['released_labels'], len(released))
+            self.assertEqual(u['gate']['validation_rows'], len(held))
+            self.assertEqual(u['gate']['counts']['adware_flows'], int(self.replay.y[held].sum()))
 
     def test_needs_packages(self):
         gated = GatedRetrain(self.model, LOOSE, n_jobs=1)
