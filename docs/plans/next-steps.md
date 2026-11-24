@@ -17,11 +17,12 @@
 | E2 retraining experiments (Stage 0, Part A, Part C) | [Stage 0](../experiment-results/retraining-stage0.md), [Part A](../experiment-results/retraining-part-a.md), [Part C](../experiment-results/retraining-part-c.md) | v1 |
 | Independent research audits | [final assessment](research-assessment-final.md), [capture-AUC audit](capture-auc-audit.md) | v1 |
 | HMM feasibility investigation | [temporal feasibility](../experiment-results/temporal-feasibility.md) | v1 |
+| AWS pipeline: frozen inputs in S3, one EC2 instance per job with automatic termination, cost tables, contract tests; first full run (`all`, m7i-flex.large, 4.1 h, about $0.39) | [AWS pipeline](../developer/aws.md#first-full-run-2026-11-22) | v1 |
 
 ### Partially completed
 
 - **Dataset v2.** The cleaning code is merged as an opt-in development path. The full v2 artifact is not yet validated (see [below](#dataset-v2)).
-- **AWS integration.** It is on the teammate's `aws-run` branch, not merged; see its `docs/developer/aws.md`.
+- **AWS reproducibility.** Runs that only use the saved forest match the local finals batch for batch; runs that retrain trees differ slightly, most likely from the scikit-learn version (1.9.1 on EC2, 1.7.2 locally). Pinning with `requirements-lock.txt` and a step-2 rerun remain ([details](../developer/aws.md#first-full-run-2026-11-22)).
 - **E3-min** (random-flow vs package-disjoint evaluation). Branch `e3-min` holds a paused draft config only. It is not preregistered and cannot run.
 
 ### Planned (not implemented)
@@ -213,6 +214,7 @@ The local experiment is ready to demonstrate **whether an alarm improves update 
      - `--report-from` reprints a report without rerunning;
      - reruns reuse every fit and prediction whose inputs and code are unchanged, so only the affected strategy and policy pairs cost time.
 3. **Choose the next milestone based on the course requirement.** If distributed execution is required, put the versioned inputs and plan in S3. Run scheduled full retraining on one EC2 worker and alarm-triggered full retraining on another, with the same CPU limit and instance type. Keep batches ordered inside each job. Merge the two outputs only after their code and input hashes match; compare update events and predictive results against the local reference, and measure elapsed time and total compute cost separately. If AWS is optional and time is limited, prioritize repeating the frozen protocol with a second held-out adware family and a model and detector calibrated for that split. This tests whether the Selfmite result generalizes without tuning on the existing replay.
+   - **Status (2026-11-21): AWS pipeline implemented** ([guide](../developer/aws.md)): frozen v3 inputs in S3, code bundles, one EC2 instance per job with automatic termination, cost tables. First full cloud run (`all`) done on 2026-11-22 and compared batch by batch with the local reference ([results](../developer/aws.md#first-full-run-2026-11-22)). Jobs run on separate instances, so scheduled and alarm-triggered runs can go in parallel without merging outputs.
 
 ### Next: can we beat the current forest's recall without flagging more benign traffic? (planned 2026-11-21)
 
