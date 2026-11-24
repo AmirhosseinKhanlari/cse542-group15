@@ -1,0 +1,15 @@
+{
+  "seed": 20261201,
+  "window_seconds": 300,
+  "min_capture_seconds": 600,
+  "flow_sample_per_apk": 200,
+  "trees": 100,
+  "min_samples_leaf": 1,
+  "calibration_per_family": 2,
+  "test_per_family": 2,
+  "target_calibration_fpr": 0.10,
+  "negative_control_repetitions": 100,
+  "features": ["Protocol", "Flow Duration", "Total Fwd Packets", "Total Backward Packets", "Total Length of Fwd Packets", "Total Length of Bwd Packets", "Flow Bytes/s", "Flow Packets/s", "Packet Length Mean", "Init_Win_bytes_forward", "Init_Win_bytes_backward"],
+  "quantiles": [0.1, 0.25, 0.5, 0.75, 0.9],
+  "decision": {"B_minus_A_macro_min": 0.05, "C_minus_B_macro_min": 0.03, "minimum_practical_macro_auc": 0.70, "majority_families_positive": true, "artifact_controls_required": true}
+}

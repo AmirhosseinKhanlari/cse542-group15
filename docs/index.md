@@ -37,6 +37,7 @@ This is the starting point for teammates. The project builds a drift-aware Andro
 | [E2 Part A (preregistration)](developer/retraining-part-a.md) | Why retraining barely helped Selfmite: populations, arms, decision rules fixed before fitting |
 | [E2 Part C (preregistration addendum)](developer/retraining-part-c.md) | Does labeled Benign2017 traffic reduce false positives on held-out Benign2017 packages at matched known-family recall? |
 | [Temporal feasibility (preregistration)](developer/temporal-feasibility.md) | Exploratory: does the order of time windows add capture-level information beyond aggregation? Data-quality limits of timestamps |
+| [Capture novelty feasibility](developer/capture-novelty-feasibility.md) | Frozen family-holdout development protocol and capture-level novelty results |
 | [Validation gate](developer/validation-gate.md) | Accept a retrained candidate only if it beats the deployed model on held-out labeled packages; criteria, independence rules, limitations |
 | [Caching, snapshots and test tiers](developer/caching.md) | Fast exact reruns, run snapshots, reproducibility across machines, test tiers |
 
