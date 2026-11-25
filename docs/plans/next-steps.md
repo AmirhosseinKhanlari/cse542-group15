@@ -1,6 +1,8 @@
 # Next steps and project status
 
-**This is the canonical status and next-steps page.** The [project goal and roadmap](../project-roadmap.md) explains *why* the system is designed as it is, and the [experiment results](../index.md#results) hold the details. Status as of **2026-11-22**. The superseded plans of 2026-11-02 to 2026-11-21 are kept verbatim in the [plan log](#plan-log-superseded-kept-for-the-record).
+**Current authoritative direction:** [Scalable and Memory-Efficient Adaptive Network Traffic Classification with Distributed Drift Detection](scalable-adaptive-replay.md). That roadmap defines the research questions, MVP, acceptance criteria and implementation priorities. This page retains the prior status, evidence and proposals for historical context; the old priority order below is superseded. Its dated status was **2026-11-22**. The superseded plans of 2026-11-02 to 2026-11-21 remain in the [plan log](#plan-log-superseded-kept-for-the-record).
+
+**Current next steps:** freeze equivalence and resource benchmarks; complete disk-backed plan generation, cumulative-label handling and alarm-triggered/recalibrated replay; implement and measure a bounded distributed PSI/inference slice; then compare selective full retraining against fair baselines. The local [bounded replay proof of concept](../developer/bounded-replay.md) verified one scheduled replay but did not reduce adaptive peak RSS. AWS infrastructure remains teammate-owned. See the [authoritative priorities](scalable-adaptive-replay.md#prioritized-implementation-roadmap).
 
 ## Status
 
@@ -27,7 +29,7 @@
 
 ### Planned (not implemented)
 
-The growing-data retraining experiment, E1 aggregation validation and the final systems evaluation. See the [recommended next steps](#recommended-next-steps).
+The bounded adaptive replay, distributed monitoring/inference and final systems evaluation in the [current roadmap](scalable-adaptive-replay.md). The growing-data and E1 proposals below are historical, not the current priority order.
 
 ## Verified results to remember
 
@@ -98,6 +100,8 @@ All six deployment decisions were identical, and all 130,000 prediction probabil
 
 ## Recommended next steps
 
+**Historical priority list (2026-11-22):** superseded by the [scalable adaptive replay roadmap](scalable-adaptive-replay.md#prioritized-implementation-roadmap). Retained for its rationale and dependencies; the capture novelty tests have since concluded with a [no-go](../developer/capture-novelty-feasibility.md#experiment-e-one-nearest-neighbor-follow-up).
+
 ### Priority 1: complete the dataset v2 verification
 
 - Generate and verify the reserve-excluded v2 Parquet: schema, row counts and hash.
@@ -151,7 +155,7 @@ With the AWS teammate, benchmark the integrated pipeline: runtime, training cost
 
 ## Proposed research direction: for team discussion
 
-**Status: a suggestion (2026-11-22), not a team decision.** It would make [Priority 2](#priority-2-growing-data-retraining-experiment-the-proposed-main-research-direction) the main experiment and shift the emphasis from classifier accuracy to **whether retraining pays for its computational cost**. The arms and measurements are listed under Priority 2; this section adds the reasoning, the risks and the decisions the team would need to make. E1 (Priority 3) and the other directions stay open.
+**Historical suggestion (2026-11-22), superseded by the [current roadmap](scalable-adaptive-replay.md).** It proposed making [Priority 2](#priority-2-growing-data-retraining-experiment-the-proposed-main-research-direction) the main experiment and shifting the emphasis from classifier accuracy to **whether retraining pays for its computational cost**. The arms and measurements are listed under Priority 2; this section retains the reasoning, risks and proposed decisions.
 
 **Motivation:**
 

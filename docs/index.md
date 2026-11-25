@@ -1,13 +1,14 @@
 # CSE 542 Group 15 documentation
 
-This is the starting point for teammates. The project builds a drift-aware Android adware detector whose retraining is **validation-gated**: a retrained model replaces the current one only if it is validated as better. Work is local first; the [AWS pipeline](developer/aws.md) reruns the same experiments on EC2.
+This is the starting point for teammates. The current project studies **scalable, memory-efficient adaptive network traffic classification with distributed drift detection**, preserving binary Random Forest and PSI behavior while measuring replay, monitoring and selective-retraining costs. The [AWS pipeline](developer/aws.md) runs existing experiments on EC2; distributed monitoring remains planned.
 
 ## Start here
 
 | Guide | What it covers |
 | --- | --- |
-| [Status and next steps](plans/next-steps.md) | **Canonical** current status (completed / partial / planned), verified results, dataset v2 status, known limitations, prioritized next steps |
-| [Project goal and roadmap](project-roadmap.md) | Why validation-gated retraining, which experiments inform it (E2, E3-min; E1 and HMMs are conditional), remaining engineering stages |
+| [Scalable adaptive replay roadmap](plans/scalable-adaptive-replay.md) | **Authoritative current direction:** research questions, architecture, MVP, acceptance criteria, benchmarks and risks |
+| [Status and next steps](plans/next-steps.md) | Status and evidence, dataset v2 status, with earlier proposals retained as history |
+| [Earlier project goal and roadmap](project-roadmap.md) | Historical validation-gated retraining framing and experiments informing the new roadmap |
 | [Architecture](architecture/overview.md) | Current pipeline, the proposed validation-gated pipeline, implementation status |
 | [Getting started](getting-started/local-demo.md) | Install dependencies, run the synthetic demo and tests |
 | [Scripts](../scripts/index.md) | One-line shortcuts to rerun demos, experiments, tests and comparisons |
@@ -59,7 +60,7 @@ This is the starting point for teammates. The project builds a drift-aware Andro
 | Page | What it covers |
 | --- | --- |
 | [Independent capture-AUC audit](plans/capture-auc-audit.md) | Verification of 0.980, recording-date confounding, what the HMM comparison rules out, and evidence limits on retraining |
-| [Final research assessment](plans/research-assessment-final.md) | Hypotheses, experiment ranking and the E2 design (decision record) |
+| [Final research assessment](plans/research-assessment-final.md) | Earlier hypotheses, experiment ranking and the E2 design (decision record) |
 | [Interim research assessment](plans/research-assessment-interim.md) | Earlier assessment, kept for the record |
 | [Local pipeline reference](local-pipeline.md) | Detailed partitioning instructions and work log |
 
