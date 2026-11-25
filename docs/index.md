@@ -10,6 +10,7 @@ This is the starting point for teammates. The current project studies **scalable
 | [Local parallel replay implementation](plans/local-parallel-replay.md) | Approved worker/coordinator contract, resource limits, milestones and implementation checklist |
 | [Feature-overlap novelty and indexing design](plans/feature-overlap-novelty.md) | Separate signal-feasibility and exact similarity-search efficiency objectives |
 | [Project evolution](plans/project-evolution.md) | Evidence behind the transition from classifier accuracy to replay and exact retrieval efficiency |
+| [Flow retrieval coding-agent handoff](plans/flow-retrieval-agent-handoff.md) | Copyable contributor prompt, artifact transfer, exact reproduction and remaining benchmark work |
 | [Status and next steps](plans/next-steps.md) | Status and evidence, dataset v2 status, with earlier proposals retained as history |
 | [Earlier project goal and roadmap](project-roadmap.md) | Historical validation-gated retraining framing and experiments informing the new roadmap |
 | [Architecture](architecture/overview.md) | Current pipeline, the proposed validation-gated pipeline, implementation status |
