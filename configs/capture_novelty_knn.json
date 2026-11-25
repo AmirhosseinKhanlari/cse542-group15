@@ -1,0 +1,12 @@
+{
+  "original_config_sha256": "19791dc7f26ae28e94584be0022e417ba1d0c5acd8f50a26ac9eaadd3a271211",
+  "manifest_sha256": "f74cf350bcfd1c75d98897d794d3a51e08c787367196d3fda16a413b8512b9a6",
+  "original_scores_sha256": "438bbfd0de801d6b4e306a808b3dedcf3572be090f34eb37139aabbdfb9daa97",
+  "original_code_sha256": "0e4ec6cc02904dd5e0460df498403820f825edc5ee5460e456e5297d90921a63",
+  "k": 1,
+  "metric": "euclidean",
+  "scaling": "training_mean_population_std_drop_constant",
+  "score_tolerance": 1e-14,
+  "target_calibration_fpr": 0.10,
+  "decision": {"minimum_macro_auc": 0.70, "minimum_macro_gain": 0.05, "minimum_improving_families": 6, "collection_strata_review_required": true}
+}
