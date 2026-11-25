@@ -1,0 +1,18 @@
+{
+  "seed": 20261202,
+  "reference_max_flows": 1000,
+  "pool_max_flows": 30000,
+  "unknown_max_flows": 6000,
+  "window_size": 200,
+  "known_adware_per_window": 20,
+  "calibration_windows": 20,
+  "windows_per_condition": 10,
+  "unknown_adware_flows": [0, 2, 6, 10],
+  "query_block": 32,
+  "reference_block": 128,
+  "nominal_novelty_fpr": 0.05,
+  "reference_bins_sha256": "374ccca5ddbd94a9e08cc6133d68745fc279eb38d06ea038f3e8bad6d1452cf6",
+  "thresholds_sha256": "06a11c31664b27d86ed34dd6c08d53efb40ea10d3dfaf26e32792371cabb6076",
+  "prediction_sha256": "592017277a53f49f34c9478a4206f73ea317f62da7219707ae51d222b755f246",
+  "plan_sha256": "94eaae926fb196bd76c608b4c36272655e3c52a0357ee9ad82ba0204ddb775ab"
+}

@@ -8,6 +8,7 @@ This is the starting point for teammates. The current project studies **scalable
 | --- | --- |
 | [Scalable adaptive replay roadmap](plans/scalable-adaptive-replay.md) | **Authoritative current direction:** research questions, architecture, MVP, acceptance criteria, benchmarks and risks |
 | [Local parallel replay implementation](plans/local-parallel-replay.md) | Approved worker/coordinator contract, resource limits, milestones and implementation checklist |
+| [Feature-overlap novelty and indexing design](plans/feature-overlap-novelty.md) | Separate signal-feasibility and exact similarity-search efficiency objectives |
 | [Status and next steps](plans/next-steps.md) | Status and evidence, dataset v2 status, with earlier proposals retained as history |
 | [Earlier project goal and roadmap](project-roadmap.md) | Historical validation-gated retraining framing and experiments informing the new roadmap |
 | [Architecture](architecture/overview.md) | Current pipeline, the proposed validation-gated pipeline, implementation status |
@@ -40,6 +41,7 @@ This is the starting point for teammates. The current project studies **scalable
 | [E2 Part C (preregistration addendum)](developer/retraining-part-c.md) | Does labeled Benign2017 traffic reduce false positives on held-out Benign2017 packages at matched known-family recall? |
 | [Temporal feasibility (preregistration)](developer/temporal-feasibility.md) | Exploratory: does the order of time windows add capture-level information beyond aggregation? Data-quality limits of timestamps |
 | [Capture novelty feasibility](developer/capture-novelty-feasibility.md) | Frozen family-holdout development protocol and capture-level novelty results |
+| [Feature-overlap novelty feasibility](developer/feature-overlap-feasibility.md) | Bounded brute-force flow novelty vs PSI, app-disjoint controls and initial results |
 | [Validation gate](developer/validation-gate.md) | Accept a retrained candidate only if it beats the deployed model on held-out labeled packages; criteria, independence rules, limitations |
 | [Disk-backed replay proof of concept](developer/bounded-replay.md) | Ordered replay equivalence, preparation and memory measurements, local PSI histogram reduction, remaining blockers |
 | [Local parallel replay prototype](developer/local-parallel-replay.md) | Row-group staging, worker/reducer correctness, admission failure and incomplete adaptive benchmarks |
