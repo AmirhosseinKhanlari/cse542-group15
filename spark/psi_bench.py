@@ -41,6 +41,9 @@ def main(argv=None):
     p.add_argument("--master", default=None, help="Spark master URL; default from spark-submit / SPARK_MASTER")
     p.add_argument("--max-d1-rows", type=int, default=2_000_000,
                    help="skip D1 (no combining) above this many rows; it shuffles every value")
+    p.add_argument("--max-d3-rows", type=int, default=2_000_000,
+                   help="skip D3 (DataFrame of per-value records) above this many rows; its cost grows linearly "
+                        "and x1 already measures it")
     p.add_argument("--price-per-hour", type=float, default=0.0, help="price of one node, USD per hour")
     p.add_argument("--nodes", type=int, default=0, help="nodes billed for this run (default: workers + 1)")
     p.add_argument("--label", default="", help="free text recorded with every line, e.g. cluster id")
@@ -97,8 +100,10 @@ def main(argv=None):
     truth, truth_psi = None, None
     order = ["S"] + [v for v in args.variants if v != "S"]
     for variant in order:
-        if variant == "D1" and rows > args.max_d1_rows:
-            print(f"skip D1 at {rows:,} rows (> --max-d1-rows)")
+        cap = {"D1": args.max_d1_rows, "D3": args.max_d3_rows}.get(variant)
+        if cap is not None and rows > cap:
+            print(f"skip {variant} at {rows:,} rows (> --max-{variant.lower()}-rows {cap:,})")
+            out.write(json.dumps(dict(base, variant=variant, skipped=f"rows > {cap}")) + "\n")
             continue
         for rep in range(args.repeats if variant in args.variants else 1):
             group = f"{variant}-{rep}"

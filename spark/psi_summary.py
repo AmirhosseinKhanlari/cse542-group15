@@ -19,7 +19,9 @@ def mib(x):
 
 
 def main(path, cluster=None):
-    runs = [json.loads(line) for line in open(path) if line.strip()]
+    lines = [json.loads(line) for line in open(path) if line.strip()]
+    runs = [r for r in lines if not r.get("skipped")]
+    skipped = sorted({(r["scale"], r["workers"], r["variant"], r["skipped"]) for r in lines if r.get("skipped")})
     groups = defaultdict(list)
     for r in runs:
         where = f"{r['workers']} workers" if r["workers"] else "local"
@@ -41,14 +43,17 @@ def main(path, cluster=None):
         shuffle = statistics.median([r.get("shuffle_write_bytes", 0) for r in rs])
         py = max(r.get("peak_executor_python_rss_bytes", 0) for r in rs)
         jvm = max(r.get("peak_executor_jvm_heap_bytes", 0) for r in rs)
-        cost = rs[0]["nodes_billed"] * rs[0]["price_per_hour"] * med / 3600
+        nodes = 1 if variant == "S" else rs[0]["nodes_billed"]   # S needs one machine, not a cluster
+        cost = nodes * rs[0]["price_per_hour"] * med / 3600
         b = base.get((scale, variant))
         speedup = f"{b / med:.2f}" if b and variant != "S" else "–"
         ok = all(r["counts_equal_S"] and r["psi_equal_S"] for r in rs)
         print(f"| x{scale} | {rows:,} | {where} | {variant} | {len(rs)} | {cold:.2f} | {med:.2f} ({min(w):.2f}-{max(w):.2f}) "
               f"| {rows / med:,.0f} | {mib(shuffle)} | {mib(py)} | {mib(jvm)} | {cost:.5f} | {speedup} | {'yes' if ok else 'NO'} |")
-    print("\nCost $ = (workers + 1 master) x price x median wall time. S runs on the driver only and is priced "
-          "like the Spark runs of the same application. Memory peaks are per application, sampled every 0.5 s.")
+    print("\nCost $ = (workers + 1 master) x price x median wall time; S, which runs on the driver alone, is "
+          "priced as one machine. Memory peaks are per application, sampled every 0.5 s.")
+    if skipped:
+        print("\nSkipped: " + "; ".join(f"{v} at x{k} with {w or 'local'} workers ({why})" for k, w, v, why in skipped))
     if cluster:
         c = json.load(open(cluster))
         print(f"\nWhole cluster {c['cluster']}: {c['nodes']} x {c['instance_type']} at ${c['price_per_hour']}/h for "
