@@ -44,6 +44,8 @@ class Task:
     thresholds_hash: str
     decision_threshold: float = .2
     confidence: float = .8
+    model_path: str = ''
+    model_version: int = 0
 
 
 @dataclass
@@ -68,22 +70,37 @@ def init_worker(model_path, model_hash, reference_path, reference_hash, threshol
     threadpool_limits(limits=1)
     if sha(model_path) != model_hash or sha(reference_path) != reference_hash:
         raise ValueError('worker model/reference digest mismatch')
-    classifier = BaselineClassifier.load(model_path)
-    if tuple(classifier.feature_names) != tuple(feature_names):
+    ref = json.loads(Path(reference_path).read_text())
+    _STATE = {'model': None, 'model_hash': None, 'model_version': 0, 'reference': ref,
+              'reference_hash': reference_hash, 'thresholds_hash': thresholds_hash, 'features': tuple(feature_names)}
+    _load_model(model_path, model_hash)
+
+
+def _load_model(path, expected_hash):
+    """Load an immutable, trusted coordinator-published classifier, or leave the prior version intact."""
+    if not path or sha(path) != expected_hash:
+        raise ValueError('worker model digest mismatch')
+    classifier = BaselineClassifier.load(path)
+    if tuple(classifier.feature_names) != _STATE['features']:
         raise ValueError('worker feature schema mismatch')
     model = classifier.model
     model.set_params(n_jobs=1)
-    ref = json.loads(Path(reference_path).read_text())
-    _STATE = {'model': model, 'model_hash': model_hash, 'reference': ref,
-              'reference_hash': reference_hash, 'thresholds_hash': thresholds_hash, 'features': tuple(feature_names)}
+    _STATE['model'], _STATE['model_hash'] = model, expected_hash
 
 
 def map_partition(task):
     if _STATE is None:
         raise RuntimeError('worker has not been initialized')
     state = _STATE
-    if (task.model_hash, task.reference_hash, task.thresholds_hash) != (state['model_hash'], state['reference_hash'], state['thresholds_hash']):
+    if (task.reference_hash, task.thresholds_hash) != (state['reference_hash'], state['thresholds_hash']):
         raise ValueError('worker version mismatch')
+    if task.model_version < state['model_version']:
+        raise ValueError('stale model version')
+    if task.model_version == state['model_version'] and task.model_hash != state['model_hash']:
+        raise ValueError('model hash changed without version increment')
+    if task.model_version > state['model_version']:
+        _load_model(task.model_path, task.model_hash)
+        state['model_version'] = task.model_version
     start = time.perf_counter()
     if sha(task.path) != task.file_hash:
         raise ValueError('worker input file digest mismatch')
@@ -116,8 +133,8 @@ def reduce_batch(tasks, results, reference, thresholds):
     first = tasks[0]
     expected_offset = 0
     for task in tasks:
-        if (task.run_id, task.batch_id, task.model_hash, task.reference_hash, task.thresholds_hash,
-            task.decision_threshold, task.confidence) != (first.run_id, first.batch_id, first.model_hash,
+        if (task.run_id, task.batch_id, task.model_version, task.model_hash, task.reference_hash, task.thresholds_hash,
+            task.decision_threshold, task.confidence) != (first.run_id, first.batch_id, first.model_version, first.model_hash,
             first.reference_hash, first.thresholds_hash, first.decision_threshold, first.confidence):
             raise ValueError('batch has inconsistent versions or parameters')
         r = by_id[task.part]

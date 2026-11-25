@@ -65,5 +65,33 @@ class ReduceTest(unittest.TestCase):
                 np.testing.assert_array_equal(a['psi'],b['psi'])
                 self.assertEqual(a['alarms'],b['alarms'])
 
+    def test_spawn_model_version_change_and_stale_rejection(self):
+        # Emulate coordinator publication: an accepted model is identified by a new
+        # immutable artifact and used by the very next task in the same worker.
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); model=root/'old.joblib'; new_model=root/'new.joblib'
+            ref=root/'reference.json'; path=root/'batch.parquet'
+            x=np.array([[-1.],[0.],[1.],[2.]],dtype=np.float32)
+            for dest, y in ((model,[0,0,1,1]),(new_model,[1,1,0,0])):
+                clf=BaselineClassifier(n_estimators=5,random_state=1)
+                clf.model=RandomForestClassifier(n_estimators=5,random_state=1,n_jobs=1).fit(x,y)
+                clf.feature_names=('x',); clf.training_seconds=0.; clf.save(dest)
+            ref.write_text(json.dumps(self.ref))
+            pq.write_table(pa.table({'id':[0,1,2,3], 'x':pa.array([r.tobytes() for r in x],type=pa.binary(4))}),path,row_group_size=2)
+            initial=replace(self.t[0],path=str(path),file_hash=sha(path),model_hash=sha(model),reference_hash=sha(ref),thresholds_hash='t')
+            upgraded=replace(initial,batch_id=4,model_hash=sha(new_model),model_path=str(new_model),model_version=1)
+            init=(str(model),sha(model),str(ref),sha(ref),'t',('x',))
+            with ProcessPoolExecutor(max_workers=1,mp_context=get_context('spawn'),initializer=init_worker,initargs=init) as pool:
+                old=pool.submit(map_partition,initial).result(timeout=30)
+                new=pool.submit(map_partition,upgraded).result(timeout=30)
+                self.assertFalse(np.array_equal(old.probabilities,new.probabilities))
+                with self.assertRaisesRegex(ValueError,'stale model version'):
+                    pool.submit(map_partition,initial).result(timeout=30)
+                bad=replace(upgraded,model_version=2,model_hash='0'*64)
+                with self.assertRaisesRegex(ValueError,'model digest mismatch'):
+                    pool.submit(map_partition,bad).result(timeout=30)
+                again=pool.submit(map_partition,upgraded).result(timeout=30)
+                np.testing.assert_array_equal(new.probabilities,again.probabilities)
+
 
 if __name__ == '__main__': unittest.main()

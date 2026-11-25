@@ -67,7 +67,7 @@ def run(store, out, workers):
     timings = {'dispatch_and_wait_seconds': 0., 'reduce_seconds': 0., 'verify_seconds': 0.,
                'task_bytes': 0, 'result_bytes': 0, 'worker_read_seconds': 0.,
                'worker_inference_seconds': 0., 'worker_bin_seconds': 0.}
-    max_worker_rss = 0; max_sum_rss = 0; count = 0
+    max_worker_rss = 0; max_sum_rss = 0; count = 0; events = []
     start = time.perf_counter()
     try:
         for b in manifest['batches']:
@@ -101,6 +101,14 @@ def run(store, out, workers):
                     result['alarms']['flag'] != detector['flag_alarm'] or result['alarms']['uncertain'] != detector['unc_alarm'] or
                     result['flag_rate'] != detector['flag_rate'] or result['uncertain'] != detector['uncertain']):
                 raise AssertionError(f'behavioral mismatch in batch {b["batch_id"]}')
+            events.append({'batch': b['batch_id'], 'row_ids': row_digest(result['ids']),
+                           'probabilities': digest(result['probabilities']),
+                           'predictions': digest(result['probabilities'] > .2),
+                           'histograms': [digest(c) for c in result['counts']],
+                           'psi': result['psi'].tolist(), 'alarms': result['alarms'],
+                           'flag_rate': result['flag_rate'], 'uncertain': result['uncertain'],
+                           'model_sha256': MODEL_HASH, 'reference_sha256': REFERENCE_HASH,
+                           'thresholds_sha256': THRESHOLDS_HASH})
             count += len(ids)
             for k,v in ipc.items(): timings[k] += v
             for r in mapped:
@@ -123,6 +131,9 @@ def run(store, out, workers):
                                'sum of RSS can double-count shared pages', 'IPC bytes are pickle payload sizes only']}
     out.mkdir(parents=True, exist_ok=False)
     (out/'summary.json').write_text(json.dumps(summary,indent=2)+'\n')
+    with (out/'events.jsonl').open('x') as stream:
+        for event in events:
+            stream.write(json.dumps(event,sort_keys=True,allow_nan=False)+'\n')
     print(json.dumps(summary,indent=2))
 
 
