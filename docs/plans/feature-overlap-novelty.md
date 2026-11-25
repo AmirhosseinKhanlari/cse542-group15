@@ -23,3 +23,5 @@ Each 200-flow window has 180 benign and 20 adware flows, replacing 0, 2, 6 or 10
 Similarity reference and evaluation queries are processed in blocks of 128 and 32 flows, respectively; per-role/stratum reservoirs have explicit fixed caps. This bounds working arrays for a fixed feature count, but runtime remains proportional to query×reference size and reservoir state consumes memory. Measure runtime and process RSS; do not attribute a novelty improvement or indexing speedup without evidence.
 
 **First run completed:** [results, limitations and reproduction](../developer/feature-overlap-feasibility.md). The tested signal produced frequent benign-control alarms and no consistent concentration response; no retraining-policy integration is supported. The independent indexing question remains a possible systems experiment, not an implemented improvement.
+
+**Indexing feasibility measured:** [exact posting-list redundancy and query reuse](../developer/color-class-feasibility.md) support a small independent benchmark. The compact-layout estimates and projected traversals are not measured retrieval speedups.
