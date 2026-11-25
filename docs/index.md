@@ -7,6 +7,7 @@ This is the starting point for teammates. The current project studies **scalable
 | Guide | What it covers |
 | --- | --- |
 | [Scalable adaptive replay roadmap](plans/scalable-adaptive-replay.md) | **Authoritative current direction:** research questions, architecture, MVP, acceptance criteria, benchmarks and risks |
+| [Local parallel replay implementation](plans/local-parallel-replay.md) | Approved worker/coordinator contract, resource limits, milestones and implementation checklist |
 | [Status and next steps](plans/next-steps.md) | Status and evidence, dataset v2 status, with earlier proposals retained as history |
 | [Earlier project goal and roadmap](project-roadmap.md) | Historical validation-gated retraining framing and experiments informing the new roadmap |
 | [Architecture](architecture/overview.md) | Current pipeline, the proposed validation-gated pipeline, implementation status |

@@ -1,0 +1,16 @@
+# Frozen implementation-stage configuration; benchmark admission is separate from correctness.
+source: results/bounded_store_20261125
+reference: results/mixed_replay_20261120_v3_clean/reference.json
+thresholds: results/mixed_replay_20261120_v3_clean/thresholds.json
+model: results/app_disjoint.joblib
+partitions: 8
+model_n_jobs: 1
+arrow_threads: false
+max_batches_in_flight: 1
+release_delay_batches: 10
+threshold: 0.2
+confidence: 0.8
+memory_reserve_gib: 4
+benchmark_repetitions: 3
+worker_counts: [1, 2, 4, 8]
+workload_multipliers: [1, 4, 8]

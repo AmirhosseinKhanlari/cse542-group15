@@ -80,6 +80,8 @@ The team must fix the workload, number of repetitions, resource limits and non-i
 
 ## Prioritized implementation roadmap
 
+For the approved local multiprocess interface, milestones, resource controls and implementation checklist, see [local parallel adaptive replay](local-parallel-replay.md).
+
 1. **Freeze the comparison and strengthen the local reference.** Record v1 data, group, forest, reference, threshold, saved plan and software hashes. Use the current development split, existing delayed-label semantics and unique output directories. Extend equivalence tests for accepted updates and detector recalibration before performance work. Decide quality margins and cost accounting. No reserved final-test access.
 2. **Complete disk-backed adaptive replay.** Replace dependence on an already materialized plan with a reproducible out-of-core plan/index path that preserves the selected order; spill cumulative released-label state. Keep sklearn RF fitting explicitly in-memory and isolate its peak. Add scheduled and alarm-triggered replay with correct model-version and post-accept recalibration semantics. Compare with the unchanged in-memory runner.
 3. **Implement one small distributed processing slice.** With the teammate, choose a manageable Spark or equivalent local-worker environment. Start with frozen windows and shared-bin PSI counts; add batch inference using a pinned model only after the histogram equivalence contract works. Keep the coordinator's policy decisions ordered. Benchmark startup and communication against local sequential execution; do not assume distributed work is faster.
