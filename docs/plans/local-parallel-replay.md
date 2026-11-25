@@ -12,14 +12,16 @@
 
 ## Checklist
 
-- [ ] Pin inputs, per-process threading and baseline; inspect available memory and CPU topology.
-- [ ] Build isolated bounded row-group preparation and label sidecars; verify every row and label rank.
-- [ ] Implement explicit task/result and fixed-bin histogram map/reduce with deterministic ordering.
-- [ ] Test training-free direct vs one/two-worker equality, including delayed/out-of-order, duplicate, missing and stale results.
+- [x] Pin inputs and intended per-process threading; inspect available memory and CPU topology. A real-model direct run is not admitted under the fixed memory reserve, so its new single-core trace remains unverified.
+- [x] Build isolated bounded row-group preparation and label sidecars; verify every row and label rank.
+- [x] Implement explicit task/result and fixed-bin histogram map/reduce with deterministic ordering.
+- [ ] Test training-free direct vs one/two-worker equality, including delayed/out-of-order, duplicate, missing and stale results. **Partial:** synthetic direct/1/2-process checks and reversed result order pass; full development trace is blocked by memory admission.
 - [ ] Test scheduled gate equivalence including accepted update and first subsequent model version.
 - [ ] Test active alarm policy, cooldown and detector recalibration on an accepted update; use synthetic inputs if physically isolated calibration data are unavailable.
 - [ ] Only after correctness, run processing and adaptive benchmarks using same fixed workloads and record startup, preparation, latency, throughput, IPC, aggregate/worker RSS, training and synchronization. Compare 1/2/4/8 workers with sequential and native multicore where safe. Use three trials, original/4×/8× systems-only replay and report skipped configurations.
 - [ ] Publish reproduction instructions, results, explicit deviations and AWS handoff; no cloud infrastructure changes.
+
+**Current blocker and measured preparation:** the staged development workload was successfully repartitioned into 130 batches with 8 row groups each; all 130,000 rows' feature and sidecar columns matched the prior stage exactly. Preparation produced 15,086,544 bytes in 0.334 s, peak RSS 182.5 MiB (one local run). A direct real-model run was refused before loading the model because the host had 4.33 GiB available against the fixed 5.70 GiB minimum (4 GiB reserve plus 1.7 GiB for one loading process). Correctness on the full workload therefore remains unverified, and the approved plan prohibits interpreting performance results. Do not lower the reserve to obtain a benchmark. See [the implementation guide](../developer/local-parallel-replay.md) for exact scope and commands.
 
 ## Fixed resource and benchmarking rules
 

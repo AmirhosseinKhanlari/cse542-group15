@@ -14,7 +14,7 @@ from sklearn.ensemble import RandomForestClassifier
 
 from drift_detection import drift_psi as psi
 from pipeline.classifier import BaselineClassifier
-from pipeline.parallel_replay import Result, Task, dispatch_batch, init_worker, reduce_batch, row_digest, sha
+from pipeline.parallel_replay import Result, Task, dispatch_batch, init_worker, map_partition, reduce_batch, row_digest, sha
 
 
 class ReduceTest(unittest.TestCase):

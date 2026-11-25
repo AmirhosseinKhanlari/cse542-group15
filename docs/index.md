@@ -42,6 +42,7 @@ This is the starting point for teammates. The current project studies **scalable
 | [Capture novelty feasibility](developer/capture-novelty-feasibility.md) | Frozen family-holdout development protocol and capture-level novelty results |
 | [Validation gate](developer/validation-gate.md) | Accept a retrained candidate only if it beats the deployed model on held-out labeled packages; criteria, independence rules, limitations |
 | [Disk-backed replay proof of concept](developer/bounded-replay.md) | Ordered replay equivalence, preparation and memory measurements, local PSI histogram reduction, remaining blockers |
+| [Local parallel replay prototype](developer/local-parallel-replay.md) | Row-group staging, worker/reducer correctness, admission failure and incomplete adaptive benchmarks |
 | [Caching, snapshots and test tiers](developer/caching.md) | Fast exact reruns, run snapshots, reproducibility across machines, test tiers |
 | [AWS pipeline](developer/aws.md) | Frozen inputs in S3, code bundles, one EC2 instance per job, cost tables, the contract experiments keep for AWS, first cloud run results |
 
