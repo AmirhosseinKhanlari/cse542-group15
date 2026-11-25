@@ -1,0 +1,9 @@
+# Exact versions installed on every node of the Spark cluster (driver and executors must match).
+# scripts/aws_spark_cluster.sh embeds this file in each node's user data. Tested with Python 3.12
+# (Ubuntu 24.04) on EC2 and 3.13 locally; Spark 4.0 needs Java 17 or 21.
+pyspark==4.0.1
+pyarrow==26.0.1
+numpy==2.5.3
+pandas==3.0.5
+scipy==1.18.1
+pyyaml==6.0.3

@@ -49,6 +49,7 @@ This is the starting point for teammates. The current project studies **scalable
 | [Local parallel replay prototype](developer/local-parallel-replay.md) | Row-group staging, worker/reducer correctness, admission failure and incomplete adaptive benchmarks |
 | [Caching, snapshots and test tiers](developer/caching.md) | Fast exact reruns, run snapshots, reproducibility across machines, test tiers |
 | [AWS pipeline](developer/aws.md) | Frozen inputs in S3, code bundles, one EC2 instance per job, cost tables, the contract experiments keep for AWS, first cloud run results |
+| [Distributed PSI on Spark (AWS)](developer/aws-spark.md) | Roadmap RQ2 slice on a multi-node EC2 Spark cluster: frozen-reference PSI counts as MapReduce (variants S, D1-D4), configurable worker counts, time / memory / throughput / shuffle / cost benchmark, exact equality with the detector |
 
 ## Results
 

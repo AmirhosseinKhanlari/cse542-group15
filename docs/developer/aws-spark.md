@@ -1,0 +1,218 @@
+# Distributed PSI on Spark (AWS)
+
+Computes the drift detector's PSI histogram counts as a MapReduce job on a Spark standalone cluster of EC2
+instances, with a configurable number of workers, and measures execution time, memory, throughput, shuffle
+volume and AWS cost. Owner: Wenjun. Status: implemented and tested locally (unit tests; a standalone master
+with two workers on one machine; a full-size x1 pilot in local mode). **Not yet run on EC2.**
+
+This is the distributed PSI slice of research question 2 in the
+[scalable adaptive replay roadmap](../plans/scalable-adaptive-replay.md) ("start with frozen windows and
+shared-bin PSI counts"), run on AWS. It follows that roadmap's PSI contract: the frozen v3 detector reference,
+fixed window IDs, integer `(window, feature, bin)` counts summed before smoothing and PSI are applied once,
+never an average of shard PSI values. It is the Spark counterpart of the local `merged_psi` proof in the
+[disk-backed replay prototype](bounded-replay.md). It does not change the detector: every distributed variant
+must produce exactly the counts of the sequential computation, and through them exactly the PSI of
+`drift_detection/drift_psi.py`. `psi_bench.py` checks this on every run and exits with status 3 if any
+variant differs.
+
+## What is computed
+
+For each window of `--window` flows (default 1,000, the detector's batch size) and each of the 57 detector
+features: how many values fall into each reference decile bin. The bins are those of the **frozen v3
+detector reference** `results/mixed_replay_20261120_v3_clean/reference.json` (SHA-256 `374ccca5…`, the file
+`experiments/bounded_replay.py` pins); binning is `drift_psi.bin_indices` (non-finite values are left out).
+PSI per window and feature follows from the counts with the detector's own smoothing. Window `w` holds the
+flows with `row_id // window == w`, i.e. consecutive flows in dataset order: these are fixed systems
+windows, not the mixed replay batches of the adaptive experiments.
+
+| Variant | Map | Shuffle | Reduce |
+| --- | --- | --- | --- |
+| S | – (sequential numpy on the driver: the ground truth) | – | – |
+| D1 | one `((window, feature, bin), 1)` pair per value | every pair (`partitionBy`, no combiner) | count per key |
+| D2 | same pairs | `reduceByKey`: map-side combiner | sum |
+| D3 | same pairs as a DataFrame | `groupBy().count()`: Spark SQL partial aggregation | count |
+| D4 | in-mapper combining: one numpy histogram per (window, feature) per file | one array per key and file | `reduceByKey(np.add)` |
+
+D1-D3 share the same map function, so their differences are the shuffle and aggregation strategy alone.
+One parquet file is one map task; each task reads its file straight from S3 with pyarrow (no Hadoop S3
+connector needed). D1 materialises one record per value, so it is skipped above `--max-d1-rows`
+(default 2,000,000 rows, i.e. it runs at x1 only).
+
+## Files
+
+| File | What it does |
+| --- | --- |
+| `spark/psi_spark.py` | Binning, the five variants, metrics from Spark's REST API (stage totals, executor peaks) |
+| `spark/prepare_psi_data.py` | Builds the benchmark data: reference bins, `x<K>/part-*.parquet`, `manifest.json` (local or `s3://`) |
+| `spark/psi_bench.py` | One Spark application: runs the chosen variants, checks each against S, writes JSON lines |
+| `spark/psi_summary.py` | Markdown table per scale, worker count and variant (median of warm repeats, speedup, cost) |
+| `spark/requirements-spark.txt` | Exact package versions on every node (driver and executors must match) |
+| `scripts/aws_spark_cluster.sh` | From CloudShell: `up N` / `status` / `down CLUSTER` |
+| `scripts/aws_spark_node.sh` | User data for master and workers (filled in by `aws_spark_cluster.sh`) |
+| `scripts/aws_spark_bench.sh` | On the master: prepare data if missing, run every worker count and scale, upload results |
+| `tests/test_spark_psi.py` | Bins and PSI equal the detector's; D1-D4 equal S in Spark local mode (skipped without pyspark and Java) |
+
+## Benchmark data
+
+`prepare_psi_data.py` reads the frozen dataset (`inputs/v3`), drops the `final_test` and `excluded` apps of
+`splits/app_groups_v3.json` (no reserved final-test flow is written; the source file itself is scanned, as
+the roadmap's reserve constraint notes), copies the frozen reference byte for byte after checking its
+SHA-256, and writes the remaining 1,321,293 flows in their original order as `x1`, 100,000 rows per file.
+`x<K>` repeats them K times with continuing `row_id`s: a synthetic systems workload that grows without
+changing the distribution, never more independent apps. `--fit-reference` fits a new reference on the
+training apps instead (not the detector's). `manifest.json` records the source and reference hashes; a
+destination prepared with another reference or source is refused.
+
+| Scale | Rows | Files (map tasks) | Size |
+| --- | --- | --- | --- |
+| x1 | 1,321,293 | 14 | 138 MB |
+| x10 | 13,212,930 | 140 | about 1.4 GB |
+
+Data lives in `s3://cse542-g15/data/psi/` (`reference.json`, `manifest.json`, `x1/`, `x10/`, ...);
+`aws_spark_bench.sh` creates a scale the first time it is asked for and reuses it afterwards. It takes the
+frozen reference from `s3://cse542-g15/inputs/v3/results/mixed_replay_20261120_v3_clean/reference.json` if
+it is among the frozen inputs, else from `s3://cse542-g15/data/psi/frozen/reference.json`. If neither
+exists, upload your local copy of the file (`results/mixed_replay_20261120_v3_clean/reference.json`) to the
+second path once; the SHA-256 check rejects any other file.
+
+## Cluster
+
+```
+CloudShell                          EC2 (default VPC, us-east-2, security group cse542-spark)
+--------------------------------    ---------------------------------------------------------------
+aws_spark_cluster.sh up N  ──────▶  master  m7i-flex.large: Spark master :7077 (UI :8080), driver,
+                                            clone of code/<branch>.bundle, aws_spark_bench.sh
+                                    worker × N  m7i-flex.large: Spark worker, 2 cores, 6 GiB
+                                            (one executor per worker: 2 cores, 5 GiB)
+S3 results/spark/<run>/   ◀──────── results.jsonl, summary.md, cluster.json, run.log
+```
+
+- Every node: Ubuntu 24.04, Java 17, `/opt/venv` with `spark/requirements-spark.txt`, 30 GiB gp3,
+  instance profile `cse542-ec2` (S3 access to this bucket only), Shutdown behavior **Terminate**, hard
+  power-off after `--hours` (default 4).
+- Workers power off on their own when the master has been unreachable for 10 minutes, so terminating the
+  master (or the master finishing an `--autorun`) ends the whole cluster.
+- **Worker counts** inside one cluster: each Spark application asks for `--workers W` executors
+  (`spark.cores.max = 2W`), so one cluster of N workers measures 1, 2, ..., N workers in turn.
+- The security group allows all traffic between members of the group and SSH (EC2 Instance Connect).
+  `aws_spark_cluster.sh` creates it the first time.
+
+## Running it
+
+**1. Publish the code** (your machine). The nodes clone a bundle from S3; only committed work goes in.
+
+```sh
+git checkout aws-spark                      # the branch with these files
+git bundle create aws-spark.bundle aws-spark
+```
+
+Upload `aws-spark.bundle` to `s3://cse542-g15/code/` (S3 console > Upload, or `scripts/aws_publish.sh code`
+where the AWS CLI is installed).
+
+**2. Get the scripts into CloudShell** (AWS console, region us-east-2, CloudShell icon):
+
+```sh
+aws s3 cp s3://cse542-g15/code/aws-spark.bundle . && git clone -q -b aws-spark aws-spark.bundle cse542-group15
+cd cse542-group15
+```
+
+After publishing a new commit, `git pull` there from the new bundle (or delete the folder and clone again).
+
+**3. Pilot** (about 15 minutes, under $0.10): 2 workers, x1 only, one repeat.
+
+```sh
+scripts/aws_spark_cluster.sh up 2 --autorun "--workers 1,2 --scales 1 --repeats 1 --tag pilot"
+```
+
+**4. Full benchmark** (about 2 hours, about $1.00-1.20; see the estimate below): 4 workers, x1 and x10.
+
+```sh
+scripts/aws_spark_cluster.sh up 4 --autorun "--workers 1,2,4 --scales 1,10 --repeats 3"
+```
+
+With `--autorun` the master runs the benchmark when its workers have registered, uploads the results and
+powers off; the workers follow within about 10 minutes. Without it the cluster waits: connect to the master
+with EC2 Instance Connect and run `cd ~/cse542-group15 && scripts/aws_spark_bench.sh ...` yourself (in
+`tmux`), then `scripts/aws_spark_cluster.sh down <cluster>` from CloudShell.
+
+`aws_spark_bench.sh` options: `--workers 1,2,4` (each at most the cluster's N), `--scales 1,10`,
+`--variants S,D1,D2,D3,D4`, `--repeats 3`, `--window 1000`, `--local` (also run each scale in Spark local
+mode on the master alone: a no-cluster reference), `--tag NAME`. Lists are comma-separated without spaces.
+
+**5. Watch and stop.**
+
+```sh
+scripts/aws_spark_cluster.sh status                 # all spark clusters
+scripts/aws_spark_cluster.sh down spark-1125-2040   # terminate one cluster now
+```
+
+On the master: `tail -f /var/log/cloud-init-output.log` (setup and the autorun), the Spark UI on port 8080
+of the master's private IP (from inside the VPC). Afterwards EC2 > Instances should show every node
+**terminated** and EC2 > Volumes nothing left.
+
+**6. Collect.**
+
+```sh
+aws s3 ls s3://cse542-g15/results/spark/
+aws s3 sync s3://cse542-g15/results/spark/<run> results/spark/<run>
+python3 spark/psi_summary.py results/spark/<run>/results.jsonl results/spark/<run>/cluster.json
+```
+
+## What is measured
+
+One JSON line per application, variant and repeat in `results.jsonl`:
+
+| Field | Meaning |
+| --- | --- |
+| `wall_s`, `rows_per_s` | Driver wall time of the variant (read, map, shuffle, reduce, collect); throughput in flows per second |
+| `counts_equal_S`, `psi_equal_S` | Exact equality with the sequential counts, and of the PSI computed from them |
+| `stages`, `tasks`, `executor_run_ms` | Spark stage totals for this variant (its own job group) |
+| `shuffle_write_bytes`, `shuffle_read_bytes`, `shuffle_write_records` | Shuffle volume; for RDD variants records are pickled batches, so compare bytes |
+| `memory_spilled_bytes`, `disk_spilled_bytes`, `peak_execution_memory` | Spills and Spark's execution-memory peak |
+| `peak_executor_jvm_heap_bytes`, `peak_executor_python_rss_bytes` | Highest executor JVM heap and Python worker memory so far in the application (sampled every 0.5 s) |
+| `driver_peak_rss_bytes` | Driver process peak RSS |
+| `cost_usd`, `nodes_billed`, `price_per_hour` | `(workers + 1) × price × wall_s / 3600`: the run priced on a cluster of exactly its size |
+| `workers`, `scale`, `rows`, `files`, `window`, `repeat`, `label`, `session_start_s`, `python` | Run description |
+
+`summary.md` gives the median of the warm repeats (repeat 0 is reported as the cold run), speedup over one
+worker, and the equality check per group. `cluster.json` adds the whole cluster's bill so far: every node
+since the master booted, idle workers and setup included (the actual charge, not the per-run cost).
+
+## Pilot results (local, not EC2)
+
+Full-size x1 (1,321,293 flows, 1,322 windows of 1,000) with the frozen reference, in Spark local mode with
+2 cores and 7 GiB, close to one m7i-flex.large; one repeat; local disk instead of S3. All variants equal to S.
+On the first 300 windows the PSI also equals `drift_psi.score_window` exactly (largest difference 0).
+
+| Variant | Wall s | Rows/s | Shuffle written |
+| --- | --- | --- | --- |
+| S | 3.0 | 435,000 | – |
+| D4 | 4.1 | 326,000 | 2.1 MB |
+| D2 | 18.7 | 71,000 | 3.6 MB |
+| D3 | 84.2 | 16,000 | 6.5 MB |
+| D1 | 110.2 | 12,000 | 18.6 MB |
+
+At this size the sequential pass is fastest and in-mapper combining (D4) comes closest; emitting one record
+per value (D1-D3) costs 6-36×. Whether more workers overturn this at x10 is what the EC2 run measures.
+
+## Cost estimate (m7i-flex.large, $0.0958/h, us-east-2)
+
+From the pilot, one worker needs at x10 roughly S 30 s, D4 40 s, D2 3 min, D3 14 min per repeat. The full
+benchmark above (workers 1, 2, 4; x1 and x10; 3 repeats) is about 2 h of a 5-node cluster plus about
+10 minutes of setup: **about $1.00-1.20 of EC2** plus a few cents of EBS. The pilot is under $0.10. S3
+storage for x1 and x10 (about 1.5 GB) is about $0.04 per month. `cluster.json` reports the real figure.
+
+## Limits and notes
+
+- **Free plan:** only m7i-flex.large fits; an account vCPU quota may refuse a large cluster (1 + 4 nodes is
+  10 vCPU). If the worker launch fails, `aws_spark_cluster.sh` terminates the master and says so: use fewer
+  workers or ask for a quota increase (Service Quotas > EC2 > Running On-Demand Standard instances).
+- **Who can launch:** the console user in CloudShell, or an IAM user that additionally has
+  `ec2:CreateSecurityGroup`, `ec2:AuthorizeSecurityGroupIngress`, `ec2:CreateTags` and
+  `ssm:GetParameter` (for the Ubuntu AMI id).
+- The driver runs on the master, which is billed but does not run executors. S runs on the driver.
+- Repeat 0 includes Python worker start-up and S3 metadata; compare warm medians.
+- The nodes install `spark/requirements-spark.txt` on Python 3.12; the detector itself is not retrained,
+  so the scikit-learn version question of the main AWS pipeline does not arise here.
+- Not done yet: distributed inference with a pinned model, PSI on the replay plan's own batches (to compare
+  with the replay event streams), the inverted index and Mantis, EMR (likely unavailable on the Free plan).

@@ -51,6 +51,9 @@ Run any experiment job above on EC2 from frozen inputs in S3; see the [AWS pipel
 | `aws_run.sh JOB [options]` | On an instance: fetch and verify the inputs, run `check_data.sh` and `test.sh`, run the job (`smoke`, `all`, or any wrapper above that writes to `$OUTPUT`), upload the run folder to S3. |
 | `aws_user_data.sh` | EC2 user data for an unattended run that terminates the instance when done. |
 | `aws_cost.py RUN_DIR --price-per-hour P` | Cost per strategy and policy from step-1 and step-2 summaries. |
+| `aws_spark_cluster.sh up N` / `status` / `down CLUSTER` | From CloudShell: start a Spark cluster of 1 master + N workers (optionally running the benchmark unattended), list it, or terminate it ([guide](../docs/developer/aws-spark.md)). |
+| `aws_spark_node.sh` | User-data template for the Spark nodes, filled in by `aws_spark_cluster.sh`. |
+| `aws_spark_bench.sh [--workers 1,2,4] [--scales 1,10] ...` | On the Spark master: prepare the partitioned PSI data in S3 if missing, run the distributed PSI benchmark per worker count and scale, upload results and `summary.md`. |
 
 Experiment wrappers must keep writing to `$OUTPUT` and stay executable; `tests/test_aws_contract.py` checks this.
 

@@ -4,6 +4,9 @@ Runs the existing experiments unchanged on EC2, from frozen inputs in S3, and me
 strategy costs. Owner: Wenjun. Status: first full run (`all`) on `m7i-flex.large` on 2026-11-22: 4.1 h, about
 $0.39 ([results](#first-full-run-2026-11-22)).
 
+For the multi-node Spark cluster (distributed PSI counts, worker-count scaling) see
+[Distributed PSI on Spark](aws-spark.md); it reuses the bucket, the instance role and the code bundles.
+
 The AWS layer only wraps the scripts in [`scripts/`](../../scripts/index.md). It never changes what an
 experiment computes, so a run on EC2 must give the same results as the same commit and inputs locally
 (`scripts/compare.sh` checks this, ignoring timings).
