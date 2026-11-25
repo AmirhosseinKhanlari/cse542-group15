@@ -29,8 +29,11 @@ from pipeline.reserve import check_not_reserved
 from pipeline.update_strategies import (BaseForest, Keep, ReplayPlan, ScheduledPolicy, _by_app,
                                         _metrics, load_group, run_strategy)
 from pipeline.validation_gate import GatedRetrain
+import pipeline.validation_gate as validation_gate
 
 REFERENCE = Path('results/mixed_replay_20261120_v3_clean')
+REFERENCE_HASH = '374ccca5ddbd94a9e08cc6133d68745fc279eb38d06ea038f3e8bad6d1452cf6'
+THRESHOLDS_HASH = '06a11c31664b27d86ed34dd6c08d53efb40ea10d3dfaf26e32792371cabb6076'
 WIDTH = len(FEATURE_COLUMNS)
 
 
@@ -264,6 +267,30 @@ class Sampler:
             self.stop.wait(.01)
 
 
+class GateTimers:
+    """Time existing pure evidence and post-fit validation functions without changing their results."""
+    def __init__(self):
+        self.original = {}; self.seconds = Counter(); self.calls = Counter()
+
+    def __enter__(self):
+        for name in ('_evidence', 'evaluate'):
+            original = getattr(validation_gate, name)
+            self.original[name] = original
+            def timed(*args, _name=name, _original=original, **kwargs):
+                start = time.perf_counter()
+                try:
+                    return _original(*args, **kwargs)
+                finally:
+                    self.seconds[_name] += time.perf_counter() - start
+                    self.calls[_name] += 1
+            setattr(validation_gate, name, timed)
+        return self
+
+    def __exit__(self, *args):
+        for name, original in self.original.items():
+            setattr(validation_gate, name, original)
+
+
 def execute(mode, root, output, repeats, sampler):
     from types import SimpleNamespace
     base,cfg = load_update_config(DEFAULT_UPDATE_CONFIG); inputs=base['inputs']; groups=AppGroups.load(inputs['app_groups'])
@@ -277,6 +304,9 @@ def execute(mode, root, output, repeats, sampler):
     forest=BaseForest(inputs['model']); groups.check_model(forest)
     if tuple(forest.feature_names)!=tuple(FEATURE_COLUMNS) or forest.sha256!='1a668fc29a220387d59aeeb56e7f56c64c8fe1fb10702292e72f460ed2bec027':
         raise ValueError('unexpected forest or feature order')
+    if (file_sha256(REFERENCE/'reference.json')!=REFERENCE_HASH or
+            file_sha256(REFERENCE/'thresholds.json')!=THRESHOLDS_HASH):
+        raise ValueError('unexpected detector reference or thresholds')
     ref=psi.load_reference(REFERENCE/'reference.json'); thr=psi.Thresholds(**json.loads((REFERENCE/'thresholds.json').read_text()))
     strategy=Keep(forest) if mode=='scale' else GatedRetrain(forest)
     # Load the deployment model before replay so model loading is not charged to inference.
@@ -325,9 +355,12 @@ def main():
     if args.repeat<1 or (args.repeat!=1 and args.mode!='scale'): p.error('repeat only supported for scale')
     args.output.mkdir(parents=True,exist_ok=False)
     sampler=Sampler(); sampler.thread.start(); start=time.perf_counter()
-    try: result=execute(args.mode,args.store,args.output,args.repeat,sampler)
+    try:
+        with GateTimers() as gate_timers:
+            result=execute(args.mode,args.store,args.output,args.repeat,sampler)
     finally: sampler.stop.set(); sampler.thread.join()
     result.update(wall_seconds=time.perf_counter()-start, sampled_seconds=sampler.seconds,
+                  gate_timers={'seconds': gate_timers.seconds, 'calls': gate_timers.calls},
                   stage_peak_rss_MiB={k:round(v/2**20,1) for k,v in sampler.peak.items()},
                   peak_rss_MiB=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/(2**20 if sys.platform=='darwin' else 1024))
     (args.output/'profile.json').write_text(json.dumps(result,indent=2)+'\n')
