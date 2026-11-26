@@ -1,7 +1,8 @@
-"""Memory investigation of packed brute force: original vs memory-bounded vs inverted vs color classes.
+"""Memory investigation of packed brute force, bounded brute force and inverted/color indexes.
 
-Reuses the verified workload layout, loader, admission guard and timing protocol of
-experiments/benchmark_flow_retrieval.py (and, for synthetic scaling, the copies and certificate of
+The `index-*` plans add bounded conventional and color-class CSR construction to the original
+brute-force plans. Reuses the verified workload layout, loader, admission guard and timing protocol
+of experiments/benchmark_flow_retrieval.py (and, for synthetic scaling, the copies and certificate of
 experiments/retrieval_scaling.py). Every trial runs in a fresh single-thread process and records:
 
 * process RSS after imports, after loading the workload, before/after build and before query;
@@ -20,6 +21,7 @@ Their timings are not used. A watchdog stops a trial whose RSS exceeds --budget-
     python -m experiments.benchmark_flow_retrieval verify ROOT
     python -m experiments.retrieval_scaling verify ROOT --factors 1 2 4 8 --queries 2000   # scale plan
     python -m experiments.brute_memory_benchmark run ROOT OUT --plan main|chunks|batch|scale|diagnose
+    python -m experiments.brute_memory_benchmark run ROOT OUT --plan index-light|index-main|index-diagnose|index-chunks
     python -m experiments.brute_memory_benchmark summarize OUT
 
 Every output directory must be new; nothing is overwritten.
@@ -41,13 +43,17 @@ import psutil
 
 from experiments.benchmark_flow_retrieval import (
     INDIVIDUAL_QUERIES, SIZES, WINDOW, guard, load, peak_rss, percentiles, save_json, score_hash, sha, timed_score)
+from pipeline.bounded_indexing import BoundedInvertedIndex
 from pipeline.flow_retrieval import BoundedBruteForce, BruteForce, InvertedIndex
 
 MIB = 2**20
-METHODS = ('brute', 'bounded', 'inverted', 'color')
+METHODS = ('brute', 'bounded', 'inverted', 'color', 'bounded-inverted', 'bounded-color-word',
+           'bounded-color-direct')
+BOUNDED_METHODS = ('bounded', 'bounded-inverted', 'bounded-color-word', 'bounded-color-direct')
 THREADS = ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS', 'VECLIB_MAXIMUM_THREADS',
            'NUMEXPR_NUM_THREADS')
 DEFAULT_BOUNDED = dict(query_block=32, ref_chunk=2048, build_chunk=4096)
+DEFAULT_INDEX = dict(build_chunk=4096)
 SCALE_BASE = 30000
 
 
@@ -215,14 +221,24 @@ def make(method, ref, counts, config):
     if method == 'brute':
         return BruteForce(ref, counts)
     if method == 'bounded':
-        return BoundedBruteForce(ref, counts, **config)
-    return InvertedIndex(ref, counts, colors=(method == 'color'))
+        return BoundedBruteForce(ref, counts, **{**DEFAULT_BOUNDED, **config})
+    if method == 'inverted':
+        return InvertedIndex(ref, counts, colors=False)
+    if method == 'color':
+        return InvertedIndex(ref, counts, colors=True)
+    if method == 'bounded-inverted':
+        return BoundedInvertedIndex(ref, counts, colors=False,
+                                    build_chunk=config.get('build_chunk', DEFAULT_INDEX['build_chunk']))
+    if method in ('bounded-color-word', 'bounded-color-direct'):
+        return BoundedInvertedIndex(ref, counts, colors=True, strategy=method.rsplit('-', 1)[1],
+                                    build_chunk=config.get('build_chunk', DEFAULT_INDEX['build_chunk']))
+    raise ValueError(f'unknown method: {method}')
 
 
 # ----------------------------------------------------------------------------- one isolated trial
 def trial(root, out, tag, method, rows, factor, queries, batch, config, trace, trim, budget_mib):
     record = {'tag': tag, 'method': method, 'reference_rows': rows * factor, 'base_rows': rows, 'factor': factor,
-              'batch_rows': batch, 'config': config if method == 'bounded' else None, 'trace': trace, 'trim': trim,
+              'batch_rows': batch, 'config': _trial_config(method, config), 'trace': trace, 'trim': trim,
               'budget_mib': budget_mib, 'rss_after_imports_bytes': rss()}
     record['available_bytes_at_admission'] = guard()
     exact = exact_peaks_available()
@@ -280,7 +296,7 @@ def trial(root, out, tag, method, rows, factor, queries, batch, config, trace, t
     arrays = index.arrays()
     record.update(outcome='completed', scores_equal_certificate=True, certificate=certificate,
                   score_sha256=score_hash(scores), resident_array_bytes=sum(a.nbytes for a in arrays.values()),
-                  scratch_bytes=index.scratch_bytes() if method == 'bounded' else None,
+                  scratch_bytes=index.scratch_bytes() if method in BOUNDED_METHODS else None,
                   rss_sampled_by_phase_bytes=mem.peak, os_process_peak_rss_bytes=peak_rss(),
                   window_latency_ms=percentiles(batches), single_query_latency_ms=percentiles(single),
                   query_seconds=sum(batches) / 1e9, queries_per_second=len(q) * 1e9 / sum(batches),
@@ -293,10 +309,24 @@ def _bounded(**kw):
     return {**DEFAULT_BOUNDED, **kw}
 
 
+def _index(**kw):
+    return {**DEFAULT_INDEX, **kw}
+
+
+def _trial_config(method, config):
+    if method == 'bounded':
+        return {key: config[key] for key in ('query_block', 'ref_chunk', 'build_chunk')}
+    if method in BOUNDED_METHODS:
+        return {'build_chunk': config['build_chunk']}
+    return None
+
+
 def _label(method, config):
-    if method != 'bounded':
-        return method
-    return f"bounded-b{config['query_block']}-c{config['ref_chunk']}-k{config['build_chunk']}"
+    if method == 'bounded':
+        return f"bounded-b{config['query_block']}-c{config['ref_chunk']}-k{config['build_chunk']}"
+    if method in BOUNDED_METHODS:
+        return f"{method}-k{config['build_chunk']}"
+    return method
 
 
 def plan(name, repeats):
@@ -311,6 +341,8 @@ def plan(name, repeats):
             jobs.append((tag, method, rows, factor, queries, batch, config, trace, trim))
 
     four = [('brute', None), ('bounded', _bounded()), ('inverted', None), ('color', None)]
+    index_arms = four + [('bounded-inverted', _index()), ('bounded-color-word', _index()),
+                         ('bounded-color-direct', _index())]
     for r in range(repeats):
         if name == 'main':
             for rows in SIZES:
@@ -330,6 +362,23 @@ def plan(name, repeats):
             for rows in (4000, 16000, 30000):
                 add(r, four, rows, trace=True, prefix='trace')
                 add(r, four, rows, trim=True, prefix='trim')
+        elif name == 'index-light':
+            for rows in (4000, 16000):
+                add(r, index_arms, rows)
+        elif name == 'index-main':
+            for rows in SIZES:
+                add(r, index_arms, rows)
+        elif name == 'index-diagnose':
+            for rows in (4000, 16000, 30000):
+                add(r, index_arms, rows, trace=True, prefix='index-trace')
+                add(r, index_arms, rows, trim=True, prefix='index-trim')
+        elif name == 'index-chunks':
+            arms = [('inverted', None), ('color', None)]
+            for build_chunk in (512, 4096, 32768):
+                arms += [('bounded-inverted', _index(build_chunk=build_chunk)),
+                         ('bounded-color-word', _index(build_chunk=build_chunk)),
+                         ('bounded-color-direct', _index(build_chunk=build_chunk))]
+            add(r, arms, 30000)
         else:
             raise ValueError(name)
     return jobs
@@ -348,8 +397,9 @@ def run(root, out, name, repeats, budget_mib):
         if queries:
             cmd += ['--queries', str(queries)]
         if config:
-            cmd += ['--query-block', str(config['query_block']), '--ref-chunk', str(config['ref_chunk']),
-                    '--build-chunk', str(config['build_chunk'])]
+            if 'query_block' in config:
+                cmd += ['--query-block', str(config['query_block']), '--ref-chunk', str(config['ref_chunk'])]
+            cmd += ['--build-chunk', str(config['build_chunk'])]
         cmd += ['--trace'] * trace + ['--trim'] * trim
         result = subprocess.run(cmd, env=env)
         path = out / f'{tag}.json'
@@ -434,7 +484,8 @@ if __name__ == '__main__':
     c = sub.add_parser('run')
     c.add_argument('root', type=Path)
     c.add_argument('out', type=Path)
-    c.add_argument('--plan', choices=['main', 'chunks', 'batch', 'scale', 'diagnose'], required=True)
+    c.add_argument('--plan', choices=['main', 'chunks', 'batch', 'scale', 'diagnose', 'index-light',
+                                      'index-main', 'index-diagnose', 'index-chunks'], required=True)
     c.add_argument('--repeats', type=int, default=3)
     c.add_argument('--budget-mib', type=int, default=512)
     c = sub.add_parser('summarize')

@@ -1,0 +1,21 @@
+[package]
+name = "flow_index"
+version = "0.1.0"
+edition = "2021"
+default-run = "flow-index"
+description = "Rust port of the exact flow-retrieval indexes (brute force, inverted, color-class) in pipeline/"
+publish = false
+
+# No dependencies: builds offline and keeps the port auditable against the Python reference.
+[dependencies]
+
+[features]
+profile-alloc = []
+
+[[bin]]
+name = "flow-index"
+path = "src/bin/flow_index.rs"
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
