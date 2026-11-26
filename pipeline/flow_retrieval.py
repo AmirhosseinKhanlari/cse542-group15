@@ -10,7 +10,8 @@ import numpy as np
 
 def _matrix(x, width):
     x = np.asarray(x)
-    if x.ndim != 2 or x.shape[1] != width or x.dtype.kind not in 'iu' or (x < -1).any():
+    if (x.ndim != 2 or x.shape[1] != width or x.dtype.kind not in 'iu'
+            or (x.dtype.kind == 'i' and x.min(initial=0) < -1)):
         raise ValueError('expected a fixed-width integer bin matrix (missing = -1)')
     return x
 
@@ -110,7 +111,8 @@ class BoundedBruteForce:
     per query instead of a float score per chunk. Scratch memory therefore depends only on the
     three sizes, not on the reference size or the query batch. The search stays exhaustive and exact.
     """
-    def __init__(self, reference, bin_counts, *, query_block=32, ref_chunk=2048, build_chunk=4096):
+    def __init__(self, reference, bin_counts, *, query_block=32, ref_chunk=2048, build_chunk=4096,
+                 packed_only=False):
         if min(query_block, ref_chunk, build_chunk) < 1:
             raise ValueError('block and chunk sizes must be positive')
         self.query_block, self.ref_chunk, self.build_chunk = int(query_block), int(ref_chunk), int(build_chunk)
@@ -136,6 +138,8 @@ class BoundedBruteForce:
             complete = complete and bool((part >= 0).all())
         self.rows = len(ref)
         self.packed = bool(self.bin_counts.max() <= 15 and complete)
+        if packed_only and not self.packed:
+            raise ValueError('packed comparison requires complete references and at most 15 bins per feature')
         if self.packed:
             words = (len(counts) + 15) // 16
             self.data = np.empty((words, self.rows), dtype=np.uint64)
@@ -187,10 +191,16 @@ class BoundedBruteForce:
         return out
 
     def _packed_block(self, block, buffers):
+        best = np.full(len(block), np.iinfo(np.int64).max, dtype=np.int64)
+        for _, mismatches in self._packed_mismatch_tiles(block, buffers):
+            np.minimum(best, mismatches.min(axis=1), out=best)
+        return best
+
+    def _packed_mismatch_tiles(self, block, buffers):
+        """Raw nibble mismatch counts. Each yielded view expires on advancing the iterator."""
         diff_buf, tmp_buf, acc_buf = buffers
         b = len(block)
         packed = _pack(block, self.bin_counts)            # (words, b): one query block, not the batch
-        best = np.full(b, np.iinfo(np.int64).max, dtype=np.int64)
         for j in range(0, self.rows, self.ref_chunk):
             r = self.data[:, j:j + self.ref_chunk]
             m = r.shape[1]
@@ -210,8 +220,7 @@ class BoundedBruteForce:
                 np.multiply(diff, _SUM_BYTES, out=diff)
                 np.right_shift(diff, _U64(56), out=diff)
                 np.add(mismatches, diff, out=mismatches, casting='unsafe')   # each term <= 16
-            np.minimum(best, mismatches.min(axis=1), out=best)
-        return best
+            yield j, mismatches
 
     def _unpacked_block(self, block, buffers):
         matches_buf, common_buf, valid_buf, equal_buf = buffers
