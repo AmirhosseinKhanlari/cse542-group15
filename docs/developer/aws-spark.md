@@ -5,7 +5,10 @@ instances, with a configurable number of workers, and measures execution time, m
 volume and AWS cost. Owner: Wenjun. Status: implemented and run on EC2. Full benchmark on 2026-11-25
 (1 master + 4 workers; 1, 2 and 4 workers; x1 and x10; 3 repeats): every run equal to the sequential
 counts; in-mapper combining (D4) overtakes the sequential pass between 1 and 2 workers and is 2.2× faster
-with 4 workers at x10; 1.93 h, about $0.96 ([results](#full-benchmark-2026-11-25)).
+with 4 workers at x10; 1.93 h, about $0.96 ([results](#full-benchmark-2026-11-25)). The PSI-first EC2 suite of
+the [AWS handoff](../plans/flow-retrieval-agent-handoff.md) on the fixed development workload is implemented and
+tested locally ([below](#distributed-psi-on-the-development-workload-handoff-section-1)); it is **blocked on the
+Git-ignored development inputs** and not yet run on EC2.
 
 This is the distributed PSI slice of research question 2 in the
 [scalable adaptive replay roadmap](../plans/scalable-adaptive-replay.md) ("start with frozen windows and
@@ -49,11 +52,15 @@ about 30 minutes per run on one worker). Skipped runs are listed at the end of `
 | `spark/prepare_psi_data.py` | Builds the benchmark data: reference bins, `x<K>/part-*.parquet`, `manifest.json` (local or `s3://`) |
 | `spark/psi_bench.py` | One Spark application: runs the chosen variants, checks each against S, writes JSON lines |
 | `spark/psi_summary.py` | Markdown table per scale, worker count and variant (median of warm repeats, speedup, cost) |
-| `spark/requirements-spark.txt` | Exact package versions on every node (driver and executors must match) |
+| `spark/requirements-spark.txt` | `pyspark==4.0.1`; nodes install it with `experiments/requirements-flow-retrieval.txt` (the handoff's pins) |
+| `spark/psi_dev.py` | Development-workload PSI suite: `validate` inputs; `run` sequential reference or Spark workers (handoff section 1) |
+| `spark/psi_dev_summary.py` | Markdown table of a development-workload run (speedups, latency, cost, correctness, per-node memory) |
 | `scripts/aws_spark_cluster.sh` | From CloudShell: `up N` / `status` / `down CLUSTER` |
 | `scripts/aws_spark_node.sh` | User data for master and workers (filled in by `aws_spark_cluster.sh`) |
 | `scripts/aws_spark_bench.sh` | On the master: prepare data if missing, run every worker count and scale, upload results |
+| `scripts/aws_psi_dev_bench.sh` | On the master: validate, sequential reference, 1/2/4 worker hosts per scheme and replica factor, upload |
 | `tests/test_spark_psi.py` | Bins and PSI equal the detector's; D1-D4 equal S in Spark local mode (skipped without pyspark and Java) |
+| `tests/test_psi_dev.py` | Reducer equals the in-memory detector; ties, NaN/inf, uneven and empty shards; duplicate, missing, late and stale results; first-mismatch and trace reports; Spark equals sequential with replicas and both schemes |
 
 ## Benchmark data
 
@@ -173,12 +180,32 @@ One JSON line per application, variant and repeat in `results.jsonl`:
 | `shuffle_write_bytes`, `shuffle_read_bytes`, `shuffle_write_records` | Shuffle volume; for RDD variants records are pickled batches, so compare bytes |
 | `memory_spilled_bytes`, `disk_spilled_bytes`, `peak_execution_memory` | Spills and Spark's execution-memory peak |
 | `peak_executor_jvm_heap_bytes`, `peak_executor_python_rss_bytes` | Highest executor JVM heap and Python worker memory so far in the application (sampled every 0.5 s) |
+| `executor_peaks` | The same peaks per executor (one per worker node): host, Python worker RSS, executor JVM RSS and heap; `summary.md` lists them per node |
+| `keys`, `values`, `counts_digest`, `psi_digest`, `psi_on` | Exact digests of the result (below) and where PSI was computed (`driver` or `reducers`) |
 | `driver_peak_rss_bytes` | Driver process peak RSS |
 | `cost_usd`, `nodes_billed`, `price_per_hour` | `(workers + 1) × price × wall_s / 3600`: the run priced on a cluster of exactly its size (`summary.md` prices S as one machine) |
 | `workers`, `scale`, `rows`, `files`, `window`, `repeat`, `label`, `session_start_s`, `python` | Run description |
 
 `summary.md` gives the median of the warm repeats (repeat 0 is reported as the cold run), speedup over one
-worker, and the equality check per group. `cluster.json` adds the whole cluster's bill so far: every node
+worker and over S, the equality check per group, and a per-node memory table.
+
+**Exact digests.** Every run reports `keys` (window-feature pairs), `values` (finite values counted) and two
+64-bit digests: the sum, modulo 2^64, of a BLAKE2b hash of every `(window, feature, counts)` and of every
+`(window, feature, PSI)`. The sums do not depend on partitioning or order, so the driver can check a
+distributed result against the sequential one without holding either. A run equals S when keys, values
+and both digests match; with `--psi-on driver` the full counts and PSI table are also compared directly
+whenever S ran in the same application. A digest collision has probability about 2^-64.
+
+**Reducer-side PSI (`--psi-on reducers`, S and D4).** Collecting every window's counts on the driver grows
+with the data (at x100, about 7.5 million window-feature arrays). In this mode each `(window, feature)` is
+finalised where it is reduced: its smoothing and PSI are computed there and only the digests are combined
+(`treeReduce`); S streams the files in row order and closes each window as soon as no later file can hold
+it. This follows the roadmap's contract (sum integer counts first, compute PSI once, never average shard
+PSI). D1-D3 keep collecting on the driver; they run at x1 only.
+
+**Sequential truth once per scale.** `aws_spark_bench.sh` passes `--truth results/.../truth_x<K>.json`: the
+first application of a scale runs and times S and saves its digests; later applications (other worker
+counts) reuse them and do not rerun S. `cluster.json` adds the whole cluster's bill so far: every node
 since the master booted, idle workers and setup included (the actual charge, not the per-run cost).
 
 ## Full benchmark (2026-11-25)
@@ -232,6 +259,95 @@ cell.
 
 **Cost.** Whole cluster 1.93 h × 5 nodes: $0.93 EC2 + $0.03 EBS (estimate from `cluster.json`), including
 setup and preparing x10 in S3.
+
+## Distributed PSI on the development workload (handoff section 1)
+
+The handoff's primary deliverable: PSI-only, model-free monitoring of the **130 development windows × 1,000
+flows** (`results/parallel_store_20261125`, eight ordered 125-row shards per window) on one coordinator and 1, 2
+and 4 EC2 worker hosts, against a direct sequential reference on the same instance type. `spark/psi_dev.py`
+(Spark is only the transport between hosts):
+
+- **Workers** get versioned tasks (`psi-dev/1`) naming run, replica, window, shard, row count and row digest,
+  feature order and the frozen reference/threshold hashes; they reject any other version. They read their
+  shard (S3 or a verified worker-local copy), bin with `drift_psi.bin_indices` and return integer counts per
+  feature/bin and valid-row totals (the counting of `pipeline/parallel_replay.map_partition`, without the
+  forest). Workers never see labels or capture identities.
+- **The coordinator** (the driver) checks membership, identities, row digests, offsets and completeness,
+  drops exact duplicate results and rejects conflicting, missing or stale ones, sums the counts, then applies
+  `drift_psi._smooth`, `drift_psi.psi` and the existing threshold rule (`drift_psi.alarms`, PSI component)
+  once per window, in window order (`pipeline/parallel_replay.reduce_batch`, PSI-only). Shard PSI values are
+  never averaged.
+- **Equivalence gates.** Every run is compared with the sequential reference: exact integer counts, valid
+  totals, NaN masks, PSI values and alarm flags, with the first differing window reported and exit status 3.
+  Replica 0 is compared with the saved development trace (`bounded_memory_profile_20261125/events.jsonl`,
+  `psi_alarm`, not the combined alarm): identical alarm flags required, PSI differences reported (the trace
+  was recorded on another platform). Replicas must equal their original windows.
+- **Validation before publishing tasks** (`psi_dev.py validate`, coordinator only): store manifest SHA-256
+  `8a428b95…`, every worker file and label sidecar against the manifest, row identities per shard, worker
+  files holding only `id` and `x`, the capture allowlist (sidecar captures within the v3 development replay
+  and not reserved), and the reference, threshold and trace hashes from the handoff.
+- **Measured per run:** wall time, flows/s, windows/s, window latency p50/p95, per-task read and bin time,
+  stragglers (p95 over windows of slowest/median task), coordinator reduce + smooth + alarm time, result and
+  task payload bytes, bytes read, coordinator and per-node peak memory, cost per run and per million flows.
+  **Cold** = a fresh Spark application reading from S3 (with session start and executor registration in
+  `cold_end_to_end_s`); **warm** = the store pre-staged on every worker host's disk (verified copies), three
+  repeats.
+- **Strong scaling** at fixed volume, inputs, partition scheme, worker resources (one executor of 2 cores per
+  host, one numeric thread) and jobs in flight (8). Two schemes: `1x1` (one window per Spark job, one shard
+  per task: per-window latency) and `16x8` (16 windows per job, one window per task: Spark's per-task cost
+  amortised). **Synthetic volume:** replicas 1, 4, 8 repeat whole windows with their own `(replica, window)`
+  identities and unchanged boundaries (130, 520, 1,040 windows); labelled synthetic.
+- **Environment:** every node installs `pyspark==4.0.1` plus `experiments/requirements-flow-retrieval.txt`
+  (numpy 1.26.4, pandas 2.3.3, pyarrow 23.0.1, ...), the versions of the Mac trace.
+
+**Local check (sandbox, not a result):** on a synthetic 130-window store in the same format, a standalone
+master with two workers on one 2-core machine gave exact equality with the sequential reference and with a
+synthetic trace at every worker count, scheme and replica factor. It also showed why the scheme matters: a
+shard takes about 1.5 ms to read and bin, while each Spark task costs tens of milliseconds to schedule, so
+`1x1` mostly measures scheduling. Timings on EC2 decide.
+
+**Inputs needed (blocker).** Only Kalvin has these Git-ignored files; the handoff forbids regenerating them
+from the shared raw dataset. Upload once, keeping the names:
+
+```sh
+aws s3 sync parallel_store_20261125/ s3://cse542-g15/inputs/psi-dev/parallel_store_20261125/
+aws s3 cp events.jsonl s3://cse542-g15/inputs/psi-dev/bounded_memory_profile_20261125/events.jsonl
+aws s3 cp thresholds.json s3://cse542-g15/data/psi/frozen/thresholds.json   # only if not in inputs/v3
+```
+
+**Run** (from CloudShell; 1 coordinator + 4 workers, 10 vCPU):
+
+```sh
+scripts/aws_spark_cluster.sh up 4 --script aws_psi_dev_bench.sh --autorun "--workers 1,2,4 --replicas 1,4,8 --repeats 3"
+```
+
+Results: `s3://cse542-g15/results/psi_dev/<tag>_<cluster>_<time>/` with `validation.json`, `results.jsonl`,
+`truth/` (sequential results per replica factor), `summary.md` (`spark/psi_dev_summary.py`), `cluster.json`,
+`host.txt`, `pip-freeze.txt`, `run.log`. **Estimate:** the sequential reference takes seconds; Spark runs are
+dominated by scheduling, about 1-2 h for both schemes, three worker counts and three replica factors, so about
+**$0.70-1.00** for 5 nodes. The plan's "do four only if the pair is correct" is met by order: 1 and 2 workers run
+first and any mismatch stops the run.
+
+## Supplementary: large-volume scaling (optional)
+
+Lower priority than the development-workload suite above. Prepared and tested locally (standalone master with two workers: all digests equal across
+driver mode, reducer mode, streaming S and the cached truth); not yet run on EC2:
+
+```sh
+scripts/aws_spark_cluster.sh up 8 --hours 5 --autorun "--workers 1,2,4,8 --scales 10,100 --variants S,D4 --repeats 3 --psi-on reducers --tag scale"
+```
+
+- **Questions.** Does D4's advantage over S grow from 13.2 million (x10) to 132 million flows (x100), and
+  how far does it scale to 8 workers? What does moving PSI to the reducers cost or save at x10 (compare
+  with the full benchmark's driver-mode D4)? What is each node's peak memory?
+- **Scope.** S and D4 only: D2 never overtook S, and D1/D3 are limited to x1. x100 is 140 copies of the
+  14-file x1, i.e. 1,400 map tasks and about 14 GB in `s3://cse542-g15/data/psi/x100/` (synthetic copies;
+  about $0.32 per month while kept).
+- **Needs 18 vCPU** (1 + 8 m7i-flex.large). If the account quota is lower, use `up 7` with
+  `--workers 1,2,4,7` (16 vCPU) or fewer.
+- **Estimate.** From the full benchmark: x10 about 15 minutes; preparing x100 about 15 minutes; x100 S once
+  (3 × about 12 minutes) and D4 on 1, 2, 4, 8 workers (about 46, 23, 15 and 8 minutes); about 2.8 h of
+  9 nodes in all, **about $2.40** (with 8 nodes about $2.10).
 
 ## Pilot results (local, not EC2)
 
@@ -293,7 +409,8 @@ S3 storage for the benchmark data (x1 and x10, about 1.5 GB) is about $0.04 per 
 - Repeat 0 includes Python worker start-up and S3 metadata; compare warm medians.
 - The nodes install `spark/requirements-spark.txt` on Python 3.12; the detector itself is not retrained,
   so the scikit-learn version question of the main AWS pipeline does not arise here.
-- Memory is reported as the highest value over the executors of an application, not per node.
+- Before 2026-11-26 memory was reported only as the highest value over the executors of an application;
+  runs since then also record it per executor (node).
 - D3 builds its DataFrame from Python records row by row, so its time is dominated by Python-to-JVM
   conversion rather than Spark SQL's aggregation; a vectorised variant (`mapInArrow`) would isolate the
   aggregation. Treat the current D3 as "row-wise DataFrame".

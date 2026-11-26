@@ -4,7 +4,7 @@
 #
 # Every node: hard power-off after MAX_HOURS, Java 17, Python venv /opt/venv with spark/requirements-spark.txt.
 # Master: Spark master on :7077 (UI :8080); clones the code bundle to /home/ubuntu/cse542-group15; with
-#         AUTORUN set, runs scripts/aws_spark_bench.sh $AUTORUN and then powers off.
+#         AUTORUN set, runs scripts/$SCRIPT $AUTORUN (default aws_spark_bench.sh) and then powers off.
 # Worker: Spark worker registered with the master; powers off when the master has been unreachable for
 #         10 minutes (so stopping or terminating the master ends the whole cluster).
 # Progress: /var/log/cloud-init-output.log on each node.
@@ -20,6 +20,7 @@ MAX_HOURS=__MAX_HOURS__
 WORKER_CORES=__WORKER_CORES__
 WORKER_MEMORY=__WORKER_MEMORY__
 AUTORUN="__AUTORUN__"
+SCRIPT=__SCRIPT__
 
 set -euxo pipefail
 shutdown -h +$((MAX_HOURS * 60))
@@ -61,7 +62,7 @@ if [ "$ROLE" = master ]; then
     if [ -n "$AUTORUN" ]; then
         # Wait for the workers to register before benchmarking (aws_spark_bench.sh waits again per run).
         sleep 60
-        sudo -u ubuntu -H bash -lc "cd ~/cse542-group15 && scripts/aws_spark_bench.sh $AUTORUN" || true
+        sudo -u ubuntu -H bash -lc "cd ~/cse542-group15 && scripts/$SCRIPT $AUTORUN" || true
         shutdown -h +1
     fi
 else

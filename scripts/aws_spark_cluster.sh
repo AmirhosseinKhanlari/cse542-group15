@@ -6,6 +6,10 @@
 # Usage:
 #   scripts/aws_spark_cluster.sh up N [--type T] [--hours H] [--autorun "BENCH ARGS"]
 #       e.g. up 4 --autorun "--workers 1,2,4 --scales 1,10 --local"
+#   scripts/aws_spark_cluster.sh up 4 --script aws_psi_dev_bench.sh --autorun "--workers 1,2,4"
+#   scripts/aws_spark_cluster.sh up 0 --script aws_retrieval_bench.sh --autorun "--tag retrieval"
+#       --script picks the autorun benchmark: aws_spark_bench.sh (default), aws_psi_dev_bench.sh (development
+#       workload, handoff section 1) or aws_retrieval_bench.sh (one instance, no workers).
 #       Launch 1 master + N workers (default type m7i-flex.large, hard limit 4 h). With --autorun the master
 #       runs scripts/aws_spark_bench.sh BENCH ARGS when ready, uploads the results and powers off; the
 #       workers follow within ~10 minutes. Prints the cluster id.
@@ -26,7 +30,7 @@ SG_NAME=${SG_NAME:-cse542-spark}
 WORKER_CORES=${WORKER_CORES:-2}
 WORKER_MEMORY=${WORKER_MEMORY:-6g}
 
-usage() { sed -n '2,18p' "$0"; exit 2; }
+usage() { sed -n '2,22p' "$0"; exit 2; }
 
 security_group() {
     local vpc sg
@@ -53,7 +57,9 @@ values = {"ROLE": role, "MASTER_IP": master_ip, "CLUSTER": os.environ["CLUSTER"]
           "CODE": os.environ["CODE"], "BRANCH": os.environ["BRANCH"], "MAX_HOURS": os.environ["HOURS"], "REGION": os.environ["AWS_REGION"],
           "WORKER_CORES": os.environ["WORKER_CORES"], "WORKER_MEMORY": os.environ["WORKER_MEMORY"],
           "AUTORUN": os.environ.get("AUTORUN", "") if role == "master" else "",
-          "REQUIREMENTS": open("spark/requirements-spark.txt").read().strip()}
+          "SCRIPT": os.environ.get("SCRIPT", "aws_spark_bench.sh"),
+          "REQUIREMENTS": (open("spark/requirements-spark.txt").read().strip() + "\n"
+                           + open("experiments/requirements-flow-retrieval.txt").read().strip())}
 for key, value in values.items():
     text = text.replace(f"__{key}__", value)
 import re
@@ -82,18 +88,21 @@ cmd=${1:-}; shift || true
 case "$cmd" in
     up)
         N=${1:?usage: up N}; shift
-        TYPE=m7i-flex.large; HOURS=4; AUTORUN=
+        TYPE=m7i-flex.large; HOURS=4; AUTORUN=; SCRIPT=aws_spark_bench.sh
         while [ $# -gt 0 ]; do
             case "$1" in
                 --type) TYPE=$2; shift 2 ;;
                 --hours) HOURS=$2; shift 2 ;;
                 --autorun) AUTORUN=$2; shift 2 ;;
+                --script) SCRIPT=$2; shift 2 ;;
                 *) usage ;;
             esac
         done
         case "$AUTORUN" in *[\"\'\$\`\\]*) echo "--autorun: no quotes, \$, backticks or backslashes (use comma lists)" >&2; exit 2 ;; esac
+        case "$SCRIPT" in aws_spark_bench.sh|aws_psi_dev_bench.sh|aws_retrieval_bench.sh) ;;
+            *) echo "--script: aws_spark_bench.sh, aws_psi_dev_bench.sh or aws_retrieval_bench.sh" >&2; exit 2 ;; esac
         CLUSTER=spark-$(date -u +%m%d-%H%M)
-        export CLUSTER BUCKET CODE BRANCH HOURS WORKER_CORES WORKER_MEMORY AUTORUN
+        export CLUSTER BUCKET CODE BRANCH HOURS WORKER_CORES WORKER_MEMORY AUTORUN SCRIPT
         aws s3 ls "s3://$BUCKET/$CODE" >/dev/null || { echo "s3://$BUCKET/$CODE not found: publish the branch first" >&2; exit 1; }
         AMI=$(aws ssm get-parameter --name /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id \
             --query Parameter.Value --output text)
@@ -101,12 +110,14 @@ case "$cmd" in
         read -r MASTER_ID MASTER_IP SUBNET < <(launch master 1 "" "")
         if [ -z "${MASTER_ID:-}" ] || [ -z "${MASTER_IP:-}" ]; then echo "master launch failed" >&2; exit 1; fi
         echo "master  $MASTER_ID  $MASTER_IP  ($SUBNET)"
-        if ! workers_out=$(launch worker "$N" "$MASTER_IP" "$SUBNET"); then
+        if [ "$N" = 0 ]; then
+            workers_out=
+        elif ! workers_out=$(launch worker "$N" "$MASTER_IP" "$SUBNET"); then
             echo "worker launch failed (vCPU quota or instance-type limit?); terminating the master" >&2
             aws ec2 terminate-instances --instance-ids "$MASTER_ID" >/dev/null
             exit 1
         fi
-        echo "$workers_out" | while read -r id ip _; do echo "worker  $id  $ip"; done
+        [ -n "$workers_out" ] && echo "$workers_out" | while read -r id ip _; do echo "worker  $id  $ip"; done
         echo
         echo "Cluster $CLUSTER: 1 master + $N x $TYPE, hard limit $HOURS h (Spark master spark://$MASTER_IP:7077)."
         echo "Setup takes ~5 minutes. Connect to the master with EC2 Instance Connect; progress is in"

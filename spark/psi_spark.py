@@ -18,8 +18,10 @@ S3 connector is needed. One Parquet file is one input split / map task.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import operator
+import struct
 import time
 import urllib.request
 from dataclasses import dataclass
@@ -62,19 +64,67 @@ def smooth(counts: np.ndarray) -> np.ndarray:
     return p / p.sum()
 
 
+def feature_psi(c: np.ndarray, exp: np.ndarray) -> float:
+    """PSI of one window and feature from its bin counts; NaN without finite values (drift_psi)."""
+    if c.sum() == 0:
+        return float("nan")
+    a = smooth(c.astype(float))
+    return float(np.sum((a - exp) * np.log(a / exp)))
+
+
+def expected(ref: dict) -> list[np.ndarray]:
+    return [np.asarray(r["expected"], dtype=float) for r in ref.values()]
+
+
 def psi_table(ref: dict, counts: dict) -> np.ndarray:
     """(windows x features) PSI from dense counts {window: [array per feature]}; NaN where a window has
     no finite value of a feature (drift_psi.psi_from_bins)."""
-    exps = [np.asarray(r["expected"], dtype=float) for r in ref.values()]
+    exps = expected(ref)
     windows = sorted(counts)
     res = np.full((len(windows), len(exps)), np.nan)
     for i, w in enumerate(windows):
         for j, exp in enumerate(exps):
-            c = counts[w][j]
-            if c.sum() > 0:
-                a = smooth(c.astype(float))
-                res[i, j] = float(np.sum((a - exp) * np.log(a / exp)))
+            res[i, j] = feature_psi(counts[w][j], exp)
     return res
+
+
+# ------------------------------------------------------------------ order-independent exact digests
+# For large scales the counts stay on the executors: each (window, feature) is finalised where it is
+# reduced, and only these digests reach the driver. A digest is the sum (mod 2^64) of a 64-bit BLAKE2b
+# hash of every key with its counts or PSI value, so it does not depend on partitioning or order.
+MASK = (1 << 64) - 1
+NAN = struct.pack("<d", float("nan"))
+
+
+def _h(data: bytes) -> int:
+    return int.from_bytes(hashlib.blake2b(data, digest_size=8).digest(), "little")
+
+
+def key_digests(w: int, j: int, c: np.ndarray, exp: np.ndarray) -> tuple[int, int, int, int]:
+    """(keys, finite values, counts hash, PSI hash) of one finalised (window, feature)."""
+    c = np.asarray(c, dtype="<i8")
+    head = struct.pack("<qi", int(w), int(j))
+    psi = feature_psi(c, exp)
+    psi_bytes = NAN if psi != psi else struct.pack("<d", psi)
+    return 1, int(c.sum()), _h(head + c.tobytes()), _h(head + psi_bytes)
+
+
+def add_digests(a, b):
+    return a[0] + b[0], a[1] + b[1], (a[2] + b[2]) & MASK, (a[3] + b[3]) & MASK
+
+
+def digest_of_counts(ref: dict, counts: dict) -> dict:
+    """The same digests for counts held on the driver ({window: [array per feature]})."""
+    exps = expected(ref)
+    total = (0, 0, 0, 0)
+    for w, row in counts.items():
+        for j, c in enumerate(row):
+            total = add_digests(total, key_digests(w, j, c, exps[j]))
+    return as_digest(total)
+
+
+def as_digest(t) -> dict:
+    return {"keys": t[0], "values": t[1], "counts_digest": f"{t[2]:016x}", "psi_digest": f"{t[3]:016x}"}
 
 
 # ------------------------------------------------------------------ input files (local or S3)
@@ -171,6 +221,51 @@ def dense(ref: dict, items) -> dict:
     return out
 
 
+def sequential_digest(parts: list[str], ref: dict, window: int) -> dict:
+    """S with bounded memory: read the files in row order, keep only the windows still open, and digest
+    each window as soon as no later file can contain it (row_ids increase across sorted files)."""
+    sizes, exps = n_bins(ref), expected(ref)
+    total, open_rows = (0, 0, 0, 0), {}
+    for i, uri in enumerate(parts):
+        for (w, j), c in part_histograms(uri, ref, window):
+            row = open_rows.setdefault(w, [np.zeros(n, dtype=np.int64) for n in sizes])
+            row[j] += c
+        nxt = first_window(parts[i + 1], window) if i + 1 < len(parts) else None
+        for w in sorted(open_rows):
+            if nxt is not None and w >= nxt:
+                break
+            for j, c in enumerate(open_rows.pop(w)):
+                total = add_digests(total, key_digests(w, j, c, exps[j]))
+    return as_digest(total)
+
+
+def first_window(uri: str, window: int) -> int:
+    """Smallest window id in a file, from the Parquet row_id statistics (no data read)."""
+    import pyarrow.parquet as pq
+    fs, path = _fs_and_path(uri)
+    meta = pq.ParquetFile(fs.open_input_file(path)).metadata
+    col = meta.schema.to_arrow_schema().get_field_index("row_id")
+    lows = [meta.row_group(g).column(col).statistics.min for g in range(meta.num_row_groups)]
+    return int(min(lows)) // window
+
+
+def run_variant_reducers(spark, variant: str, parts: list[str], ref: dict, window: int) -> dict:
+    """Like run_variant, but PSI is computed where each (window, feature) is reduced; returns digests.
+    Implemented for S (streaming on the driver) and D4."""
+    if variant == "S":
+        return sequential_digest(parts, ref, window)
+    if variant != "D4":
+        raise ValueError(f"--psi-on reducers is implemented for S and D4, not {variant}")
+    sc = spark.sparkContext
+    ref_b = sc.broadcast(ref)
+    exps_b = sc.broadcast(expected(ref))
+    files = sc.parallelize(parts, len(parts))
+    reduced = files.flatMap(lambda u: part_histograms(u, ref_b.value, window)).reduceByKey(np.add)
+    total = reduced.map(lambda kv: key_digests(kv[0][0], kv[0][1], kv[1], exps_b.value[kv[0][1]])) \
+                   .treeReduce(add_digests, depth=2)
+    return as_digest(total)
+
+
 def run_sequential(parts: list[str], ref: dict, window: int) -> dict:
     items = []
     for uri in parts:
@@ -255,7 +350,7 @@ def executor_peaks(spark) -> dict:
     """Peak JVM heap and Python worker RSS over executors (needs spark.executor.processTreeMetrics.enabled)."""
     sc = spark.sparkContext
     base = f"{sc.uiWebUrl}/api/v1/applications/{sc.applicationId}"
-    jvm, py, n = 0, 0, 0
+    jvm, py, n, per = 0, 0, 0, []
     for e in _get(f"{base}/allexecutors"):
         if e.get("id") == "driver":
             continue
@@ -263,15 +358,23 @@ def executor_peaks(spark) -> dict:
         m = e.get("peakMemoryMetrics") or {}
         jvm = max(jvm, m.get("JVMHeapMemory", 0))
         py = max(py, m.get("ProcessTreePythonRSSMemory", 0))
-    return {"executors": n, "peak_executor_jvm_heap_bytes": jvm, "peak_executor_python_rss_bytes": py}
+        per.append({"executor": e.get("id"), "host": str(e.get("hostPort", "")).split(":")[0],
+                    "active": bool(e.get("isActive")), "jvm_heap_bytes": m.get("JVMHeapMemory", 0),
+                    "jvm_rss_bytes": m.get("ProcessTreeJVMRSSMemory", 0),
+                    "python_rss_bytes": m.get("ProcessTreePythonRSSMemory", 0)})
+    return {"executors": n, "peak_executor_jvm_heap_bytes": jvm, "peak_executor_python_rss_bytes": py,
+            "executor_peaks": per}
 
 
-def timed(spark, variant: str, parts, ref, window, job_group: str):
-    """Run one variant; return (counts, wall seconds, stage totals or None)."""
+def timed(spark, variant: str, parts, ref, window, job_group: str, psi_on: str = "driver"):
+    """Run one variant; return (counts or digests, wall seconds, stage totals or None)."""
     if variant != "S":
         spark.sparkContext.setJobGroup(job_group, f"PSI counts {variant}")
     start = time.perf_counter()
-    counts = run_variant(spark, variant, parts, ref, window)
+    # Reducer-side PSI exists for S and D4; the record-per-value variants (D1-D3, x1-x10 only) keep
+    # collecting their counts on the driver.
+    run = run_variant_reducers if psi_on == "reducers" and variant in ("S", "D4") else run_variant
+    counts = run(spark, variant, parts, ref, window)
     wall = time.perf_counter() - start
     totals = stage_totals(spark, job_group) if variant != "S" and spark is not None else None
     return counts, wall, totals

@@ -5,10 +5,14 @@
 #
 # Usage: scripts/aws_spark_bench.sh [--workers 1,2,4] [--scales 1,10] [--variants S,D1,D2,D3,D4]
 #                                   [--repeats 3] [--window 1000] [--local] [--tag NAME]
+#                                   [--psi-on driver|reducers] [--max-d2-rows N]
 #   Lists are comma-separated (no spaces), so the command fits in aws_spark_cluster.sh --autorun.
 #   --workers   worker counts to use, one Spark application each (each must be <= the cluster's workers)
 #   --scales    ×K copies of the flows; prepared under s3://$BUCKET/data/psi/x<K> if missing
 #   --local     also run each scale in Spark local mode on the master alone (single-node reference)
+#   --psi-on    reducers: PSI is computed where each (window, feature) is reduced and only exact digests
+#               reach the driver (S and D4 only; needed from about x50 on). Default driver.
+#   The sequential result is computed once per scale (truth_x<K>.json) and reused by later applications.
 # Environment: BUCKET (cse542-g15), INPUTS (inputs/v3), DATA (s3://$BUCKET/data/psi),
 #   REFERENCE (the frozen detector reference; default: from INPUTS, else s3://$BUCKET/data/psi/frozen/reference.json),
 #   SPARK_MASTER_URL (set on the master), PRICE_PER_HOUR (default: looked up for the instance type),
@@ -17,7 +21,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -f /etc/profile.d/spark.sh ] && . /etc/profile.d/spark.sh
 
-workers=1,2,4; scales=1,10; variants=S,D1,D2,D3,D4; repeats=3; window=1000; local=0; tag=bench
+workers=1,2,4; scales=1,10; variants=S,D1,D2,D3,D4; repeats=3; window=1000; local=0; tag=bench; psi_on=driver; max_d2=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --workers) workers=$2; shift 2 ;;
@@ -27,7 +31,9 @@ while [ $# -gt 0 ]; do
         --window) window=$2; shift 2 ;;
         --local) local=1; shift ;;
         --tag) tag=$2; shift 2 ;;
-        *) sed -n '2,16p' "$0"; exit 2 ;;
+        --psi-on) psi_on=$2; shift 2 ;;
+        --max-d2-rows) max_d2=$2; shift 2 ;;
+        *) sed -n '2,20p' "$0"; exit 2 ;;
     esac
 done
 : "${BUCKET:?set BUCKET}"
@@ -73,7 +79,7 @@ PY
 }
 trap finish EXIT
 echo "Cluster ${SPARK_CLUSTER:-?} master $SPARK_MASTER_URL ($itype at \$$price/h); commit $(git rev-parse --short HEAD)"
-echo "workers: $workers; scales: $scales; variants: $variants; repeats: $repeats; window: $window"
+echo "workers: $workers; scales: $scales; variants: $variants; repeats: $repeats; window: $window; PSI on: $psi_on"
 
 # Wait (up to 15 minutes) until the cluster has enough workers registered.
 ui=http://${SPARK_MASTER_URL#spark://}; ui=${ui%:7077}:8080/json/
@@ -103,18 +109,19 @@ aws s3 cp "$data/manifest.json" "$root/data_manifest.json" --only-show-errors ||
 run() {   # run LABEL -- spark-submit args
     local label=$1; shift
     echo "=== $label"
-    spark-submit --conf spark.driver.memory=3g "$@" spark/psi_bench.py --data "$data" --window "$window" \
+    spark-submit --conf spark.driver.memory=3g --conf spark.driver.maxResultSize=2g "$@" spark/psi_bench.py \
+        --data "$data" --window "$window" --psi-on "$psi_on" --max-d2-rows "$max_d2" \
         --variants $variants --repeats "$repeats" --price-per-hour "$price" --executor-memory "${EXECUTOR_MEMORY:-5g}" --label "$label" \
         --out "$root/results.jsonl" "${BENCH_ARGS[@]}"
 }
 
 for k in $scales; do
     for n in $workers; do
-        BENCH_ARGS=(--scale "$k" --workers "$n")
+        BENCH_ARGS=(--scale "$k" --workers "$n" --truth "$root/truth_x$k.json")
         run "x$k-w$n" --master "$SPARK_MASTER_URL"
     done
     if [ "$local" = 1 ]; then
-        BENCH_ARGS=(--scale "$k" --nodes 1)
+        BENCH_ARGS=(--scale "$k" --nodes 1 --truth "$root/truth_x$k.json")
         run "x$k-local" --master "local[2]"
     fi
 done

@@ -50,6 +50,20 @@ class BinningMatchesDetector(unittest.TestCase):
             expected = drift_psi.score_window(self.ref, rows).to_numpy()
             np.testing.assert_allclose(table[i], expected, rtol=0, atol=1e-12)
 
+    def test_streaming_sequential_digest_equals_full_counts(self):
+        # Windows of 1,500 straddle the files of 2,000 rows; the streaming pass must close each window
+        # only after its last file and give the digests of the full counts.
+        with tempfile.TemporaryDirectory() as tmp:
+            for i, start in enumerate(range(0, len(self.df), 2000)):
+                self.df.iloc[start:start + 2000].to_parquet(f"{tmp}/part-{i:05d}.parquet", index=False)
+            parts = ps.list_parts(tmp)
+            full = ps.run_sequential(parts, self.ref, 1500)
+            self.assertEqual(ps.sequential_digest(parts, self.ref, 1500), ps.digest_of_counts(self.ref, full))
+            # A changed count changes the digest.
+            full[0][0][0] += 1
+            self.assertNotEqual(ps.sequential_digest(parts, self.ref, 1500)["counts_digest"],
+                                ps.digest_of_counts(self.ref, full)["counts_digest"])
+
 
 @unittest.skipUnless(shutil.which("java") and __import__("importlib").util.find_spec("pyspark"),
                      "needs pyspark and Java")
@@ -80,6 +94,11 @@ class SparkVariantsEqualSequential(unittest.TestCase):
                 got = ps.run_variant(self.spark, variant, self.parts, self.ref, 2500)
                 self.assertTrue(ps.equal_counts(got, truth))
                 np.testing.assert_array_equal(ps.psi_table(self.ref, got), ps.psi_table(self.ref, truth))
+
+    def test_reducer_side_psi_gives_the_sequential_digests(self):
+        truth = ps.digest_of_counts(self.ref, ps.run_variant(None, "S", self.parts, self.ref, 2500))
+        self.assertEqual(ps.run_variant_reducers(None, "S", self.parts, self.ref, 2500), truth)
+        self.assertEqual(ps.run_variant_reducers(self.spark, "D4", self.parts, self.ref, 2500), truth)
 
     def test_stage_metrics_are_read_back(self):
         counts, wall, totals = ps.timed(self.spark, "D2", self.parts, self.ref, 2500, "metrics-test")

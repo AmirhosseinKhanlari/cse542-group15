@@ -54,6 +54,9 @@ Run any experiment job above on EC2 from frozen inputs in S3; see the [AWS pipel
 | `aws_spark_cluster.sh up N` / `status` / `down CLUSTER` | From CloudShell: start a Spark cluster of 1 master + N workers (optionally running the benchmark unattended), list it, or terminate it ([guide](../docs/developer/aws-spark.md)). |
 | `aws_spark_node.sh` | User-data template for the Spark nodes, filled in by `aws_spark_cluster.sh`. |
 | `aws_spark_bench.sh [--workers 1,2,4] [--scales 1,10] ...` | On the Spark master: prepare the partitioned PSI data in S3 if missing, run the distributed PSI benchmark per worker count and scale, upload results and `summary.md`. |
+| `aws_psi_dev_bench.sh [--workers 1,2,4] [--replicas 1,4,8] [--schemes 1x1,16x8]` | On the Spark master (`aws_spark_cluster.sh up 4 --script aws_psi_dev_bench.sh`): the handoff's PSI-first suite on the 130 development windows: input validation, sequential reference, 1/2/4 worker hosts, exact parity and trace checks; uploads results ([guide](../docs/developer/aws-spark.md#distributed-psi-on-the-development-workload-handoff-section-1)). |
+| `aws_retrieval_bench.sh [--subset-only] [--budgets 256,512,...]` | On one instance (`aws_spark_cluster.sh up 0 --script aws_retrieval_bench.sh`): the handoff's 18-trial retrieval subset (1,000 and 30,000 rows), then cgroup memory budgets on verified synthetic copies; uploads results ([guide](../docs/developer/aws-retrieval.md)). |
+| `retrieval_summary.py RUN_DIR` | Markdown tables of a retrieval run (original matrix, scaling, budgets, cost). |
 
 Experiment wrappers must keep writing to `$OUTPUT` and stay executable; `tests/test_aws_contract.py` checks this.
 
