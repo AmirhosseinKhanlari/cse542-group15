@@ -2,9 +2,10 @@
 
 Computes the drift detector's PSI histogram counts as a MapReduce job on a Spark standalone cluster of EC2
 instances, with a configurable number of workers, and measures execution time, memory, throughput, shuffle
-volume and AWS cost. Owner: Wenjun. Status: implemented, tested locally, and a first EC2 pilot (1 master +
-2 workers, x1, one repeat) on 2026-11-25: all variants equal to S, about $0.07
-([results](#ec2-pilot-2026-11-25)). The full benchmark has not been run yet.
+volume and AWS cost. Owner: Wenjun. Status: implemented and run on EC2. Full benchmark on 2026-11-25
+(1 master + 4 workers; 1, 2 and 4 workers; x1 and x10; 3 repeats): every run equal to the sequential
+counts; in-mapper combining (D4) overtakes the sequential pass between 1 and 2 workers and is 2.2× faster
+with 4 workers at x10; 1.93 h, about $0.96 ([results](#full-benchmark-2026-11-25)).
 
 This is the distributed PSI slice of research question 2 in the
 [scalable adaptive replay roadmap](../plans/scalable-adaptive-replay.md) ("start with frozen windows and
@@ -120,13 +121,13 @@ cd cse542-group15
 
 After publishing a new commit, `git pull` there from the new bundle (or delete the folder and clone again).
 
-**3. Pilot** (about 15 minutes, under $0.10): 2 workers, x1 only, one repeat.
+**3. Pilot** (about 15 minutes, about $0.08): 2 workers, x1 only, one repeat.
 
 ```sh
 scripts/aws_spark_cluster.sh up 2 --autorun "--workers 1,2 --scales 1 --repeats 1 --tag pilot"
 ```
 
-**4. Full benchmark** (about 2 hours, about $1; see the estimate below): 4 workers, x1 and x10.
+**4. Full benchmark** (about 2 hours, about $1; see the cost table below): 4 workers, x1 and x10.
 
 ```sh
 scripts/aws_spark_cluster.sh up 4 --autorun "--workers 1,2,4 --scales 1,10 --repeats 3"
@@ -180,6 +181,58 @@ One JSON line per application, variant and repeat in `results.jsonl`:
 worker, and the equality check per group. `cluster.json` adds the whole cluster's bill so far: every node
 since the master booted, idle workers and setup included (the actual charge, not the per-run cost).
 
+## Full benchmark (2026-11-25)
+
+Cluster `spark-1125-2150`: 1 master + 4 workers, m7i-flex.large (2 vCPU, 8 GiB), us-east-2; frozen reference
+(`374ccca5…`), windows of 1,000 flows; 3 repeats per cell, warm median of repeats 1-2; x1 = 1,321,293 flows
+(14 files), x10 = 13,212,930 flows (140 files, synthetic copies). Command:
+`scripts/aws_spark_cluster.sh up 4 --autorun "--workers 1,2,4 --scales 1,10 --repeats 3 --tag full"`.
+Exit status 0. Results: `s3://cse542-g15/results/spark/full_spark-1125-2150_*/` (`summary.md`,
+`results.jsonl`, `cluster.json`, `run.log`).
+
+**Correctness.** Every run of every variant, worker count and scale has exactly the sequential counts and
+PSI (`counts_equal_S` and `psi_equal_S` true in all lines).
+
+**Wall time, seconds** (speedup over the same variant on 1 worker in brackets):
+
+| Scale | Variant | 1 worker | 2 workers | 4 workers | Shuffle MiB |
+| --- | --- | --- | --- | --- | --- |
+| x1 | S (driver, 1 machine) | 6.87 | 6.87 | 6.82 | – |
+| x1 | D4 in-mapper combining | 8.92 | 5.21 (1.71) | 3.62 (2.47) | 2.1 |
+| x1 | D2 `reduceByKey` | 45.80 | 25.59 (1.79) | 17.05 (2.69) | 3.6 |
+| x1 | D3 DataFrame `groupBy` | 196.23 | 97.92 (2.00) | 59.53 (3.30) | 6.5 |
+| x1 | D1 no combiner | 210.83 | 107.33 (1.96) | 65.66 (3.21) | 26.0 |
+| x10 | S (driver, 1 machine) | 71.68 | 70.89 | 70.35 | – |
+| x10 | D4 in-mapper combining | 92.07 | 50.70 (1.82) | 32.60 (2.82) | 29.5 |
+| x10 | D2 `reduceByKey` | 466.70 | 250.10 (1.87) | 156.63 (2.98) | 44.0 |
+
+D1 and D3 are not run at x10 (`--max-d1-rows`, `--max-d3-rows`). Repeats vary by under 3% in almost every
+cell.
+
+**Findings**
+
+1. **Crossover between 1 and 2 workers, for D4 only.** D4 on one worker is 1.3× slower than S at both
+   scales; with 2 workers it is 1.3× (x1) and 1.4× (x10) faster, with 4 workers 1.9× and 2.2× faster
+   (405,000 vs 188,000 flows/s at x10). D2 never overtakes S: at x10 with 4 workers it is still 2.2×
+   slower. D1 and D3 are 9-30× slower than S at x1.
+2. **How much is combined before the shuffle decides the outcome.** S and D4 run the same map kernel
+   (`part_histograms`), so D4's gap to S is Spark's overhead (scheduling, serialisation, shuffle, reduce);
+   D1-D3 emit one record per value and pay for it in Python serialisation even when Spark combines them
+   (D2, D3). A combiner cuts the shuffle by 86% (D2 vs D1, x1) and in-mapper combining by 92% (D4).
+3. **Scaling.** At x10, D4 reaches 91% parallel efficiency on 2 workers and 71% on 4; D2 94% and 75%. At x1,
+   D4 on 4 workers reaches only 2.47×: 14 map tasks on 8 cores run in two waves. Variants with more work per
+   record (D1, D3) scale best (3.2-3.3× on 4 workers) but stay slowest in absolute terms.
+4. **Distribution buys latency, not cost.** Priced on a cluster of exactly its size, D4 at x10 costs
+   $0.0041 (2 workers) and $0.0043 (4 workers) per run against $0.0019 for S on one machine: 2.2-2.3× the
+   machine time for a 1.4-2.2× shorter run. At this data size a cluster pays off only when time to result
+   matters more than cost.
+5. **Memory is not a constraint here.** Peak executor Python RSS 0.59-0.66 GiB; peak executor JVM heap at
+   most 1.1 GiB (x10, 4 workers); workers have 8 GiB. These are the highest values over the executors of each
+   application, not per node.
+
+**Cost.** Whole cluster 1.93 h × 5 nodes: $0.93 EC2 + $0.03 EBS (estimate from `cluster.json`), including
+setup and preparing x10 in S3.
+
 ## Pilot results (local, not EC2)
 
 Full-size x1 (1,321,293 flows, 1,322 windows of 1,000) with the frozen reference, in Spark local mode with
@@ -218,13 +271,15 @@ to S. Results: `s3://cse542-g15/results/spark/pilot_spark-1125-2118_20261125_212
   cloud timings.
 - Whole cluster: 0.26 h of 3 nodes, $0.074 EC2 + $0.003 EBS.
 
-## Cost estimate (m7i-flex.large, $0.0958/h, us-east-2)
+## Cost (m7i-flex.large, $0.0958/h, us-east-2)
 
-From the EC2 pilot, one worker needs at x10 roughly S 70 s, D4 90 s, D2 7.5 min per repeat (D1 and D3 are
-skipped at x10). The full benchmark (workers 1, 2, 4; x1 with all variants and x10 with S, D2, D4;
-3 repeats) is about 2 h of a 5-node cluster including setup and preparing x10: **about $1 of EC2** plus a
-few cents of EBS. The pilot is under $0.10. S3
-storage for x1 and x10 (about 1.5 GB) is about $0.04 per month. `cluster.json` reports the real figure.
+| Run | Nodes | Hours | EC2 + EBS |
+| --- | --- | --- | --- |
+| Pilot (1, 2 workers; x1; 1 repeat) | 3 | 0.26 | about $0.08 |
+| Full benchmark (1, 2, 4 workers; x1, x10; 3 repeats) | 5 | 1.93 | about $0.96 |
+
+S3 storage for the benchmark data (x1 and x10, about 1.5 GB) is about $0.04 per month. A cluster costs about
+(workers + 1) × $0.0958 per hour; `cluster.json` reports each run's figure.
 
 ## Limits and notes
 
@@ -238,5 +293,9 @@ storage for x1 and x10 (about 1.5 GB) is about $0.04 per month. `cluster.json` r
 - Repeat 0 includes Python worker start-up and S3 metadata; compare warm medians.
 - The nodes install `spark/requirements-spark.txt` on Python 3.12; the detector itself is not retrained,
   so the scikit-learn version question of the main AWS pipeline does not arise here.
+- Memory is reported as the highest value over the executors of an application, not per node.
+- D3 builds its DataFrame from Python records row by row, so its time is dominated by Python-to-JVM
+  conversion rather than Spark SQL's aggregation; a vectorised variant (`mapInArrow`) would isolate the
+  aggregation. Treat the current D3 as "row-wise DataFrame".
 - Not done yet: distributed inference with a pinned model, PSI on the replay plan's own batches (to compare
   with the replay event streams), the inverted index and Mantis, EMR (likely unavailable on the Free plan).
