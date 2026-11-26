@@ -1,6 +1,6 @@
 # Exact flow retrieval: benchmark and handoff
 
-**Status:** all six reference sizes passed exact-score verification. The saved Mac run has **46 of 54 trials**: three trials per method at 250, 500, 1,000, 4,000 and 16,000 reference rows, plus one brute-force trial at 30,000. The final aggregate `summary.json` was not written. Run a fresh full matrix on the receiving machine; do not combine timings from different hosts.
+**Status:** all six reference sizes passed exact-score verification, and **all 54 local trials are now complete**. The original Mac run stopped after 46 trials; the eight remaining 30,000-row trials were completed on the same Mac and with the same retrieval code, workload and single-thread limits. The per-trial files are split across the original and recovery directories. This is an interrupted/resumed series, not an uninterrupted timing pass. Run a fresh full matrix on a receiving machine; do not combine timings from different hosts.
 
 ## Reproduce on another machine
 
@@ -57,7 +57,7 @@ python -m experiments.benchmark_flow_retrieval trial \
   results/flow_retrieval_recovery 30000 inverted 0
 ```
 
-At the handoff snapshot the missing combinations were `30000 brute 1/2`, `30000 inverted 0/1/2`, and `30000 color 0/1/2`. Recheck the saved pairs before recovering a trial. The `trial` subcommand does not generate an aggregate; collect only validated JSON records from both directories for analysis. On a new machine, prefer the full `benchmark` command and its automatically emitted `summary.json`.
+The eight combinations missing at the original handoff (`30000 brute 1/2`, `30000 inverted 0/1/2`, and `30000 color 0/1/2`) are now saved in `results/flow_retrieval_recovery_20261125/`. Preserve that directory alongside the original results. All 54 unique size/method/repeat combinations were validated across the two directories: each JSON parses, matches its NPZ file size, and agrees with the verified score digest and available work counts. The `trial` subcommand does not generate an aggregate, so there is no single runner-generated `summary.json` for this resumed series. On a new machine, prefer the full `benchmark` command and its automatically emitted `summary.json`.
 
 ## Implementation and correctness
 
@@ -73,7 +73,7 @@ The verified workload contains **16,000 archived query appearances** across 80 w
 
 Each timed child builds one layout, warms it on the first window, times all queries in 200-row calls, then separately times 256 fixed, evenly spaced single-row queries. The driver rotates method order over three repeats. Construction excludes workload loading and saving the artifact. **Resident bytes** are the sum of owned layout arrays including mapping/offset arrays and row metadata; **file bytes** are the actual uncompressed NPZ artifact including container headers. Whole-process RSS is measured separately, including runtime, workload and scratch. Layout arrays alone cannot predict process peak. The one preparation run took 1.94 s and reached 246.5 MiB peak RSS.
 
-Numbers below are medians of each trial's reported metric. Latencies are milliseconds (`p50 / p95`); process RSS is MiB (`after build / OS peak`). The 30,000-row brute observation is a single trial; competing arms are missing there.
+Numbers below are medians of each trial's reported metric (three trials per cell). Latencies are milliseconds (`p50 / p95`); process RSS is MiB (`after build / OS peak`). The 30,000-row comparisons span the original run and the later local recovery. Brute force, inverted and color throughput ranges at that size were 1,285–1,378, 270–279 and 357–369 queries/s, respectively.
 
 | Reference rows | Method | Build ms | Resident bytes | File bytes | Queries/s | Single-row latency | 200-row latency | Process RSS |
 | ---: | --- | ---: | ---: | ---: | ---: | --- | --- | --- |
@@ -92,7 +92,9 @@ Numbers below are medians of each trial's reported metric. Latencies are millise
 | 16,000 | Brute | 8.679 | 512,228 | 512,746 | 2,499 | .887 / .929 | 79.18 / 84.91 | 69.4 / 83.6 |
 | 16,000 | Inverted | 17.821 | 3,649,504 | 3,650,548 | 489 | 2.062 / 2.453 | 405.62 / 424.34 | 51.5 / 57.5 |
 | 16,000 | Color | 19.991 | 2,991,048 | 2,992,352 | 627 | 1.568 / 2.041 | 310.53 / 333.57 | 51.4 / 55.2 |
-| 30,000 | Brute (one trial) | 16.709 | 960,228 | 960,746 | 1,331 | 1.675 / 1.958 | 146.79 / 159.70 | 97.1 / 113.5 |
+| 30,000 | Brute | 16.709 | 960,228 | 960,746 | 1,331 | 1.648 / 1.958 | 146.79 / 159.70 | 94.2 / 113.5 |
+| 30,000 | Inverted | 31.766 | 6,841,504 | 6,842,548 | 275 | 3.628 / 4.381 | 725.45 / 739.80 | 58.4 / 67.7 |
+| 30,000 | Color | 36.009 | 5,603,972 | 5,605,276 | 365 | 2.677 / 3.132 | 543.63 / 572.20 | 59.9 / 69.0 |
 
 | Reference rows | Indexed traversals: inverted → color | Posting entries: inverted → color |
 | ---: | ---: | ---: |
@@ -101,9 +103,9 @@ Numbers below are medians of each trial's reported metric. Latencies are millise
 | 1,000 | 912,000 → 727,143 | 382,747,587 → 271,250,129 |
 | 4,000 | 912,000 → 747,655 | 1,530,356,079 → 1,140,513,527 |
 | 16,000 | 912,000 → 747,655 | 6,150,898,391 → 4,577,597,109 |
-| 30,000 (verification only) | 912,000 → 747,655 | 11,537,078,578 → 8,585,038,270 |
+| 30,000 | 912,000 → 747,655 | 11,537,078,578 → 8,585,038,270 |
 
-Work counts come from instrumented correctness passes, outside timed search. Brute force has no posting traversals. At 16,000, color saves **18.0%** of indexed artifact bytes and raises median throughput by **28%** relative to conventional postings. The two indexed process peaks are much closer than the array-byte figures suggest. At every fully timed size, packed brute force has the smallest saved layout and the highest throughput; the color layout's advantage is **over the conventional index**. The rough color-vs-inverted build-cost crossover is **2–5 queries** across the five sizes, calculated as extra median construction time divided by the difference in seconds per query from median window throughput, rounded up. It excludes I/O and process startup, and the build differences are sub-millisecond at the smallest sizes. There is no measured build-cost crossover in favor of either index over brute force: brute builds and queries faster throughout the completed range.
+Work counts come from instrumented correctness passes, outside timed search. Brute force has no posting traversals. At 30,000, color saves **18.1%** of indexed artifact bytes, visits **25.6%** fewer posting entries and raises median throughput by **32.6%** relative to conventional postings. That storage saving did not translate into a lower whole-process peak: the median was **69.0 MiB** for color versus **67.7 MiB** for inverted. Packed brute force has the smallest saved layout and highest throughput at every tested size; at 30,000 it is **3.65×** as fast as color, at a higher process peak of **113.5 MiB**. The rough color-vs-inverted build-cost crossover is **2–5 queries** across the six sizes (about five at 30,000), calculated as extra median construction time divided by the difference in seconds per query from median window throughput, rounded up. It excludes I/O and process startup, and the build differences are sub-millisecond at the smallest sizes. Neither index has a measured build-cost crossover over brute force: brute builds and queries faster throughout the completed range.
 
 ## Handoff recommendation
 
