@@ -2,6 +2,61 @@
 
 **Status:** the original bitmap indexes remain available. An experimental optimized scorer uses bounded scratch, weighted color contributions and a bit-sliced maximum for complete references; missing references use the original exact path. See the experimental section below for scope and measurements.
 
+## Final findings and decision
+
+**Decision:** retain all existing implementations and benchmark arms. Keep the
+original bitmap implementations as baselines and the optimized versions as
+experimental alternatives. Do not change the default retrieval backend or add
+further optimizations as part of this experiment. The immediate priority is
+distributed evaluation, followed by final pipeline integration. These local
+results do not establish distributed retrieval performance.
+
+The following are **measured local findings**, not general guarantees. The
+4k/16k full-query `bitmap-light` run used one repeat; the optimized comparison
+at 4k/16k/30k used three repeats on a 2,000-query prefix and a separately
+computed brute-force prefix oracle. See the tables below for host, certificates,
+sampling and other methodological limitations.
+
+- **Persistent storage:** at 16k references, ordinary bitmap arrays used
+  623,956 B versus 3,649,504 B for inverted CSR, and color bitmap arrays used
+  577,956 B versus 2,991,048 B for color CSR: reductions of 82.9% and 80.7%.
+  Bitmap storage substantially reduced CSR storage on this workload, but
+  bounded packed brute used only 512,228 B. At 30k, the repeated comparison
+  measured 1,168,828 B ordinary bitmap, 1,082,532 B color bitmap and 960,228 B
+  bounded brute. The earlier, separate 30k CSR campaign measured 6,841,504 B
+  inverted and 5,603,972 B color; comparing these separately run layouts gives
+  about 82.9% and 80.7% less bitmap storage, respectively.
+- **Deduplication:** at 4k, 16k and 30k, 311 nonempty token postings produced
+  288 unique color classes, only 23 fewer bitmap rows. At 30k, color
+  deduplication saved 86,296 B, or about 7.4%, compared with ordinary bitmap.
+  The additional saving is limited by this dataset's measured redundancy and
+  should not be assumed for other vocabularies or populations.
+- **Query performance:** at 30k, median throughput was 746 q/s for original
+  color bitmap and 1,053 q/s for optimized color bitmap, an improvement of
+  about 41%; bounded packed brute still reached 1,323 q/s. Optimized color
+  reached 36.5%, 88.6% and 79.6% of bounded-brute throughput at 4k, 16k and
+  30k: the gap did not keep narrowing at 30k. The 30k optimized query's median
+  single-query latency was lower, 0.931 ms versus 1.426 ms, despite lower
+  200-row-call throughput. The combined optimization has not been ablated.
+- **Construction:** at 30k, the median optimized color bitmap build took
+  800.06 ms, ordinary optimized bitmap 66.83 ms and bounded brute 13.55 ms.
+  Partition refinement dominates the color construction trade-off. Separate
+  traced runs measure build-allocation peaks; they are not build-time or RSS
+  measurements.
+- **Sampled RSS:** at 30k, median sampled whole-process query-phase RSS was
+  45.8 MiB for optimized color bitmap, 48.5 MiB for original color bitmap and
+  52.5 MiB for bounded brute. These samples include the interpreter, loaded
+  workload and allocator state; they are not index-only memory or exact
+  macOS phase peaks. `tracemalloc` peaks and persistent array bytes measure
+  different things and cannot be substituted for RSS.
+
+The bitmap/CSR density crossover and the earlier 30k bitmap byte calculation
+below are **theoretical estimates**, not measured allocation or process RSS.
+The subsequent 30k experiment measured the actual 311 nonempty tokens,
+288 colors and 1,168,828 B ordinary bitmap layout, agreeing with that
+estimate for this workload. The 30k color layout was measured at 1,082,532 B
+and did not beat bounded brute's persistent storage.
+
 ## Interfaces and representation
 
 `pipeline/bitmap_indexing.py` implements:
@@ -74,7 +129,7 @@ The 250-row archive had 316 possible tokens, 310 nonempty token postings and 279
 
 The separate `bitmap-smoke-trace` run measured a `tracemalloc` build peak of about 0.2 MiB for each bitmap index at 250 rows. The conservative construction scratch estimate is 71,912 bytes with the effective 250-row chunk; query scratch estimate is 10,080 bytes. Traced query increment rounded to 0.0 MiB at one decimal place. These short single-repeat measurements do not establish full-size allocation or RSS behavior; macOS sampled RSS is particularly coarse for these brief queries.
 
-### 30,000-row theoretical comparison (not measured bitmap results)
+### Historical 30,000-row theoretical comparison
 
 The archived workload has 316 possible tokens; prior measurements report 311 nonempty postings at 16,000 rows, while the 30,000-row CSR and packed-brute layouts use 6,841,504 B and 960,228 B. Assuming 311 nonempty tokens also at 30,000 rows, with `W=ceil(30000/64)=469`, no missing reference values, and all bitmap metadata arrays counted, ordinary bitmap storage is estimated as:
 
@@ -82,15 +137,15 @@ The archived workload has 316 possible tokens; prior measurements report 311 non
 - Token/feature/count/row metadata: 1,956 B.
 - Total: **1,168,828 B** (theoretical), about **82.9% below CSR inverted** but **21.7% above packed brute**.
 
-This is a storage estimate, not a measured allocation or RSS result. It excludes Python object/allocator overhead and assumes the documented 311 nonempty tokens and no missing reference cells. Each feature with missing rows adds one more 3,752-byte missing bitmap at this size. For color bitmap to beat 960,228 B under the same no-missing assumption, its class count must be at most **255** (`C × 3,752 B + 1,956 B <= 960,228 B`). The archived full-size color-class count was not measured in this smoke run, so whether actual 30,000-row color bitmaps beat packed brute remains unanswered.
+This was a storage estimate, not a measured allocation or RSS result. It excludes Python object/allocator overhead and assumes 311 nonempty tokens and no missing reference cells. Each feature with missing rows adds one more 3,752-byte missing bitmap at this size. For color bitmap to beat 960,228 B under the same no-missing assumption, its class count must be at most **255** (`C × 3,752 B + 1,956 B <= 960,228 B`). The later 30k experiment measured 288 classes, confirming that color bitmap did not beat packed brute on this workload.
 
-## Interpretation and limitations
+## Historical smoke interpretation and limitations
 
 - Bitmap storage substantially compresses CSR postings at the measured 250-row point, but packed brute remains smaller and dramatically faster.
-- The current exact bit-sliced query path loops over query rows and performs several NumPy operations per token and word chunk. Its Python/NumPy dispatch overhead dominates the small smoke case. Larger references may amortize some overhead, but that is untested.
-- Color bitmap construction inherits the cost of exact partition refinement. The 250-row build already trails color CSR; full-size build time needs measurement.
+- The original exact bit-sliced query path loops over query rows and performs several NumPy operations per token and word chunk. Its Python/NumPy dispatch overhead dominates the small smoke case. Subsequent results at larger references are reported below.
+- Color bitmap construction inherits the cost of exact partition refinement. The 250-row build trails color CSR; the later 30k measurement is reported below.
 - The default query-word chunk and build chunk are configurable and bounded, but `score()` handles one query at a time. A batched bit-sliced kernel, fused native popcount/counter implementation, and query-density sensitivity are open optimizations; none should change exact semantics.
-- The smoke run is one repeat, one reference size and a 128-query prefix. It is not a performance claim for the full 16,000-query workload or 30,000 references. No larger benchmark was launched.
+- The smoke run is one repeat, one reference size and a 128-query prefix. It is not a performance claim for the full 16,000-query workload or 30,000 references. Later 4k/16k/30k results are separate runs.
 
 ## Reproduction and prepared experiments
 
@@ -107,14 +162,16 @@ ROOT=/Users/kalvinliang/projects/cse542/cse542-group15/results/flow_retrieval_wo
 /var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/opencode/replay-env/bin/python3 -m experiments.brute_memory_benchmark run "$ROOT" results/bitmap_smoke_YYYYMMDD --plan bitmap-smoke --repeats 1
 /var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/opencode/replay-env/bin/python3 -m experiments.brute_memory_benchmark run "$ROOT" results/bitmap_smoke_trace_YYYYMMDD --plan bitmap-smoke-trace --repeats 1
 
-# Prepared but not launched; obtain approval before these larger campaigns.
+# Full-query bitmap-light was subsequently run; the remaining larger campaigns were not.
 /var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/opencode/replay-env/bin/python3 -m experiments.brute_memory_benchmark run "$ROOT" results/bitmap_light_YYYYMMDD --plan bitmap-light --repeats 1
 /var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/opencode/replay-env/bin/python3 -m experiments.brute_memory_benchmark run "$ROOT" results/bitmap_main_YYYYMMDD --plan bitmap-main --repeats 3
 /var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/opencode/replay-env/bin/python3 -m experiments.brute_memory_benchmark run "$ROOT" results/bitmap_diagnose_YYYYMMDD --plan bitmap-diagnose --repeats 1
 /var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/opencode/replay-env/bin/python3 -m experiments.brute_memory_benchmark run "$ROOT" results/bitmap_chunks_YYYYMMDD --plan bitmap-chunks --repeats 1
 ```
 
-Recommended order after approval: `bitmap-light`, inspect correctness/storage/build/query and memory, then decide whether the full `bitmap-main`/diagnostic/chunk campaigns are worth the cost. The next research priorities are the actual color count and density at 30,000 rows, a query-batched bit-sliced implementation, and controlled density/reference-size sweeps before making any claim of retrieval speedup.
+These historical reproduction commands are retained for reference, not a
+request to run more local campaigns. Prioritize distributed evaluation and
+then pipeline integration under the current decision.
 
 ## Experimental optimized scorer
 
@@ -219,6 +276,39 @@ missingness is not archived traffic. The missing fixture added 1,536 increment
 calls and a second decode per query. `_decode` cumulative time was 13 ms at
 4,000 and 32 ms at 16,000 in the instrumented sample. These timings do not
 separately attribute denominator calculation from other reduction work.
+
+## Potential future investigations
+
+These are possibilities, not implemented improvements or evidence of future
+speedups. They are deferred behind distributed evaluation and integration.
+
+- **Bounded query batching and fused bit-sliced operations:** combine work
+  across a configurable number of queries or fuse carry steps to amortize
+  Python/NumPy dispatch while keeping scratch bounded; measure whether the
+  additional buffers and memory traffic are worthwhile.
+- **Independent optimization ablations:** benchmark scratch reuse, weighted
+  color addition and bit-sliced maximum separately against the preserved
+  original implementation, so their individual costs and benefits are known.
+- **Native Rust implementation and native baselines:** investigate a native
+  bitmap kernel to reduce interpreter/ufunc overhead, and compare it with
+  equivalently optimized native packed brute and CSR implementations; this
+  prevents attributing language-runtime differences to an index algorithm.
+- **Missing-value path:** investigate bounded, exact denominator counting
+  and maximum reduction for incomplete references instead of the current
+  fallback. This could avoid decoding and repeated allocations, but must retain
+  the joint-valid denominator and zero-common-feature semantics.
+- **Adaptive dense/sparse representations:** select packed bitmaps or compact
+  sparse postings per list based on density. This may reduce storage or
+  traversal work for skewed vocabularies, at the cost of representation
+  metadata, branching and more complicated weighted queries.
+- **Direct class-distance histograms:** combine class-membership bitmaps with
+  exact count masks and population counts, potentially avoiding individual
+  reference-distance materialization for histogram kNN; see the design below.
+  Labels remain evaluation metadata, not model features.
+- **Larger independent datasets:** test different reference sizes, vocabulary
+  widths, posting densities and duplicate-list rates. This would reveal where
+  storage and throughput crossovers hold without treating replicated rows or
+  repeated query appearances as independent new flows.
 
 ### Histogram kNN direction (not implemented)
 
