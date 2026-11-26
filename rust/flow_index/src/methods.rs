@@ -1,13 +1,14 @@
-//! The benchmark's seven arms by name, with the harness defaults (`experiments/brute_memory_benchmark.py::make`).
+//! The benchmark's arms by name: the seven original arms and `bitmap-opt`, with the harness defaults (`experiments/brute_memory_benchmark.py::make`).
 
 use crate::arrays::NamedArray;
+use crate::bitmap::BitmapIndex;
 use crate::brute::{BoundedBruteForce, BruteForce};
 use crate::error::{err, Result};
 use crate::inverted::{BoundedInvertedIndex, InvertedIndex, Work};
 use crate::matrix::{Bin, MatrixRef};
 use crate::partition::Strategy;
 
-pub const METHODS: [&str; 7] = [
+pub const METHODS: [&str; 8] = [
     "brute",
     "bounded",
     "inverted",
@@ -15,6 +16,7 @@ pub const METHODS: [&str; 7] = [
     "bounded-inverted",
     "bounded-color-word",
     "bounded-color-direct",
+    "bitmap-opt",
 ];
 
 /// Block and chunk sizes; `None` takes the harness default (`DEFAULT_BOUNDED` / `DEFAULT_INDEX`).
@@ -23,6 +25,8 @@ pub struct Params {
     pub query_block: Option<usize>,
     pub ref_chunk: Option<usize>,
     pub build_chunk: Option<usize>,
+    /// `bitmap-opt` only (Python `DEFAULT_BITMAP`: 256).
+    pub query_word_chunk: Option<usize>,
 }
 
 pub enum AnyIndex {
@@ -30,6 +34,7 @@ pub enum AnyIndex {
     Bounded(BoundedBruteForce),
     Inverted(InvertedIndex),
     BoundedInverted(BoundedInvertedIndex),
+    Bitmap(BitmapIndex),
 }
 
 impl AnyIndex {
@@ -57,13 +62,14 @@ impl AnyIndex {
                 let strategy = Strategy::parse(method.rsplit('-').next().expect("suffix"))?;
                 AnyIndex::BoundedInverted(BoundedInvertedIndex::new(reference, counts, true, build_chunk, strategy)?)
             }
+            "bitmap-opt" => AnyIndex::Bitmap(BitmapIndex::new(reference, counts, build_chunk, p.query_word_chunk.unwrap_or(256))?),
             _ => return err(format!("unknown method: {method}")),
         })
     }
 
     /// Whether `score` fills [`Work`] counters (the inverted layouts).
     pub fn counts_work(&self) -> bool {
-        matches!(self, AnyIndex::Inverted(_) | AnyIndex::BoundedInverted(_))
+        matches!(self, AnyIndex::Inverted(_) | AnyIndex::BoundedInverted(_) | AnyIndex::Bitmap(_))
     }
 
     pub fn score<T: Bin>(&mut self, queries: MatrixRef<'_, T>, work: Option<&mut Work>) -> Result<Vec<f64>> {
@@ -72,6 +78,7 @@ impl AnyIndex {
             AnyIndex::Bounded(x) => x.score(queries),
             AnyIndex::Inverted(x) => x.score(queries, work),
             AnyIndex::BoundedInverted(x) => x.score(queries, work),
+            AnyIndex::Bitmap(x) => x.score(queries, work),
         }
     }
 
@@ -81,6 +88,7 @@ impl AnyIndex {
             AnyIndex::Bounded(x) => x.arrays(),
             AnyIndex::Inverted(x) => x.arrays(),
             AnyIndex::BoundedInverted(x) => x.arrays(),
+            AnyIndex::Bitmap(x) => x.arrays(),
         }
     }
 
@@ -89,6 +97,7 @@ impl AnyIndex {
         match self {
             AnyIndex::Bounded(x) => Some(x.scratch_bytes()),
             AnyIndex::BoundedInverted(x) => Some(x.scratch_bytes()),
+            AnyIndex::Bitmap(x) => Some(x.construction_scratch_bytes()),
             _ => None,
         }
     }

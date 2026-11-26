@@ -32,7 +32,7 @@ fn code<T: Bin>(v: T, count: u32) -> u64 {
     }
 }
 
-fn words_for(features: usize) -> usize {
+pub(crate) fn words_for(features: usize) -> usize {
     features.div_ceil(16)
 }
 
@@ -268,9 +268,48 @@ fn best_ratio(matches: &[u16], common: &[u16]) -> f64 {
 }
 
 /// Mismatch accumulator element: `u8` when the feature count fits (as Python), else `u16`.
-trait Acc: Copy + Ord + Default {
+pub(crate) trait Acc: Copy + Ord + Default + Send + Sync + 'static {
     fn add(self, x: u32) -> Self;
     fn wide(self) -> i64;
+}
+
+/// Pack a query block into the `words x b` layout read by [`packed_mismatch_tile`].
+pub(crate) fn pack_query_block<T: Bin>(block: MatrixRef<'_, T>, counts: &[u32], qbuf: &mut [u64]) {
+    let b = block.rows();
+    for qi in 0..b {
+        pack_row_into(block.row(qi), counts, qbuf, qi, b);
+    }
+}
+
+/// The shared packed kernel: raw nibble mismatches of `b` packed queries (`qbuf`, `words x b`) against
+/// `m` reference columns starting at column `start` of `data` (`words x ld`, row stride `ld`), written to
+/// `tile[qi * m + r]`. Missing and unseen query codes always differ; padding nibbles never differ.
+///
+/// One pass per packed word over a contiguous run of reference words keeps the inner loop a
+/// vectorizable XOR / nibble-collapse / popcount / add over `m` elements.
+#[allow(clippy::too_many_arguments)]
+#[inline]
+pub(crate) fn packed_mismatch_tile<A: Acc>(
+    qbuf: &[u64],
+    b: usize,
+    words: usize,
+    data: &[u64],
+    ld: usize,
+    start: usize,
+    m: usize,
+    tile: &mut [A],
+) {
+    let tile = &mut tile[..b * m];
+    tile.fill(A::default());
+    for w in 0..words {
+        let refs = &data[w * ld + start..w * ld + start + m];
+        for qi in 0..b {
+            let qw = qbuf[w * b + qi];
+            for (a, &rw) in tile[qi * m..(qi + 1) * m].iter_mut().zip(refs) {
+                *a = a.add(nibble_mismatches(qw ^ rw)); // each term <= 16
+            }
+        }
+    }
 }
 
 impl Acc for u8 {
@@ -370,6 +409,26 @@ impl BoundedBruteForce {
         self.build_chunk
     }
 
+    pub fn query_block(&self) -> usize {
+        self.query_block
+    }
+
+    pub fn ref_chunk(&self) -> usize {
+        self.ref_chunk
+    }
+
+    pub fn bin_counts(&self) -> &[u32] {
+        &self.bin_counts
+    }
+
+    /// The `words x rows` packed codes, when the layout is packed.
+    pub(crate) fn packed_data(&self) -> Option<&[u64]> {
+        match &self.layout {
+            Layout::Packed(data) => Some(data),
+            Layout::Unpacked(_) => None,
+        }
+    }
+
     pub fn arrays(&self) -> Vec<NamedArray<'_>> {
         arrays_of(&self.bin_counts, self.rows, &self.layout)
     }
@@ -441,24 +500,13 @@ impl BoundedBruteForce {
     ) {
         let (b, features) = (block.rows(), self.bin_counts.len());
         let words = words_for(features);
-        for qi in 0..b {
-            pack_row_into(block.row(qi), &self.bin_counts, qbuf, qi, b);
-        }
+        pack_query_block(block, &self.bin_counts, qbuf);
         let mut fewest = vec![i64::MAX; b];
         let mut j = 0;
         while j < self.rows {
             let m = self.ref_chunk.min(self.rows - j);
             let mismatches = &mut acc[..b * m];
-            mismatches.fill(A::default());
-            for w in 0..words {
-                let refs = &data[w * self.rows + j..w * self.rows + j + m];
-                for qi in 0..b {
-                    let qw = qbuf[w * b + qi];
-                    for (a, &rw) in mismatches[qi * m..(qi + 1) * m].iter_mut().zip(refs) {
-                        *a = a.add(nibble_mismatches(qw ^ rw)); // each term <= 16
-                    }
-                }
-            }
+            packed_mismatch_tile(qbuf, b, words, data, self.rows, j, m, mismatches);
             for qi in 0..b {
                 let local = mismatches[qi * m..(qi + 1) * m].iter().min().expect("m > 0").wide();
                 fewest[qi] = fewest[qi].min(local);

@@ -149,7 +149,7 @@ flow-index score --method M --reference R.npy --counts C.npy --queries Q.npy --o
 flow-index partition --strategy word|direct --reference R.npy --counts C.npy --out-dir DIR [--word-bits N]
 ```
 
-`M` is one of the harness arms: `brute`, `bounded`, `inverted`, `color`, `bounded-inverted`, `bounded-color-word`, `bounded-color-direct`. Unset block sizes take the harness defaults (`query_block=32`, `ref_chunk=2048`, `build_chunk=4096`). Output paths must not exist. `--word-bits` must be an integer in 1–64; it is parsed as `u32` and checked before use, so a value such as `4294967297` is rejected rather than wrapping. The CLI reports no timings. Process RSS includes the loaded `.npy` inputs and, for `score`, the whole query batch and its scores. Time and measure inside your own harness, or call the library directly (`AnyIndex::build`, then `score` on `MatrixRef` windows such as the harness's 200-row windows and single rows).
+`M` is one of the harness arms: `brute`, `bounded`, `inverted`, `color`, `bounded-inverted`, `bounded-color-word`, `bounded-color-direct`, or `bitmap-opt` (the ordinary bitmap index; `--query-word-chunk N` is accepted and validated, default 256; see [native packed kNN and bitmap retrieval](rust-knn-bitmap.md)). Unset block sizes take the harness defaults (`query_block=32`, `ref_chunk=2048`, `build_chunk=4096`). Output paths must not exist. `--word-bits` must be an integer in 1–64; it is parsed as `u32` and checked before use, so a value such as `4294967297` is rejected rather than wrapping. The CLI reports no timings. Process RSS includes the loaded `.npy` inputs and, for `score`, the whole query batch and its scores. Time and measure inside your own harness, or call the library directly (`AnyIndex::build`, then `score` on `MatrixRef` windows such as the harness's 200-row windows and single rows).
 
 To produce inputs that match a benchmark trial, save the arrays returned by `experiments.benchmark_flow_retrieval.load(root, rows)`:
 
@@ -294,4 +294,5 @@ Native-to-native comparisons at 30,000 rows. The build ratio is bounded/original
 
 - No Python bindings: the port is a Rust library and a file-based CLI.
 - No multithreading, distributed execution or AWS integration. `merge_summaries` is ported and tested locally only.
-- The MST/delta compression and bitmap indexes from [the construction guide's open work](bounded-color-construction.md#scope-and-open-work) are not implemented in either language.
+- The MST/delta compression from [the construction guide's open work](bounded-color-construction.md#scope-and-open-work) is not implemented in either language.
+- Packed histogram and partition kNN and the ordinary bitmap index are ported on `experiment/rust-knn-bitmap`; see [native packed kNN and bitmap retrieval](rust-knn-bitmap.md). The `bitmap-opt` arm is in `METHODS` and the `flow-index score` CLI (`--query-word-chunk`).

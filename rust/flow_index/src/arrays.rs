@@ -3,6 +3,8 @@
 /// One persistent array: NumPy dtype, shape and little-endian elements.
 #[derive(Debug, Clone, Copy)]
 pub enum ArrayRef<'a> {
+    U16(&'a [u16]),
+    I32(&'a [i32]),
     U32(&'a [u32]),
     U64(&'a [u64]),
     I16(&'a [i16]),
@@ -17,6 +19,8 @@ impl ArrayRef<'_> {
     /// NumPy `descr` of the dtype (as written by `np.save`).
     pub fn descr(&self) -> &'static str {
         match self {
+            ArrayRef::U16(_) => "<u2",
+            ArrayRef::I32(_) => "<i4",
             ArrayRef::U32(_) => "<u4",
             ArrayRef::U64(_) => "<u8",
             ArrayRef::I16(_) => "<i2",
@@ -27,6 +31,8 @@ impl ArrayRef<'_> {
 
     pub fn len(&self) -> usize {
         match self {
+            ArrayRef::U16(v) => v.len(),
+            ArrayRef::I32(v) => v.len(),
             ArrayRef::U32(v) => v.len(),
             ArrayRef::U64(v) => v.len(),
             ArrayRef::I16(v) => v.len(),
@@ -42,6 +48,8 @@ impl ArrayRef<'_> {
     /// Same as NumPy `nbytes`.
     pub fn nbytes(&self) -> usize {
         match self {
+            ArrayRef::U16(v) => v.len() * 2,
+            ArrayRef::I32(v) => v.len() * 4,
             ArrayRef::U32(v) => v.len() * 4,
             ArrayRef::U64(v) => v.len() * 8,
             ArrayRef::I16(v) => v.len() * 2,
@@ -60,6 +68,8 @@ impl ArrayRef<'_> {
             out
         }
         match self {
+            ArrayRef::U16(v) => le(v, u16::to_le_bytes),
+            ArrayRef::I32(v) => le(v, i32::to_le_bytes),
             ArrayRef::U32(v) => le(v, u32::to_le_bytes),
             ArrayRef::U64(v) => le(v, u64::to_le_bytes),
             ArrayRef::I16(v) => le(v, i16::to_le_bytes),

@@ -2,10 +2,10 @@
 //!
 //!     flow-index parity DIR
 //!     flow-index score --method M --reference R.npy --counts C.npy --queries Q.npy --out SCORES.npy
-//!                      [--arrays-dir DIR] [--work WORK.npy] [--query-block N] [--ref-chunk N] [--build-chunk N]
+//!                      [--arrays-dir DIR] [--work WORK.npy] [--query-block N] [--ref-chunk N] [--build-chunk N] [--query-word-chunk N]
 //!     flow-index partition --strategy word|direct --reference R.npy --counts C.npy --out-dir DIR [--word-bits N]
 //!
-//! Methods: brute, bounded, inverted, color, bounded-inverted, bounded-color-word, bounded-color-direct.
+//! Methods: brute, bounded, inverted, color, bounded-inverted, bounded-color-word, bounded-color-direct, bitmap-opt.
 //! Output files must not exist yet; nothing is overwritten.
 
 use std::collections::HashMap;
@@ -21,7 +21,7 @@ use flow_index::{
 const USAGE: &str = "usage:
   flow-index parity DIR
   flow-index score --method M --reference R.npy --counts C.npy --queries Q.npy --out SCORES.npy
-                   [--arrays-dir DIR] [--work WORK.npy] [--query-block N] [--ref-chunk N] [--build-chunk N]
+                   [--arrays-dir DIR] [--work WORK.npy] [--query-block N] [--ref-chunk N] [--build-chunk N] [--query-word-chunk N]
   flow-index partition --strategy word|direct --reference R.npy --counts C.npy --out-dir DIR [--word-bits N]";
 
 fn options(args: &[String]) -> Result<HashMap<String, String>> {
@@ -93,6 +93,7 @@ fn score(opts: &HashMap<String, String>) -> Result<()> {
         query_block: number(opts, "query-block")?,
         ref_chunk: number(opts, "ref-chunk")?,
         build_chunk: number(opts, "build-chunk")?,
+        query_word_chunk: number(opts, "query-word-chunk")?,
     };
     let mut index = with_matrix!(&reference, |r| AnyIndex::build(method, r, &counts, params))?;
     let mut work = Work::default();

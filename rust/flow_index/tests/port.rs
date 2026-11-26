@@ -191,6 +191,7 @@ fn randomized_cross_check_of_all_arms_and_strategies() {
                 query_block: Some(1 + rng.below(40) as usize),
                 ref_chunk: Some(1 + rng.below(300) as usize),
                 build_chunk: Some(1 + rng.below(300) as usize),
+                query_word_chunk: Some(1 + rng.below(9) as usize),
             };
             let mut index = AnyIndex::build(method, reference.view(), &counts, params).unwrap();
             let mut work = Work::default();
@@ -212,6 +213,11 @@ fn randomized_cross_check_of_all_arms_and_strategies() {
                 _ => None,
             };
             let arrays = owned_arrays(&index);
+            if method == "bitmap-opt" {
+                // Python `test_bitmap_indexing`: the conventional inverted index's traversal counters.
+                let (_, _, want_work) = originals.iter().find(|(n, _, _)| *n == "inverted").unwrap();
+                assert_eq!(&work, want_work, "{ctx} bitmap work");
+            }
             match original {
                 None => originals.push((method, arrays, work)),
                 Some(name) => {
