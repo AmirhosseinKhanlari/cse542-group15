@@ -52,6 +52,10 @@ class ScalingTest(unittest.TestCase):
         self.assertEqual((record['outcome'], record['reference_rows'], record['queries']), ('completed', 60000, 20))
         self.assertFalse((out / 'x2_color_0.npz').exists())                       # only x1 layouts are kept
         self.assertGreater(record['resident_array_bytes'], 0)
+        rs.trial(self.root, out, 2, 'bounded', 0, 20)                             # memory-bounded arm
+        bounded = json.loads((out / 'x2_bounded_0.json').read_text())
+        self.assertEqual(bounded['outcome'], 'completed')
+        self.assertEqual(bounded['score_sha256'], record['score_sha256'])
         # A changed verified score makes the trial fail instead of timing a different answer.
         scores = np.load(self.root / 'scaled_scores.npy')
         scores[0] += 0.5

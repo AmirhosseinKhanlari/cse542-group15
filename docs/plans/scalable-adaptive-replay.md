@@ -97,6 +97,7 @@ The team must fix the workload, number of repetitions, resource limits and non-i
 - [ ] Optional: 5-8 workers to locate the warm crossover (predicted at about 5); split of the per-task Spark overhead.
 - [x] Item 2 harness: the 18-trial EC2 subset with the existing `trial` command after a certificate check, plus cgroup memory budgets with verified limits on verified synthetic copies of the 30,000-row reference ([guide](../developer/aws-retrieval.md)); tested locally on a synthetic stand-in only.
 - [x] Item 2 input received (2026-11-25): a fresh `verify` gives a certificate identical to the sender's (local check).
+- [x] Item 2 harness extended (2026-11-26): Kalvin's memory-bounded packed brute force ([local evaluation](../developer/bounded-brute-force.md)) runs on EC2 as his unchanged plans (exact Linux build/query peaks) and as a fourth arm of the scaled verification and the cgroup budgets.
 - [ ] Item 2 EC2 run: pending (owner launches). Larger **real** references: blocked (no approved reference-role artifact beyond 30,000 rows).
 - [ ] Optional: distributed Mantis-inspired retrieval; large-volume PSI scaling (x100 flows) prepared but not run.
 

@@ -1,7 +1,9 @@
 """EC2 retrieval: the representative subset, fixed memory budgets and synthetic scaling (handoff 2-3).
 
-Reuses the verified workload, the three implementations (pipeline/flow_retrieval.py) and the trial
-machinery of experiments/benchmark_flow_retrieval.py unchanged. Adds:
+Reuses the verified workload, the implementations of pipeline/flow_retrieval.py (the original three plus
+BoundedBruteForce, the memory-bounded packed brute force) and the trial machinery of
+experiments/benchmark_flow_retrieval.py unchanged. `verify`, `benchmark` and `budget` cover all four arms;
+`subset` runs the existing three-method `trial` command. Adds:
 
 * **Synthetic systems scaling.** The 30,000-row verified reference is replicated K times as named copies
   with unique row positions (np.tile): each copy keeps its feature bins, existing duplicate source rows stay
@@ -41,14 +43,22 @@ import numpy as np
 import psutil
 
 from experiments.benchmark_flow_retrieval import (
-    METHODS, WINDOW, INDIVIDUAL_QUERIES, RssSampler, build, guard, load, peak_rss, percentiles, save_json,
+    WINDOW, INDIVIDUAL_QUERIES, RssSampler, build as _build, guard, load, peak_rss, percentiles, save_json,
     score_hash, sha, timed_score)
-from pipeline.flow_retrieval import BruteForce, Work
+from pipeline.flow_retrieval import BoundedBruteForce, BruteForce, Work
+
+# The three original arms plus the memory-bounded packed brute force (pipeline/flow_retrieval.py,
+# docs/developer/bounded-brute-force.md) with its default block sizes.
+METHODS = ('brute', 'bounded', 'inverted', 'color')
 
 BASE = 30000                       # the largest verified real reference prefix
 FACTORS = (1, 2, 4, 8, 16, 32)
 THREADS = ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS', 'VECLIB_MAXIMUM_THREADS',
            'NUMEXPR_NUM_THREADS')
+
+
+def build(method, ref, counts):
+    return BoundedBruteForce(ref, counts) if method == 'bounded' else _build(method, ref, counts)
 
 
 def scaled(root, factor, queries):
@@ -79,6 +89,7 @@ def verify(root, factors, queries):
             work = Work()
             np.testing.assert_array_equal(build(method, ref, counts).score(q, work), brute)
             sizes[str(k)][method] = asdict(work)
+        np.testing.assert_array_equal(build('bounded', ref, counts).score(q), brute)
         print(f'verified x{k}: {len(ref):,} reference rows x {len(q):,} queries', flush=True)
     # Every scaled reference has exactly these scores; trials compare against them (any query prefix).
     with (root / 'scaled_scores.npy').open('xb') as f:
@@ -242,7 +253,8 @@ def benchmark(root, out, factors, queries, repeats):
     trials = []
     for k in factors:
         for repeat in range(repeats):
-            for method in METHODS[repeat % 3:] + METHODS[:repeat % 3]:   # rotate order as the original does
+            r = repeat % len(METHODS)
+            for method in METHODS[r:] + METHODS[:r]:                    # rotate order as the original does
                 trials.append(_child(root, out, k, method, repeat, queries, 0, 'none'))
             print(f'benchmarked x{k} ({BASE * k:,} rows), trial {repeat + 1}/{repeats}', flush=True)
     save_json(out / 'summary.json', {'kind': 'synthetic_scaling', 'trials': trials, 'base_rows': BASE,

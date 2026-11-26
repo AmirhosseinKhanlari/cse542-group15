@@ -3,7 +3,8 @@
     python3 scripts/retrieval_summary.py results/retrieval/<run>
 
 Tables: the original matrix and the synthetic scaling (median and range over trials, the columns of
-docs/developer/flow-retrieval-benchmark.md), and the largest reference that completed under each memory budget.
+docs/developer/flow-retrieval-benchmark.md), the bounded brute-force plans (experiments/brute_memory_benchmark.py,
+their own summary.md with exact Linux phase peaks), and the largest reference completed under each memory budget.
 """
 import json
 import statistics
@@ -11,7 +12,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-METHODS = ("brute", "inverted", "color")
+METHODS = ("brute", "bounded", "inverted", "color")
 MIB = 2**20
 
 
@@ -75,6 +76,11 @@ def main(root):
             s = json.loads(path.read_text())
             extra = f", {s['queries']:,} queries" if "queries" in s else ""
             timing_table(s["trials"], title + extra, sub)
+    for plan in ("main", "diagnose", "batch", "chunks", "scale"):
+        path = root / f"memory_{plan}" / "summary.md"
+        if path.exists():
+            print(f"\n### Bounded brute force, plan `{plan}` (experiments/brute_memory_benchmark.py)\n")
+            print(path.read_text().strip())
     path = root / "budget" / "summary.json"
     if path.exists():
         s = json.loads(path.read_text())
