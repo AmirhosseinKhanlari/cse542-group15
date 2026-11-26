@@ -47,6 +47,7 @@ This is the starting point for teammates. The current project studies **scalable
 | [Color-class indexing feasibility](developer/color-class-feasibility.md) | Exact posting-list redundancy, layout byte estimates and archived query reuse |
 | [Exact flow retrieval benchmark and handoff](developer/flow-retrieval-benchmark.md) | Exact-score verification, measured local trials, input transfer and interruption recovery |
 | [Memory-bounded brute-force evaluation](developer/bounded-brute-force.md) | Build-allocation diagnosis, bounded scorer, matched memory/throughput benchmarks and AWS baseline choice |
+| [Class-distance histogram kNN prototype](developer/class-distance-knn.md) | Mergeable per-class distance histograms, tie-inclusive radius/k semantics, one-pass bounded baseline investigation; benchmark prepared but not executed |
 | [Validation gate](developer/validation-gate.md) | Accept a retrained candidate only if it beats the deployed model on held-out labeled packages; criteria, independence rules, limitations |
 | [Disk-backed replay proof of concept](developer/bounded-replay.md) | Ordered replay equivalence, preparation and memory measurements, local PSI histogram reduction, remaining blockers |
 | [Local parallel replay prototype](developer/local-parallel-replay.md) | Row-group staging, worker/reducer correctness, admission failure and incomplete adaptive benchmarks |
