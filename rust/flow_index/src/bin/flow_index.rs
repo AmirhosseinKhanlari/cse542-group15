@@ -43,6 +43,20 @@ fn number(opts: &HashMap<String, String>, key: &str) -> Result<Option<usize>> {
     opts.get(key).map(|v| v.parse().map_err(|_| Error(format!("--{key} expects a non-negative integer")))).transpose()
 }
 
+/// Parse `--word-bits` directly as the `u32` the library takes. Parsing it as `usize` and casting with
+/// `as` made values such as 2^32+1 wrap into the valid range.
+fn word_bits(opts: &HashMap<String, String>) -> Result<u32> {
+    let bits = opts
+        .get("word-bits")
+        .map(|v| v.parse::<u32>().map_err(|_| Error("--word-bits expects an integer in 1..=64".into())))
+        .transpose()?
+        .unwrap_or(64);
+    if !(1..=64).contains(&bits) {
+        return Err(Error(format!("--word-bits must be between 1 and 64, got {bits}")));
+    }
+    Ok(bits)
+}
+
 fn new_file(path: &Path) -> Result<&Path> {
     if path.exists() {
         return Err(Error(format!("{} already exists; refusing to overwrite", path.display())));
@@ -119,7 +133,7 @@ fn partition(opts: &HashMap<String, String>) -> Result<()> {
         let c = u32::try_from(c).map_err(|_| Error("invalid feature bin counts".into()))?;
         layout.push(layout.last().expect("nonempty").checked_add(c).ok_or_else(|| Error("vocabulary offset overflow".into()))?);
     }
-    let bits = number(opts, "word-bits")?.unwrap_or(64) as u32;
+    let bits = word_bits(opts)?;
     let summary = match strategy {
         Strategy::Direct => with_matrix!(&reference, |r| refine_partition_direct(r, &layout))?,
         Strategy::Word => with_matrix!(&reference, |r| refine_partition_word(r, &layout, bits))?,

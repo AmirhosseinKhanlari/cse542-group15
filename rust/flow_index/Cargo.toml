@@ -2,6 +2,7 @@
 name = "flow_index"
 version = "0.1.0"
 edition = "2021"
+default-run = "flow-index"
 description = "Rust port of the exact flow-retrieval indexes (brute force, inverted, color-class) in pipeline/"
 publish = false
 
