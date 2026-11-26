@@ -175,3 +175,58 @@ At 30,000 references, the sum of the 16 independent **single-repeat** direct ret
 At 30,000 rows the isolated `--trace` diagnostics measured direct retrieval auxiliary peaks of **1.263 / 1.271 / 1.281 MiB** at `(1,5)` and **1.291 / 4.216 / 1.344 MiB** at `(1000,57)` for histogram / heap / partition. Four shards at `(1000,57)` measured **1.318 / 4.317 / 1.432 MiB**. These tracemalloc peaks exclude the preallocated answer and existing input/reference arrays and do not replace whole-process RSS; trace substantially slows Python-heavy code and its timings are invalid. The 30k packed reference/schema is 960,228 bytes; the int16 reference input is 3,420,000 bytes, and labels add 30,000 bytes. They are distinct from scratch and outputs.
 
 The ignored local snapshots are `results/knn_review_small_20261126_b1/`, `results/knn_review_grid_20261126_b1/`, `results/knn_review_single_20261126_b1/` and `results/knn_review_memory_20261126_b1/`. Each contains the plan, oracle certificate, per-trial records and completed summary. Inputs are shared symlinks and were only read. Timings exclude cold artifact loading and network traffic; communication sizes are codec bytes, not measured network performance.
+
+## Repeated single-configuration follow-up and independent reference availability
+
+On the same macOS host and pinned environment, `results/knn_followup_single_20261126_c1/` contains **270 completed, independently oracle-checked trials**: 30,000 reference positions, 128 fixed query appearances, `k=1,128,1000`, radii 5 and 57, direct and 1/2/4/8 contiguous simulated shards, three methods and three repetitions each. Children ran sequentially with the 4.50 GiB admission guard, 512 MiB RSS watchdog and one numeric thread. Every trial scanned the same packed distance representation; retrieval time includes distance computation, aggregation, shard serialization/reduction where applicable, and final answer extraction. Construction, input loading and the independent oracle are outside retrieval time. This corrects the preceding section's single-repetition limitation for these six configurations, but does not increase the number of independent queries or hosts.
+
+With the interpreter, input and thread exports set as in the prepared commands above, reproduce into a **new** output directory:
+
+```sh
+"$PY" -m experiments.class_distance_knn "$INPUT" "results/knn_followup_$ID" \
+  --mode single --sizes 30000 --queries 128 --k 1 128 1000 --radius 5 57 \
+  --shards 0 1 2 4 8 --repeats 3
+```
+
+### Direct retrieval, three repetitions
+
+Times are median **[minimum–maximum]** milliseconds for 128 queries; queries/s is 128 divided by median retrieval seconds. Sampled RSS and aggregation are medians. RSS is whole-process and includes runtime/input/allocator state; it is not an index-only measurement. Construction is independently timed and excluded from retrieval.
+
+| k, radius | Arm | Retrieval ms [range] | Queries/s | Aggregation ms | Retrieval RSS MiB | Pack ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1, 5 | histogram | 116.9 [116.7–117.1] | 1,095 | 16.4 | 49.2 | 13.1 |
+| 1, 5 | partition | 118.8 [117.6–131.9] | 1,077 | 17.1 | 54.8 | 14.2 |
+| 1, 5 | heap | 304.2 [302.9–306.3] | 421 | 203.0 | 47.6 | 13.0 |
+| 1000, 5 | histogram | 117.5 [116.7–117.6] | 1,089 | 16.2 | 48.2 | 13.9 |
+| 1000, 5 | partition | 115.3 [115.0–116.8] | 1,110 | 15.1 | 47.9 | 13.5 |
+| 1000, 5 | heap | 487.6 [482.1–488.1] | 263 | 385.0 | 48.5 | 13.5 |
+| 1, 57 | histogram | 119.9 [117.8–119.9] | 1,068 | 16.6 | 48.8 | 13.3 |
+| 1, 57 | partition | 121.5 [121.2–121.8] | 1,053 | 19.5 | 48.7 | 13.6 |
+| 1, 57 | heap | 324.0 [321.9–325.4] | 395 | 222.4 | 47.8 | 13.8 |
+| 128, 57 | histogram | 118.1 [116.7–119.9] | 1,084 | 16.7 | 47.0 | 13.6 |
+| 128, 57 | partition | 155.8 [153.6–157.8] | 822 | 54.1 | 48.4 | 13.5 |
+| 128, 57 | heap | 669.4 [660.6–670.7] | 191 | 566.0 | 47.7 | 13.1 |
+| 1000, 57 | histogram | 122.0 [117.3–127.1] | 1,049 | 17.4 | 49.2 | 13.5 |
+| 1000, 57 | partition | 190.7 [189.4–204.6] | 671 | 87.7 | 50.5 | 13.7 |
+| 1000, 57 | heap | 979.2 [966.7–1033.8] | 131 | 873.4 | 59.5 | 13.6 |
+
+At radius 5 the histogram and vectorized partition are close; partition has the lower median at `k=1000`. At radius 57 and larger `k`, histogram retrieval is faster in these trials (1.32× at `k=128`, 1.56× at `k=1000`, relative to partition). At `k=1,r=57` the small difference should not be generalized from three measurements. The heap is Python-loop-heavy; do not extrapolate its overhead to a compiled conventional baseline. A cold in-memory index needs packing time as well; disk I/O and startup are not in these figures. Median RSS does not show a consistent memory winner.
+
+### Shards and communication
+
+The values below are **actual serialized reply bytes** for all 128 queries including message headers, identical between the heap and partition arms; they are not network timings. Size was deterministic over three repeats. `H/P` means histogram / conventional partition. Radius 5 crosses between the measured `k=1` and `128` at every shard count; radius 57 crosses between `k=128` and `1000`. No intermediate `k` was tested, so these are intervals, not exact crossover points.
+
+| Simulated shards | r=5, k=1 H/P | r=5, k=128 H/P | r=5, k=1000 H/P | r=57, k=1 H/P | r=57, k=128 H/P | r=57, k=1000 H/P |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 2,608 / **810** | **2,608** / 6,506 | **2,608** / 25,591 | 29,920 / **832** | 29,920 / **12,901** | **29,920** / 112,312 |
+| 2 | 4,345 / **1,544** | **4,345** / 12,518 | **4,345** / 27,252 | 49,613 / **1,616** | 49,613 / **28,203** | **49,613** / 222,887 |
+| 4 | 7,452 / **2,832** | **7,452** / 20,209 | **7,452** / 27,956 | 87,853 / **3,040** | 87,853 / **59,276** | **87,853** / 469,482 |
+| 8 | 12,791 / **5,130** | **12,791** / 27,102 | **12,791** / 29,364 | 161,132 / **5,804** | 161,132 / **121,633** | **161,132** / 941,875 |
+
+At `(k=1000,r=57)`, median retrieval for 1/2/4/8 shards was histogram **120.8/125.6/153.7/197.2 ms**, partition **197.0/233.3/301.2/399.0 ms**, and heap **972.9/1265.0/1587.9/2140.2 ms**. Median merge time was histogram **approximately 0/0.03/0.07/0.17 ms** versus partition **approximately 0/5.51/18.48/40.04 ms**. These are serial local simulations; more shards add work here and the results do not measure distributed speedup or actual network transfer.
+
+### Independent-flow scaling: blocked by the frozen population
+
+The larger requested sizes were **not** benchmarked using tiled or duplicated flows. A read-only audit of all 130 staged development shards verified the existing config, app-group, reference-edge, store-manifest and individual shard hashes, checked every capture against the final-test guard and replay allowlist, used the frozen package roles and bin edges, and counted distinct source row IDs whose 57 bins were all valid. Among **reference-role, older-benign** rows there are **28,797** distinct complete source IDs; among **reference-role known-adware** rows there are **5,800**. No selected reference-role occurrence had a missing bin. At an exact 90:10 mixture, the maximum in this *staged, original-role* population is therefore `10 × min(floor(28,797/9), 5,800) = 31,990` unique source IDs. This is not a claim about all development data outside this particular staged replay or about statistically independent devices/sessions.
+
+The requested 60,000, 100,000, 200,000 and 300,000 sizes exceed that limit; even ignoring the 90:10 constraint, those two reference strata contain only 34,597 distinct IDs in this staged population. The frozen 30,000-position workload used above contains **29,992 distinct source IDs** because its original 1,000-row prefix was sampled with replacement. It is consequently a useful historical workload comparison but **not** a 30,000-unique-flow scalability measurement. No new 30,000-unique workload was staged or benchmarked in this follow-up: the existing runner explicitly pins the frozen archive and caps `--sizes` at 30,000. Producing a new unique-prefix artifact requires a separately validated staging/provenance and certification path rather than substituting data into the pinned runner. No 31,990-size performance or reference-size scaling curve was measured. The earlier 1,000/30,000 reference-position grid provides the only existing size comparison; it must not be presented as the requested independent-flow scaling.
