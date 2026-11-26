@@ -17,3 +17,6 @@ cache/
 psi_out*/
 part1_*/
 split*_seed*/
+
+# Rust build output (rust/flow_index).
+rust/*/target/

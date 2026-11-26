@@ -48,6 +48,7 @@ This is the starting point for teammates. The current project studies **scalable
 | [Exact flow retrieval benchmark and handoff](developer/flow-retrieval-benchmark.md) | Exact-score verification, measured local trials, input transfer and interruption recovery |
 | [Memory-bounded brute-force evaluation](developer/bounded-brute-force.md) | Build-allocation diagnosis, bounded scorer, matched memory/throughput benchmarks and AWS baseline choice |
 | [Bounded inverted and color-class construction](developer/bounded-color-construction.md) | Chunked CSR construction, direct and word-parallel partition refinement, distributed merge and the completed 204-trial index benchmark campaign with measured build/query/memory trade-offs |
+| [Rust port of the retrieval indexes](developer/rust-port.md) | Dependency-free Rust port of the brute-force, inverted and color-class arms with direct and word-parallel refinement, byte-for-byte parity checks against Python, and the CLI for evaluation (no performance measurements yet) |
 | [Validation gate](developer/validation-gate.md) | Accept a retrained candidate only if it beats the deployed model on held-out labeled packages; criteria, independence rules, limitations |
 | [Disk-backed replay proof of concept](developer/bounded-replay.md) | Ordered replay equivalence, preparation and memory measurements, local PSI histogram reduction, remaining blockers |
 | [Local parallel replay prototype](developer/local-parallel-replay.md) | Row-group staging, worker/reducer correctness, admission failure and incomplete adaptive benchmarks |

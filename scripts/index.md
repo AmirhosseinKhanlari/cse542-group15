@@ -17,6 +17,7 @@ Every script except `test.sh`, `update_expected.sh` and `demo_synthetic.sh` need
 | `test_integration.sh` | Real-data integration test: on a small slice, cached and uncached runs must match exactly, a warm run must load and fit nothing, and the final-test guard must hold. | ~1 min |
 | `update_expected.sh` | After an **intended** behavior change: regenerate the regression fixture's expected outputs and show the diff to review. | seconds |
 | `check_data.sh` | Check the v3 app groups and that the local dataset is the file they were built from. | seconds |
+| `rust_parity.sh [WORKLOAD_ROOT [SIZES...]]` | Export Python fixtures and check that the Rust port (`rust/flow_index`) reproduces them byte for byte; exit status 1 on a difference ([guide](../docs/developer/rust-port.md)). Needs `cargo`; no real data needed without a workload. | ~4 min, ~8 min with a workload |
 
 ## Demos and experiments
 

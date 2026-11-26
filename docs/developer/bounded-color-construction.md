@@ -225,3 +225,4 @@ The completed local outputs are `results/index_opt_light_20261126/`, `results/in
 - Bitmap-based persistent indexing is future work and is not implemented here.
 - Larger independent reference subsets, class-mix sensitivity and cross-host scaling are untested.
 - The distributed merge is tested only as a local exact operation. It is not evidence of AWS, Spark or multi-worker integration.
+- A byte-for-byte Rust port of all seven arms and both refinement strategies is in `rust/flow_index/` ([Rust port](rust-port.md)). The measurements above are Python-only; the port has not been benchmarked.
