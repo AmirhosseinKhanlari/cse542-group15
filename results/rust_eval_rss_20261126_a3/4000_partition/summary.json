@@ -1,0 +1,94 @@
+{
+  "command": [
+    "/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/opencode/rust-evaluation-target/release/native_bench",
+    "worker",
+    "knn",
+    "partition",
+    "results/rust_eval_stage_20261126_a1",
+    "4000",
+    "1:5/128:5/1000:5/1:57/128:57/1000:57",
+    "0",
+    "results/rust_eval_rss_20261126_a3/4000_partition/votes.npy"
+  ],
+  "exit_code": 0,
+  "interval_seconds": 0.005,
+  "budget_bytes": 536870912,
+  "markers": [
+    {
+      "monotonic_ns": 226966851773958,
+      "phase": "load"
+    },
+    {
+      "monotonic_ns": 226966853114500,
+      "phase": "build"
+    },
+    {
+      "monotonic_ns": 226966854157041,
+      "phase": "warmup"
+    },
+    {
+      "monotonic_ns": 226966869884250,
+      "phase": "query"
+    },
+    {
+      "monotonic_ns": 226966974353750,
+      "phase": "postquery"
+    },
+    {
+      "monotonic_ns": 226966975691000,
+      "phase": "complete"
+    }
+  ],
+  "sample_summary": {
+    "build": {
+      "samples": 1,
+      "mean_bytes": 3342336.0,
+      "median_bytes": 3342336.0,
+      "p95_bytes": 3342336.0,
+      "sampled_max_bytes": 3342336
+    },
+    "complete": {
+      "samples": 1,
+      "mean_bytes": 4751360.0,
+      "median_bytes": 4751360.0,
+      "p95_bytes": 4751360.0,
+      "sampled_max_bytes": 4751360
+    },
+    "load": {
+      "samples": 1,
+      "mean_bytes": 1622016.0,
+      "median_bytes": 1622016.0,
+      "p95_bytes": 1622016.0,
+      "sampled_max_bytes": 1622016
+    },
+    "postquery": {
+      "samples": 1,
+      "mean_bytes": 4243456.0,
+      "median_bytes": 4243456.0,
+      "p95_bytes": 4243456.0,
+      "sampled_max_bytes": 4243456
+    },
+    "query": {
+      "samples": 19,
+      "mean_bytes": 4130492.6315789474,
+      "median_bytes": 4128768.0,
+      "p95_bytes": 4177920.0,
+      "sampled_max_bytes": 4177920
+    },
+    "startup": {
+      "samples": 39,
+      "mean_bytes": 39069.53846153846,
+      "median_bytes": 32768.0,
+      "p95_bytes": 32768.0,
+      "sampled_max_bytes": 278528
+    },
+    "warmup": {
+      "samples": 3,
+      "mean_bytes": 3779242.6666666665,
+      "median_bytes": 3981312.0,
+      "p95_bytes": 3981312.0,
+      "sampled_max_bytes": 3981312
+    }
+  },
+  "note": "Unweighted sampled RSS; sampled maxima are not OS high-water marks. Worker os_peak_bytes is process-lifetime HWM, not a phase peak."
+}

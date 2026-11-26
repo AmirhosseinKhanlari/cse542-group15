@@ -64,6 +64,27 @@ class Exporter:
     # ------------------------------------------------------------------ expected outputs
     def expected(self, kind, params, ref, counts, queries, labels):
         knn, bitmap, Work = self.knn, self.bitmap, self.Work
+        if kind == 'bitmap-knn':
+            classes = int(params['classes'])
+            radius = int(params['radius'])
+            cfg = [tuple(map(int, c.split(':'))) for c in params['configs'].split('/')]
+            cells = np.zeros((len(queries), classes, radius + 1), dtype='<i8')
+            for qi, query in enumerate(queries):
+                valid = query >= 0
+                if not valid.any():
+                    continue
+                for row, label in zip(ref, labels):
+                    d = int(np.count_nonzero((row != query) & valid))
+                    if d <= radius:
+                        cells[qi, label, d] += 1
+            votes = np.zeros((len(cfg), len(queries), classes), dtype='<i8')
+            for a, (k, r) in enumerate(cfg):
+                for qi in range(len(queries)):
+                    for d in range(min(r, radius) + 1):
+                        votes[a, qi] += cells[qi, :, d]
+                        if votes[a, qi].sum() >= k:
+                            break
+            return {'counts': cells, 'votes': votes}
         if kind in ('index', 'error') and params['method'] == 'bitmap-opt':
             try:
                 index = bitmap.OptimizedBitmapIndex(ref, counts, build_chunk=int(params.get('build_chunk', 4096)),
@@ -142,6 +163,19 @@ class Exporter:
     def cases(self):
         knn = self.knn
         contiguous, interleaved = knn.contiguous_shards, knn.interleaved_shards
+
+        rng = np.random.default_rng(1542)
+        for n in (0, 1, 63, 64, 65, 129, 1025):
+            ref = rng.integers(0, 3, (n, 9), dtype=np.int16)
+            if n:
+                ref[:, 1:4] = ref[:, :1]
+            labels = rng.integers(0, 3, n, dtype=np.uint8)
+            q = rng.integers(-1, 6, (8, 9), dtype=np.int16)
+            q[0], q[1] = -1, 5
+            variants = [(f'color-{color}', 'bitmap-knn',
+                         {'color': color, 'classes': 3, 'radius': 9,
+                          'configs': '1:-1/1:0/3:5/1000:9'}) for color in (0, 1)]
+            yield f'bitmap_knn_oracle_{n}', ref, [3] * 9, q, labels, variants
 
         def layouts(n, counts=(1, 2, 4, 8)):
             sets = [None]

@@ -11,6 +11,7 @@ This is the starting point for teammates. The current project studies **scalable
 | [Feature-overlap novelty and indexing design](plans/feature-overlap-novelty.md) | Separate signal-feasibility and exact similarity-search efficiency objectives |
 | [Project evolution](plans/project-evolution.md) | Evidence behind the transition from classifier accuracy to replay and exact retrieval efficiency |
 | [AWS PSI and flow retrieval handoff](plans/flow-retrieval-agent-handoff.md) | EC2 PSI-first benchmark plan, retrieval subset, fixed-memory tests, and artifact transfer |
+| [Rust kNN AWS handoff](plans/rust-knn-aws-handoff.md) | Proposed native kNN integration, correctness and memory gates, and future distributed interfaces; not deployed |
 | [Status and next steps](plans/next-steps.md) | Status and evidence, dataset v2 status, with earlier proposals retained as history |
 | [Earlier project goal and roadmap](project-roadmap.md) | Historical validation-gated retraining framing and experiments informing the new roadmap |
 | [Architecture](architecture/overview.md) | Current pipeline, the proposed validation-gated pipeline, implementation status |
@@ -50,6 +51,7 @@ This is the starting point for teammates. The current project studies **scalable
 | [Bounded inverted and color-class construction](developer/bounded-color-construction.md) | Chunked CSR construction, direct and word-parallel partition refinement, distributed merge and the completed 204-trial index benchmark campaign with measured build/query/memory trade-offs |
 | [Rust port of the retrieval indexes](developer/rust-port.md) | Dependency-free Rust port, Python parity checks, and native seven-arm correctness, timing and memory evaluation |
 | [Native packed kNN and bitmap retrieval](developer/rust-knn-bitmap.md) | Rust packed histogram and partition kNN with exact shard merging and the wire codec, the ordinary bitmap index with carry-save bit-sliced counters, byte-for-byte parity with the Python reference, and native benchmarks (synthetic workload) |
+| [Native four-arm kNN evaluation](developer/rust-bitmap-knn-evaluation.md) | Exact architecture, certified local throughput and memory results, reproducibility, and remaining limits |
 | [Validation gate](developer/validation-gate.md) | Accept a retrained candidate only if it beats the deployed model on held-out labeled packages; criteria, independence rules, limitations |
 | [Disk-backed replay proof of concept](developer/bounded-replay.md) | Ordered replay equivalence, preparation and memory measurements, local PSI histogram reduction, remaining blockers |
 | [Local parallel replay prototype](developer/local-parallel-replay.md) | Row-group staging, worker/reducer correctness, admission failure and incomplete adaptive benchmarks |

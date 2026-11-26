@@ -1,0 +1,46 @@
+{
+  "workload_sha256": "2f85c844d26aded451ca139aa51d6386b63e4114f04bb9e19012cf19d7b7b0fc",
+  "verified_sha256": "b028b41cac74757b758209392d71f3ff3886b532678e6aab224b8afe10f7c426",
+  "synthetic": false,
+  "sizes": {
+    "4000": {
+      "score_sha256": "682e054d43422055fd879da9c42f8f5f7b32e067818fabbfffdb41ff63f74178",
+      "knn_votes_sha256": "644efb5c1170c62efe264a9a687b3cf694db9fe87f7e5185f0cc8047263ae9b4"
+    },
+    "16000": {
+      "score_sha256": "a1128e49c9a252ea786585ab01cbb1a94c9ace21e8c873afef708bb08e85400c",
+      "knn_votes_sha256": "fcd489ae025514f003941443ff2fdcb6f4bd4d7c0050963aaea41c64e0242627"
+    },
+    "30000": {
+      "score_sha256": "a6086e13821468b338b1212985386f89253249903af02a654212dd10374a4255",
+      "knn_votes_sha256": "123abeed3c540ea96465f67b0c1a7ee61d0e4d6690c877e870960480f71c3b81"
+    }
+  },
+  "knn_queries": 2000,
+  "grid": [
+    [
+      1,
+      5
+    ],
+    [
+      128,
+      5
+    ],
+    [
+      1000,
+      5
+    ],
+    [
+      1,
+      57
+    ],
+    [
+      128,
+      57
+    ],
+    [
+      1000,
+      57
+    ]
+  ]
+}
