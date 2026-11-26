@@ -12,6 +12,7 @@ This is the starting point for teammates. The current project studies **scalable
 | [Project evolution](plans/project-evolution.md) | Evidence behind the transition from classifier accuracy to replay and exact retrieval efficiency |
 | [AWS PSI and flow retrieval handoff](plans/flow-retrieval-agent-handoff.md) | EC2 PSI-first benchmark plan, retrieval subset, fixed-memory tests, and artifact transfer |
 | [Rust kNN AWS handoff](plans/rust-knn-aws-handoff.md) | Proposed native kNN integration, correctness and memory gates, and future distributed interfaces; not deployed |
+| [AWS Rust integration plan](developer/aws-rust-integration-plan.md) | Consolidated execution plan, local correctness gates and proposed AWS evaluation; no launch authorization |
 | [Status and next steps](plans/next-steps.md) | Status and evidence, dataset v2 status, with earlier proposals retained as history |
 | [Earlier project goal and roadmap](project-roadmap.md) | Historical validation-gated retraining framing and experiments informing the new roadmap |
 | [Architecture](architecture/overview.md) | Current pipeline, the proposed validation-gated pipeline, implementation status |
