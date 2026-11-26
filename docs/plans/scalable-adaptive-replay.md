@@ -87,7 +87,7 @@ The team must fix the workload, number of repetitions, resource limits and non-i
 3. **Keep the adaptive milestones separate.** Disk-backed plan generation, cumulative-label materialization, ordered updates and detector recalibration remain open. Resume these when assigned, preserve delayed-label and model-version boundaries, and compare against the unchanged in-memory runner. Full sklearn RF fitting remains in memory. A PSI-only cloud result does not establish distributed inference or adaptive-policy equivalence.
 4. **Evaluate selective updating only after adaptive equivalence.** Use the fixed replay, common label budgets and fair label-allocation controls above. Separate evidence skips from validated rejections and report quality–cost trade-offs even if the gate stays frozen.
 
-AWS infrastructure and deployments remain teammate-owned. Use immutable artifact manifests, unique result prefixes and comparable pinned environments. Advanced fault tolerance, recovery and MST compression are outside the current benchmark scope.
+AWS infrastructure and deployments remain teammate-owned. Use immutable artifact manifests, unique result prefixes and comparable pinned environments. Advanced fault tolerance and recovery are outside the current benchmark scope. The local benchmark owner will investigate [MST compression](../developer/flow-retrieval-benchmark.md#optional-local-mst-compression-experiment) separately on the Mac; it is optional and does not block the AWS benchmark.
 
 ## Benchmarking and interpretation
 

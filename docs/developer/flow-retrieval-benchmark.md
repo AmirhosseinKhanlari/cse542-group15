@@ -71,9 +71,11 @@ The verified workload contains **16,000 archived query appearances** across 80 w
 
 ## Completed Mac measurements
 
+**Benchmark host:** MacBook Air (Mac14,2), Apple M2 (ARM64), 8 physical/logical CPU cores (4 performance + 4 efficiency), 16 GiB unified memory, macOS 15.8.3 (24H241). The timed environment used Python 3.12.0, NumPy 1.26.4 and psutil 7.2.2; [the pinned requirements](../../experiments/requirements-flow-retrieval.txt) record the staging dependencies. Each trial ran in a fresh process with numeric-library thread limits set to one. CPU affinity was not enforced, so these figures do not isolate a particular core type.
+
 Each timed child builds one layout, warms it on the first window, times all queries in 200-row calls, then separately times 256 fixed, evenly spaced single-row queries. The driver rotates method order over three repeats. Construction excludes workload loading and saving the artifact. **Resident bytes** are the sum of owned layout arrays including mapping/offset arrays and row metadata; **file bytes** are the actual uncompressed NPZ artifact including container headers. Whole-process RSS is measured separately, including runtime, workload and scratch. Layout arrays alone cannot predict process peak. The one preparation run took 1.94 s and reached 246.5 MiB peak RSS.
 
-Numbers below are medians of each trial's reported metric (three trials per cell). Latencies are milliseconds (`p50 / p95`); process RSS is MiB (`after build / OS peak`). The 30,000-row comparisons span the original run and the later local recovery. Brute force, inverted and color throughput ranges at that size were 1,285–1,378, 270–279 and 357–369 queries/s, respectively.
+Numbers below were recomputed from the 54 saved trial records. Each cell is the median of the three trial-level measurements, including for the latency percentiles; percentiles are not pooled across trials. Latencies are milliseconds (`p50 / p95`); process RSS is MiB (`after build / OS peak`). The 30,000-row comparisons span the original run and the later local recovery. Brute force, inverted and color throughput ranges at that size were 1,285–1,378, 270–279 and 357–369 queries/s, respectively.
 
 | Reference rows | Method | Build ms | Resident bytes | File bytes | Queries/s | Single-row latency | 200-row latency | Process RSS |
 | ---: | --- | ---: | ---: | ---: | ---: | --- | --- | --- |
@@ -82,7 +84,7 @@ Numbers below are medians of each trial's reported metric (three trials per cell
 | 250 | Color | 1.550 | 47,016 | 48,320 | 4,480 | .233 / .265 | 44.46 / 45.17 | 40.2 / 43.0 |
 | 500 | Brute | .409 | 16,228 | 16,746 | 71,112 | .111 / .116 | 2.69 / 3.08 | 40.7 / 44.9 |
 | 500 | Inverted | 1.650 | 115,504 | 116,548 | 3,217 | .313 / .340 | 61.07 / 62.28 | 39.8 / 42.8 |
-| 500 | Color | 1.789 | 93,844 | 95,148 | 4,068 | .251 / .282 | 48.97 / 50.19 | 40.5 / 43.0 |
+| 500 | Color | 1.789 | 93,844 | 95,148 | 4,068 | .251 / .281 | 48.97 / 50.19 | 40.5 / 43.0 |
 | 1,000 | Brute | .644 | 32,228 | 32,746 | 41,844 | .116 / .124 | 4.77 / 4.94 | 41.1 / 45.7 |
 | 1,000 | Inverted | 2.242 | 229,504 | 230,548 | 2,751 | .373 / .406 | 72.54 / 73.44 | 40.7 / 43.1 |
 | 1,000 | Color | 2.418 | 184,904 | 186,208 | 3,393 | .293 / .318 | 57.42 / 58.39 | 40.3 / 42.4 |
@@ -109,4 +111,11 @@ Work counts come from instrumented correctness passes, outside timed search. Bru
 
 ## Handoff recommendation
 
-Use the [AWS handoff](../plans/flow-retrieval-agent-handoff.md) for the next benchmark. Prioritize distributed PSI, then time **1,000 and 30,000 references** on one EC2 host with the same verified queries and all three methods. Retain packed brute force as the throughput and storage baseline; compare its higher process peak under a common enforced memory cap as references grow. The current evidence supports color classes when an inverted layout is otherwise needed, but not as the default search engine. Distributed retrieval is optional and should account for cold artifact load, index distribution and query fan-out. Share only the approved development workload and version/hash metadata. MST compression remains future work; retrieval has no role in the current retraining policy.
+Use the [AWS handoff](../plans/flow-retrieval-agent-handoff.md) for the next benchmark. Prioritize distributed PSI, then time **1,000 and 30,000 references** on one EC2 host with the same verified queries and all three methods. Retain packed brute force as the throughput and storage baseline; compare its higher process peak under a common enforced memory cap as references grow. The current evidence supports color classes when an inverted layout is otherwise needed, but not as the default search engine. Distributed retrieval is optional and should account for cold artifact load, index distribution and query fan-out. Share only the approved development workload and version/hash metadata. Retrieval has no role in the current retraining policy.
+
+## Optional local MST compression experiment
+
+The local benchmark owner will investigate minimum spanning tree (MST) compression separately on the Mac while the AWS owner works on scalability. The experiment is planned; it has no implementation or measurements yet and is not an AWS handoff dependency.
+
+- Start from the existing exact color classes. Treat each unique posting list as a node; use the size of the symmetric difference as an edge weight. Store a root list and exact parent-to-child additions/removals. Check reconstructed lists against the originals and require exact scores against packed brute force, including token multiplicities and missing-feature denominators.
+- Use the verified development workload and compare with the current color-class layout. Count the root, deltas, parent/offset metadata and token mapping in artifact bytes. Measure tree construction time and peak RSS, reconstruction time and memory, and query latency/throughput under a declared reconstruction/cache policy. Smaller artifacts can still cost more to build or query, especially with deep reconstruction paths; report that trade-off separately from the completed three-method baseline.

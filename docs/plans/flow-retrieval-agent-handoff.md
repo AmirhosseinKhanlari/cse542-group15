@@ -30,15 +30,32 @@ All three return the **maximum matching-bin fraction among jointly valid feature
 
 **Established correctness:** the sender's run checked exact equality across all three implementations on 16,000 archived query appearances at reference sizes **250, 500, 1,000, 4,000, 16,000 and 30,000**. At 1,000 rows it also compared with the original brute-force novelty oracle. Query appearances are sampled with replacement; they are not 16,000 independent apps. At 30,000 references, the frozen workload contains 29,992 distinct source row IDs because the original 1,000-row reference was drawn with replacement.
 
-**Completed local matrix: 54 of 54 trials.** Each size/method has three trials. The original run produced 46 and the remaining eight ran on the same Mac under the same code, workload and thread limits. The [benchmark report](../developer/flow-retrieval-benchmark.md#completed-mac-measurements) has all six sizes. At 30,000 references, the medians are:
+**Completed Mac benchmark: 54 of 54 trials.** Host: MacBook Air (Mac14,2), Apple M2 (ARM64), 8 physical/logical CPU cores (4 performance + 4 efficiency), 16 GiB unified memory, macOS 15.8.3 (24H241). Python 3.12.0, NumPy 1.26.4 and psutil 7.2.2; numeric-library thread limits of one, no CPU affinity. The original run produced 46 trials, and the remaining eight ran on the same Mac under the same code, workload and thread limits.
 
-| Method | Queries/s | Saved NPZ bytes | Peak process RSS |
-| --- | ---: | ---: | ---: |
-| Packed brute force | 1,331 | 960,746 | 113.5 MiB |
-| Conventional inverted index | 275 | 6,842,548 | 67.7 MiB |
-| Mantis-inspired color classes | 365 | 5,605,276 | 69.0 MiB |
+The table gives medians of each trial's reported metrics (three trials per size/method). **Brute** is packed brute force; **Color** is the Mantis-inspired layout. Resident bytes are owned layout arrays; file bytes are the actual uncompressed `.npz` artifacts. Latencies are in ms (`p50 / p95`); process RSS is in MiB (`after build / OS peak`). Throughput comes from warmed 200-query calls. See the [benchmark report](../developer/flow-retrieval-benchmark.md#completed-mac-measurements) for timing boundaries and posting work counts.
 
-Color classes cut indexed artifact storage by **18.1%** and improved median query **throughput by 32.6%** relative to conventional inverted indexing. They did not lower whole-process peak RSS relative to inverted at that size. Packed brute force was fastest and had the smallest saved layout at every tested size, with higher process peak memory. These are local retrieval measurements, not PSI speedups or detection gains; do not pool Mac timings with EC2 timings.
+| Reference rows | Method | Build ms | Resident bytes | File bytes | Queries/s | Single-row latency | 200-row latency | Process RSS |
+| ---: | --- | ---: | ---: | ---: | ---: | --- | --- | --- |
+| 250 | Brute | .245 | 8,228 | 8,746 | 114,221 | .107 / .113 | 1.73 / 1.85 | 40.9 / 43.7 |
+| 250 | Inverted | 1.440 | 58,504 | 59,548 | 3,524 | .287 / .304 | 55.93 / 57.46 | 39.7 / 43.2 |
+| 250 | Color | 1.550 | 47,016 | 48,320 | 4,480 | .233 / .265 | 44.46 / 45.17 | 40.2 / 43.0 |
+| 500 | Brute | .409 | 16,228 | 16,746 | 71,112 | .111 / .116 | 2.69 / 3.08 | 40.7 / 44.9 |
+| 500 | Inverted | 1.650 | 115,504 | 116,548 | 3,217 | .313 / .340 | 61.07 / 62.28 | 39.8 / 42.8 |
+| 500 | Color | 1.789 | 93,844 | 95,148 | 4,068 | .251 / .281 | 48.97 / 50.19 | 40.5 / 43.0 |
+| 1,000 | Brute | .644 | 32,228 | 32,746 | 41,844 | .116 / .124 | 4.77 / 4.94 | 41.1 / 45.7 |
+| 1,000 | Inverted | 2.242 | 229,504 | 230,548 | 2,751 | .373 / .406 | 72.54 / 73.44 | 40.7 / 43.1 |
+| 1,000 | Color | 2.418 | 184,904 | 186,208 | 3,393 | .293 / .318 | 57.42 / 58.39 | 40.3 / 42.4 |
+| 4,000 | Brute | 2.139 | 128,228 | 128,746 | 10,226 | .241 / .258 | 19.56 / 20.31 | 46.6 / 56.1 |
+| 4,000 | Inverted | 5.462 | 913,504 | 914,548 | 1,462 | .686 / .781 | 134.19 / 138.81 | 41.9 / 45.3 |
+| 4,000 | Color | 6.165 | 751,280 | 752,584 | 1,888 | .531 / .573 | 105.15 / 107.05 | 42.5 / 46.0 |
+| 16,000 | Brute | 8.679 | 512,228 | 512,746 | 2,499 | .887 / .929 | 79.18 / 84.91 | 69.4 / 83.6 |
+| 16,000 | Inverted | 17.821 | 3,649,504 | 3,650,548 | 489 | 2.062 / 2.453 | 405.62 / 424.34 | 51.5 / 57.5 |
+| 16,000 | Color | 19.991 | 2,991,048 | 2,992,352 | 627 | 1.568 / 2.041 | 310.53 / 333.57 | 51.4 / 55.2 |
+| 30,000 | Brute | 16.709 | 960,228 | 960,746 | 1,331 | 1.648 / 1.958 | 146.79 / 159.70 | 94.2 / 113.5 |
+| 30,000 | Inverted | 31.766 | 6,841,504 | 6,842,548 | 275 | 3.628 / 4.381 | 725.45 / 739.80 | 58.4 / 67.7 |
+| 30,000 | Color | 36.009 | 5,603,972 | 5,605,276 | 365 | 2.677 / 3.132 | 543.63 / 572.20 | 59.9 / 69.0 |
+
+At 30,000 rows, color classes cut indexed artifact storage by **18.1%** and improved median query **throughput by 32.6%** relative to conventional inverted indexing. They did not lower whole-process peak RSS relative to inverted at that size. Packed brute force was fastest and had the smallest saved layout at every tested size, with higher process peak memory. These are local retrieval measurements, not PSI speedups or detection gains; do not pool Mac timings with EC2 timings.
 
 **PSI status:** the local count-reduction proof of concept matched the sequential detector, and direct vs one spawned worker matched the training-free trace on all 130,000 development flows. Two real-model workers were blocked by memory admission. `experiments/bounded_replay.py::merged_psi` is the local histogram reference; `pipeline/parallel_replay.py` illustrates version checks and ordered reduction, but its current worker loads a forest and uses local-process transport. The [AWS wrapper](../developer/aws.md) runs independent jobs, one instance per job; **there is no multi-instance PSI runner yet**. Active adaptive coordination and recalibration stay on the [parallel-replay checklist](local-parallel-replay.md#checklist).
 
@@ -172,7 +189,10 @@ Return a concise table for each suite with correctness, measured gains or regres
 
 - **Distributed Mantis-inspired retrieval:** only if the single-host results show a reason to shard. Compare the same reference partitions under all applicable methods, with exact per-query max across valid shard scores (`NaN` only when no shard has a valid score). Distinguish deduplication within shards from a global index. Include index distribution, query fan-out, result merge, network traffic and warm/cold costs. This is optional; don't trade away PSI scalability to pursue it.
 - Resume the separate local parallel adaptive-replay checklist only if assigned. The current retrieval study does not prove distributed inference or adaptive policy equivalence.
-- MST-based compression between nonidentical posting lists is **future work**, not part of this task.
+
+### Separate optional local work: MST compression
+
+The local benchmark owner will investigate [MST-based delta compression between nonidentical posting lists](../developer/flow-retrieval-benchmark.md#optional-local-mst-compression-experiment) on the Mac while the receiving teammate works on AWS scalability. It is planned, has no measurements yet, and is outside the receiving agent's scope. The AWS benchmark does not depend on it.
 
 ### Non-negotiable constraints
 
