@@ -16,6 +16,7 @@
 //! then 200-row windows over all queries (throughput and amortized per-query latency) and 256 individual
 //! one-query calls (actual per-query latency).
 
+#[cfg(feature = "profile-alloc")]
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::collections::BTreeMap;
 use std::fs;
@@ -30,15 +31,18 @@ use flow_index::{contiguous_shards, with_matrix, AnyIndex, ArrayRef, BitmapKnnIn
 
 // ------------------------------------------------------------------------------- counting allocator
 
+#[cfg(feature = "profile-alloc")]
 struct Counting;
 static CURRENT: AtomicUsize = AtomicUsize::new(0);
 static PEAK: AtomicUsize = AtomicUsize::new(0);
 
+#[cfg(feature = "profile-alloc")]
 fn grew(n: usize) {
     let now = CURRENT.fetch_add(n, Relaxed) + n;
     PEAK.fetch_max(now, Relaxed);
 }
 
+#[cfg(feature = "profile-alloc")]
 unsafe impl GlobalAlloc for Counting {
     unsafe fn alloc(&self, l: Layout) -> *mut u8 {
         let p = unsafe { System.alloc(l) };
@@ -71,6 +75,7 @@ unsafe impl GlobalAlloc for Counting {
     }
 }
 
+#[cfg(feature = "profile-alloc")]
 #[global_allocator]
 static ALLOCATOR: Counting = Counting;
 
@@ -252,11 +257,20 @@ fn read_counts(path: &Path) -> Result<Vec<i64>> {
 
 fn phase_end(m: &mut Metrics, name: &str) {
     m.put(&format!("rss_after_{name}_bytes"), os::rss());
+    m.put(&format!("lifetime_hwm_after_{name}_bytes"), os::peak());
+}
+
+fn phase_marker(name: &str) {
+    if std::env::var_os("FLOW_BENCH_PHASE_MARKERS").is_some() {
+        eprintln!("PHASE {name}");
+    }
 }
 
 fn worker(args: &[String]) -> Result<()> {
+    phase_marker("load");
     let budget = std::env::var("FLOW_BENCH_BUDGET_BYTES").ok().and_then(|v| v.parse().ok()).unwrap_or(512u64 << 20);
     let mut m = Metrics(Vec::new());
+    m.put("allocation_tracking_enabled", cfg!(feature = "profile-alloc"));
     if let Some(mask) = std::env::var("FLOW_BENCH_AFFINITY").ok().and_then(|v| u64::from_str_radix(v.trim_start_matches("0x"), 16).ok()) {
         m.put("affinity_mask", format!("{mask:#x}"));
         m.put("affinity_applied", os::pin(mask));
@@ -278,6 +292,7 @@ fn worker(args: &[String]) -> Result<()> {
             phase_end(&mut m, "load");
             let before_build = heap_mark();
             PHASE.store(1, Relaxed);
+            phase_marker("build");
             let start = Instant::now();
             let mut index = with_matrix!(&reference, |r| AnyIndex::build(method, r, &counts, Params::default()))?;
             m.put("build_ns", start.elapsed().as_nanos());
@@ -287,10 +302,12 @@ fn worker(args: &[String]) -> Result<()> {
             phase_end(&mut m, "build");
             let before_query = heap_mark();
             PHASE.store(2, Relaxed);
+            phase_marker("warmup");
             let singles = single_positions(nq);
             let mut single_scores = Vec::with_capacity(singles.len());
             with_matrix!(&queries, |q| {
                 index.score(q.slice_rows(0, 200), None)?; // untimed warmup
+                phase_marker("query");
                 for start in (0..nq).step_by(200) {
                     let t = Instant::now();
                     let values = index.score(q.slice_rows(start, start + 200), None)?;
@@ -305,6 +322,7 @@ fn worker(args: &[String]) -> Result<()> {
                 }
                 Ok::<(), Error>(())
             })?;
+            phase_marker("postquery");
             m.put("query_heap_peak_bytes", PEAK.load(Relaxed) - before_query);
             m.put("retained_scratch_bytes", index.scratch_bytes().map_or(-1, |b| b as i64));
             phase_end(&mut m, "query");
@@ -342,6 +360,7 @@ fn worker(args: &[String]) -> Result<()> {
             phase_end(&mut m, "load");
             let before_build = heap_mark();
             PHASE.store(1, Relaxed);
+            phase_marker("build");
             let start = Instant::now();
             let mut packed = if bitmap.is_none() {
                 Some(with_matrix!(&reference, |r| KnnIndex::new(r, &counts, &labels, Some(2), 32, 2048, 4096))?)
@@ -357,6 +376,7 @@ fn worker(args: &[String]) -> Result<()> {
             let shards = (shard_count > 0).then(|| contiguous_shards(packed.as_ref().unwrap().rows(), shard_count)).transpose()?;
             let before_query = heap_mark();
             PHASE.store(2, Relaxed);
+            phase_marker("warmup");
             let singles = single_positions(nq);
             let mut stats = RetrievalStats::default();
             let mut ok = true;
@@ -367,6 +387,7 @@ fn worker(args: &[String]) -> Result<()> {
                 } else {
                     bitmap_index.as_ref().unwrap().retrieve_many(q.slice_rows(0, 200), &configs)?;
                 }
+                phase_marker("query");
                 for start in (0..nq).step_by(200) {
                     let block = q.slice_rows(start, start + 200);
                     let t = Instant::now();
@@ -398,6 +419,7 @@ fn worker(args: &[String]) -> Result<()> {
                 }
                 Ok::<(), Error>(())
             })?;
+            phase_marker("postquery");
             m.put("query_heap_peak_bytes", PEAK.load(Relaxed) - before_query);
             m.put("retained_scratch_bytes", packed.as_ref().map_or(0, KnnIndex::scratch_bytes));
             phase_end(&mut m, "query");
@@ -431,6 +453,7 @@ fn worker(args: &[String]) -> Result<()> {
         m.put(&format!("sampled_{p}_peak_bytes"), PHASE_PEAK[i].load(Relaxed));
     }
     m.put("os_peak_bytes", os::peak());
+    phase_marker("complete");
     m.put("outcome", "completed");
     let mut stdout = std::io::stdout().lock();
     for (k, v) in &m.0 {

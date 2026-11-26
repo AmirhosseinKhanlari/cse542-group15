@@ -21,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
-from experiments.benchmark_flow_retrieval import load, score_hash, sha
+from experiments.benchmark_flow_retrieval import guard, load, score_hash, sha
 from pipeline.flow_retrieval import BruteForce
 
 GRID = [(1, 5), (128, 5), (1000, 5), (1, 57), (128, 57), (1000, 57)]
@@ -49,6 +49,7 @@ def knn_oracle(ref, labels, queries, configs, classes=2):
 
 def stage(root, out, sizes, knn_queries):
     root, out = Path(root), Path(out)
+    guard()
     metadata = json.loads((root / 'workload.json').read_text())
     verified = json.loads((root / 'verified.json').read_text())
     workload_sha = sha(root / 'workload.npz')
@@ -59,6 +60,7 @@ def stage(root, out, sizes, knn_queries):
               'synthetic': bool(metadata.get('synthetic', False)), 'sizes': {}, 'knn_queries': knn_queries,
               'grid': GRID}
     for n in sizes:
+        guard()
         ref, queries, counts = load(root, n)
         labels = np.zeros(n, np.uint8)
         labels[n - n // 10:] = 1

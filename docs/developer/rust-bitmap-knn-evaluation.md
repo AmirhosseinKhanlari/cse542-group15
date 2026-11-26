@@ -1,4 +1,122 @@
-# Experimental bitmap histogram kNN — incomplete evaluation
+# Experimental bitmap histogram kNN — initial native evaluation
+
+## Certified development-workload results (2026-11-26)
+
+All **108 direct runs** (4 arms × 3 sizes × 3 configurations × 3 repeats)
+matched the independent unpacked Python vote oracle for all 2,000 queries.
+The checked development workload hash is
+`2f85c844d26aded451ca139aa51d6386b63e4114f04bb9e19012cf19d7b7b0fc`;
+the 30,000 reference positions include 29,992 distinct source rows. The
+queries are appearances, not independent applications. In addition, 14
+bitmap variants / 28 output arrays matched independently computed Python
+cells and votes at 0, 1, 63, 64, 65, 129 and 1025 rows. This is not yet a
+complete Python-oracle test of serialized physical-shard bitmap summaries.
+
+The single-threaded release runs used the same reference, query prefix,
+output contract, warmup and 200-query windows on an Apple M2 MacBook Air,
+macOS 15.8.3, with no affinity control. The counting allocator was disabled; the
+50 ms external RSS watchdog and native sampler were active for every arm.
+The exact profiling overhead has **not** been quantified. Three rotated
+repetitions per cell; rates are median queries/s with min–max in parentheses.
+Grid means all six `(k,r)` pairs in one request, not six separate queries.
+
+| N | Configuration | Packed partition | Packed histogram | Bitmap histogram | Color bitmap histogram |
+|---:|---|---:|---:|---:|---:|
+| 4,000 | 1, 5 | 66,588 (54,823–66,755) | 74,505 (74,337–74,785) | 183,571 (182,386–183,795) | 184,994 (184,430–185,104) |
+| 4,000 | 1000, 57 | 26,467 (26,459–26,637) | 67,670 (67,633–67,686) | 39,603 (39,566–39,621) | 39,658 (39,613–39,695) |
+| 4,000 | grid | 22,980 (22,953–22,996) | 67,802 (67,735–67,820) | 39,535 (39,494–39,644) | 39,637 (39,609–39,649) |
+| 16,000 | 1, 5 | 17,244 (17,235–17,267) | 18,708 (18,698–18,713) | 50,158 (50,084–50,191) | 50,364 (50,259–50,413) |
+| 16,000 | 1000, 57 | 8,621 (8,614–8,631) | 17,069 (17,059–17,100) | 10,198 (10,197–10,216) | 10,202 (10,071–10,203) |
+| 16,000 | grid | 8,280 (8,275–8,280) | 17,050 (17,033–17,061) | 10,181 (10,176–10,184) | 10,196 (10,189–10,203) |
+| 30,000 | 1, 5 | 9,302 (9,297–9,307) | 9,983 (9,976–9,986) | 26,601 (26,575–26,626) | 26,826 (26,785–26,877) |
+| 30,000 | 1000, 57 | 5,499 (5,498–5,503) | 9,109 (9,105–9,114) | 5,421 (5,419–5,425) | 5,433 (5,427–5,442) |
+| 30,000 | grid | 5,359 (5,357–5,363) | 9,108 (9,107–9,113) | 5,420 (5,418–5,423) | 5,434 (5,430–5,442) |
+
+At 30k, construction medians for the grid were 3.12 / 3.10 / 5.26 /
+11.52 ms in the above arm order; logical persistent bytes including labels
+or class masks were 990,228 / 990,228 / 1,176,100 / 1,089,804. For
+`(1,5)` single-query p50/p95/p99, in microseconds, were 110.3/114.3/120.2,
+100.6/113.4/121.8, 38.1/41.7/50.5, and 37.7/44.6/48.0. For `(1000,57)`
+they were 183.3/198.1/206.2, 113.7/123.5/126.9, 183.6/194.0/206.4,
+and 183.0/191.4/205.0. Each percentile is the median of three trial
+percentiles, each based on only 256 individual calls; the p99 is tentative.
+
+**Separate RSS runs:** 5 ms external samples, 512 MiB sampled watchdog,
+one fresh process per arm/size, six-configuration grid. Raw timestamped
+samples and the exact phase markers are in
+`results/rust_eval_rss_20261126_a3/`. Query statistics below are unweighted
+sample means/quantiles, in MiB, including the sustained batch calls and
+individual-query calls after warmup. Samples are attributed when the parent
+receives phase markers, so phase boundaries are approximate.
+
+| N | Arm | Query mean / median / p95 / sampled max MiB | Query samples | OS lifetime HWM through build / through query MiB |
+|---:|---|---|---:|---|
+| 4,000 | partition | 3.94 / 3.94 / 3.98 / 3.98 | 19 | 3.20 / 3.98 |
+| 4,000 | histogram | 3.30 / 3.30 / 3.30 / 3.30 | 6 | 3.20 / 3.30 |
+| 4,000 | bitmap | 3.44 / 3.44 / 3.45 / 3.45 | 11 | 3.19 / 3.45 |
+| 4,000 | color bitmap | 3.47 / 3.47 / 3.48 / 3.48 | 11 | 3.23 / 3.48 |
+| 16,000 | partition | 6.55 / 6.55 / 6.55 / 6.55 | 49 | 5.95 / 6.55 |
+| 16,000 | histogram | 6.05 / 6.05 / 6.05 / 6.05 | 24 | 5.95 / 6.05 |
+| 16,000 | bitmap | 5.99 / 5.98 / 6.00 / 6.00 | 40 | 5.94 / 6.00 |
+| 16,000 | color bitmap | 7.07 / 7.15 / 7.27 / 7.27 | 40 | 6.66 / 7.28 |
+| 30,000 | partition | 9.71 / 9.69 / 9.84 / 9.84 | 75 | 9.11 / 9.86 |
+| 30,000 | histogram | 9.24 / 9.27 / 9.27 / 9.27 | 45 | 9.11 / 9.27 |
+| 30,000 | bitmap | 9.14 / 9.14 / 9.16 / 9.16 | 75 | 9.09 / 9.16 |
+| 30,000 | color bitmap | 9.17 / 9.17 / 9.19 / 9.19 | 74 | 9.14 / 9.19 |
+
+Only 1–3 samples fell in construction. **Sampled build maxima are not true
+construction peaks.** macOS lifetime high-water marks include input loading
+and cannot isolate phase peaks or allocation live bytes. Raw inputs remain
+resident; allocator retention, input files, output buffers and page state
+affect RSS. These are one profiling run per cell, not memory confidence
+intervals or enforced memory-budget results. All profiling outputs were
+separately compared to the oracle. `allocation_tracking_enabled false` means
+zero-valued allocator counters in the throughput files are unavailable,
+not evidence of zero allocations.
+
+For communication, 54 **serial, in-process simulated** 4-shard packed trials
+also matched the oracle. At 30k, for all 2,000 queries, the partition and
+histogram frames respectively totaled 44,596 / 117,809 bytes for `(1,5)`,
+and 7,266,087 / 1,367,614 bytes for `(1000,57)` and for the grid. Median
+reduction-only times for the latter were 44.22 / 0.20 ms. These are encoded
+reply lengths including frame headers, not network traffic or physical-worker
+measurements. Bitmap serialization has not been measured; do not treat its
+direct-arm zero byte counter as a transmitted result.
+
+**Recommendation for these data:** among the measured arms, packed
+histogram is the fastest broad-radius/grid arm and has the smallest logical
+layout; ordinary/color bitmap wins for tight radius, using a larger layout.
+Color saved about 86 kB versus ordinary bitmap at 30k but its build took
+longer and its query rates were close; repeated additions mean no optimized
+weighted-color claim is warranted. RSS is too noisy and unreplicated to
+choose a hard-memory winner. These are systems findings, not evidence about
+classification or retraining quality.
+
+Reproduction (the staging and every trial call the unchanged 4.50 GiB
+admission guard; outputs must be new):
+
+```sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+export VECLIB_MAXIMUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+unset CSE542_ALLOW_FINAL_TEST
+cargo build --release --manifest-path rust/flow_index/Cargo.toml --bin native_bench
+python3 -m experiments.rust_native_stage WORKLOAD NEW_STAGE --sizes 4000 16000 30000 --knn-queries 2000
+python3 -m experiments.rust_matched_trials rust/flow_index/target/release/native_bench NEW_STAGE NEW_DIRECT --repeats 3
+python3 -m experiments.rust_matched_trials rust/flow_index/target/release/native_bench NEW_STAGE NEW_WIRE --repeats 3 --shards 4
+python3 -m experiments.rust_rss_profile rust/flow_index/target/release/native_bench NEW_STAGE NEW_PROFILE --method histogram --size 30000 --configs 1:5/128:5/1000:5/1:57/128:57/1000:57
+```
+
+Direct and simulated wire trial records are retained in
+`results/rust_eval_{matched,wire}_20261126_a1/trials.json`; raw profiles and
+individual worker measurements are retained alongside them. The trial JSON
+and RSS CSV/summary/worker text files are committed; staged `.npy` files and
+profile vote files remain local, Git-ignored artifacts. The certified
+`verified.json` hash is `b028b41cac74757b758209392d71f3ff3886b532678e6aab224b8afe10f7c426`.
+The full Python suite rerun passed 325 tests with 10 skips; the detector
+suite passed 20/20. A future agent must add
+separate phase-reset high-water marks on Linux, statistically characterize
+profiling overhead, test bitmap wire serialization, and complete the full
+P0–P2 matrix before claiming a hard memory frontier.
 
 This experimental branch adds `BitmapKnnIndex`, a correctness-first ordinary
 or color-deduplicated bitmap index for complete references with at most 15
@@ -30,10 +148,10 @@ staged unpacked oracle. For the kNN suite `persistent_bytes` now includes
 packed labels as well as bitmap class masks; earlier campaign figures used a
 separate packed label field and must not be silently mixed with these.
 Bitmap simulated-shard timings are not supported and are skipped. The current
-benchmark includes the counting allocator and internal sampler in timing,
-does not save an RSS time series, and cannot measure current RSS on macOS.
-The bitmap time-component fields are not separately instrumented. **Do not use
-this preliminary harness for final matched throughput or memory conclusions.**
+benchmark retains an internal sampler, and cannot measure current RSS on
+macOS. The bitmap time-component fields are not separately instrumented.
+The external profiler described above supplies sampled RSS separately; its
+overhead still needs a controlled comparison.
 
 Verification in this worktree:
 
@@ -48,17 +166,13 @@ Debug and release Cargo tests passed. The full Python run had 325 tests,
 10 skips and two errors because available memory fell to 4.42–4.43 GiB,
 below the existing 4.50 GiB admission guard; the guard was not relaxed.
 The detector suite passed 20/20. The prior audit's Python oracle parity
-checks apply to the existing packed and score paths, not yet to these new
-bitmap arms. No new certified workload benchmark or new RSS measurement
-is reported.
+checks applied to the existing packed and score paths. The new bitmap-arm
+oracle and development workload results are reported above.
 
-Remaining P0–P2 work: compare the new arms directly with the independent
-Python oracle and archived development workload, including randomized
-physical shards and serialized histograms; implement externally sampled,
-timestamped phase-aware RSS plus OS high-water marks, separated from clean
-throughput runs; optimize bounded histogram output and color multiplicity only
-after correctness; run three or more matched repetitions at 4k, 16k and 30k
-with the memory admission guard; publish raw data and variation. The existing
+Remaining P0–P2 work: extend Python-oracle verification to randomized
+physical shards and serialized bitmap histograms; characterize profiling
+overhead and OS phase high-water marks; evaluate bounded histogram output and
+color multiplicity only after correctness. The existing
 `results` artifacts are Git-ignored and must not be overwritten. Final-test
 data must not be accessed. Multiprocess execution and AWS integration are
 explicitly deferred.

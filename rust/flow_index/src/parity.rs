@@ -17,6 +17,7 @@ use crate::arrays::ArrayRef;
 use crate::error::{err, Error, Result};
 use crate::inverted::Work;
 use crate::knn::{merge_histograms, KnnIndex, Method, RetrievalStats, Shard};
+use crate::bitmap_knn::BitmapKnnIndex;
 use crate::methods::{AnyIndex, Params};
 use crate::npy::{self, AnyMatrix, Npy};
 use crate::partition::{merge_summaries, refine_partition_direct, refine_partition_word, PartitionSummary, Strategy};
@@ -253,6 +254,22 @@ fn run_knn_histogram(v: &Variant, inputs: &Inputs) -> Result<Vec<(String, Npy)>>
 
 fn run_variant(v: &Variant, inputs: &Inputs) -> Result<Vec<(String, Npy)>> {
     match v.kind.as_str() {
+        "bitmap-knn" => {
+            let reference = inputs.reference.as_ref().map_err(Clone::clone)?;
+            let counts = inputs.counts.as_ref().map_err(Clone::clone)?;
+            let labels = inputs.labels.as_ref().ok_or_else(|| Error("missing labels".into()))?.as_ref().map_err(Clone::clone)?;
+            let queries = inputs.queries.as_ref().ok_or_else(|| Error("missing queries".into()))?.as_ref().map_err(Clone::clone)?;
+            let classes = usize_param(v, "classes")?.ok_or_else(|| Error("missing classes".into()))?;
+            let radius = usize_param(v, "radius")?.ok_or_else(|| Error("missing radius".into()))?;
+            let index = with_matrix!(reference, |r| BitmapKnnIndex::new(r, counts, labels, classes, param(v, "color")? == "1"))?;
+            let hist = with_matrix!(queries, |q| index.histogram(q, radius))?;
+            let votes = hist.votes(&parse_configs(param(v, "configs")?)?)?;
+            let cells: Vec<i64> = hist.counts.iter().map(|&x| x as i64).collect();
+            Ok(vec![
+                ("counts".into(), Npy::from_array(&[hist.queries, hist.classes, radius + 1], ArrayRef::I64(&cells))),
+                ("votes".into(), Npy::from_array(&[votes.configs, votes.queries, votes.classes], ArrayRef::I64(&votes.data))),
+            ])
+        }
         "index" | "error" => run_index(v, inputs),
         "knn" | "knn-error" => run_knn(v, inputs),
         "knn-histogram" => run_knn_histogram(v, inputs),

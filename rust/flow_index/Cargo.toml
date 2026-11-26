@@ -9,6 +9,9 @@ publish = false
 # No dependencies: builds offline and keeps the port auditable against the Python reference.
 [dependencies]
 
+[features]
+profile-alloc = []
+
 [[bin]]
 name = "flow-index"
 path = "src/bin/flow_index.rs"
