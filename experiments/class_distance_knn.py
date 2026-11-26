@@ -22,6 +22,7 @@ from pipeline.class_distance_knn import (
     METHODS, PackedMismatchScanner, RetrievalStats, contiguous_shards, interleaved_shards, retrieve_many,
 )
 from pipeline.provenance import REPO, code_version
+from pipeline.bitmap_histogram_knn import BitmapHistogramIndex
 
 MODULE = 'experiments.class_distance_knn'
 WORKLOAD = '2f85c844d26aded451ca139aa51d6386b63e4114f04bb9e19012cf19d7b7b0fc'
@@ -133,7 +134,11 @@ def trial(job):
         if job['trace']:
             tracemalloc.start()
         start = perf_counter_ns()
-        index = PackedMismatchScanner(ref, counts, **DEFAULT_BOUNDED)
+        bitmap = job['method'] in ('bitmap', 'bitmap-color')
+        if bitmap:
+            index = BitmapHistogramIndex(ref, y, counts, classes=2, color=job['method'] == 'bitmap-color')
+        else:
+            index = PackedMismatchScanner(ref, counts, **DEFAULT_BOUNDED)
         record['pack_ns'] = perf_counter_ns() - start
         if job['trace']:
             record['traced_pack_live_bytes'], record['traced_pack_peak_bytes'] = tracemalloc.get_traced_memory()
@@ -153,7 +158,8 @@ def trial(job):
         start = perf_counter_ns()
         layout = contiguous_shards if job['partition'] == 'contiguous' else interleaved_shards
         parts = layout(index.rows, job['shards']) if job['shards'] else None
-        result = retrieve_many(index, y, q, cfg, method=job['method'], shards=parts, classes=2, stats=stats, out=out)
+        method = 'histogram' if bitmap else job['method']
+        result = retrieve_many(index, y, q, cfg, method=method, shards=parts, classes=2, stats=stats, out=out)
         record['retrieval_ns'] = perf_counter_ns() - start
         if job['trace']:
             record['traced_auxiliary_peak_bytes'] = tracemalloc.get_traced_memory()[1]
@@ -189,7 +195,7 @@ def new_output(root, out):
     out.mkdir(exist_ok=False)
 
 
-def run(root, out, *, sizes, queries, ks, radii, shards, repeats, mode, partition, trace):
+def run(root, out, *, sizes, queries, ks, radii, shards, repeats, mode, partition, trace, comparison=False):
     guard()
     if (not 1 <= queries <= 16000 or any(not 1 <= n <= 30000 for n in sizes) or repeats < 1
             or min(shards) < 0 or any(not 1 <= k <= 0xffffffff for k in ks)):
@@ -204,12 +210,14 @@ def run(root, out, *, sizes, queries, ks, radii, shards, repeats, mode, partitio
     files = []
     sources = ['pipeline/class_distance_knn.py', 'pipeline/flow_retrieval.py', 'pipeline/knn_wire.py',
                'experiments/class_distance_knn.py', 'experiments/brute_memory_benchmark.py',
-               'experiments/benchmark_flow_retrieval.py']
+               'experiments/benchmark_flow_retrieval.py', 'pipeline/bitmap_histogram_knn.py',
+               'pipeline/bitmap_indexing.py', 'pipeline/optimized_bitmap_indexing.py',
+               'pipeline/partition_refinement.py']
     save_json(out / 'plan.json', dict(workload=WORKLOAD, transfer_certificate=CERTIFICATE,
               root=str(root), code=code_version(), sources={s: sha(REPO/s) for s in sources},
               sizes=sizes, queries=queries, configurations=cfg, mode=mode, shards=shards, partition=partition, repeats=repeats,
               blocks=DEFAULT_BOUNDED, trace=trace, watchdog_bytes=BUDGET, thread_limits=dict.fromkeys(THREADS, '1'),
-              python=sys.version, numpy=np.__version__, psutil=psutil.__version__, platform=platform.platform()))
+              comparison=comparison, python=sys.version, numpy=np.__version__, psutil=psutil.__version__, platform=platform.platform()))
     for rows in sizes:
         base = dict(root=str(root), rows=rows, queries=queries)
         cert = isolated(dict(base, method='oracle', configs=cfg))
@@ -217,7 +225,8 @@ def run(root, out, *, sizes, queries, ks, radii, shards, repeats, mode, partitio
         if cert['outcome'] != 'completed':
             raise RuntimeError('oracle not admitted or over budget; no timings accepted')
         for rep in range(repeats):
-            arms = METHODS[rep % len(METHODS):] + METHODS[:rep % len(METHODS)]
+            methods = ('partition', 'histogram', 'bitmap', 'bitmap-color') if comparison else METHODS
+            arms = methods[rep % len(methods):] + methods[:rep % len(methods)]
             for gi, configs in enumerate(groups):
                 for s in shards:
                     for method in arms:
@@ -253,6 +262,7 @@ def main(argv=None):
     p.add_argument('--radius', dest='radii', type=int, nargs='+', default=[0, 5, 17, 57])
     p.add_argument('--repeats', type=int, default=1)
     p.add_argument('--trace', action='store_true', help='separate auxiliary allocation diagnostics; timings invalid')
+    p.add_argument('--comparison', action='store_true', help='compare packed partition/histogram and two bitmap histograms')
     run(**vars(p.parse_args(argv)))
 
 

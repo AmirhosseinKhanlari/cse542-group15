@@ -319,6 +319,13 @@ class RetrievalStats:
 
 def _scan(index, labels, q, classes, method, k, r, stats):
     start, prev = perf_counter_ns(), stats.distance_ns
+    if hasattr(index, 'histogram'):
+        if method != 'histogram':
+            raise ValueError('bitmap indexes support histogram retrieval only')
+        index.validate_labels(labels, classes)
+        state = index.histogram(q, max(0, r))
+        stats.aggregation_ns += perf_counter_ns() - start
+        return state
     if method == 'histogram':
         state = ClassDistanceHistogram.empty(len(q), classes, max(0, r), len(index.bin_counts))
     elif method == 'heap':
@@ -406,6 +413,8 @@ def retrieve_many(index, labels, queries, configurations, *, method, shards=None
     if shards is not None:
         shards = _partition(shards, index.rows)
     y, c = _labels(labels, index.rows, classes)
+    if hasattr(index, 'validate_labels'):
+        index.validate_labels(y, c)
     q = _matrix(queries, width)
     k, r = map(max, zip(*cfg))
     stats = stats if stats is not None else RetrievalStats()

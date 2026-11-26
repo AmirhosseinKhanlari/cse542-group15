@@ -50,6 +50,7 @@ This is the starting point for teammates. The current project studies **scalable
 | [Bounded inverted and color-class construction](developer/bounded-color-construction.md) | Chunked CSR construction, direct and word-parallel partition refinement, distributed merge and the completed 204-trial index benchmark campaign |
 | [Exact bitmap flow indexes](developer/bitmap-indexing.md) | Exact ordinary and color-deduplicated bitmap indexes, bit-sliced scoring, bounded memory, archived-workload smoke results and prepared full-scale plans |
 | [Exact tie-inclusive historical-flow kNN](developer/class-distance-knn.md) | Histograms vs labeled heaps and vectorized selection; exact shard reduction, compact reply bytes, memory bounds and isolated benchmark commands |
+| [Direct bitmap class-distance histograms](developer/bitmap-histogram-knn.md) | Complete-reference bitmap histogram kNN, correctness contract and comparative benchmark |
 | [Validation gate](developer/validation-gate.md) | Accept a retrained candidate only if it beats the deployed model on held-out labeled packages; criteria, independence rules, limitations |
 | [Disk-backed replay proof of concept](developer/bounded-replay.md) | Ordered replay equivalence, preparation and memory measurements, local PSI histogram reduction, remaining blockers |
 | [Local parallel replay prototype](developer/local-parallel-replay.md) | Row-group staging, worker/reducer correctness, admission failure and incomplete adaptive benchmarks |

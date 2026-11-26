@@ -301,16 +301,20 @@ speedups. They are deferred behind distributed evaluation and integration.
   sparse postings per list based on density. This may reduce storage or
   traversal work for skewed vocabularies, at the cost of representation
   metadata, branching and more complicated weighted queries.
-- **Direct class-distance histograms:** combine class-membership bitmaps with
-  exact count masks and population counts, potentially avoiding individual
-  reference-distance materialization for histogram kNN; see the design below.
-  Labels remain evaluation metadata, not model features.
+- **Direct class-distance histograms:** the complete-reference prototype is
+  implemented; see [its measured comparison](bitmap-histogram-knn.md).
+  Incomplete-reference support remains future work. Labels remain evaluation
+  metadata, not model features.
 - **Larger independent datasets:** test different reference sizes, vocabulary
   widths, posting densities and duplicate-list rates. This would reveal where
   storage and throughput crossovers hold without treating replicated rows or
   repeated query appearances as independent new flows.
 
-### Histogram kNN direction (not implemented)
+### Histogram kNN integration
+
+The complete-reference direct bitmap histogram kNN described in
+[its guide](bitmap-histogram-knn.md) is now implemented experimentally.
+The missing-reference rational-distance extension below remains unimplemented.
 
 For complete references, form a class-membership bitmap per class and intersect
 it with bit-sliced equality masks for each match count, popcounting each
