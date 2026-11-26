@@ -500,7 +500,7 @@ def run(args):
         truth_path = Path(args.truth_dir) / f"sequential_r{replicas}.npz" if args.truth_dir else None
         truth = load_windows(truth_path) if truth_path and truth_path.exists() else None
         for phase, source, repeats in (("cold", "s3", 1), ("warm", "staged", args.repeats)):
-            if args.only_warm and phase == "cold":
+            if phase == "cold" and (args.only_warm or replicas not in args.cold_replicas):
                 continue
             if source == "staged":
                 if args.mode == "spark":
@@ -577,6 +577,8 @@ def main(argv=None):
     r.add_argument("--executor-memory", default="5g")
     r.add_argument("--truth-dir", help="where the sequential reference results are saved and read")
     r.add_argument("--only-warm", action="store_true")
+    r.add_argument("--cold-replicas", type=int, nargs="+", default=[1],
+                   help="replica factors that also get a cold run from S3 (cold measures S3 access and start-up)")
     r.add_argument("--price-per-hour", type=float, default=0.0)
     r.add_argument("--label", default="")
     r.add_argument("--out", required=True)

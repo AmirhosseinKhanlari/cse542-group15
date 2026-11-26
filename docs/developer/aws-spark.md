@@ -325,15 +325,100 @@ aws s3 cp thresholds.json s3://cse542-g15/data/psi/frozen/thresholds.json   # on
 **Run** (from CloudShell; 1 coordinator + 4 workers, 10 vCPU):
 
 ```sh
-scripts/aws_spark_cluster.sh up 4 --script aws_psi_dev_bench.sh --autorun "--workers 1,2,4 --replicas 1,4,8 --repeats 3"
+scripts/aws_spark_cluster.sh up 4 --hours 3 --script aws_psi_dev_bench.sh --autorun "--workers 1,2,4 --replicas 1,4,8 --repeats 3"
 ```
+
+Defaults since the first attempt: the cold run (from S3) only at replica factor 1 (`--cold-replicas`), the
+latency scheme `1x1` only at factor 1 (`--latency-replicas`), the throughput scheme `16x8` at 1, 4 and 8. Results
+are synced to S3 after every step and every 5 minutes, and the master's hard limit is 30 minutes later than the
+workers', so a run cut short keeps what it finished.
+
+**First EC2 attempt (2026-11-26, cluster `spark-1126-0417`, lost).** The first plan (cold runs at every replica
+factor, both schemes at every factor) did not finish within the 4-hour limit, and the bench script uploaded only
+at its end, so the results directory was lost with the master (about $1.9 of credits). What the live log showed
+before then is an EC2 result on m7i-flex.large with the pinned environment:
+
+| Sequential reference | x1 (130 windows) | x4 (520) | x8 (1,040) |
+| --- | --- | --- | --- |
+| Cold, every shard read from S3 | 116.1 s (1.12 windows/s, p95 940 ms) | 457.9 s | 897.5 s |
+| Warm, verified local copy (3 repeats) | 3.75-3.80 s (34.2-34.6 windows/s, p95 29 ms) | 16.4-16.5 s | 30.7-33.9 s |
+
+Every run was equal to itself across repeats and reproduced the saved trace (`psi_alarm` and PSI). Reading each
+125-row shard from S3 (separate requests for the file footer and the row group) costs about 0.9 s per window, about
+30 times the work of binning and counting it; S3 request latency, not computation, dominates a cold pass at this
+size. The first Spark application (1 worker, scheme `1x1`, x1, cold) took 155.2 s (0.84 windows/s, p95 9.7 s),
+also equal to the sequential reference and the trace. These are the reasons for the defaults above.
 
 Results: `s3://cse542-g15/results/psi_dev/<tag>_<cluster>_<time>/` with `validation.json`, `results.jsonl`,
 `truth/` (sequential results per replica factor), `summary.md` (`spark/psi_dev_summary.py`), `cluster.json`,
-`host.txt`, `pip-freeze.txt`, `run.log`. **Estimate:** the sequential reference takes seconds; Spark runs are
-dominated by scheduling, about 1-2 h for both schemes, three worker counts and three replica factors, so about
-**$0.70-1.00** for 5 nodes. The plan's "do four only if the pair is correct" is met by order: 1 and 2 workers run
+`host.txt`, `pip-freeze.txt`, `run.log`. **Estimate** (from the first attempt): sequential reference about
+5 minutes, scheme `1x1` about 4 minutes per worker count, scheme `16x8` about 5 minutes per worker count, plus
+setup: about 1 h of 5 nodes, **about $0.50** (actual: 0.73 h, $0.36; see below). The plan's "do four only if the pair is correct" is met by order: 1 and 2 workers run
 first and any mismatch stops the run.
+
+### EC2 results (2026-11-26, cluster `spark-1126-1505`)
+
+1 coordinator + 4 worker hosts, m7i-flex.large (2 vCPU, 8 GiB), us-east-2, pinned environment (numpy 1.26.4,
+pyspark 4.0.1); one executor of 2 cores per worker host, one numeric thread, 8 jobs in flight. Command as above
+(`--workers 1,2,4 --replicas 1,4,8 --repeats 3`, defaults for the rest). Validation passed (`--strict-hashes`),
+exit status 0, 0.73 h. Results: `s3://cse542-g15/results/psi_dev/psidev_spark-1126-1505_20261126_150818/`; the
+summary is copied to [`results/psi_dev/psidev_spark-1126-1505_20261126_150818/summary.md`](../../results/psi_dev/psidev_spark-1126-1505_20261126_150818/summary.md).
+
+**Correctness.** All 52 measured runs (10 sequential, 42 Spark) are equal to the sequential reference: integer
+counts, valid totals, NaN masks, PSI values and alarm flags of every window. Every replica equals its original
+window. Replica 0 reproduces the saved development trace in every run: all 130 `psi_alarm` flags identical, largest
+PSI difference 1.1e-16. No duplicate, missing or stale results were seen.
+
+**Wall time, seconds** (median of 3 warm repeats; cold is one run; speedup over 1 worker in brackets):
+
+| Phase | Replicas (windows) | Sequential (1 core) | Scheme | 1 worker | 2 workers | 4 workers | 4 workers vs sequential |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| cold (S3) | x1 (130) | 117.6 | `16x8` | 71.8 | 38.0 (1.89) | 21.0 (3.42) | **5.6× faster** |
+| cold (S3) | x1 (130) | 117.6 | `1x1` | 162.4 | 80.9 (2.01) | 42.9 (3.79) | 2.7× faster |
+| warm (local) | x1 (130) | 3.95 | `16x8` | 16.6 | 8.53 (1.95) | 4.79 (3.47) | 0.82× (slower) |
+| warm (local) | x4 (520) | 15.8 | `16x8` | 64.3 | 32.8 (1.96) | 16.9 (3.81) | 0.93× (slower) |
+| warm (local) | x8 (1,040) | 31.6 | `16x8` | 127.8 | 65.3 (1.96) | 33.0 (3.87) | 0.96× (slower) |
+| warm (local) | x1 (130) | 3.95 | `1x1` | 97.1 | 52.0 (1.87) | 26.7 (3.64) | 0.15× (slower) |
+
+Cold end to end, including Spark session start and executor registration: `16x8` 77.5 / 43.3 / 26.7 s and `1x1`
+167.9 / 86.3 / 48.7 s on 1 / 2 / 4 workers, against 117.6 s sequential (4.4× faster on 4 workers with `16x8`).
+Warm repeats vary by under 5%, except `1x1` on one worker (88.8-103.3 s).
+
+**Findings**
+
+1. **The distributed PSI path scales almost linearly with worker hosts.** At fixed volume, 4 workers are
+   3.4-3.9× faster than 1 (85-97% parallel efficiency); efficiency grows with volume (`16x8`: 87% at x1, 95% at
+   x4, 97% at x8), because the fixed per-application and per-wave costs are spread over more windows.
+2. **Cold (reading from S3): distribution wins clearly.** A cold pass is bound by S3 request latency (about 0.9 s
+   per window sequentially, about 30 times the binning work), and Spark overlaps those requests across tasks and
+   hosts. Even one worker host with `16x8` beats the sequential pass (1.64×); 4 workers are 5.6× faster (4.4× with
+   session start) and, priced on the whole cluster, slightly cheaper per flow ($0.0215 vs $0.0241 per million
+   flows).
+3. **Warm (data already local): the sequential pass is not beaten on 4 workers.** One sequential core processes
+   32.9 windows/s at every volume; Spark reaches 27.2 (x1), 30.8 (x4) and 31.5 windows/s (x8) on 4 workers (8
+   cores), at 5× the cost per flow ($0.0042 vs $0.0008 per million flows at x8). One Spark task costs about 0.2 s
+   whatever it carries (one shard in `1x1`: 1,040 tasks in 97 s on 2 cores; one 8-shard window in `16x8`: 130 tasks
+   in 16.6 s), against about 30 ms for a whole window sequentially, so Spark needs roughly 8 cores to match one
+   sequential core. With efficiency near 97% at x8, the crossover is expected at about 5 worker hosts; this was
+   not run (the vCPU quota allows up to 15 workers).
+4. **Per-window latency favours the sequential pass by far.** Window latency p95 is 30 ms sequentially and 1.7 s
+   with `1x1` on 4 workers (6.5 s on 1 worker); `16x8` returns 16 windows together (p95 4-16 s) and is a throughput
+   scheme only. For online, window-by-window monitoring at 1,000 flows per window, a single process is the better
+   design; distribution pays off when windows have to be fetched from S3 or volume grows.
+5. **Memory and traffic are small and flat.** Per worker host: Python workers 450-454 MiB, executor JVM 294-349
+   MiB, unchanged from x1 to x8; coordinator peak RSS 922 MiB (8 GiB per node). Each window returns about 38 KiB of
+   counts to the coordinator (4.8 MiB per 130 windows) and reads about 100 KiB of shards.
+
+**Cost.** This run: 5 nodes for 0.73 h = $0.35 EC2 + $0.01 EBS (`cluster.json` estimate, setup included). The lost
+first attempt cost about $1.9, so item 1 used about $2.3 of credits in total.
+
+**Limitations.** The workload is small (130 windows of 1,000 flows); replicas add windows, not larger windows. The
+sequential reference is single-threaded on one of the instance's two vCPUs; a two-process local version (not
+measured) would raise the warm bar further. Cold results are one run each and depend on S3 request latency for
+many small (125-row) objects. Costs are machine time prorated to each run on a cluster of exactly its size; the
+whole-cluster bill is given above. The split of the ~0.2 s per Spark task (scheduling, serialisation, Python
+worker, reading) is in `results.jsonl` (`task_read_s_sum`, `task_bin_s_sum`) but not yet analysed. m7i-flex
+instances are not guaranteed full CPU at all times, which may add noise.
 
 ## Supplementary: large-volume scaling (optional)
 

@@ -52,7 +52,8 @@ def main(path, cluster=None):
     cold = [r for r in runs if r.get("cold_end_to_end_s") is not None]
     if cold:
         print("\nCold end to end (Spark session start + executor registration + first run from S3): " +
-              "; ".join(f"x{r['replicas']} w{r['workers']}: {r['cold_end_to_end_s']:.1f} s" for r in cold))
+              "; ".join(f"x{r['replicas']} {r['windows_per_job']}w/{r['shards_per_task']}s w{r['workers']}: "
+                        f"{r['cold_end_to_end_s']:.1f} s" for r in cold))
     nodes = defaultdict(dict)
     for r in runs:
         for e in r.get("executor_peaks", []):
