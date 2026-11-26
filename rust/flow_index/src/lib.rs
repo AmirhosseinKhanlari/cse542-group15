@@ -10,6 +10,7 @@
 
 pub mod arrays;
 pub mod bitmap;
+pub mod bitmap_knn;
 pub mod bitsliced;
 pub mod brute;
 pub mod error;
@@ -25,6 +26,7 @@ mod validate;
 
 pub use arrays::{resident_bytes, ArrayRef, NamedArray};
 pub use bitmap::BitmapIndex;
+pub use bitmap_knn::BitmapKnnIndex;
 pub use brute::{BoundedBruteForce, BruteForce};
 pub use error::{Error, Result};
 pub use inverted::{BoundedInvertedIndex, InvertedIndex, Work};

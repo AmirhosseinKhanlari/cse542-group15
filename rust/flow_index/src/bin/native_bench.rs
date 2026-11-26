@@ -26,7 +26,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering::Relaxed};
 use std::time::{Duration, Instant};
 
 use flow_index::npy::{self, Npy};
-use flow_index::{contiguous_shards, with_matrix, AnyIndex, ArrayRef, Error, KnnIndex, Method, Params, Result, RetrievalStats};
+use flow_index::{contiguous_shards, with_matrix, AnyIndex, ArrayRef, BitmapKnnIndex, Error, KnnIndex, Method, Params, Result, RetrievalStats};
 
 // ------------------------------------------------------------------------------- counting allocator
 
@@ -242,6 +242,7 @@ impl Metrics {
         self.put(&format!("{prefix}_total_ns"), ns.iter().sum::<u64>());
         self.put(&format!("{prefix}_p50_ms"), format!("{:.6}", percentile(&ms, 0.5)));
         self.put(&format!("{prefix}_p95_ms"), format!("{:.6}", percentile(&ms, 0.95)));
+        self.put(&format!("{prefix}_p99_ms"), format!("{:.6}", percentile(&ms, 0.99)));
     }
 }
 
@@ -327,21 +328,33 @@ fn worker(args: &[String]) -> Result<()> {
                 .collect();
             let shard_count: usize = args[5].parse().map_err(|_| Error("bad shard count".into()))?;
             let out = PathBuf::from(&args[6]);
-            let method = Method::parse(method)?;
+            let bitmap = match method {
+                "bitmap-histogram" => Some(false),
+                "color-bitmap-histogram" => Some(true),
+                _ => None,
+            };
+            let packed_method = if bitmap.is_none() { Some(Method::parse(method)?) } else { None };
+            if bitmap.is_some() && shard_count != 0 {
+                return Err(Error("bitmap histogram benchmark does not support simulated shards".into()));
+            }
             let nq = with_matrix!(&queries, |q| q.rows());
             let mut votes: Vec<i64> = vec![0; configs.len() * nq * 2];
             phase_end(&mut m, "load");
             let before_build = heap_mark();
             PHASE.store(1, Relaxed);
             let start = Instant::now();
-            let mut index = with_matrix!(&reference, |r| KnnIndex::new(r, &counts, &labels, Some(2), 32, 2048, 4096))?;
+            let mut packed = if bitmap.is_none() {
+                Some(with_matrix!(&reference, |r| KnnIndex::new(r, &counts, &labels, Some(2), 32, 2048, 4096))?)
+            } else { None };
+            let bitmap_index = if let Some(color) = bitmap {
+                Some(with_matrix!(&reference, |r| BitmapKnnIndex::new(r, &counts, &labels, 2, color))?)
+            } else { None };
             m.put("build_ns", start.elapsed().as_nanos());
             m.put("build_heap_peak_bytes", PEAK.load(Relaxed) - before_build);
             m.put("index_heap_bytes", CURRENT.load(Relaxed) - before_build);
-            m.put("persistent_bytes", flow_index::resident_bytes(&index.arrays()));
-            m.put("label_bytes", index.label_bytes());
+            m.put("persistent_bytes", if let Some(index) = &packed { flow_index::resident_bytes(&index.arrays()) + index.label_bytes() } else { bitmap_index.as_ref().unwrap().persistent_bytes() });
             phase_end(&mut m, "build");
-            let shards = (shard_count > 0).then(|| contiguous_shards(index.rows(), shard_count)).transpose()?;
+            let shards = (shard_count > 0).then(|| contiguous_shards(packed.as_ref().unwrap().rows(), shard_count)).transpose()?;
             let before_query = heap_mark();
             PHASE.store(2, Relaxed);
             let singles = single_positions(nq);
@@ -349,11 +362,19 @@ fn worker(args: &[String]) -> Result<()> {
             let mut ok = true;
             with_matrix!(&queries, |q| {
                 let mut warm = RetrievalStats::default();
-                index.retrieve_many(q.slice_rows(0, 200), &configs, method, shards.as_deref(), &mut warm)?;
+                if let Some(index) = &mut packed {
+                    index.retrieve_many(q.slice_rows(0, 200), &configs, packed_method.unwrap(), shards.as_deref(), &mut warm)?;
+                } else {
+                    bitmap_index.as_ref().unwrap().retrieve_many(q.slice_rows(0, 200), &configs)?;
+                }
                 for start in (0..nq).step_by(200) {
                     let block = q.slice_rows(start, start + 200);
                     let t = Instant::now();
-                    let got = index.retrieve_many(block, &configs, method, shards.as_deref(), &mut stats)?;
+                    let got = if let Some(index) = &mut packed {
+                        index.retrieve_many(block, &configs, packed_method.unwrap(), shards.as_deref(), &mut stats)?
+                    } else {
+                        bitmap_index.as_ref().unwrap().retrieve_many(block, &configs)?
+                    };
                     window_ns.push(t.elapsed().as_nanos() as u64);
                     for a in 0..configs.len() {
                         for (i, row) in got.data[a * block.rows() * 2..(a + 1) * block.rows() * 2].chunks(2).enumerate() {
@@ -365,7 +386,11 @@ fn worker(args: &[String]) -> Result<()> {
                 for &pos in &singles {
                     let mut s = RetrievalStats::default();
                     let t = Instant::now();
-                    let got = index.retrieve_many(q.slice_rows(pos, pos + 1), &configs, method, shards.as_deref(), &mut s)?;
+                    let got = if let Some(index) = &mut packed {
+                        index.retrieve_many(q.slice_rows(pos, pos + 1), &configs, packed_method.unwrap(), shards.as_deref(), &mut s)?
+                    } else {
+                        bitmap_index.as_ref().unwrap().retrieve_many(q.slice_rows(pos, pos + 1), &configs)?
+                    };
                     single_ns.push(t.elapsed().as_nanos() as u64);
                     for a in 0..configs.len() {
                         ok &= got.data[a * 2..a * 2 + 2] == votes[(a * nq + pos) * 2..(a * nq + pos) * 2 + 2];
@@ -374,7 +399,7 @@ fn worker(args: &[String]) -> Result<()> {
                 Ok::<(), Error>(())
             })?;
             m.put("query_heap_peak_bytes", PEAK.load(Relaxed) - before_query);
-            m.put("retained_scratch_bytes", index.scratch_bytes());
+            m.put("retained_scratch_bytes", packed.as_ref().map_or(0, KnnIndex::scratch_bytes));
             phase_end(&mut m, "query");
             if !ok {
                 return Err(Error("a single-query answer differs from its window answer".into()));
@@ -450,7 +475,7 @@ struct Trial {
 }
 
 const RETRIEVAL_ARMS: [&str; 5] = ["bounded", "bounded-inverted", "bounded-color-word", "bounded-color-direct", "bitmap-opt"];
-const KNN_ARMS: [&str; 2] = ["histogram", "partition"];
+const KNN_ARMS: [&str; 4] = ["histogram", "partition", "bitmap-histogram", "color-bitmap-histogram"];
 
 fn rotate<T: Clone>(v: &[T], by: usize) -> Vec<T> {
     let by = by % v.len();
@@ -481,6 +506,7 @@ fn plan(stage: &Stage, sizes: &[usize], suites: &[String], repeats: usize) -> Ve
                 for (name, configs) in &groups {
                     for &s in &shard_counts {
                         for arm in rotate(&KNN_ARMS, rep) {
+                            if s != 0 && arm.contains("bitmap") { continue; }
                             trials.push(Trial { tag: format!("{suite}_{size}_{name}_s{s}_{arm}_{rep}"), suite, method: arm.into(), size, group: name.clone(), configs: configs.clone(), shards: s, repeat: rep });
                         }
                     }
@@ -506,7 +532,7 @@ fn verify(trial: &Trial, stage_dir: &Path, out: &Path, nq_knn: usize) -> Result<
     for &a in &trial.configs {
         want.extend_from_slice(&oracle.bytes[a * per..(a + 1) * per]);
     }
-    if got.bytes != want || got.descr != "<i8" {
+    if got.bytes != want || got.descr != "<i8" || got.shape != [trial.configs.len(), nq_knn, 2] {
         return Err(Error(format!("{}: kNN votes differ from the unpacked oracle", trial.tag)));
     }
     Ok(())

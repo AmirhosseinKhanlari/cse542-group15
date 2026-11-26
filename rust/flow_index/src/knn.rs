@@ -572,8 +572,11 @@ impl Histogram {
         {
             return err("histogram schemas differ");
         }
+        if self.counts.iter().zip(&other.counts).any(|(&a, &b)| a.checked_add(b).is_none()) {
+            return err("histogram count overflow");
+        }
         for (a, &b) in self.counts.iter_mut().zip(&other.counts) {
-            *a = a.checked_add(b).ok_or_else(|| Error("histogram count overflow".into()))?;
+            *a += b;
         }
         Ok(())
     }
