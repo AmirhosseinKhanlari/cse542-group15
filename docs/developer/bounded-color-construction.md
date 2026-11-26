@@ -2,7 +2,7 @@
 
 **Status:** implemented, covered by focused correctness tests and measured with the completed `index-*` benchmark campaign on 2026-11-26. All 204 index trials finished with exact-score certificates and none exceeded the 4.50 GiB admission guard or the 512 MiB watchdog. The existing `main`, `chunks`, `batch`, `scale` and `diagnose` plans and their recorded results are unchanged; the new measurements are a separate campaign and should not be pooled with those earlier tables.
 
-The current color index is the repository's Mantis-inspired exact posting-list grouping: `InvertedIndex(..., colors=True)`. This work adds bounded construction for that layout and for the conventional `InvertedIndex` layout. It does not implement the separate MST-compression prototype or a persistent bitmap index.
+The current color index is the repository's Mantis-inspired exact posting-list grouping: `InvertedIndex(..., colors=True)`. This work adds bounded construction for that layout and for the conventional `InvertedIndex` layout. Exact persistent bitmap indexes are now documented separately in [bitmap flow indexes](bitmap-indexing.md); this guide's CSR layouts and completed campaign remain unchanged. The separate MST-compression prototype is not implemented.
 
 ## Implemented interfaces
 
@@ -111,12 +111,14 @@ python3 drift_detection/test_drift_psi.py
 
 ## Index benchmark plans and campaign
 
-The harness in `experiments/brute_memory_benchmark.py` exposes seven arms:
+The original `index-*` plans in `experiments/brute_memory_benchmark.py` preserve seven arms:
 
 - `brute`, `bounded`, `inverted`, `color`;
 - `bounded-inverted`;
 - `bounded-color-word`;
 - `bounded-color-direct`.
+
+Separate `bitmap-*` plans add `bitmap` and `bitmap-color` as arms eight and nine; see the [bitmap guide](bitmap-indexing.md) for the exact representation and results.
 
 The original five plans are unchanged for comparability. The new plans are:
 
@@ -222,6 +224,6 @@ The completed local outputs are `results/index_opt_light_20261126/`, `results/in
 
 - The color index remains the current Mantis-inspired baseline. MST/delta compression is separate and has no implementation in this change.
 - Query accumulator reuse and full-batch accumulation are unchanged; there is no profiling evidence yet for changing them.
-- Bitmap-based persistent indexing is future work and is not implemented here.
+- Persistent bitmap indexing is implemented separately; see [bitmap flow indexes](bitmap-indexing.md) for its bounded construction, exact query semantics, small archived-workload feasibility results and remaining evaluation needs.
 - Larger independent reference subsets, class-mix sensitivity and cross-host scaling are untested.
 - The distributed merge is tested only as a local exact operation. It is not evidence of AWS, Spark or multi-worker integration.

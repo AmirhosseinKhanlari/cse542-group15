@@ -1,7 +1,8 @@
-"""Memory investigation of packed brute force, bounded brute force and inverted/color indexes.
+"""Memory investigation of packed, postings and exact bitmap flow retrieval indexes.
 
-The `index-*` plans add bounded conventional and color-class CSR construction to the original
-brute-force plans. Reuses the verified workload layout, loader, admission guard and timing protocol
+The `index-*` plans retain the original seven brute-force/postings arms. The `bitmap-*` plans add
+ordinary and color-deduplicated packed uint64 bitmaps. All plans reuse the verified workload loader,
+admission guard and timing protocol
 of experiments/benchmark_flow_retrieval.py (and, for synthetic scaling, the copies and certificate of
 experiments/retrieval_scaling.py). Every trial runs in a fresh single-thread process and records:
 
@@ -22,6 +23,7 @@ Their timings are not used. A watchdog stops a trial whose RSS exceeds --budget-
     python -m experiments.retrieval_scaling verify ROOT --factors 1 2 4 8 --queries 2000   # scale plan
     python -m experiments.brute_memory_benchmark run ROOT OUT --plan main|chunks|batch|scale|diagnose
     python -m experiments.brute_memory_benchmark run ROOT OUT --plan index-light|index-main|index-diagnose|index-chunks
+    python -m experiments.brute_memory_benchmark run ROOT OUT --plan bitmap-smoke|bitmap-light|bitmap-main|bitmap-diagnose|bitmap-chunks
     python -m experiments.brute_memory_benchmark summarize OUT
 
 Every output directory must be new; nothing is overwritten.
@@ -43,17 +45,20 @@ import psutil
 
 from experiments.benchmark_flow_retrieval import (
     INDIVIDUAL_QUERIES, SIZES, WINDOW, guard, load, peak_rss, percentiles, save_json, score_hash, sha, timed_score)
+from pipeline.bitmap_indexing import BitmapIndex, ColorBitmapIndex
 from pipeline.bounded_indexing import BoundedInvertedIndex
 from pipeline.flow_retrieval import BoundedBruteForce, BruteForce, InvertedIndex
 
 MIB = 2**20
 METHODS = ('brute', 'bounded', 'inverted', 'color', 'bounded-inverted', 'bounded-color-word',
-           'bounded-color-direct')
+           'bounded-color-direct', 'bitmap', 'bitmap-color')
 BOUNDED_METHODS = ('bounded', 'bounded-inverted', 'bounded-color-word', 'bounded-color-direct')
+BITMAP_METHODS = ('bitmap', 'bitmap-color')
 THREADS = ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS', 'VECLIB_MAXIMUM_THREADS',
            'NUMEXPR_NUM_THREADS')
 DEFAULT_BOUNDED = dict(query_block=32, ref_chunk=2048, build_chunk=4096)
 DEFAULT_INDEX = dict(build_chunk=4096)
+DEFAULT_BITMAP = dict(build_chunk=4096, query_word_chunk=256)
 SCALE_BASE = 30000
 
 
@@ -208,6 +213,10 @@ def expected_scores(root, rows, factor, queries, scores):
         raise ValueError('workload changed after verification')
     if factor == 1 and len(scores) == verified['queries']:
         return score_hash(scores) == verified['sizes'][str(rows)]['score_sha256'], 'verified.json'
+    if factor == 1 and len(scores) < verified['queries']:
+        ref, q, counts = workload(root, rows, factor, len(scores))
+        oracle = BruteForce(ref, counts).score(q)
+        return bool(np.array_equal(scores, oracle, equal_nan=True)), 'packed brute-force oracle (query prefix)'
     meta = json.loads((root / 'scaled_verified.json').read_text())
     if rows != SCALE_BASE or sha(root / 'scaled_scores.npy') != meta['scores_file_sha256'] \
             or meta['workload_sha256'] != verified['workload_sha256'] or len(scores) > meta['queries'] \
@@ -221,7 +230,8 @@ def make(method, ref, counts, config):
     if method == 'brute':
         return BruteForce(ref, counts)
     if method == 'bounded':
-        return BoundedBruteForce(ref, counts, **{**DEFAULT_BOUNDED, **config})
+        return BoundedBruteForce(ref, counts, **{**DEFAULT_BOUNDED,
+                                                 **{k: config[k] for k in DEFAULT_BOUNDED if k in config}})
     if method == 'inverted':
         return InvertedIndex(ref, counts, colors=False)
     if method == 'color':
@@ -232,7 +242,21 @@ def make(method, ref, counts, config):
     if method in ('bounded-color-word', 'bounded-color-direct'):
         return BoundedInvertedIndex(ref, counts, colors=True, strategy=method.rsplit('-', 1)[1],
                                     build_chunk=config.get('build_chunk', DEFAULT_INDEX['build_chunk']))
+    if method == 'bitmap':
+        options = {k: config[k] for k in DEFAULT_BITMAP if k in config}
+        return BitmapIndex(ref, counts, **{**DEFAULT_BITMAP, **options})
+    if method == 'bitmap-color':
+        options = {k: config[k] for k in DEFAULT_BITMAP if k in config}
+        return ColorBitmapIndex(ref, counts, **{**DEFAULT_BITMAP, **options})
     raise ValueError(f'unknown method: {method}')
+
+
+def _bitmap_density(bitmaps, rows):
+    slots = int(bitmaps.shape[0]) * int(rows)
+    if not slots:
+        return 0.0
+    population = sum(int(word).bit_count() for word in bitmaps.flat)
+    return population / slots
 
 
 # ----------------------------------------------------------------------------- one isolated trial
@@ -294,10 +318,23 @@ def trial(root, out, tag, method, rows, factor, queries, batch, config, trace, t
     if not equal:
         raise AssertionError(f'{tag}: scores differ from {certificate}')
     arrays = index.arrays()
+    resident_bytes = sum(a.nbytes for a in arrays.values())
     record.update(outcome='completed', scores_equal_certificate=True, certificate=certificate,
-                  score_sha256=score_hash(scores), resident_array_bytes=sum(a.nbytes for a in arrays.values()),
+                  score_sha256=score_hash(scores), resident_array_bytes=resident_bytes,
+                  persistent_index_bytes=resident_bytes,
                   scratch_bytes=index.scratch_bytes() if method in BOUNDED_METHODS else None,
                   rss_sampled_by_phase_bytes=mem.peak, os_process_peak_rss_bytes=peak_rss(),
+                  vocabulary_tokens=int(len(counts) and np.sum(counts)),
+                  color_class_count=(int(index.color_count) if method == 'bitmap-color' else
+                                     int(len(index.offsets) - 1) if method in ('color', 'bounded-color-word',
+                                                                            'bounded-color-direct') else None),
+                  bitmap_count=(int(index.bitmaps.shape[0]) if method in BITMAP_METHODS else None),
+                  bitmap_posting_density=(_bitmap_density(index.bitmaps, index.rows)
+                                          if method in BITMAP_METHODS else None),
+                  construction_scratch_estimate_bytes=(index.construction_scratch_bytes()
+                                                       if method in BITMAP_METHODS else None),
+                  temporary_query_scratch_estimate_bytes=(index.query_scratch_bytes()
+                                                          if method in BITMAP_METHODS else None),
                   window_latency_ms=percentiles(batches), single_query_latency_ms=percentiles(single),
                   query_seconds=sum(batches) / 1e9, queries_per_second=len(q) * 1e9 / sum(batches),
                   timings_valid=not trace)
@@ -313,11 +350,17 @@ def _index(**kw):
     return {**DEFAULT_INDEX, **kw}
 
 
+def _bitmap(**kw):
+    return {**DEFAULT_BITMAP, **kw}
+
+
 def _trial_config(method, config):
     if method == 'bounded':
         return {key: config[key] for key in ('query_block', 'ref_chunk', 'build_chunk')}
     if method in BOUNDED_METHODS:
         return {'build_chunk': config['build_chunk']}
+    if method in BITMAP_METHODS:
+        return {key: config[key] for key in ('build_chunk', 'query_word_chunk')}
     return None
 
 
@@ -326,6 +369,8 @@ def _label(method, config):
         return f"bounded-b{config['query_block']}-c{config['ref_chunk']}-k{config['build_chunk']}"
     if method in BOUNDED_METHODS:
         return f"{method}-k{config['build_chunk']}"
+    if method in BITMAP_METHODS:
+        return f"{method}-k{config['build_chunk']}-w{config['query_word_chunk']}"
     return method
 
 
@@ -379,6 +424,28 @@ def plan(name, repeats):
                          ('bounded-color-word', _index(build_chunk=build_chunk)),
                          ('bounded-color-direct', _index(build_chunk=build_chunk))]
             add(r, arms, 30000)
+        elif name in ('bitmap-smoke', 'bitmap-smoke-trace'):
+            add(r, index_arms + [('bitmap', _bitmap()), ('bitmap-color', _bitmap())],
+                250, queries=128, batch=32, trace=(name == 'bitmap-smoke-trace'))
+        elif name == 'bitmap-light':
+            bitmap_arms = index_arms + [('bitmap', _bitmap()), ('bitmap-color', _bitmap())]
+            for rows in (4000, 16000):
+                add(r, bitmap_arms, rows)
+        elif name == 'bitmap-main':
+            bitmap_arms = index_arms + [('bitmap', _bitmap()), ('bitmap-color', _bitmap())]
+            for rows in SIZES:
+                add(r, bitmap_arms, rows)
+        elif name == 'bitmap-diagnose':
+            bitmap_arms = index_arms + [('bitmap', _bitmap()), ('bitmap-color', _bitmap())]
+            for rows in (250, 4000, 16000, 30000):
+                add(r, bitmap_arms, rows, trace=True, prefix='bitmap-trace')
+        elif name == 'bitmap-chunks':
+            arms = list(index_arms)
+            for build_chunk in (512, 4096, 32768):
+                for query_word_chunk in (64, 256, 1024):
+                    config = _bitmap(build_chunk=build_chunk, query_word_chunk=query_word_chunk)
+                    arms += [('bitmap', config), ('bitmap-color', config)]
+            add(r, arms, 30000)
         else:
             raise ValueError(name)
     return jobs
@@ -400,6 +467,8 @@ def run(root, out, name, repeats, budget_mib):
             if 'query_block' in config:
                 cmd += ['--query-block', str(config['query_block']), '--ref-chunk', str(config['ref_chunk'])]
             cmd += ['--build-chunk', str(config['build_chunk'])]
+            if 'query_word_chunk' in config:
+                cmd += ['--query-word-chunk', str(config['query_word_chunk'])]
         cmd += ['--trace'] * trace + ['--trim'] * trim
         result = subprocess.run(cmd, env=env)
         path = out / f'{tag}.json'
@@ -450,6 +519,20 @@ def summarize(out):
                     f"| {mib(get('query_incremental_rss_bytes')) if exact else '—'} | {mib(get('os_process_peak_rss_bytes'))} "
                     f"| {get('queries_per_second'):,.0f} | {lat('single_query_latency_ms')} | {lat('window_latency_ms')} "
                     f"| {'yes' if all(t['scores_equal_certificate'] for t in done) else 'NO'} |")
+    bitmap_trials = [t for t in data['trials'] if t['method'] in BITMAP_METHODS and t['outcome'] == 'completed']
+    if bitmap_trials:
+        rows += ['', '| Rows | Arm | Vocabulary | Color classes | Bitmap count | Posting density | Persistent B '
+                 '| Build scratch estimate B | Query scratch estimate B | Traced query increment MiB |',
+                 '|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|']
+        for (n, arm, batch, trace, trim), ts in sorted(groups.items()):
+            selected = [t for t in ts if t['method'] in BITMAP_METHODS and t['outcome'] == 'completed']
+            for t in selected:
+                rows.append(f"| {n:,} | {t['tag'].split('_')[2]} | {t['vocabulary_tokens']:,} "
+                            f"| {t['color_class_count'] if t['color_class_count'] is not None else '—'} "
+                            f"| {t['bitmap_count']:,} | {t['bitmap_posting_density']:.4f} "
+                            f"| {t['persistent_index_bytes']:,} | {t['construction_scratch_estimate_bytes']:,} "
+                            f"| {t['temporary_query_scratch_estimate_bytes']:,} "
+                            f"| {mib(t.get('traced_query_incremental_bytes')) if t.get('traced_query_incremental_bytes') is not None else '—'} |")
     if any(t['trace'] for t in data['trials']):
         rows += ['', '| Rows | Arm | tracemalloc build peak MiB | live after build MiB | query peak above build MiB |',
                  '|---:|---|---:|---:|---:|']
@@ -485,7 +568,10 @@ if __name__ == '__main__':
     c.add_argument('root', type=Path)
     c.add_argument('out', type=Path)
     c.add_argument('--plan', choices=['main', 'chunks', 'batch', 'scale', 'diagnose', 'index-light',
-                                      'index-main', 'index-diagnose', 'index-chunks'], required=True)
+                                      'index-main', 'index-diagnose', 'index-chunks', 'bitmap-smoke',
+                                      'bitmap-smoke-trace', 'bitmap-light', 'bitmap-main', 'bitmap-diagnose',
+                                      'bitmap-chunks'],
+                   required=True)
     c.add_argument('--repeats', type=int, default=3)
     c.add_argument('--budget-mib', type=int, default=512)
     c = sub.add_parser('summarize')
@@ -502,6 +588,7 @@ if __name__ == '__main__':
     c.add_argument('--query-block', type=int, default=DEFAULT_BOUNDED['query_block'])
     c.add_argument('--ref-chunk', type=int, default=DEFAULT_BOUNDED['ref_chunk'])
     c.add_argument('--build-chunk', type=int, default=DEFAULT_BOUNDED['build_chunk'])
+    c.add_argument('--query-word-chunk', type=int, default=DEFAULT_BITMAP['query_word_chunk'])
     c.add_argument('--trace', action='store_true')
     c.add_argument('--trim', action='store_true')
     c.add_argument('--budget-mib', type=int, default=512)
@@ -513,6 +600,7 @@ if __name__ == '__main__':
     elif a.command == 'summarize':
         summarize(a.out)
     else:
-        config = dict(query_block=a.query_block, ref_chunk=a.ref_chunk, build_chunk=a.build_chunk)
+        config = dict(query_block=a.query_block, ref_chunk=a.ref_chunk, build_chunk=a.build_chunk,
+                      query_word_chunk=a.query_word_chunk)
         trial(a.root, a.out, a.tag, a.method, a.rows, a.factor, a.queries, a.batch, config, a.trace, a.trim,
               a.budget_mib)
