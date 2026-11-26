@@ -7,8 +7,8 @@ volume and AWS cost. Owner: Wenjun. Status: implemented and run on EC2. Full ben
 counts; in-mapper combining (D4) overtakes the sequential pass between 1 and 2 workers and is 2.2× faster
 with 4 workers at x10; 1.93 h, about $0.96 ([results](#full-benchmark-2026-11-25)). The PSI-first EC2 suite of
 the [AWS handoff](../plans/flow-retrieval-agent-handoff.md) on the fixed development workload is implemented and
-tested locally ([below](#distributed-psi-on-the-development-workload-handoff-section-1)); it is **blocked on the
-Git-ignored development inputs** and not yet run on EC2.
+tested locally ([below](#distributed-psi-on-the-development-workload-handoff-section-1)); the development inputs
+arrived on 2026-11-25 and passed every check locally; not yet run on EC2.
 
 This is the distributed PSI slice of research question 2 in the
 [scalable adaptive replay roadmap](../plans/scalable-adaptive-replay.md) ("start with frozen windows and
@@ -306,8 +306,15 @@ synthetic trace at every worker count, scheme and replica factor. It also showed
 shard takes about 1.5 ms to read and bin, while each Spark task costs tens of milliseconds to schedule, so
 `1x1` mostly measures scheduling. Timings on EC2 decide.
 
-**Inputs needed (blocker).** Only Kalvin has these Git-ignored files; the handoff forbids regenerating them
-from the shared raw dataset. Upload once, keeping the names:
+**Real inputs, local pre-check (2026-11-25, sandbox; not an EC2 result).** Kalvin's artifact package
+(`ARTIFACT_MANIFEST.json`, 267 files) matched byte for byte. `psi_dev.py validate --strict-hashes` passed: store
+manifest `8a428b95…`, all 130 worker files and label sidecars, every shard's row identities, worker files holding
+only `id` and `x`, the capture allowlist, and the reference, threshold and trace hashes. The sequential reference
+on the 130 windows (and on 4 replicas) reproduced the saved trace: all 130 `psi_alarm` flags identical (7 alarms),
+largest PSI difference 2.8e-17 (numpy 2.5 here, 1.26 on the trace's Mac; the EC2 nodes use 1.26).
+
+**Inputs.** Git-ignored; the handoff forbids regenerating them from the shared raw dataset. Upload once,
+keeping the names:
 
 ```sh
 aws s3 sync parallel_store_20261125/ s3://cse542-g15/inputs/psi-dev/parallel_store_20261125/

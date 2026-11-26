@@ -4,8 +4,9 @@ Sections 2-3 of the [AWS handoff](../plans/flow-retrieval-agent-handoff.md), on 
 existing implementations (`pipeline/flow_retrieval.py`) and the existing `trial` command
 (`experiments/benchmark_flow_retrieval.py`) unchanged. The handoff puts this after the PSI baseline
 ([Spark guide](aws-spark.md#distributed-psi-on-the-development-workload-handoff-section-1)). Owner: Wenjun. Status:
-implemented and tested locally on a synthetic stand-in workload (code paths only, no results reported).
-**Blocked on the transferred workload** (below); not yet run on EC2. The completed Mac matrix (54/54) is not
+implemented and tested locally on a synthetic stand-in workload; the transferred workload arrived on 2026-11-25
+and a fresh `verify` in the sandbox produced a certificate identical to the sender's (all six sizes, score digests
+and work counts). Not yet run on EC2. The completed Mac matrix (54/54) is not
 repeated.
 
 ## What a run does
@@ -41,7 +42,7 @@ Results go to `s3://cse542-g15/results/retrieval/<tag>_<instance>_<UTC time>/`: 
 NPZ files, `summary.json`), `budget/` (trial JSON, `summary.json`), `summary.md` (`scripts/retrieval_summary.py`),
 `instance.json` (uptime and cost), `host.txt` (`lscpu`, memory, kernel), `pip-freeze.txt`, `run.log`.
 
-## Input and current blocker
+## Input
 
 The compact workload `results/flow_retrieval_workload_extended_20261125/` (`workload.npz`, `workload.json`,
 `verified.json`, about 5 MiB) exists only on the sender's machine; the regeneration path needs the sender's

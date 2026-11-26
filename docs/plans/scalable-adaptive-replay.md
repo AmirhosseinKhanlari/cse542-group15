@@ -92,9 +92,11 @@ The team must fix the workload, number of repetitions, resource limits and non-i
 - [x] Multi-node EC2 Spark cluster tooling: one coordinator plus N worker hosts from CloudShell, pinned environment (pyspark 4.0.1 plus `experiments/requirements-flow-retrieval.txt`), hard time limit, self-terminating workers ([guide](../developer/aws-spark.md)).
 - [x] Earlier flows benchmark, outside this handoff: frozen-reference PSI counts as MapReduce on 1.3M and 13.2M flows, 1/2/4 workers, all runs equal to sequential; in-mapper combining overtakes the sequential pass between 1 and 2 workers ($0.96, [results](../developer/aws-spark.md#full-benchmark-2026-11-25)).
 - [x] Item 1 harness: PSI-only, model-free suite on the 130 development windows with the detector's own binning, smoothing, PSI and threshold rule, versioned tasks, coordinator checks, exact parity with a sequential EC2 reference and the saved `psi_alarm` trace, 1/2/4 worker hosts, x1/x4/x8 window replicas, cold and warm phases (`spark/psi_dev.py`, `scripts/aws_psi_dev_bench.sh`); tested locally on synthetic stores only.
-- [ ] Item 1 EC2 run: **blocked** on `results/parallel_store_20261125/` and `results/bounded_memory_profile_20261125/events.jsonl` (Git-ignored, sender only).
+- [x] Item 1 inputs received (2026-11-25): validation passed and the sequential reference reproduces all 130 saved `psi_alarm` flags (local check).
+- [ ] Item 1 EC2 run: pending (owner launches).
 - [x] Item 2 harness: the 18-trial EC2 subset with the existing `trial` command after a certificate check, plus cgroup memory budgets with verified limits on verified synthetic copies of the 30,000-row reference ([guide](../developer/aws-retrieval.md)); tested locally on a synthetic stand-in only.
-- [ ] Item 2 EC2 run: **blocked** on `results/flow_retrieval_workload_extended_20261125/`. Larger **real** references: blocked (no approved reference-role artifact beyond 30,000 rows).
+- [x] Item 2 input received (2026-11-25): a fresh `verify` gives a certificate identical to the sender's (local check).
+- [ ] Item 2 EC2 run: pending (owner launches). Larger **real** references: blocked (no approved reference-role artifact beyond 30,000 rows).
 - [ ] Optional: distributed Mantis-inspired retrieval; large-volume PSI scaling (x100 flows) prepared but not run.
 
 AWS infrastructure and deployments remain teammate-owned. Use immutable artifact manifests, unique result prefixes and comparable pinned environments. Advanced fault tolerance and recovery are outside the current benchmark scope. The local benchmark owner will investigate [MST compression](../developer/flow-retrieval-benchmark.md#optional-local-mst-compression-experiment) separately on the Mac; it is optional and does not block the AWS benchmark.
