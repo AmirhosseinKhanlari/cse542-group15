@@ -1,12 +1,12 @@
-# Copyable coding-agent handoff: exact flow retrieval and systems benchmarking
+# Coding-agent handoff: AWS PSI scalability and exact flow retrieval
 
-The prompt below is intended to be sent to a teammate's coding agent. It describes the repository and local artifacts as inspected at **`6d5cec2`**; verify the state on the receiving machine rather than assuming nothing has changed. The `6d5cec2` commit was on the sender's local `main` but **not yet pushed** when this handoff was written. Arrange for that commit and the separately ignored input artifacts to be transferred through an agreed channel before running anything.
+Copy the prompt below to the receiving coding agent. **Next priority: benchmark distributed PSI across EC2 workers.** Local retrieval is complete; reproduce only a representative retrieval subset on EC2 after the PSI baseline is established. Verify the receiving checkout and arrange transfer of the Git-ignored inputs before running. The EC2 runs described here are planned, not completed.
 
 ---
 
 ## Prompt for the receiving coding agent
 
-You are continuing a CSE542 Big Data Systems project. Work autonomously, inspect the actual repository first, preserve teammate work, and distinguish established measurements from hypotheses. Read `AGENTS.md`, `docs/index.md`, `docs/plans/project-evolution.md`, `docs/plans/feature-overlap-novelty.md`, and `docs/developer/flow-retrieval-benchmark.md`; consult the implementation and tests rather than relying only on documentation.
+You are continuing a CSE542 Big Data Systems project. Inspect `AGENTS.md`, the [project history](project-evolution.md), [scalable replay roadmap](scalable-adaptive-replay.md), [retrieval benchmark](../developer/flow-retrieval-benchmark.md), and [AWS contract](../developer/aws.md#contract). Prioritize multi-instance PSI equivalence and scalability, then single-instance retrieval reproduction and memory limits. Preserve the existing classifier, detector, retraining policies and prior results.
 
 ### Project context
 
@@ -18,7 +18,7 @@ Prior capture-level family novelty A/B/C/E macro AUROCs were `.5075/.4989/.5237/
 
 ### Repository state and evidence to verify
 
-At the handoff, sender's local `main` was at `6d5cec2` (`experiment: benchmark exact flow retrieval and document handoff`), while its last-known `origin/main` was `49eb034`; `6d5cec2` was not pushed. Do not assume your remote has it. Other relevant history: `49eb034` is color-class feasibility, `1dc5064` preserves the negative flow-overlap study, and `abd9958` preserves local parallel-replay progress. Run `git status --short --branch`, inspect `git log`, fetch as appropriate, and stop on unexpected conflicts. Do not force-push or overwrite teammates' work. If `6d5cec2` is missing, obtain it from the sender through an agreed Git bundle or reviewed push. Do not rewrite history.
+Verify that your checkout contains `6d5cec2` (retrieval implementation) and `9c9239e` (completed Mac results). Other useful commits: `49eb034` (color-class feasibility), `1dc5064` (negative flow-overlap study), `29dab8f` (bounded replay and local PSI reduction), and `abd9958` (parallel-replay correctness progress). Run `git status --short --branch`, inspect `git log`, and check shared history before editing. Obtain this handoff commit from the sender if it is not on the remote yet.
 
 The implementation is in `pipeline/flow_retrieval.py`:
 
@@ -30,15 +30,57 @@ All three return the **maximum matching-bin fraction among jointly valid feature
 
 **Established correctness:** the sender's run checked exact equality across all three implementations on 16,000 archived query appearances at reference sizes **250, 500, 1,000, 4,000, 16,000 and 30,000**. At 1,000 rows it also compared with the original brute-force novelty oracle. Query appearances are sampled with replacement; they are not 16,000 independent apps. At 30,000 references, the frozen workload contains 29,992 distinct source row IDs because the original 1,000-row reference was drawn with replacement.
 
-**Existing local results, not universal claims:** at 16,000 references, median over three Mac trials: conventional index **3,650,548-byte** saved NPZ and **489 queries/s**; color-class **2,992,352 bytes** and **627 queries/s**—approximately 18% smaller and 28% higher throughput relative to that conventional index. Packed brute force was **512,746 bytes** and **2,499 queries/s**, faster and smaller than either index at every fully timed size. These are local exact-search results, not PSI speedups or detection gains. Full tables, p50/p95 latency, construction and RSS figures are in `docs/developer/flow-retrieval-benchmark.md`.
+**Completed Mac benchmark: 54 of 54 trials.** Host: MacBook Air (Mac14,2), Apple M2 (ARM64), 8 physical/logical CPU cores (4 performance + 4 efficiency), 16 GiB unified memory, macOS 15.8.3 (24H241). Python 3.12.0, NumPy 1.26.4 and psutil 7.2.2; numeric-library thread limits of one, no CPU affinity. The original run produced 46 trials, and the remaining eight ran on the same Mac under the same code, workload and thread limits.
 
-The sender's benchmark stopped after **46 of 54 trials**. All three methods have three trials through 16,000 references; only one 30,000-row brute trial finished. Per-trial JSON/NPZ files survived; the final `summary.json` was not produced. The current driver writes completed trials individually but **cannot automatically resume** (`benchmark` requires a new output directory). On another machine, run the whole matrix afresh and do not merge timings across machines. The [existing benchmark guide](../developer/flow-retrieval-benchmark.md#interruption-and-recovery) explains same-host recovery if needed.
+The table gives medians of each trial's reported metrics (three trials per size/method). **Brute** is packed brute force; **Color** is the Mantis-inspired layout. Resident bytes are owned layout arrays; file bytes are the actual uncompressed `.npz` artifacts. Latencies are in ms (`p50 / p95`); process RSS is in MiB (`after build / OS peak`). Throughput comes from warmed 200-query calls. See the [benchmark report](../developer/flow-retrieval-benchmark.md#completed-mac-measurements) for timing boundaries and posting work counts.
 
-The related local parallel replay is **partial**: one real worker matched the direct training-free trace, but two real-model workers were blocked by the sender's 4-GiB host reserve and available memory. Alarm-triggered coordination and model recalibration are unfinished. The [parallel-replay checklist](local-parallel-replay.md#checklist) is preserved; do not claim distributed adaptive replay is complete.
+| Reference rows | Method | Build ms | Resident bytes | File bytes | Queries/s | Single-row latency | 200-row latency | Process RSS |
+| ---: | --- | ---: | ---: | ---: | ---: | --- | --- | --- |
+| 250 | Brute | .245 | 8,228 | 8,746 | 114,221 | .107 / .113 | 1.73 / 1.85 | 40.9 / 43.7 |
+| 250 | Inverted | 1.440 | 58,504 | 59,548 | 3,524 | .287 / .304 | 55.93 / 57.46 | 39.7 / 43.2 |
+| 250 | Color | 1.550 | 47,016 | 48,320 | 4,480 | .233 / .265 | 44.46 / 45.17 | 40.2 / 43.0 |
+| 500 | Brute | .409 | 16,228 | 16,746 | 71,112 | .111 / .116 | 2.69 / 3.08 | 40.7 / 44.9 |
+| 500 | Inverted | 1.650 | 115,504 | 116,548 | 3,217 | .313 / .340 | 61.07 / 62.28 | 39.8 / 42.8 |
+| 500 | Color | 1.789 | 93,844 | 95,148 | 4,068 | .251 / .281 | 48.97 / 50.19 | 40.5 / 43.0 |
+| 1,000 | Brute | .644 | 32,228 | 32,746 | 41,844 | .116 / .124 | 4.77 / 4.94 | 41.1 / 45.7 |
+| 1,000 | Inverted | 2.242 | 229,504 | 230,548 | 2,751 | .373 / .406 | 72.54 / 73.44 | 40.7 / 43.1 |
+| 1,000 | Color | 2.418 | 184,904 | 186,208 | 3,393 | .293 / .318 | 57.42 / 58.39 | 40.3 / 42.4 |
+| 4,000 | Brute | 2.139 | 128,228 | 128,746 | 10,226 | .241 / .258 | 19.56 / 20.31 | 46.6 / 56.1 |
+| 4,000 | Inverted | 5.462 | 913,504 | 914,548 | 1,462 | .686 / .781 | 134.19 / 138.81 | 41.9 / 45.3 |
+| 4,000 | Color | 6.165 | 751,280 | 752,584 | 1,888 | .531 / .573 | 105.15 / 107.05 | 42.5 / 46.0 |
+| 16,000 | Brute | 8.679 | 512,228 | 512,746 | 2,499 | .887 / .929 | 79.18 / 84.91 | 69.4 / 83.6 |
+| 16,000 | Inverted | 17.821 | 3,649,504 | 3,650,548 | 489 | 2.062 / 2.453 | 405.62 / 424.34 | 51.5 / 57.5 |
+| 16,000 | Color | 19.991 | 2,991,048 | 2,992,352 | 627 | 1.568 / 2.041 | 310.53 / 333.57 | 51.4 / 55.2 |
+| 30,000 | Brute | 16.709 | 960,228 | 960,746 | 1,331 | 1.648 / 1.958 | 146.79 / 159.70 | 94.2 / 113.5 |
+| 30,000 | Inverted | 31.766 | 6,841,504 | 6,842,548 | 275 | 3.628 / 4.381 | 725.45 / 739.80 | 58.4 / 67.7 |
+| 30,000 | Color | 36.009 | 5,603,972 | 5,605,276 | 365 | 2.677 / 3.132 | 543.63 / 572.20 | 59.9 / 69.0 |
 
-### Environment and data setup
+At 30,000 rows, color classes cut indexed artifact storage by **18.1%** and improved median query **throughput by 32.6%** relative to conventional inverted indexing. They did not lower whole-process peak RSS relative to inverted at that size. Packed brute force was fastest and had the smallest saved layout at every tested size, with higher process peak memory. These are local retrieval measurements, not PSI speedups or detection gains; do not pool Mac timings with EC2 timings.
 
-From the repo root, create a separate Python 3.12 environment and install the pinned retrieval/staging dependencies:
+**PSI status:** the local count-reduction proof of concept matched the sequential detector, and direct vs one spawned worker matched the training-free trace on all 130,000 development flows. Two real-model workers were blocked by memory admission. `experiments/bounded_replay.py::merged_psi` is the local histogram reference; `pipeline/parallel_replay.py` illustrates version checks and ordered reduction, but its current worker loads a forest and uses local-process transport. The [AWS wrapper](../developer/aws.md) runs independent jobs, one instance per job; **there is no multi-instance PSI runner yet**. Active adaptive coordination and recalibration stay on the [parallel-replay checklist](local-parallel-replay.md#checklist).
+
+### 1. Primary deliverable: distributed PSI across EC2 workers
+
+**Scope:** benchmark fixed-bin, PSI-only monitoring first, without loading the forest or running inference, combined alarms, label release or retraining. Use one coordinator and 1, 2, then 4 **EC2 worker instances** on the same approved OS/architecture and instance type, plus a direct sequential reference on the same EC2 instance type. A worker is a host for this comparison; report worker processes and threads per host separately. Two unrelated EC2 jobs or a local process pool are not this experiment. The AWS-owning teammate provisions and tears down resources, sets the budget, and approves the transport and data transfer.
+
+**Inputs:** obtain either the existing `results/parallel_store_20261125/` feature shards with their manifest and guard sidecars, or the staged `results/bounded_store_20261125/` from which to regenerate them. Use the original 130 development windows × 1,000 flows × 57 features, with stable window IDs, row IDs, and eight ordered row groups per window. Validate source manifests and the staged capture allowlist before publishing worker inputs. Workers need only `id` and `x`; keep labels/capture identities out of their tasks. For PSI-only results use the **PSI component** (`psi_alarm`) of the frozen reference trace, not the combined `alarm` flag. Keep the [development reserve constraint](scalable-adaptive-replay.md#reuse-and-missing-functionality): use physically development-only staged inputs, never scan the shared raw dataset to replace missing artifacts.
+
+| Git-ignored PSI artifact | Expected SHA-256 |
+| --- | --- |
+| `results/parallel_store_20261125/manifest.json` | `8a428b95c3dbae5399becd0798e9d1f27351881953b354e2c0a15986f1537dc7` |
+| `results/mixed_replay_20261120_v3_clean/reference.json` | `374ccca5ddbd94a9e08cc6133d68745fc279eb38d06ea038f3e8bad6d1452cf6` |
+| `results/mixed_replay_20261120_v3_clean/thresholds.json` | `06a11c31664b27d86ed34dd6c08d53efb40ea10d3dfaf26e32792371cabb6076` |
+| `results/bounded_memory_profile_20261125/events.jsonl` (saved development PSI/alarm comparison) | `a55a284aceefa84229ccd0dde70da776d3e3c9123107099755eb51509d3a60ae` |
+
+**Implementation and equivalence gates:** build a separate PSI-only harness around the existing `bin_indices`, `_smooth`, `psi` and PSI threshold rule; do not change them. Version the wire format. Each task names the run, logical window and shard, row count/digest, feature order and frozen reference/threshold hashes. Workers return **integer counts** per feature/bin and valid-row totals per feature. The coordinator checks membership, counts, hashes and completeness, rejects or deduplicates duplicate shard results, preserves window order, smooths and renormalizes **after** summing, and computes PSI and alarms once. Preserve edge ties in the lower-index bin (`searchsorted(..., side="left")`), invalid-feature handling, empty-bin smoothing and NaN for all-invalid columns. Never average worker PSI values. Require exact counts, valid totals, NaN masks and PSI alarm flags at every worker count. Compare PSI values exactly on a pinned runtime where possible; document any predeclared platform tolerance and reject changed alarms. Before timing, test uneven/empty shards, ties, missing/nonfinite values and duplicate or late results. Emit a first-differing-window report on mismatch.
+
+**EC2 matrix:** on the fixed development workload measure direct sequential, one remote worker (transport baseline), and two remote workers; do four only if the pair is correct and budget/headroom permit. Keep inputs, logical windows, partition scheme, worker resources and in-flight window limit fixed for strong scaling. Run at least three repetitions per measured arm. Report speedup against both sequential and one-remote-worker baselines, `speedup / worker_count` for the latter, and the coordinator's resources and cost. Measure cold end-to-end and warm pre-staged processing separately. The original workload may be too small to benefit from network execution; report the overhead or crossover rather than assuming a win. See [reporting requirements](#reporting-and-acceptance).
+
+### EC2 environment, setup and command boundaries
+
+After approval, use the team's Ubuntu 24.04/Python 3.12 EC2 environment with a pinned code bundle or checkout and matching dependency versions on coordinator, sequential baseline and workers. Keep EC2 instance family/vCPU/RAM, architecture, AMI, region/AZ, storage and thread limits fixed within comparisons. Use the team's private S3 manifests and instance roles for scoped artifact reads/result writes; do not include credentials in inputs, logs or Git. Have the AWS owner choose the transport, budget, expiry and shutdown settings. Keep the **4 GiB host reserve** and size hosts for effective available memory, not just advertised RAM; for the existing retrieval runner the minimum is **4.50 GiB available**.
+
+These repo-root commands work on an already provisioned host. The pinned file covers the existing local/staging/PSI helpers; pin any new transport dependency in the eventual distributed runner's environment.
 
 ```sh
 python3.12 -m venv "$HOME/.venvs/cse542-retrieval"
@@ -47,10 +89,23 @@ python -m pip install -r experiments/requirements-flow-retrieval.txt
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 export VECLIB_MAXIMUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 unset CSE542_ALLOW_FINAL_TEST
+python drift_detection/test_drift_psi.py
+python -m unittest tests.test_bounded_replay tests.test_parallel_replay
 python -m unittest tests.test_flow_retrieval tests.test_color_class_feasibility tests.test_feature_overlap_feasibility
 ```
 
-The recorded environment used Python 3.12.0, numpy 1.26.4, pandas 2.3.3, pyarrow 23.0.1, scikit-learn 1.7.2 and psutil 7.2.2; `experiments/requirements-flow-retrieval.txt` pins those and staging dependencies. On macOS the full project requirements may additionally need an OpenMP runtime; use the pinned retrieval file above for this task. The runner requires **4.50 GiB available**: a 4 GiB host reserve plus a 512 MiB retrieval-process budget. Do not reduce it. Larger workloads may require *more* headroom than this fixed admission estimate; check actual peak memory and stop rather than swapping heavily or exhausting the host.
+Obtain the owner-approved versioned artifacts with `aws s3 sync "$APPROVED_S3_INPUT_URI/" "$STAGING_DIR/"` (AWS CLI v2, variables set by the owner), then verify from that directory with `sha256sum -c SHA256SUMS` on Ubuntu. Place checked artifacts at the repository-relative paths below. If only the original bounded shards are available, the **existing** prep command is:
+
+```sh
+python -m experiments.parallel_replay_store \
+  --source results/bounded_store_20261125 --output results/parallel_store_ec2_unique
+```
+
+For regenerated shards, record the new manifest hash and check semantic equality (ordered row IDs, bin schema and source membership); do not expect timing metadata or Parquet serialization to be byte-identical across hosts. There is **no existing multi-instance PSI benchmark command**. The receiving agent must implement and document exact coordinator/worker and sequential-reference commands before measuring. `scripts/aws_run.sh` currently expects its stock data/model inputs; do not point it at a PSI-only or retrieval bundle and assume it will run. Use the setup above on already provisioned hosts or agree on a new job wrapper with the AWS owner. The Mac retrieval run used Python 3.12.0, NumPy 1.26.4, PyArrow 23.0.1 and psutil 7.2.2; the pinned requirements and output environment logs let you account for platform differences.
+
+### 2. Secondary deliverable: representative retrieval subset on one EC2 instance
+
+After the PSI baseline, do a single-host EC2 comparison at **1,000 and 30,000 reference rows**, all three methods, with three repeats and the same archived queries. The purpose is to reproduce the ranking and space/time trade-off on EC2, not repeat the completed local matrix. Use one pinned environment and rotate arm order. Require exact score equality before timing. Do not start a separate distributed retrieval service for this step.
 
 #### Preferred input: compact Git-ignored workload
 
@@ -69,10 +124,32 @@ python -c 'import hashlib,sys; print(*[(p,hashlib.sha256(open(p,"rb").read()).he
 mkdir results/flow_retrieval_handoff_workload
 cp "$SRC/workload.npz" "$SRC/workload.json" results/flow_retrieval_handoff_workload/
 python -m experiments.benchmark_flow_retrieval verify results/flow_retrieval_handoff_workload
-python -m experiments.benchmark_flow_retrieval benchmark results/flow_retrieval_handoff_workload results/flow_retrieval_benchmark_handoff
 ```
 
-Use unique paths; both preparation and benchmark refuse to overwrite. `verify` must pass **before** timing; it checks all six sizes and the original 1,000-row novelty oracle. The benchmark creates a fresh subprocess per method/size/repeat, rotates method order over three repeats, saves per-trial NPZ/JSON and writes an aggregate summary only after completion.
+Check the printed hashes against the table. `verify` checks all six sizes and the original 1,000-row novelty oracle. Compare the receiving `verified.json` workload and per-size score digests with the archive before timing. Use the existing `trial` command for the subset; `benchmark` would run the full matrix. Each `trial` is a fresh process and does not write an aggregate. Use a new output directory for every series; do not overwrite an existing trial's NPZ.
+
+```sh
+WORKLOAD=results/flow_retrieval_handoff_workload
+OUT=results/flow_retrieval_ec2_subset_unique
+mkdir "$OUT" && (
+  set -e
+  for n in 1000 30000; do
+    for repeat in 0 1 2; do
+      case "$repeat" in
+        0) set -- brute inverted color ;;
+        1) set -- inverted color brute ;;
+        2) set -- color brute inverted ;;
+      esac
+      for method in "$@"; do
+        python -m experiments.benchmark_flow_retrieval trial \
+          "$WORKLOAD" "$OUT" "$n" "$method" "$repeat"
+      done
+    done
+  done
+)
+```
+
+Validate all 18 JSON/NPZ pairs against the certificate and aggregate those trials into a machine-readable summary. Record build and query timings separately from artifact load/transfer; the existing `trial` times build and warmed queries, not a cold index-load service.
 
 #### Alternative: regenerate the ignored workload
 
@@ -87,31 +164,40 @@ The feature-overlap config, v3 app-group manifest and frozen package roles are t
 ```sh
 python -m experiments.benchmark_flow_retrieval prepare results/flow_retrieval_regenerated
 python -m experiments.benchmark_flow_retrieval verify results/flow_retrieval_regenerated
-python -m experiments.benchmark_flow_retrieval benchmark results/flow_retrieval_regenerated results/flow_retrieval_benchmark_regenerated
 ```
 
-The workload preparation checks reference bins, staged shard hashes and archived query-row order. No saved RF, prediction archive, raw ZIP or final-test data is required. If any required artifact is missing, **report the blocker**; do not substitute a different split or bypass the reserve.
+Set `WORKLOAD` to the regenerated directory when running the subset. Preparation checks reference bins, staged shard hashes and archived query-row order. No saved RF, prediction archive, raw ZIP or final-test data is required. If an input is missing or its digest fails, obtain the correct artifact from the sender or report the blocker; do not change expected hashes to make the run pass.
 
-### Mandatory remaining work
+### 3. Larger reference sizes and fixed-memory budgets
 
-1. **Reproduce and finish the local matrix on one machine.** Run all six reference sizes and all three methods using the same verified workload. Preserve per-trial JSON/NPZ and the aggregate summary in a unique results directory. Confirm all 54 trials finish, not just the 30,000-row missing arms. Keep the sender's Mac results for context only; do not pool them with new host timings.
-2. **Verify correctness before interpreting timing.** Require exact score equality among all three methods on the same references and queries, including the archived 1,000-row oracle. Keep tests for missing queries and reference cells, unseen bins, zero common dimensions, duplicate reference rows and color-class multiplicities. Preserve identical definitions, scores, inputs and thread limits across arms. Report a mismatch as a blocker; do not hide it with a tolerance.
-3. **Measure real resource trade-offs.** For each size and method report at least three repeated trials, median and range of index construction time, actual serialized size and resident array bytes, whole-process peak/sampled RSS, single-query and 200-query p50/p95 latency, throughput, posting-list traversals and posting entries. Show preprocessing/staging, workload loading, warmup and artifact writing separately. Calculate build-cost amortization explicitly, stating whether there is a measured crossover. Preserve the packed brute-force baseline even when it wins.
-4. **Evaluate larger approved reference datasets without changing the scientific claim.** Extend sizes beyond 30,000 when **approved development-only** rows and sufficient resources are available; otherwise record this mandatory evaluation as blocked. Freeze the sampling rule, seed, feature/bin schema and exact-score comparison before running. If insufficient unique reference rows exist, use the synthetic procedure below rather than silently drawing from reserved or evaluation packages. Respect uint32 row/offset capacity and memory-admission limits. Make the implementation change explicit, test it, and save its configuration and hashes.
-5. **Synthetic workload scaling:** replicate the verified binned development reference into named copies with **unique reference row positions/IDs** while preserving each copy's feature values. Retain existing duplicate source occurrences as separate rows; do not accidentally deduplicate repeated references or confuse a source ID with a posting position. Keep reference/query generation, bin edges and queries identical across methods and verify scores for each scaled size before timing. Label every such result **synthetic systems scaling**, not new real traffic, independent apps or detection evidence. Report expansion factors and storage/memory overhead. Start small and stop safely if memory or disk requirements are not met.
-6. **Update documentation and checklist.** Preserve existing negative results and the sender's incomplete Mac table; append dated receiving-machine findings and machine-readable artifacts rather than replacing them. Update or add an implementation/experiment checklist with completed, blocked and optional items. Record CPU model/topology, RAM, OS, architecture, Python and library versions, git commit/dirty state, input/config/score hashes, batch size, numeric thread limits, repetitions, warm/cold state and admission decisions. Document exact commands and artifact paths. Report RSS and layout bytes separately; shared pages and transient construction memory must not be conflated.
-7. **Commit completed source, tests and documentation**, not raw datasets, ignored benchmark artifacts, credentials or unrelated changes. Before committing inspect `git status`, `git diff`, and recent history. Do not push unless your human explicitly requests it. Return a concise report for the sender: commit hash and branch, tests and correctness results, full local benchmark table, data/synthetic scope, unfinished configurations, and any blockers.
+- **Real references:** after the representative EC2 subset, extend beyond 30,000 only from approved, physically isolated development **reference-role** rows. Freeze sampling, seed, bin schema, reference sizes and query IDs before timing. Keep queries fixed to isolate reference growth. The current runner's list of accepted sizes and workload builder are fixed; extend and test these explicitly instead of pretending the current CLI accepts larger cases. Respect uint32 row/offset limits; report a blocked real-data extension if the input is unavailable.
+- **Fixed-memory test:** predeclare a common effective process/job cap. On Linux use an owner-approved cgroup v2 scope or equivalent enforced limit, verify the effective limit and swap policy, and report enforcement separately from the host admission check. Keep the scope, workload and block-size policy fixed across layouts; count build, resident state, query scratch and concurrency under the same budget. Compare the largest **verified** workload that completes under the cap and query throughput at common feasible sizes. Log OOM/cap refusals as outcomes; do not silently permit swap, lower the reserve, or change scoring to make a method fit.
+- **Synthetic scaling, only if needed for a useful load:** reproduce the same binned development reference with unique reference positions per copy and unchanged archived queries. For PSI scaling, repeat whole logical windows with unique `(replica, window, row)` identities and unchanged values and boundaries; do not merge replicated windows under one key. E.g., use 1×, 4× and 8× windows and compare worker counts **at each fixed volume**. Document replica factors, hashes, bin coverage and storage. These are systems loads: replication preserves correlation and may preserve repeated posting lists; it is not new traffic, independent captures or detection evidence. Verify exact outputs before each timed scale point.
 
-### Optional extensions—only after mandatory local correctness and baseline
+### Reporting and acceptance
 
-- Investigate AWS **integration design** with the AWS-owning teammate. The existing EC2 wrapper packages independent jobs; it is not a distributed retrieval service. Define versioned S3 input/result artifacts, cold-start/model-free index load and local-versus-network measurements. Do not modify the teammate's infrastructure or launch paid cloud resources without explicit agreement.
+| Suite | Required measurements |
+| --- | --- |
+| Distributed PSI | End-to-end wall time, rows/s and windows/s, p50/p95 window completion latency, cold startup and staged processing, S3 I/O and transfer, worker bin/count time, reduce/smooth/alarm time, serialization, coordination wait and stragglers. Report actual network/shuffle bytes when instrumented, with serialized payload bytes labeled separately. Record per-worker and coordinator peak RSS, concurrent aggregate memory where observable, spill, retries, correctness and cost per run or million flows. |
+| EC2 retrieval | Build time, actual serialized size, resident layout bytes, whole-process peak/sampled RSS, single-query and 200-query p50/p95 latency, queries/s, posting traversals and entries, warm/cold conditions, and build-cost amortization. Keep layout bytes, peak RSS and enforced cgroup usage distinct. Separate load, warmup, build and output overhead; include cap failures and any crossover or lack of one. |
+
+Save raw per-trial JSON, manifests and a `summary.json` (or CSV plus JSON metadata) keyed by suite, host/worker count, workload and repeat. Supply parity results and first mismatches, actual commands, Git commit/dirty state, pinned versions, input/config/reference/threshold/model-free score hashes as applicable, instance/region/AZ/AMI, CPU/RAM/storage, thread limits, run order and startup/transfer inclusion. Report medians and ranges with sample counts. Synthetic rows and cost assumptions must be flagged. A tiny workload, warm caches, shared network or storage and sampled-memory double counting can dominate results; list these limits and avoid generalizing to distributed inference or adaptive retraining.
+
+Return a concise table for each suite with correctness, measured gains or regressions, trial counts and artifact paths. Update the [roadmap](scalable-adaptive-replay.md#prioritized-implementation-roadmap) and relevant checklist with completed, blocked and optional work. Append dated EC2 results alongside the Mac table. Commit source, tests and documentation without datasets, credentials or generated artifacts; include the commit hash, branch, blockers and reproduction commands in the report.
+
+### Optional extensions—only after the PSI baseline and EC2 retrieval subset
+
+- **Distributed Mantis-inspired retrieval:** only if the single-host results show a reason to shard. Compare the same reference partitions under all applicable methods, with exact per-query max across valid shard scores (`NaN` only when no shard has a valid score). Distinguish deduplication within shards from a global index. Include index distribution, query fan-out, result merge, network traffic and warm/cold costs. This is optional; don't trade away PSI scalability to pursue it.
 - Resume the separate local parallel adaptive-replay checklist only if assigned. The current retrieval study does not prove distributed inference or adaptive policy equivalence.
-- MST-based compression between nonidentical posting lists is **future work**, not part of this task.
+
+### Separate optional local work: MST compression
+
+The local benchmark owner will investigate [MST-based delta compression between nonidentical posting lists](../developer/flow-retrieval-benchmark.md#optional-local-mst-compression-experiment) on the Mac while the receiving teammate works on AWS scalability. It is planned, has no measurements yet, and is outside the receiving agent's scope. The AWS benchmark does not depend on it.
 
 ### Non-negotiable constraints
 
 - Do not alter the current RF classifier, PSI detector, retraining-policy semantics or previous negative experiment results.
 - Do not deploy feature-overlap novelty or claim it improves classification or retraining.
-- Do not read reserved final-test records, set `CSE542_ALLOW_FINAL_TEST`, launch AWS resources, force-push, overwrite generated outputs, or silently weaken memory safeguards.
+- Do not repeat the completed Mac timing matrix, read reserved final-test records, set `CSE542_ALLOW_FINAL_TEST`, force-push, overwrite generated outputs, or weaken memory safeguards. The AWS owner must approve provisioning and paid runs; the documentation handoff does not authorize launching them.
 - Do not claim a speedup, scalability, memory saving or AWS result that your measurements do not establish. Include startup and construction costs and distinguish artifact bytes, resident layout arrays and whole-process RSS.
 - Local multiprocessing or a faster teammate machine is not evidence of multi-machine network scalability. Negative or inconclusive performance is a valid outcome.
