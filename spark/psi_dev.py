@@ -28,14 +28,12 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, asdict
-import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path
 import pickle
 import platform
-import resource
 import socket
 import sys
 import time
@@ -107,6 +105,7 @@ def _local_copy(store: str, file: str) -> str:
 
 def stage_store(store: str, files: dict) -> str:
     """Copy every worker file of the store to this host's local disk once (file lock), checking digests."""
+    import fcntl                       # Linux/macOS only (EC2 workers); not needed on import
     os.makedirs(STAGE_DIR, exist_ok=True)
     with open(os.path.join(STAGE_DIR, ".lock"), "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -448,6 +447,7 @@ def validate(args):
 
 
 def run(args):
+    import resource                    # Linux/macOS only
     store = args.store.rstrip("/")
     manifest = json.loads(read_bytes(f"{store}/manifest.json"))
     features = list(manifest["schema"])
