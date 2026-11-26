@@ -46,14 +46,15 @@ import psutil
 from experiments.benchmark_flow_retrieval import (
     INDIVIDUAL_QUERIES, SIZES, WINDOW, guard, load, peak_rss, percentiles, save_json, score_hash, sha, timed_score)
 from pipeline.bitmap_indexing import BitmapIndex, ColorBitmapIndex
+from pipeline.optimized_bitmap_indexing import OptimizedBitmapIndex, OptimizedColorBitmapIndex
 from pipeline.bounded_indexing import BoundedInvertedIndex
 from pipeline.flow_retrieval import BoundedBruteForce, BruteForce, InvertedIndex
 
 MIB = 2**20
 METHODS = ('brute', 'bounded', 'inverted', 'color', 'bounded-inverted', 'bounded-color-word',
-           'bounded-color-direct', 'bitmap', 'bitmap-color')
+           'bounded-color-direct', 'bitmap', 'bitmap-color', 'bitmap-opt', 'bitmap-color-opt')
 BOUNDED_METHODS = ('bounded', 'bounded-inverted', 'bounded-color-word', 'bounded-color-direct')
-BITMAP_METHODS = ('bitmap', 'bitmap-color')
+BITMAP_METHODS = ('bitmap', 'bitmap-color', 'bitmap-opt', 'bitmap-color-opt')
 THREADS = ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS', 'VECLIB_MAXIMUM_THREADS',
            'NUMEXPR_NUM_THREADS')
 DEFAULT_BOUNDED = dict(query_block=32, ref_chunk=2048, build_chunk=4096)
@@ -248,6 +249,10 @@ def make(method, ref, counts, config):
     if method == 'bitmap-color':
         options = {k: config[k] for k in DEFAULT_BITMAP if k in config}
         return ColorBitmapIndex(ref, counts, **{**DEFAULT_BITMAP, **options})
+    if method in ('bitmap-opt', 'bitmap-color-opt'):
+        options = {k: config[k] for k in DEFAULT_BITMAP if k in config}
+        cls = OptimizedColorBitmapIndex if method == 'bitmap-color-opt' else OptimizedBitmapIndex
+        return cls(ref, counts, **{**DEFAULT_BITMAP, **options})
     raise ValueError(f'unknown method: {method}')
 
 
@@ -325,7 +330,7 @@ def trial(root, out, tag, method, rows, factor, queries, batch, config, trace, t
                   scratch_bytes=index.scratch_bytes() if method in BOUNDED_METHODS else None,
                   rss_sampled_by_phase_bytes=mem.peak, os_process_peak_rss_bytes=peak_rss(),
                   vocabulary_tokens=int(len(counts) and np.sum(counts)),
-                  color_class_count=(int(index.color_count) if method == 'bitmap-color' else
+                  color_class_count=(int(index.color_count) if method in ('bitmap-color', 'bitmap-color-opt') else
                                      int(len(index.offsets) - 1) if method in ('color', 'bounded-color-word',
                                                                             'bounded-color-direct') else None),
                   bitmap_count=(int(index.bitmaps.shape[0]) if method in BITMAP_METHODS else None),
@@ -431,6 +436,12 @@ def plan(name, repeats):
             bitmap_arms = index_arms + [('bitmap', _bitmap()), ('bitmap-color', _bitmap())]
             for rows in (4000, 16000):
                 add(r, bitmap_arms, rows)
+        elif name in ('bitmap-opt-light', 'bitmap-opt-repeat', 'bitmap-opt-trace'):
+            arms = [('bounded', _bounded()), ('bitmap', _bitmap()), ('bitmap-opt', _bitmap()),
+                    ('bitmap-color', _bitmap()), ('bitmap-color-opt', _bitmap())]
+            for rows in (4000, 16000, 30000):
+                add(r, arms, rows, queries=2000 if name == 'bitmap-opt-repeat' else 512,
+                    trace=(name == 'bitmap-opt-trace'))
         elif name == 'bitmap-main':
             bitmap_arms = index_arms + [('bitmap', _bitmap()), ('bitmap-color', _bitmap())]
             for rows in SIZES:
@@ -569,7 +580,9 @@ if __name__ == '__main__':
     c.add_argument('out', type=Path)
     c.add_argument('--plan', choices=['main', 'chunks', 'batch', 'scale', 'diagnose', 'index-light',
                                       'index-main', 'index-diagnose', 'index-chunks', 'bitmap-smoke',
-                                      'bitmap-smoke-trace', 'bitmap-light', 'bitmap-main', 'bitmap-diagnose',
+                                      'bitmap-smoke-trace', 'bitmap-light', 'bitmap-opt-light', 'bitmap-opt-repeat',
+                                      'bitmap-opt-trace',
+                                      'bitmap-main', 'bitmap-diagnose',
                                       'bitmap-chunks'],
                    required=True)
     c.add_argument('--repeats', type=int, default=3)

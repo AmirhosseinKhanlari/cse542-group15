@@ -31,7 +31,7 @@ class BruteMemoryBenchmarkTest(unittest.TestCase):
         ref[:, 1] = ref[:, 0]
         queries = rng.integers(-1, 7, (11, 8), dtype=np.int16)
         expected = benchmark.make('brute', ref, [5] * 8, {}).score(queries)
-        for method in ('bitmap', 'bitmap-color'):
+        for method in ('bitmap', 'bitmap-color', 'bitmap-opt', 'bitmap-color-opt'):
             index = benchmark.make(method, ref, [5] * 8,
                                    {'build_chunk': 9, 'query_word_chunk': 1})
             np.testing.assert_array_equal(index.score(queries), expected)
@@ -41,7 +41,7 @@ class BruteMemoryBenchmarkTest(unittest.TestCase):
             density = benchmark._bitmap_density(index.bitmaps, index.rows)
             self.assertGreaterEqual(density, 0.0)
             self.assertLessEqual(density, 1.0)
-            if method == 'bitmap-color':
+            if method in ('bitmap-color', 'bitmap-color-opt'):
                 self.assertGreaterEqual(index.actual_color_count(), 0)
 
     def test_bounded_index_arms_match_original_arrays_and_scores(self):

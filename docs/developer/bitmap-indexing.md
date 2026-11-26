@@ -1,6 +1,6 @@
 # Exact bitmap flow indexes
 
-**Status:** both bitmap indexes are implemented and pass focused exact-score tests. A small isolated feasibility run on the archived workload was completed at 250 references. It is not a full-size performance campaign; the 4,000–30,000-reference plans are prepared but were not launched.
+**Status:** the original bitmap indexes remain available. An experimental optimized scorer uses bounded scratch, weighted color contributions and a bit-sliced maximum for complete references; missing references use the original exact path. See the experimental section below for scope and measurements.
 
 ## Interfaces and representation
 
@@ -115,3 +115,122 @@ ROOT=/Users/kalvinliang/projects/cse542/cse542-group15/results/flow_retrieval_wo
 ```
 
 Recommended order after approval: `bitmap-light`, inspect correctness/storage/build/query and memory, then decide whether the full `bitmap-main`/diagnostic/chunk campaigns are worth the cost. The next research priorities are the actual color count and density at 30,000 rows, a query-batched bit-sliced implementation, and controlled density/reference-size sweeps before making any claim of retrieval speedup.
+
+## Experimental optimized scorer
+
+`pipeline/optimized_bitmap_indexing.py` adds `OptimizedBitmapIndex` and
+`OptimizedColorBitmapIndex`, leaving the original indexes intact. The
+constructors and persistent arrays are inherited. Complete-reference scoring
+allocates per-call, chunk-bounded bit-plane, carry and candidate buffers.
+Color tokens are grouped and their multiplicities added by binary-weight
+increments. A most-significant-plane-first candidate-mask reduction finds the
+maximum without decoding each row; unused bits of the final word are masked.
+The fixed query denominator is used only when the reference has no missing
+features. With reference missingness or `Work` instrumentation the scorer
+falls back to the original exact implementation. Scratch is local to the call.
+
+Weighted addition is `O(popcount(weight) * P * W)` per distinct class, with
+`P=ceil(log2(F+1))`, and bit-sliced maximum takes `O(PW)` word operations per
+query. Scratch for this path is `O(PQ)` words per call plus token metadata and
+output, where `Q` is the configured word chunk. Query batching was investigated
+but is not implemented: a batch multiplies the scratch footprint and requires
+a separate exact carry kernel; no performance claim is made for it. The combined
+prototype is not a per-optimization ablation, so individual speedups are unknown.
+
+### Representative archived-workload comparison
+
+`bitmap-opt-repeat` used three fresh-process repeats with 2,000 archived
+query appearances per size, 200-row calls, numeric thread limits of one,
+the 4.50 GiB admission guard and 512 MiB watchdog. Each result was checked
+against a freshly computed brute-force prefix oracle after verifying the
+workload hash; these are not full-query certificate digests. Times below are
+medians; RSS is sampled whole-process query-phase RSS on macOS, not exact
+high-water RSS or index-only memory.
+
+| Rows | Arm | Build ms | Resident B | q/s | 1-row p50/p95 ms | 200-row p50/p95 ms | Sampled query RSS MiB |
+| ---: | --- | ---: | ---: | ---: | --- | --- | ---: |
+| 4,000 | bounded brute | 2.24 | 128,228 | 6,065 | .219/.248 | 32.905/33.489 | 47.7 |
+| 4,000 | bitmap | 9.04 | 158,700 | 1,897 | .510/.591 | 104.310/109.824 | 43.0 |
+| 4,000 | optimized bitmap | 9.06 | 158,700 | 1,902 | .516/.617 | 104.417/109.772 | 41.1 |
+| 4,000 | color bitmap | 108.01 | 147,108 | 1,927 | .511/.608 | 103.949/104.194 | 42.5 |
+| 4,000 | optimized color bitmap | 109.93 | 147,108 | 2,216 | .448/.592 | 90.310/93.167 | 41.6 |
+| 16,000 | bounded brute | 7.25 | 512,228 | 2,264 | .771/.821 | 88.470/90.702 | 49.8 |
+| 16,000 | bitmap | 34.86 | 623,956 | 1,367 | .710/.772 | 145.156/153.919 | 46.8 |
+| 16,000 | optimized bitmap | 34.81 | 623,956 | 1,776 | .580/.604 | 112.719/115.391 | 43.8 |
+| 16,000 | color bitmap | 426.40 | 577,956 | 1,411 | .703/.769 | 141.886/143.370 | 45.8 |
+| 16,000 | optimized color bitmap | 436.76 | 577,956 | 2,005 | .512/.596 | 99.710/104.219 | 45.4 |
+| 30,000 | bounded brute | 13.55 | 960,228 | 1,323 | 1.426/1.480 | 150.830/152.885 | 52.5 |
+| 30,000 | bitmap | 66.08 | 1,168,828 | 719 | 1.331/1.420 | 272.986/333.699 | 49.7 |
+| 30,000 | optimized bitmap | 66.83 | 1,168,828 | 931 | 1.031/1.175 | 214.316/219.074 | 46.7 |
+| 30,000 | color bitmap | 796.75 | 1,082,532 | 746 | 1.336/1.401 | 267.615/274.353 | 48.5 |
+| 30,000 | optimized color bitmap | 800.06 | 1,082,532 | 1,053 | .931/1.096 | 190.279/193.291 | 45.8 |
+
+All sizes had 311 nonempty tokens and 288 classes. Color optimization improves
+median throughput about 15%, 42% and 41% at 4k, 16k and 30k respectively.
+Ordinary optimization is effectively flat at 4k and about 30% faster at 16k
+and 30k. Optimized color reaches 36.5%, 88.6% and 79.6% of bounded brute
+throughput; the ratio does **not** continue increasing at 30k. Neither method
+overtakes bounded brute. At 30k, the optimized color layout's 1,082,532 B
+exceeds bounded brute's 960,228 B. The two bitmap word chunks needed at 30k add
+Python-loop overhead; the run does not isolate that cause.
+
+The single-repeat 512-query feasibility plan preceded this run; raw outputs are
+in `results/bitmap_opt_light_20261126/` and `results/bitmap_opt_repeat_20261126/`.
+Results do not establish performance for all 16,000 queries or other hardware.
+
+Reproduce into fresh, non-shared paths, after setting the environment shown
+above and verifying the workload hash:
+
+```sh
+/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/opencode/replay-env/bin/python3 -m experiments.brute_memory_benchmark run "$ROOT" results/bitmap_opt_light_NEW --plan bitmap-opt-light --repeats 1 --budget-mib 512
+/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/opencode/replay-env/bin/python3 -m experiments.brute_memory_benchmark run "$ROOT" results/bitmap_opt_repeat_NEW --plan bitmap-opt-repeat --repeats 3 --budget-mib 512
+/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/opencode/replay-env/bin/python3 -m experiments.brute_memory_benchmark run "$ROOT" results/bitmap_opt_trace_NEW --plan bitmap-opt-trace --repeats 1 --budget-mib 512
+```
+
+A separate one-repeat, 512-query `bitmap-opt-trace` run measured tracemalloc
+peak allocation. At 4k/16k/30k, build peaks were 0.5/1.0/1.5 MiB for ordinary
+bitmap and 0.5/0.9/1.4 MiB for color bitmap, essentially identical for their
+optimized counterparts. Bounded-brute build peaks were 6.0/6.5/6.9 MiB.
+Query peak above the live-after-build level was 0.2/0.4/0.5 MiB for both
+original bitmap paths, 0.1/0.1/0.1 MiB for the optimized paths, and
+1.3/1.3/1.3 MiB for bounded brute (rounded to 0.1 MiB). This incremental
+measurement also includes benchmark outputs and timing machinery, not solely
+kernel scratch. Tracing changes execution timing; do not use traced
+throughput. Raw records: `results/bitmap_opt_trace_20261126/`.
+The benchmark's `temporary_query_scratch_estimate_bytes` for optimized arms
+is inherited from the original scorer and is not an optimized-kernel allocation
+measurement; use the separate traced results above instead.
+
+### Initial profiling
+
+Before implementation, `cProfile` measured 128 archived query appearances for
+ordinary bitmap at 4,000 and 16,000 references, in a process with the admission
+guard and 512 MiB sampler. The archive has complete references. At 4,000 rows
+`_increment` had 7,296 calls and 57 ms cumulative in 77 ms `_score_one`
+cumulative; `_decode` took 7 ms. At 16,000 these were 84 ms in 118 ms and
+17 ms. These are instrumented times, not benchmark throughput. `_score_one`
+self time includes token lookup, looping and reduction and cannot isolate token
+lookup alone. `_increment` includes NumPy carry operations and copies, so it
+does not isolate allocation time. Its explicit `copy` calls took about 4–5 ms.
+
+For a diagnostic fixture only, every 17th reference row had every fifth feature
+set missing; the first eight scores matched brute force. This injected
+missingness is not archived traffic. The missing fixture added 1,536 increment
+calls and a second decode per query. `_decode` cumulative time was 13 ms at
+4,000 and 32 ms at 16,000 in the instrumented sample. These timings do not
+separately attribute denominator calculation from other reduction work.
+
+### Histogram kNN direction (not implemented)
+
+For complete references, form a class-membership bitmap per class and intersect
+it with bit-sliced equality masks for each match count, popcounting each
+intersection to obtain exact class-distance histograms. Equality masks can be
+formed by intersecting each counter plane or its complement for each possible
+count. Straightforward cost is `O(C * F * P * W)` word work for `C` classes,
+`F+1` bins and `P` planes (plus counter construction); reusable masks or a
+partitioning traversal could reduce repeated work. Class labels must stay
+separate from model features. With missing references, distance is determined
+by both matches and jointly valid features, so intersect masks for **both**
+numerator and denominator and aggregate identical rational distances exactly;
+ignore rows with zero common-valid features. This adds potentially `O(F²)`
+count pairs and is not implemented or benchmarked.
