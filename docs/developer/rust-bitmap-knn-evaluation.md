@@ -1,5 +1,52 @@
 # Experimental bitmap histogram kNN — initial native evaluation
 
+This page documents the **completed local campaign** at `753f385`, not a
+claim that every planned evaluation is complete. All four implementations
+remain available; the bitmap implementations are experimental. The separate
+[AWS handoff](../plans/rust-knn-aws-handoff.md) describes proposed integration
+and does not imply that Rust has been deployed.
+
+## Contract and architecture
+
+All four arms answer the same full kNN question. References must be complete
+and have at most 15 bins per feature; labels are row-aligned metadata, not
+features. For a query with `V` non-missing features, distance is the integer
+number of mismatching query-valid bins. A missing query value (`-1`) is
+ignored; a valid unseen value contributes a mismatch. Duplicate reference
+positions remain distinct. For each `(k, radius)`, include all eligible
+positions through the kth eligible distance, **including every boundary
+tie**. If fewer than `k` qualify, include all eligible positions. No eligible
+rows or no valid query features gives zero votes. Results are `int64`
+`[configuration, query, class]` counts; they are not neighbor identities.
+
+| Arm | Entry point and data path | Storage and query trade-off |
+| --- | --- | --- |
+| Packed + partition | `KnnIndex::retrieve_many(..., Method::Partition, ...)` in `rust/flow_index/src/knn.rs` uses the shared packed mismatch tiles, then buffered `select_nth_unstable` with a boundary and per-class overflow counts. | Holds a bounded top-K summary rather than a full distance matrix; supports tie-inclusive voting and reuse for smaller k/radii. Selection and merge costs grow with K and candidate distribution. |
+| Packed + histogram | The same `KnnIndex` and `brute::packed_mismatch_tile`, with `Method::Histogram`, accumulate class-by-distance cells up to the largest requested radius; prefix sums extract all configurations. | Shares the compact nibble-packed reference and reusable distance tile with partition. Histogram storage and aggregation depend on classes and radius, not k. |
+| Ordinary bitmap + histogram | `BitmapKnnIndex::new(..., color=false)` in `bitmap_knn.rs` builds token postings and row-aligned class masks. For each query and word block, `BlockCounter` accumulates matching postings into bit-sliced count planes; equality masks for each covered distance are ANDed with each class mask and popcounted. | Avoids a per-reference distance tile, but its histogram API currently materializes `queries × classes × (radius+1)` `u64` cells. Class masks are additional persistent storage. |
+| Mantis-inspired color bitmap + histogram | `BitmapKnnIndex::new(..., color=true)` uses exact word-based partition refinement to map tokens with identical postings to one bitmap; class-mask extraction is otherwise shared with the ordinary bitmap. | Saves duplicate posting rows. The current query loop **re-adds a shared posting once per matching token** to preserve multiplicity; weighted grouped adds are not implemented. Color IDs are local to the index. This is not the full Mantis system or MST compression. |
+
+The packed kernel stores 16 four-bit codes per `u64`, traverses word-major
+reference chunks, collapses XORs to one mismatch bit per nibble, and uses
+`count_ones`; its default reusable tile is 32 queries by 2,048 reference
+positions. The bitmap counter works on 16 `u64` lanes (1,024 positions) at a
+time using carry-save additions and a final ripple of pending carries.
+Compiler auto-vectorization is used; neither an intrinsic SIMD implementation
+nor a proven per-ISA speedup is implied. The existing `bitmap-opt` score
+index and the Rust `color`/`bounded-color-*` **posting-list** indexes are
+separate score-only implementations, not these two bitmap kNN arms. Do not
+compare their score-only throughput directly with full vote throughput.
+
+The packed `shards` option is an in-process **serial simulation**: each
+shard summary is encoded, decoded and merged. `HST1` histogram summaries
+retain all class-distance cells through the common maximum radius, so
+disjoint histograms can be added before finding the global cutoff. `TOP1`
+retains candidate records plus boundary overflow, which must be included
+only when its boundary survives the merge. Summing local final vote vectors
+is not equivalent. The bitmap index can be constructed over a physical
+reference slice and produce a local materialized histogram, but the benchmark
+does not yet wire those summaries or execute them in parallel.
+
 ## Certified development-workload results (2026-11-26)
 
 All **108 direct runs** (4 arms × 3 sizes × 3 configurations × 3 repeats)
@@ -40,6 +87,49 @@ or class masks were 990,228 / 990,228 / 1,176,100 / 1,089,804. For
 they were 183.3/198.1/206.2, 113.7/123.5/126.9, 183.6/194.0/206.4,
 and 183.0/191.4/205.0. Each percentile is the median of three trial
 percentiles, each based on only 256 individual calls; the p99 is tentative.
+
+### Construction and logical resident payload
+
+Build times below are medians of the same three **grid** trials, from decoded
+reference inputs to a query-ready index, including validation and building
+labels or class masks. Payload includes packed labels or bitmap class masks,
+respectively. It is not RSS, allocated capacity, input size, or a peak.
+
+| N | Packed partition ms / bytes | Packed histogram ms / bytes | Ordinary bitmap ms / bytes | Color bitmap ms / bytes |
+| ---: | ---: | ---: | ---: | ---: |
+| 4,000 | 0.413 / 132,228 | 0.434 / 132,228 | 0.710 / 159,476 | 1.577 / 147,884 |
+| 16,000 | 1.651 / 528,228 | 1.648 / 528,228 | 2.833 / 627,724 | 6.195 / 581,724 |
+| 30,000 | 3.123 / 990,228 | 3.097 / 990,228 | 5.263 / 1,176,100 | 11.518 / 1,089,804 |
+
+The two packed arms construct the same layout; small build differences are
+trial variation, not an architectural distinction. More complete construction
+and per-trial timing values are in the committed `trials.json`.
+
+### Crossover: evidence and mechanism
+
+**Measured:** at 30k and `(1,5)`, ordinary bitmap reached 26,601 queries/s
+versus packed histogram's 9,983; at `(1000,57)`, packed histogram reached
+9,109 versus bitmap's 5,421. The same ordering is present at the three
+measured sizes. At the full-radius six-configuration grid, packed histogram
+also leads and answers all six configurations from one scan. These trials
+change **both k and radius**, and only the two endpoint configurations and
+the grid were measured individually in this campaign; they do not locate an
+exact radius or k crossover, nor prove a universal ordering.
+
+**Code-based explanation, not a measured ablation:** the bitmap path pays
+to accumulate postings once per query block of rows and then tests each
+distance through `min(radius,V)`. A tight radius requires few equality masks,
+class intersections and popcounts, processing many rows per word. A broad
+radius requires many more masks and popcounts, increasing extraction work.
+The packed histogram computes each row's distance using the same packed scan
+at either radius and bins the resulting distances; it avoids one bitmap
+equality-mask construction per covered distance. These mechanisms plausibly
+explain the observed reversal, but the benchmark does not separately time
+bitmap accumulation versus extraction and does not isolate the effect of k.
+Different feature widths, class counts, bin densities, tie distributions or
+hardware may move or eliminate the crossover. Color deduplication lowers
+posting storage, but repeated additions mean its query-rate gain should not be
+attributed to a measured weighted-color optimization.
 
 **Separate RSS runs:** 5 ms external samples, 512 MiB sampled watchdog,
 one fresh process per arm/size, six-configuration grid. Raw timestamped
@@ -99,11 +189,33 @@ admission guard; outputs must be new):
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 export VECLIB_MAXIMUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 unset CSE542_ALLOW_FINAL_TEST
+WORKLOAD=results/flow_retrieval_workload_extended_20261125
+RUN_ROOT="results/rust_eval_reproduction_$(date -u +%Y%m%d_%H%M%S)"
 cargo build --release --manifest-path rust/flow_index/Cargo.toml --bin native_bench
-python3 -m experiments.rust_native_stage WORKLOAD NEW_STAGE --sizes 4000 16000 30000 --knn-queries 2000
-python3 -m experiments.rust_matched_trials rust/flow_index/target/release/native_bench NEW_STAGE NEW_DIRECT --repeats 3
-python3 -m experiments.rust_matched_trials rust/flow_index/target/release/native_bench NEW_STAGE NEW_WIRE --repeats 3 --shards 4
-python3 -m experiments.rust_rss_profile rust/flow_index/target/release/native_bench NEW_STAGE NEW_PROFILE --method histogram --size 30000 --configs 1:5/128:5/1000:5/1:57/128:57/1000:57
+python3 -m experiments.rust_native_stage "$WORKLOAD" "$RUN_ROOT/stage" --sizes 4000 16000 30000 --knn-queries 2000
+python3 -m experiments.rust_matched_trials rust/flow_index/target/release/native_bench "$RUN_ROOT/stage" "$RUN_ROOT/direct" --repeats 3
+python3 -m experiments.rust_matched_trials rust/flow_index/target/release/native_bench "$RUN_ROOT/stage" "$RUN_ROOT/wire" --repeats 3 --shards 4
+python3 -m experiments.rust_rss_profile rust/flow_index/target/release/native_bench "$RUN_ROOT/stage" "$RUN_ROOT/profile-histogram" --method histogram --size 30000 --configs 1:5/128:5/1000:5/1:57/128:57/1000:57
+```
+
+`WORKLOAD` must point to the separately obtained certified development-only
+workload. The command above profiles one arm; use fresh output paths and each
+of `partition`, `histogram`, `bitmap-histogram`, and
+`color-bitmap-histogram` to collect all four. The guard can stop a run when
+the host lacks memory. A 512 MiB sampled watchdog is not a hard memory limit.
+The host's Rust release configuration and CPU affect results; save the actual
+toolchain, binary hash and host information with a reproduction.
+
+To reproduce the independent Python edge fixtures using the pinned reference
+revision already in Git, without modifying that branch:
+
+```sh
+PARITY_ROOT="$(mktemp -d "${TMPDIR:-/tmp/}rust-knn-parity.XXXXXX")"
+mkdir "$PARITY_ROOT/reference"
+git archive 09d1243 pipeline experiments | tar -x -C "$PARITY_ROOT/reference"
+printf '%s\n' 09d1243518883cc77bd7481da8a5f5415feee4c8 > "$PARITY_ROOT/reference/REVISION"
+python3 -m experiments.rust_knn_parity export "$PARITY_ROOT/fixtures" --reference-tree "$PARITY_ROOT/reference" --cases bitmap_knn_oracle
+cargo run --release --manifest-path rust/flow_index/Cargo.toml --bin flow-index -- parity "$PARITY_ROOT/fixtures"
 ```
 
 Direct and simulated wire trial records are retained in
@@ -162,10 +274,10 @@ python3 -m unittest discover -s tests
 python3 drift_detection/test_drift_psi.py
 ```
 
-Debug and release Cargo tests passed. The full Python run had 325 tests,
-10 skips and two errors because available memory fell to 4.42–4.43 GiB,
-below the existing 4.50 GiB admission guard; the guard was not relaxed.
-The detector suite passed 20/20. The prior audit's Python oracle parity
+Debug and release Cargo tests passed. The earlier run at `a9f5dd7` had
+two memory-admission errors; on the later `753f385` run the full Python suite
+passed 325 tests with 10 skips, without relaxing the guard. The detector
+suite passed 20/20. The prior audit's Python oracle parity
 checks applied to the existing packed and score paths. The new bitmap-arm
 oracle and development workload results are reported above.
 
