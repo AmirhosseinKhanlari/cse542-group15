@@ -325,14 +325,35 @@ aws s3 cp thresholds.json s3://cse542-g15/data/psi/frozen/thresholds.json   # on
 **Run** (from CloudShell; 1 coordinator + 4 workers, 10 vCPU):
 
 ```sh
-scripts/aws_spark_cluster.sh up 4 --script aws_psi_dev_bench.sh --autorun "--workers 1,2,4 --replicas 1,4,8 --repeats 3"
+scripts/aws_spark_cluster.sh up 4 --hours 3 --script aws_psi_dev_bench.sh --autorun "--workers 1,2,4 --replicas 1,4,8 --repeats 3"
 ```
+
+Defaults since the first attempt: the cold run (from S3) only at replica factor 1 (`--cold-replicas`), the
+latency scheme `1x1` only at factor 1 (`--latency-replicas`), the throughput scheme `16x8` at 1, 4 and 8. Results
+are synced to S3 after every step and every 5 minutes, and the master's hard limit is 30 minutes later than the
+workers', so a run cut short keeps what it finished.
+
+**First EC2 attempt (2026-11-26, cluster `spark-1126-0417`, lost).** The first plan (cold runs at every replica
+factor, both schemes at every factor) did not finish within the 4-hour limit, and the bench script uploaded only
+at its end, so the results directory was lost with the master (about $1.9 of credits). What the live log showed
+before then is an EC2 result on m7i-flex.large with the pinned environment:
+
+| Sequential reference | x1 (130 windows) | x4 (520) | x8 (1,040) |
+| --- | --- | --- | --- |
+| Cold, every shard read from S3 | 116.1 s (1.12 windows/s, p95 940 ms) | 457.9 s | 897.5 s |
+| Warm, verified local copy (3 repeats) | 3.75-3.80 s (34.2-34.6 windows/s, p95 29 ms) | 16.4-16.5 s | 30.7-33.9 s |
+
+Every run was equal to itself across repeats and reproduced the saved trace (`psi_alarm` and PSI). Reading each
+125-row shard from S3 (separate requests for the file footer and the row group) costs about 0.9 s per window, about
+30 times the work of binning and counting it; S3 request latency, not computation, dominates a cold pass at this
+size. The first Spark application (1 worker, scheme `1x1`, x1, cold) took 155.2 s (0.84 windows/s, p95 9.7 s),
+also equal to the sequential reference and the trace. These are the reasons for the defaults above.
 
 Results: `s3://cse542-g15/results/psi_dev/<tag>_<cluster>_<time>/` with `validation.json`, `results.jsonl`,
 `truth/` (sequential results per replica factor), `summary.md` (`spark/psi_dev_summary.py`), `cluster.json`,
-`host.txt`, `pip-freeze.txt`, `run.log`. **Estimate:** the sequential reference takes seconds; Spark runs are
-dominated by scheduling, about 1-2 h for both schemes, three worker counts and three replica factors, so about
-**$0.70-1.00** for 5 nodes. The plan's "do four only if the pair is correct" is met by order: 1 and 2 workers run
+`host.txt`, `pip-freeze.txt`, `run.log`. **Estimate** (from the first attempt): sequential reference about
+5 minutes, scheme `1x1` about 4 minutes per worker count, scheme `16x8` about 5 minutes per worker count, plus
+setup: about 1 h of 5 nodes, **about $0.50**. The plan's "do four only if the pair is correct" is met by order: 1 and 2 workers run
 first and any mismatch stops the run.
 
 ## Supplementary: large-volume scaling (optional)

@@ -23,7 +23,8 @@ AUTORUN="__AUTORUN__"
 SCRIPT=__SCRIPT__
 
 set -euxo pipefail
-shutdown -h +$((MAX_HOURS * 60))
+# Hard limit; the master gets 30 more minutes so it can still upload results if the workers time out.
+if [ "$ROLE" = master ]; then shutdown -h +$((MAX_HOURS * 60 + 30)); else shutdown -h +$((MAX_HOURS * 60)); fi
 
 token=$(curl -s -X PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 300')
 MY_IP=$(curl -s -H "X-aws-ec2-metadata-token: $token" http://169.254.169.254/latest/meta-data/local-ipv4)
