@@ -66,7 +66,7 @@ def measure(reference, queries, bin_counts):
             'query_reuse_histogram': dict(sorted(duplicate_query_counts.items()))}
 
 
-def workload():
+def workload(max_rows=16000):
     cfg = json.loads(original.CONFIG.read_text())
     man = json.loads(POPULATION.read_text())
     store = original.STORE
@@ -127,6 +127,15 @@ def workload():
         candidates = np.flatnonzero(~np.isin(pool.ids, base[2]))
         take = rng.choice(candidates, n - len(base[0]), replace=False)
         extensions.append((np.concatenate([base[0], pool.b[take]]), np.r_[base[2], pool.ids[take]]))
+    if max_rows > 16000:
+        # Draw only after constructing both original prefixes, preserving their exact row order.
+        sizes = (max_rows - max_rows // 10, max_rows // 10)
+        for i, (kind, target) in enumerate(zip(('bold', 'adware'), sizes)):
+            base = extensions[i]
+            pool = pools['reference', kind]
+            candidates = np.flatnonzero(~np.isin(pool.ids, base[1]))
+            take = rng.choice(candidates, target - len(base[0]), replace=False)
+            extensions[i] = (np.concatenate([base[0], pool.b[take]]), np.r_[base[1], pool.ids[take]])
     return extensions, np.concatenate(queries), [len(v['expected']) for v in reference.values()]
 
 
