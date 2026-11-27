@@ -10,8 +10,9 @@ with `votes`. Every run is compared with the oracle, votes(base cells, copies, g
 
     python -m experiments.spark_knn --input PACKAGE --stage DIR --workers W --master spark://HOST:7077 --out DIR
 
-PACKAGE holds package.json and base-cells.npy; DIR is the layout directory (manifest.txt, worker-0000, ...), which
-must exist at the same path on every worker host. Writes OUT/trials.jsonl and OUT/votes-*.npy.
+PACKAGE (on the driver host) holds package.json, base-cells.npy and the layouts w1, w2, w4; the driver reads the
+manifest and queries from PACKAGE/wW. DIR is a copy of that layout directory (manifest.txt, worker-0000, ...) at the
+same path on every worker host; only executors read it. Writes OUT/trials.jsonl and OUT/votes-*.npy.
 """
 import argparse
 import hashlib
@@ -36,11 +37,12 @@ def run(args):
 
     meta = json.loads((args.input / 'package.json').read_text())
     hist = np.load(args.input / 'base-cells.npy')
-    manifest = dict(line.split(' ', 1) for line in (args.stage / 'manifest.txt').read_text().splitlines() if ' ' in line)
+    layout = args.input / f'w{args.workers}'          # the driver reads the package; executors read --stage
+    manifest = dict(line.split(' ', 1) for line in (layout / 'manifest.txt').read_text().splitlines() if ' ' in line)
     if int(manifest['workers']) != args.workers or int(manifest['total_rows']) != meta['population']:
         raise ValueError('layout does not match --workers / package population')
     grid = GRIDS[args.grid]
-    queries = np.load(args.stage / 'queries.npy')[:args.queries]
+    queries = np.load(layout / 'queries.npy')[:args.queries]
     expected = votes(hist[:len(queries)], meta['copies'], grid)
     args.out.mkdir(parents=True, exist_ok=True)
 
