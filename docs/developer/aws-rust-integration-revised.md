@@ -2,6 +2,8 @@
 
 **Status: architecture and evaluation plan; the [native TCP implementation and
 local verification](rust-distributed.md) now cover the local integration gate.
+The [localhost performance study](../experiment-results/rust-distributed-local.md)
+compares physical 1/2/4-process partitions and direct controls at fixed N.
 The Linux pilot and AWS evaluation have not run.**
 This is the current proposed execution plan, revised after Gemini's independent
 review. It supersedes conflicting execution choices in

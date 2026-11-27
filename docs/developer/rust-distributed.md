@@ -207,6 +207,24 @@ probe the service by opening a second TCP connection.
 
 ## Physical AWS handoff (commands prepared, not deployed)
 
+A separate local Docker smoke check built the locked release binary offline
+with Rust 1.100.0 for `aarch64-unknown-linux-gnu` and ran all four arms
+against the restored 30K S3 package. Each four-worker Linux loopback run
+matched the 24,000-cell oracle. The container had no external network.
+This checks Linux build and socket compatibility, not performance on EC2,
+remote launch, security groups, cgroup calibration, S3 role or teardown.
+
+The [performance report](../experiment-results/rust-distributed-local.md)
+includes the verified results archive. In the local
+`results/review-20261127a/`, `summary.csv`, `audit.log`,
+`final-{debug,release,regression,psi,cert}.log`, `linux-smoke.log`,
+`{input,results}-upload.log` and `{input,results}-verified.log` identify
+the run and its readback. Final regression: 39 Rust tests each in debug and
+release, 332 Python tests run (10 skipped), 20/20 PSI and 16/16 certified
+controls. All nine physical layouts passed the source audit. An earlier
+regression exposed a missing `$OUTPUT` fallback in the benchmark job; the
+wrapper now uses the collection path. Spark PSI was not changed.
+
 The measured code is `c354258ccd2d327aa4b3a9b986920177961d8722`
 (native changes end at `110fc2b`). Use the later handoff revision on the
 same branch for the Linux worker and upload wrappers. Build once per target on
@@ -217,7 +235,7 @@ NumPy, pandas and psutil and the repo's import dependencies. For example:
 ```bash
 git clone -b experiment/aws-rust-integration https://github.com/AmirhosseinKhanlari/cse542-group15.git
 cd cse542-group15
-git switch --detach 33c45d19c1b821b1905f5ae41d0941d1dfda699a
+git switch --detach 20578ef86a3d1adf4aeeadb42c7d47eef90e148d
 git rev-parse HEAD
 rustup toolchain install 1.100.0 --profile minimal
 cargo +1.100.0 build --locked --release --manifest-path rust/flow_index/Cargo.toml --bin flow_distributed

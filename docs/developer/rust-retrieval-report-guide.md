@@ -8,6 +8,10 @@ Local loopback evidence for 1/2/4 independent Rust workers is now recorded in
 the [distributed implementation handoff](rust-distributed.md). Use it for
 correctness claims; distributed EC2 latency, scaling and cost remain unmeasured.
 
+For the presentation use the [measured direct/localhost comparison and three
+findings](../experiment-results/rust-distributed-local.md). The timing evidence
+there supersedes descriptions below of the local TCP study as future work.
+
 ## Research motivation and original problem
 
 The broader project investigates drift monitoring and adaptive network

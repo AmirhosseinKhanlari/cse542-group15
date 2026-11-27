@@ -43,8 +43,11 @@ def select(root, kind):
         if not files:
             raise ValueError('no trial records')
         files.extend(sorted(root.glob('summary*.csv')))
-        files.extend(p for p in (root/name for name in ('check.log','debug.log','release.log','psi.log','python.log',
-                                                       'regression.log','campaign.md')) if p.is_file())
+        evidence = ('campaign.md', 'check.log', 'debug.log', 'release.log', 'psi.log',
+                    'python.log', 'regression.log', 'final-regression.log', 'final-psi.log',
+                    'final-debug.log', 'final-release.log', 'final-cert.log', 'audit.log',
+                    'linux-smoke.log', 'input-dry.log', 'input-verified.log')
+        files.extend(root/name for name in evidence if (root/name).is_file())
     if any(not p.is_file() or p.is_symlink() or not p.resolve().is_relative_to(root.resolve()) for p in files):
         raise ValueError('missing or linked package file')
     return sorted(files)
