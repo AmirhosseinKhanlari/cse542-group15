@@ -8,8 +8,10 @@
 #       e.g. up 4 --autorun "--workers 1,2,4 --scales 1,10 --local"
 #   scripts/aws_spark_cluster.sh up 4 --script aws_psi_dev_bench.sh --autorun "--workers 1,2,4"
 #   scripts/aws_spark_cluster.sh up 0 --script aws_retrieval_bench.sh --autorun "--tag retrieval"
+#   scripts/aws_spark_cluster.sh up 4 --hours 3 --script aws_rust_bench.sh --autorun "--hosts 4"
 #       --script picks the autorun benchmark: aws_spark_bench.sh (default), aws_psi_dev_bench.sh (development
-#       workload, handoff section 1) or aws_retrieval_bench.sh (one instance, no workers).
+#       workload, handoff section 1), aws_retrieval_bench.sh (one instance, no workers) or aws_rust_bench.sh
+#       (native Rust retrieval: no Spark daemons, coordinator on the master, workers reached over SSH).
 #       Launch 1 master + N workers (default type m7i-flex.large, hard limit 4 h). With --autorun the master
 #       runs scripts/aws_spark_bench.sh BENCH ARGS when ready, uploads the results and powers off; the
 #       workers follow within ~10 minutes. Prints the cluster id.
@@ -30,7 +32,7 @@ SG_NAME=${SG_NAME:-cse542-spark}
 WORKER_CORES=${WORKER_CORES:-2}
 WORKER_MEMORY=${WORKER_MEMORY:-6g}
 
-usage() { sed -n '2,22p' "$0"; exit 2; }
+usage() { sed -n '2,25p' "$0"; exit 2; }
 
 security_group() {
     local vpc sg
@@ -58,6 +60,7 @@ values = {"ROLE": role, "MASTER_IP": master_ip, "CLUSTER": os.environ["CLUSTER"]
           "WORKER_CORES": os.environ["WORKER_CORES"], "WORKER_MEMORY": os.environ["WORKER_MEMORY"],
           "AUTORUN": os.environ.get("AUTORUN", "") if role == "master" else "",
           "SCRIPT": os.environ.get("SCRIPT", "aws_spark_bench.sh"),
+          "NATIVE": "1" if os.environ.get("SCRIPT") == "aws_rust_bench.sh" else "0",
           "REQUIREMENTS": (open("spark/requirements-spark.txt").read().strip() + "\n"
                            + open("experiments/requirements-flow-retrieval.txt").read().strip())}
 for key, value in values.items():
@@ -99,8 +102,8 @@ case "$cmd" in
             esac
         done
         case "$AUTORUN" in *[\"\'\$\`\\]*) echo "--autorun: no quotes, \$, backticks or backslashes (use comma lists)" >&2; exit 2 ;; esac
-        case "$SCRIPT" in aws_spark_bench.sh|aws_psi_dev_bench.sh|aws_retrieval_bench.sh) ;;
-            *) echo "--script: aws_spark_bench.sh, aws_psi_dev_bench.sh or aws_retrieval_bench.sh" >&2; exit 2 ;; esac
+        case "$SCRIPT" in aws_spark_bench.sh|aws_psi_dev_bench.sh|aws_retrieval_bench.sh|aws_rust_bench.sh) ;;
+            *) echo "--script: aws_spark_bench.sh, aws_psi_dev_bench.sh, aws_retrieval_bench.sh or aws_rust_bench.sh" >&2; exit 2 ;; esac
         CLUSTER=spark-$(date -u +%m%d-%H%M)
         export CLUSTER BUCKET CODE BRANCH HOURS WORKER_CORES WORKER_MEMORY AUTORUN SCRIPT
         aws s3 ls "s3://$BUCKET/$CODE" >/dev/null || { echo "s3://$BUCKET/$CODE not found: publish the branch first" >&2; exit 1; }
