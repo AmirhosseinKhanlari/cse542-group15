@@ -70,6 +70,11 @@ impl BitmapKnnIndex {
 
     pub fn rows(&self) -> usize { self.rows }
 
+    /// Number of distinct local posting groups (ordinary tokens or color classes).
+    pub fn posting_groups(&self) -> usize {
+        if self.words == 0 { 0 } else { self.postings.len() / self.words }
+    }
+
     /// Materialized output; suitable as an exact local shard summary.
     pub fn histogram<T: Bin>(&self, queries: MatrixRef<'_, T>, radius: usize) -> Result<Histogram> {
         validate::query_matrix(queries, self.counts.len())?;

@@ -17,6 +17,13 @@ fn bitmap_cells_votes_and_physical_shards_match_packed() {
         let mut packed = KnnIndex::new(reference.view(), &vec![3; d], &labels, Some(3), 3, 64, 10).unwrap();
         let expected = packed.histogram(queries.view(), None).unwrap();
         let votes = packed.retrieve_many(queries.view(), &configs, Method::Partition, None, &mut RetrievalStats::default()).unwrap();
+        let tops = packed.partition_summaries(queries.view(), 2000, d as i64).unwrap();
+        for (a, &(k, radius)) in configs.iter().enumerate() {
+            for (q, top) in tops.iter().enumerate() {
+                let offset = (a * tops.len() + q) * 3;
+                assert_eq!(top.counts(k as u64, radius).unwrap(), votes.data[offset..offset + 3]);
+            }
+        }
         for color in [false, true] {
             let index = BitmapKnnIndex::new(reference.view(), &vec![3; d], &labels, 3, color).unwrap();
             assert_eq!(index.histogram(queries.view(), d).unwrap(), expected, "n={n}, color={color}");
@@ -39,6 +46,9 @@ fn histogram_overflow_does_not_partially_mutate() {
     let mut rhs = Histogram::empty(1, 1, 1, 1);
     rhs.counts = vec![1, 1];
     let before = lhs.clone();
+    assert!(lhs.add(&rhs).is_err());
+    assert_eq!(lhs, before);
+    rhs.counts.pop();
     assert!(lhs.add(&rhs).is_err());
     assert_eq!(lhs, before);
 }

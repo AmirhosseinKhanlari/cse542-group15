@@ -7,7 +7,9 @@ Shortcuts for rerunning demos, experiments and checks:
 - Results go to a **new dated folder** under `results/` (Git-ignored), so nothing is overwritten. Set `OUTPUT=results/my_name` to choose the folder.
 - Extra options are passed on to the experiment, e.g. `scripts/step1.sh generous --cache off`.
 
-Every script except `test.sh`, `update_expected.sh` and `demo_synthetic.sh` needs the local data: `data-cleaning/output/flows_sorted.parquet` and `results/app_disjoint.joblib`.
+Replay experiments use the local `data-cleaning/output/flows_sorted.parquet` and
+`results/app_disjoint.joblib`. The native distributed retrieval scripts instead
+use the approved staged retrieval inputs; they do not need raw flows or an RF model.
 
 ## Checks
 
@@ -73,3 +75,13 @@ scripts/cost_benchmark.sh                                    # on a new machine,
 ```
 
 When you add a script, keep it a thin wrapper, give it a header comment (what, usage, time), and add it to this table.
+### Native distributed retrieval
+
+- `benchmark_rust_distributed.sh prepare|audit|bench|summary|verify`:
+  physical staging and source alignment audit, loopback or private TCP trials,
+  independent oracle checks and CSV.
+- `aws_rust_distributed_worker.sh`: one supervised Linux worker on a private port.
+- `upload_rust_artifacts.py package|publish`: versioned S3 input/result bundles,
+  inventory, dry run, conditional writes and SHA-256 readback.
+
+See the [native handoff](../docs/developer/rust-distributed.md).

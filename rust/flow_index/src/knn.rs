@@ -18,7 +18,7 @@
 
 use std::time::Instant;
 
-use crate::arrays::NamedArray;
+use crate::arrays::{resident_bytes, NamedArray};
 use crate::brute::{pack_query_block, packed_mismatch_tile, words_for, Acc, BoundedBruteForce};
 use crate::error::{err, Error, Result};
 use crate::knn_wire::Frame;
@@ -572,6 +572,12 @@ impl Histogram {
         {
             return err("histogram schemas differ");
         }
+        let expected = self.max_distance.checked_add(1)
+            .and_then(|width| width.checked_mul(self.classes))
+            .and_then(|cells| cells.checked_mul(self.queries));
+        if expected != Some(self.counts.len()) || expected != Some(other.counts.len()) {
+            return err("histogram storage does not match dimensions");
+        }
         if self.counts.iter().zip(&other.counts).any(|(&a, &b)| a.checked_add(b).is_none()) {
             return err("histogram count overflow");
         }
@@ -705,6 +711,11 @@ impl KnnIndex {
         self.labels.bytes()
     }
 
+    /// Logical persistent bytes: packed reference arrays plus labels.
+    pub fn persistent_bytes(&self) -> usize {
+        resident_bytes(&self.arrays()) + self.label_bytes()
+    }
+
     /// Capacity of the reusable retrieval buffers after the calls so far (all query-side scratch the
     /// index retains between calls; per-call decode buffers in sharded runs are not included).
     pub fn scratch_bytes(&self) -> usize {
@@ -770,6 +781,35 @@ impl KnnIndex {
     pub fn histogram<T: Bin>(&mut self, queries: MatrixRef<'_, T>, max_distance: Option<i64>) -> Result<Histogram> {
         let full = [Shard { start: 0, stop: self.rows(), step: 1 }];
         self.histogram_of(queries, max_distance, &full[0])
+    }
+
+    /// Finalized partition summaries for one physical index, one per query in order.
+    ///
+    /// This is the local TOP1 producer used by the distributed worker. It uses the same
+    /// [`Method::Partition`] scan and selection as [`KnnIndex::retrieve_many`], but returns the
+    /// reusable `TopK` summary instead of reducing it to votes. `radius` is clamped to the feature
+    /// width; callers that only have negative radii should request radius zero and discard votes.
+    pub fn partition_summaries<T: Bin>(&mut self, queries: MatrixRef<'_, T>, k: u32, radius: i64) -> Result<Vec<TopK>> {
+        if k == 0 {
+            return err("partition summary k must be positive");
+        }
+        if radius < 0 {
+            return err("partition summary radius must be non-negative");
+        }
+        validate::query_matrix(queries, self.features())?;
+        let r = radius.min(self.features() as i64);
+        let full = [Shard { start: 0, stop: self.rows(), step: 1 }];
+        let mut out = Vec::with_capacity(queries.rows());
+        let qb = self.scanner.query_block();
+        let mut stats = RetrievalStats::default();
+        let mut i = 0;
+        while i < queries.rows() {
+            let block = queries.slice_rows(i, i + qb);
+            self.scan(block, &full[0], Method::Partition, k, r, &mut stats);
+            out.extend(self.scratch.tops[..block.rows()].iter().cloned());
+            i += block.rows();
+        }
+        Ok(out)
     }
 
     /// Python `build_shard_histograms`: one local histogram per shard, in the given order.
