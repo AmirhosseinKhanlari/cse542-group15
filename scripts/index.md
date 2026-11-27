@@ -80,7 +80,7 @@ When you add a script, keep it a thin wrapper, give it a header comment (what, u
 - `benchmark_rust_distributed.sh prepare|audit|bench|summary|verify`:
   physical staging and source alignment audit, loopback or private TCP trials,
   independent oracle checks and CSV.
-- `rust_distributed_worker.sh`: one supervised Linux worker on a private port.
+- `aws_rust_distributed_worker.sh`: one supervised Linux worker on a private port.
 - `upload_rust_artifacts.py package|publish`: versioned S3 input/result bundles,
   inventory, dry run, conditional writes and SHA-256 readback.
 

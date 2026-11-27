@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Linux private host: one foreground worker in the caller's supervisor/cgroup.
+# Private Linux host helper (not an aws_run.sh experiment job).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ $# != 5 ]]; then

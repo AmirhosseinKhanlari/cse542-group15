@@ -135,6 +135,8 @@ position ID, feature row, label, count vector and ordered query for W=1/2/4
 against the certified unshuffled source, using bounded row blocks.
 Use `bench --help` for batch size, custom configurations, remote endpoints,
 profiling or smaller matrices.
+For `prepare` and `bench`, `$OUTPUT` supplies the default new destination
+when run through a job collector; an explicit `--out` takes precedence.
 `request_bytes` / `response_bytes` count application QUERY / SUMMARY bytes
 over all links, including the 40-byte headers, `.npy` header, inner frame and
 metrics. They exclude TCP/IP and startup/shutdown traffic. `serialize_ns` is
@@ -215,7 +217,7 @@ NumPy, pandas and psutil and the repo's import dependencies. For example:
 ```bash
 git clone -b experiment/aws-rust-integration https://github.com/AmirhosseinKhanlari/cse542-group15.git
 cd cse542-group15
-git switch --detach 736bde4cc9ba1cba59dca7d8864949c974b7e111
+git switch --detach 33c45d19c1b821b1905f5ae41d0941d1dfda699a
 git rev-parse HEAD
 rustup toolchain install 1.100.0 --profile minimal
 cargo +1.100.0 build --locked --release --manifest-path rust/flow_index/Cargo.toml --bin flow_distributed
@@ -254,6 +256,7 @@ no indexes or executables in the new package. To generate synthetic partitions:
 
 ```bash
 aws s3 cp s3://cse542-g15/inputs/retrieval/flow_retrieval_workload_extended_20261125/ "$R/upstream/" --recursive
+scripts/benchmark_rust_distributed.sh audit --workload "$R/upstream" --input "$R/input"
 scripts/benchmark_rust_distributed.sh prepare --workload "$R/upstream" --population 240000 \
   --base-cells "$R/input/base-cells.npy" --cells-sha256 "$(sha256sum "$R/input/base-cells.npy" | cut -d' ' -f1)" \
   --out "$R/input240"
@@ -277,7 +280,7 @@ for ((i=0;i<W;i++)); do
   ssh "${HOST[i]}" "mkdir '$EPOCH'"
   scp -r "$P/w$W/manifest.txt" "$P/w$W/$shard" "${HOST[i]}:$EPOCH/"
   ssh "${HOST[i]}" "cd cse542-group15 && source .venv/bin/activate && \
-    scripts/rust_distributed_worker.sh ~/$EPOCH $i $ARM ${IP[i]}:$PORT ~/$EPOCH/port \
+    scripts/aws_rust_distributed_worker.sh ~/$EPOCH $i $ARM ${IP[i]}:$PORT ~/$EPOCH/port \
     >~/$EPOCH/worker.log 2>&1" &
   JOB+=("$!"); LINK+=("${IP[i]}:$PORT")
 done
