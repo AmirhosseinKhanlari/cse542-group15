@@ -177,3 +177,159 @@ timings and worker logs are in the local (Git-ignored) directory
 `results/dist-check-b3Ui3O2s/cert-final/`; the commands above regenerate them
 under a fresh path. The local integration gate is complete. Independent review
 and the separately authorized Linux/EC2 pilot remain outstanding.
+
+## Final implementation review
+
+Reviewed the five commits from `34b3009` through `6450d02`, the current
+code, and the independent socket tests. The coordinator's membership check
+regenerates **position IDs** in O(N) memory; it neither opens shard matrices
+nor builds a reference index. Workers hash the same file bytes they parse,
+check shapes/class populations, then drop decoded build inputs. TOP1's merge
+replays retained keys, finalizes the new boundary, and carries another shard's
+overflow only if its boundary survives. HST1 checks the advertised schema
+and population before adding cells with checked arithmetic. Negative radii
+return zeros; unseen nonnegative bins mismatch, and a query with no valid bins
+returns zeros. No change to the algorithms was needed.
+
+`110fc2b` removed a per-link copy of the entire request, made metrics/port
+creation exclusive, avoided a possible temporary-vote filename collision, and
+added actual batch wall times, worker index bytes and matched direct batching.
+One connection and one outstanding application batch per worker are maintained
+through shutdown. Read/write timeouts are socket I/O timeouts, **not** a
+whole-run deadline. Unconnected workers can still be waiting in `accept`
+when another host fails: supervise the entire epoch. A READY check must not
+probe the service by opening a second TCP connection.
+
+## Physical AWS handoff (commands prepared, not deployed)
+
+The measured code is `c354258ccd2d327aa4b3a9b986920177961d8722`
+(native changes end at `110fc2b`). Use the later handoff revision on the
+same branch for the Linux worker and upload wrappers. Build once per target on
+a matching **64-bit Linux** system; never copy the measured macOS executable.
+The native crate is dependency-free. The Python driver needs Python ≥3.11,
+NumPy, pandas and psutil and the repo's import dependencies. For example:
+
+```bash
+git clone -b experiment/aws-rust-integration https://github.com/AmirhosseinKhanlari/cse542-group15.git
+cd cse542-group15
+# Select the published handoff revision listed in the report, then record it.
+git rev-parse HEAD
+rustup toolchain install 1.100.0 --profile minimal
+cargo +1.100.0 build --locked --release --manifest-path rust/flow_index/Cargo.toml --bin flow_distributed
+sha256sum rust/flow_index/target/release/flow_distributed
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt psutil
+```
+
+Copy the identical Linux binary or build/check it on each host. Record AMI,
+architecture, CPU/affinity, compiler, commit, binary hash, instance IDs and
+limits. No `target-cpu=native` flag was used locally. In the following master
+commands `R` is a **new** run directory, on mounted storage with space for all
+partitions; use the scoped instance role or named workstation profile `cse542`.
+
+```bash
+set -euo pipefail
+R=$PWD/dist-$(date -u +%Y%m%dT%H%M%SZ)
+mkdir "$R" "$R/download" "$R/input" "$R/trials"
+PREFIX=s3://cse542-g15/inputs/rust-distributed/20261127-c354258-seed542-v1
+aws s3 cp "$PREFIX/ARCHIVE.sha256" "$R/download/ARCHIVE.sha256"
+aws s3 cp "$PREFIX/inputs.tar.gz" "$R/download/inputs.tar.gz"
+( cd "$R/download"; sha256sum -c ARCHIVE.sha256 )
+echo "a05c3ff3b6acf2194026f927598ad03033652441906ffeffa3b19901dd5da78d  $R/download/inputs.tar.gz" | sha256sum -c -
+tar xzf "$R/download/inputs.tar.gz" -C "$R/input"
+( cd "$R/input"; sha256sum -c SHA256SUMS )
+P=$R/input
+```
+
+There are 37 payload files plus the inner checksum list. `package.json`
+records feature names in archived bin order, counts, classes, seed and
+provenance. The base `workload.npz`, metadata and verification JSON already
+in `s3://cse542-g15/inputs/retrieval/flow_retrieval_workload_extended_20261125/`
+were downloaded and compared byte-for-byte with the local source. There are
+no indexes or executables in the new package. To generate synthetic partitions:
+
+```bash
+aws s3 cp s3://cse542-g15/inputs/retrieval/flow_retrieval_workload_extended_20261125/ "$R/upstream/" --recursive
+scripts/benchmark_rust_distributed.sh prepare --workload "$R/upstream" --population 240000 \
+  --base-cells "$R/input/base-cells.npy" --cells-sha256 "$(sha256sum "$R/input/base-cells.npy" | cut -d' ' -f1)" \
+  --out "$R/input240"
+# Set P=$R/input240 for that population. For 960K use 960000 and a new output.
+```
+
+**Private worker assignment.** For W=4, set the following arrays to the
+SSH destinations and private addresses in exactly shard-ID order. Repeat with
+W=1/2 for those baselines. Each worker gets one directory; the archive stays
+on the staging host. The examples assume SSH access approved by the owner,
+the checkout at `~/cse542-group15` on workers, and bash on the master:
+
+```bash
+W=4; ARM=B; PORT=7400
+HOST=(ubuntu@worker0 ubuntu@worker1 ubuntu@worker2 ubuntu@worker3)
+IP=(10.0.0.10 10.0.0.11 10.0.0.12 10.0.0.13)  # replace examples
+EPOCH=rust-$(date -u +%Y%m%dT%H%M%SZ)-w$W-$ARM
+LINK=(); JOB=()
+for ((i=0;i<W;i++)); do
+  shard=$(printf 'worker-%04d' "$i")
+  ssh "${HOST[i]}" "mkdir '$EPOCH'"
+  scp -r "$P/w$W/manifest.txt" "$P/w$W/$shard" "${HOST[i]}:$EPOCH/"
+  ssh "${HOST[i]}" "cd cse542-group15 && source .venv/bin/activate && \
+    scripts/rust_distributed_worker.sh ~/$EPOCH $i $ARM ${IP[i]}:$PORT ~/$EPOCH/port \
+    >~/$EPOCH/worker.log 2>&1" &
+  JOB+=("$!"); LINK+=("${IP[i]}:$PORT")
+done
+for ((i=0;i<W;i++)); do
+  ssh "${HOST[i]}" "timeout 120 bash -c 'until test -s ~/$EPOCH/port; do sleep 1; done'"
+done
+ENDPOINTS=$(IFS=,; echo "${LINK[*]}")
+T=$R/trials/$EPOCH
+scripts/benchmark_rust_distributed.sh bench --input "$P" --out "$T" \
+  --arms "$ARM" --workers "$W" --endpoints "$ENDPOINTS" --grids grid --batch 200 --reps 1
+for ((i=0;i<W;i++)); do
+  wait "${JOB[i]}"
+  scp "${HOST[i]}:$EPOCH/worker.log" "$T/r0-$ARM-w$W-grid/worker-$i.log"
+done
+```
+
+Allow TCP 7400 **only from the coordinator on the private network**. Replace
+the example addresses; do not change security groups without owner approval.
+Workers publish port files after load/build; the coordinator checks READY on
+the same connection used for queries. One epoch consumes the workers, so
+start fresh processes for each arm/repetition. For direct and remote-1 use the
+same binary with `--workers 0` (omit endpoints) and `--workers 1`,
+respectively. Verify every output against the selected multiplicity-aware
+oracle. For result inventory, dry run, publish and download verification:
+
+```bash
+scripts/benchmark_rust_distributed.sh summary --out "$R/trials/summary.csv" "$R"/trials/*/
+S=scripts/upload_rust_artifacts.py
+V=ec2-$(date -u +%Y%m%dT%H%M%SZ)-$(git rev-parse --short HEAD)
+"$S" package ec2-results --source "$R/trials" --out "$R/shipment"
+"$S" publish ec2-results --out "$R/shipment" --version "$V" --profile -
+# Only after inventory review and write authorization:
+"$S" publish ec2-results --out "$R/shipment" --version "$V" --profile - --apply
+```
+
+The script uses successful S3 list responses, conditional PUT, SHA-256
+checksums, GET/readback and a completion marker written last. A failed or
+partial version must be retained/diagnosed; choose a new version, never
+overwrite a shared prefix. The local archive uses `results` instead of
+`ec2-results`. Collect failure logs, exits, effective limits, billing/TTL
+and teardown records separately; never upload secrets or raw flow data.
+
+**Still required on AWS:** get owner approval for exact hosts, private
+ingress, role, spend and TTL. The stock Spark autorun and 7077 watchdog are
+not a native bootstrap. Arrange approved per-host staging, external worker
+supervision/heartbeat and independent shutdown timers without disrupting
+Spark PSI. Keep ≥4.5 GiB available and the 4 GiB reserve on *each* host.
+On failure reject the entire epoch, capture logs including workers still
+waiting for a connection, and stop its supervised processes. At completion
+verify uploaded artifacts, terminate only the exact approved tagged instances,
+and check volumes and addresses against the owner's teardown ledger.
+
+Use the [revised plan](aws-rust-integration-revised.md) for the six open
+measurements: Linux single-node anchor; calibrated cgroup v2 memory frontier
+including load/build/service and swap readback; physical 1/2/4-worker
+strong scaling; actual TOP1/HST1 communication; packed vs bitmap/color
+computation; and matched offered load, tail bounds, verified throughput and
+full infrastructure cost. No local timing substitutes for those gates.

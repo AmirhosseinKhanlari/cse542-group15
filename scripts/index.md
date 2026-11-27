@@ -73,3 +73,12 @@ scripts/cost_benchmark.sh                                    # on a new machine,
 ```
 
 When you add a script, keep it a thin wrapper, give it a header comment (what, usage, time), and add it to this table.
+### Native distributed retrieval
+
+- `benchmark_rust_distributed.sh prepare|bench|summary|verify`: physical
+  staging, loopback or private TCP trials, independent oracle checks and CSV.
+- `rust_distributed_worker.sh`: one supervised Linux worker on a private port.
+- `upload_rust_artifacts.py package|publish`: versioned S3 input/result bundles,
+  inventory, dry run, conditional writes and SHA-256 readback.
+
+See the [native handoff](../docs/developer/rust-distributed.md).
