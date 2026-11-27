@@ -125,7 +125,14 @@ pub fn read_envelope<R: Read>(reader: &mut R, limits: Limits) -> Result<Envelope
 }
 
 pub fn write_envelope<W: Write>(writer: &mut W, envelope: &Envelope) -> Result<()> {
-    writer.write_all(&envelope.header()?).map_err(|e| Error(format!("writing envelope header: {e}")))?;
+    write_for_shard(writer, envelope, envelope.shard_id)
+}
+
+/// Borrow the identical query bytes on each link; only the destination differs.
+pub(super) fn write_for_shard<W: Write>(writer: &mut W, envelope: &Envelope, shard: u32) -> Result<()> {
+    let mut header = envelope.header()?;
+    header[16..20].copy_from_slice(&shard.to_le_bytes());
+    writer.write_all(&header).map_err(|e| Error(format!("writing envelope header: {e}")))?;
     writer.write_all(&envelope.payload).map_err(|e| Error(format!("writing envelope payload: {e}")))?;
     writer.flush().map_err(|e| Error(format!("flushing envelope: {e}")))
 }

@@ -49,7 +49,7 @@ fn options(command: &str, args: &[String]) -> Result<HashMap<String, String>> {
         "stage" => "reference labels counts queries out workers seed copies run-id",
         "worker" => "manifest shard-root shard-id backend listen port-file read-timeout-ms write-timeout-ms max-payload max-batch max-frame",
         "coordinate" => "manifest shard-root queries endpoints backend configs out metrics-out batch-size connect-timeout-ms read-timeout-ms write-timeout-ms max-payload max-batch max-frame",
-        "direct" => "reference labels counts queries backend configs out classes",
+        "direct" => "reference labels counts queries backend configs out classes metrics-out batch-size",
         "compare" => "expected actual",
         _ => return Err(Error(USAGE.into())),
     };
@@ -214,6 +214,8 @@ fn coordinate_command(opts: &HashMap<String, String>) -> Result<()> {
 
 fn direct_command(opts: &HashMap<String, String>) -> Result<()> {
     let options = DirectOptions {
+        batch_size: number(opts, "batch-size", 200usize)?,
+        metrics_out: opts.get("metrics-out").map(PathBuf::from),
         reference: PathBuf::from(required(opts, "reference")?),
         labels: PathBuf::from(required(opts, "labels")?),
         counts: PathBuf::from(required(opts, "counts")?),

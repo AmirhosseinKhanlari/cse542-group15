@@ -6,6 +6,7 @@
 
 use std::collections::BTreeMap;
 use std::fs;
+use std::io::Write;
 use std::net::{TcpListener, TcpStream, ToSocketAddrs};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -93,6 +94,8 @@ pub struct CoordinatorOptions {
 
 #[derive(Debug, Clone)]
 pub struct DirectOptions {
+    pub batch_size: usize,
+    pub metrics_out: Option<PathBuf>,
     pub reference: PathBuf,
     pub labels: PathBuf,
     pub counts: PathBuf,
@@ -105,6 +108,8 @@ pub struct DirectOptions {
 
 #[derive(Debug, Clone)]
 pub struct CoordinatorReport {
+    pub batch_ns: Vec<u64>,
+    pub index_bytes: Vec<usize>,
     pub backend: &'static str,
     pub workers: usize,
     pub queries: usize,
@@ -145,6 +150,10 @@ impl CoordinatorReport {
         writeln!(text, "response_bytes {}", self.response_bytes).unwrap();
         writeln!(text, "worker_compute_ns {}", self.worker_compute_ns).unwrap();
         writeln!(text, "worker_encode_ns {}", self.worker_encode_ns).unwrap();
+        writeln!(text, "batch_ns {}", self.batch_ns.iter().map(u64::to_string).collect::<Vec<_>>().join(",")).unwrap();
+        for (id, bytes) in self.index_bytes.iter().enumerate() {
+            writeln!(text, "worker.{id}.index_bytes {bytes}").unwrap();
+        }
         writeln!(text, "throughput_qps {:.6}", self.queries as f64 / elapsed).unwrap();
         for (id, ns) in self.worker_build_ns.iter().enumerate() {
             writeln!(text, "worker.{id}.build_ns {ns}").unwrap();
@@ -152,7 +161,7 @@ impl CoordinatorReport {
         for (id, rows) in self.worker_rows.iter().enumerate() {
             writeln!(text, "worker.{id}.rows {rows}").unwrap();
         }
-        fs::write(path, text).map_err(|e| Error(format!("{}: {e}", path.display())))
+        fs::File::create_new(path)?.write_all(text.as_bytes()).map_err(Error::from)
     }
 }
 
@@ -481,7 +490,7 @@ pub fn run_worker(options: &WorkerOptions) -> Result<()> {
         if path.exists() {
             return err(format!("{} already exists; refusing to overwrite", path.display()));
         }
-        fs::write(path, format!("{}\n", address.port())).map_err(|e| Error(format!("{}: {e}", path.display())))?;
+        writeln!(fs::File::create_new(path)?, "{}", address.port())?;
     }
     eprintln!(
         "worker shard={} backend={} rows={} address={} build_ns={}",
@@ -500,6 +509,7 @@ struct WorkerLink {
     shard_id: usize,
     stream: TcpStream,
     ready_build_ns: u64,
+    index_bytes: usize,
 }
 
 struct Reply {
@@ -510,20 +520,18 @@ struct Reply {
 
 impl WorkerLink {
     fn exchange(&mut self, query: &Envelope, limits: Limits) -> Result<Reply> {
-        let mut sent = query.clone();
-        sent.shard_id = self.shard_id as u32;
-        write_envelope(&mut self.stream, &sent)?;
+        super::protocol::write_for_shard(&mut self.stream, query, self.shard_id as u32)?;
         let response = read_envelope(&mut self.stream, limits)?;
         if response.kind == Kind::Error {
             let message = String::from_utf8_lossy(&response.payload);
             return err(format!("worker {}: {message}", self.shard_id));
         }
         if response.kind != Kind::Summary
-            || response.run_id != sent.run_id
-            || response.shard_id != sent.shard_id
-            || response.workers != sent.workers
-            || response.batch_id != sent.batch_id
-            || response.item_count != sent.item_count
+            || response.run_id != query.run_id
+            || response.shard_id != self.shard_id as u32
+            || response.workers != query.workers
+            || response.batch_id != query.batch_id
+            || response.item_count != query.item_count
         {
             return err(format!("worker {} returned an inconsistent summary envelope", self.shard_id));
         }
@@ -582,7 +590,7 @@ fn connect_worker(
         return err(format!("worker {shard_id} READY metadata does not match the manifest"));
     }
     let build_ns = number::<u64>(&fields, "build_ns")?;
-    Ok(WorkerLink { shard_id, stream, ready_build_ns: build_ns })
+    Ok(WorkerLink { shard_id, stream, ready_build_ns: build_ns, index_bytes: number(&fields, "persistent_bytes")? })
 }
 
 fn expected_frame(
@@ -743,6 +751,8 @@ pub fn run_coordinator(options: &CoordinatorOptions) -> Result<CoordinatorReport
             .filter(|&n| n <= isize::MAX as usize / 8).ok_or_else(|| Error("vote shape overflow".into()))?],
     };
     let mut report = CoordinatorReport {
+        batch_ns: Vec::new(),
+        index_bytes: links.iter().map(|link| link.index_bytes).collect(),
         backend: options.backend.name(),
         workers: manifest.workers,
         queries: query_rows,
@@ -764,6 +774,7 @@ pub fn run_coordinator(options: &CoordinatorOptions) -> Result<CoordinatorReport
     let mut batch_id = 1u64;
     let mut start = 0usize;
     while start < query_rows {
+        let batch_start = Instant::now();
         let stop = start.saturating_add(options.batch_size).min(query_rows);
         let indices: Vec<u64> = (start..stop).map(|x| x as u64).collect();
         let serialize_start = Instant::now();
@@ -836,6 +847,7 @@ pub fn run_coordinator(options: &CoordinatorOptions) -> Result<CoordinatorReport
         report.batches += 1;
         batch_id += 1;
         start = stop;
+        report.batch_ns.push(batch_start.elapsed().as_nanos() as u64);
     }
     report.end_to_end_ns = end_to_end_start.elapsed().as_nanos() as u64;
 
@@ -854,7 +866,9 @@ pub fn run_coordinator(options: &CoordinatorOptions) -> Result<CoordinatorReport
 fn write_votes(path: &Path, votes: &Votes) -> Result<()> {
     use std::io::Write;
     // Publish atomically without replacing a concurrent run's output.
-    let tmp = path.with_extension(format!("{}.part", std::process::id()));
+    let mut name = path.as_os_str().to_owned();
+    name.push(format!(".{}.part", std::process::id()));
+    let tmp = PathBuf::from(name);
     let mut f = fs::File::create_new(&tmp)?;
     let data = Npy::from_array(&[votes.configs, votes.queries, votes.classes], ArrayRef::I64(&votes.data));
     let result = f.write_all(&npy::to_bytes(&data)).and_then(|_| fs::hard_link(&tmp, path));
@@ -863,27 +877,56 @@ fn write_votes(path: &Path, votes: &Votes) -> Result<()> {
 }
 
 pub fn run_direct(options: &DirectOptions) -> Result<()> {
-    if options.out.exists() {
+    if options.batch_size == 0 { return err("batch size must be positive"); }
+    if options.out.exists() || options.metrics_out.as_ref().is_some_and(|p| p.exists() || p == &options.out) {
         return err(format!("{} already exists; refusing to overwrite", options.out.display()));
     }
+    let load_start = Instant::now();
     let reference = npy::read(&options.reference)?.to_matrix()?;
     let labels = npy::read(&options.labels)?.to_i64()?;
     let counts = npy::read(&options.counts)?.to_i64()?;
     if labels.iter().any(|&y| y < 0 || y >= u32::MAX as i64) { return err("invalid labels"); }
     let classes = options.classes.unwrap_or_else(|| labels.iter().max().map_or(1, |&m| m as usize + 1));
     validate_configs(&options.configs)?;
+    let build = Instant::now();
     let mut index = LocalIndex::build(reference, counts, labels, classes, options.backend)?;
+    let build_ns = build.elapsed().as_nanos();
+    let ready_ns = load_start.elapsed().as_nanos();
+    let index_bytes = match &index {
+        LocalIndex::Partition(i) | LocalIndex::PackedHistogram(i) => i.persistent_bytes(),
+        LocalIndex::Bitmap(i) => i.persistent_bytes(),
+    };
     let queries = npy::read(&options.queries)?.to_matrix()?;
-    let votes = match &mut index {
+    let rows = with_matrix!(&queries, |q| q.rows());
+    let len = options.configs.len().checked_mul(rows).and_then(|n| n.checked_mul(classes))
+        .filter(|&n| n <= isize::MAX as usize / 8).ok_or_else(|| Error("vote shape overflow".into()))?;
+    let mut votes = Votes { configs: options.configs.len(), queries: rows, classes, data: vec![0;len] };
+    let mut durations = Vec::new();
+    let serving = Instant::now();
+    // Even an empty query matrix goes through the existing index validation.
+    for start in (0..rows.max(1)).step_by(options.batch_size) {
+        let batch = Instant::now();
+        let stop = rows.min(start.saturating_add(options.batch_size));
+        let part = match &mut index {
         LocalIndex::Partition(index) | LocalIndex::PackedHistogram(index) => {
             let method = if options.backend.is_partition() { Method::Partition } else { Method::Histogram };
             let mut stats = RetrievalStats::default();
-            with_matrix!(&queries, |q| index.retrieve_many(q, &options.configs, method, None, &mut stats))?
+            with_matrix!(&queries, |q| index.retrieve_many(q.slice_rows(start,stop), &options.configs, method, None, &mut stats))?
         }
         LocalIndex::Bitmap(index) => {
-            with_matrix!(&queries, |q| index.retrieve_many(q, &options.configs))?
+            with_matrix!(&queries, |q| index.retrieve_many(q.slice_rows(start,stop), &options.configs))?
         }
-    };
+        };
+        for a in 0..votes.configs {
+            votes.data[(a*rows+start)*classes..(a*rows+stop)*classes].copy_from_slice(
+                &part.data[a*part.queries*classes..(a+1)*part.queries*classes]);
+        }
+        durations.push(batch.elapsed().as_nanos().to_string());
+    }
+    let end_to_end_ns = serving.elapsed().as_nanos();
+    if let Some(path) = &options.metrics_out {
+        writeln!(fs::File::create_new(path)?, "end_to_end_ns {end_to_end_ns}\nbatch_ns {}\nworker.0.build_ns {build_ns}\nworker.0.index_bytes {index_bytes}\nready_ns {ready_ns}",durations.join(","))?;
+    }
     write_votes(&options.out, &votes)
 }
 

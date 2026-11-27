@@ -120,6 +120,9 @@ only reference labels enter the votes. The 2,000 queries retain their archived
 order. No query evaluation labels or final-test inputs are required.
 
 `--metrics-out` writes successful-run measurements as `key value` text.
+Direct mode also accepts `--batch-size` and `--metrics-out`. `batch_ns` lists
+individual application batch durations in order; `worker.N.index_bytes` is
+the logical index size, not RSS. Direct `ready_ns` includes load and build.
 `request_bytes` / `response_bytes` count application QUERY / SUMMARY bytes
 over all links, including the 40-byte headers, `.npy` header, inner frame and
 metrics. They exclude TCP/IP and startup/shutdown traffic. `serialize_ns` is
