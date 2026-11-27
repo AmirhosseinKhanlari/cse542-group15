@@ -1,0 +1,27 @@
+{
+  "platform": "macOS-15.8.3-arm64-arm-64bit",
+  "machine": "arm64",
+  "processor": "arm",
+  "python": "3.12.0 (v3.12.0:0fb18b02c8, Oct  2 2023, 09:45:56) [Clang 13.0.0 (clang-1300.0.29.30)]",
+  "arms": [
+    "binary:knn-range",
+    "binary:range",
+    "flat-ip:knn-range",
+    "flat-ip:range",
+    "rust:partition",
+    "rust:histogram",
+    "rust:bitmap-histogram",
+    "rust:color-bitmap-histogram"
+  ],
+  "repeats": 5,
+  "thread_env": {
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1"
+  },
+  "rust_binary": "rust/flow_index/target/release/native_bench",
+  "admission_wait_s": 3600.0,
+  "rust_binary_sha256": "87784e3bae22e05f67e2073a47c0106b90f348ea0c1edc91896f5a1c3e1402ba"
+}

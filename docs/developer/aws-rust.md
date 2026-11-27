@@ -80,6 +80,10 @@ matched the oracle. Timings there are meaningless (one machine).
 
 ## Spark baseline (for the Spark / FAISS / native comparison)
 
+The FAISS side is an optional local backend so far ([FAISS kNN backend](faiss-knn.md)): exact on the certified
+4K/16K/30K workload and measured on one Mac beside the Rust arms. It is not part of this AWS harness and has not
+run on EC2.
+
 `--spark` adds, and `--spark-only` runs alone, a Spark standalone baseline on the same cluster, layouts, queries and
 grid: master and driver on the coordinator host, one Spark worker per worker host, **one executor core per
 host** (`spark.cores.max = W`, `spark.executor.cores = 1`), as the Rust study uses one compute thread per worker
