@@ -105,6 +105,12 @@ EOF
     if [ "$REMOTE" != local ] && command -v aws >/dev/null; then
         aws s3 rm "s3://$BUCKET/clusters/$CLUSTER/" --recursive --only-show-errors
     fi
+    # Power the worker hosts off now instead of waiting for their 10-minute master watchdog.
+    if [ "$REMOTE" = ssh ] && [ -z "${WORKER_IPS:-}" ]; then
+        local downs=()
+        for ((i = 0; i < ${#WIP[@]}; i++)); do on "$i" "sudo shutdown -h +0" >/dev/null 2>&1 & downs+=($!); done
+        for j in "${downs[@]}"; do wait "$j"; done
+    fi
 }
 WIP=()
 trap finish EXIT

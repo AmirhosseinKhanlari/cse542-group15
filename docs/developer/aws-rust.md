@@ -1,6 +1,6 @@
 # Rust retrieval on AWS: single host and 1/2/4 worker hosts
 
-**Status:** infrastructure built and tested locally (2026-11-26); EC2 results below once run.
+**Status:** run on EC2 on 2026-11-27 ([results](#ec2-results-2026-11-27-cluster-spark-1127-0250)): 874 runs, all exact.
 This runs the evaluation requested after the [native TCP implementation](rust-distributed.md) and its
 [local study](../experiment-results/rust-distributed-local.md), following the
 [revised AWS plan](aws-rust-integration-revised.md) where it applies. Algorithms, wire format, staging and
@@ -67,8 +67,8 @@ Options after `--autorun` (comma lists): `--hosts`, `--populations`, `--strong`,
 `--latency`, `--workers`, `--arms`, `--grids`, `--reps`, `--skip-native`, `--skip-direct`,
 `--skip-distributed`, `--tag`.
 
-**Estimate:** about 2-2.5 h of 5 × m7i-flex.large ($0.0958/h each) including setup, **about $1.0-1.3**; the
-4 h limit caps it at about $2.2.
+**Estimate:** the first run took 0.71 h of script time plus about 10 minutes of setup on 5 × m7i-flex.large
+($0.0958/h each), **about $0.5**; the 4 h limit caps a run at about $2.2.
 
 **Local test (2026-11-26).** The whole script ran in a sandbox: once with `REMOTE=local`, once over real SSH to
 four loopback addresses (a local sshd and `ubuntu` user standing in for worker hosts): build, tests, audits of
@@ -76,7 +76,133 @@ four loopback addresses (a local sshd and `ubuntu` user standing in for worker h
 7,266,087 / 1,367,614), direct runs, staging, 32 distributed epochs at W = 1/2/4 and the summary. All outputs
 matched the oracle. Timings there are meaningless (one machine).
 
-## Limitations
+## EC2 results (2026-11-27, cluster `spark-1127-0250`)
+
+1 coordinator + 4 worker hosts, m7i-flex.large (2 vCPU, 8 GiB), Intel Xeon Platinum 8488C, us-east-2c, AMI
+`ami-09cdee81def788c75` (Ubuntu 24.04), rustc 1.100.0 (0ef1bc386 2026-11-09), release build, commit `9aa4742`
+(same algorithms as `5183116`), identical binary SHA-256 on every host. Command as above
+(`--hosts 4 --tag rust`, all defaults). Raw records: `s3://cse542-g15/results/rust_aws/rust_spark-1127-0250_20261127_025258/`
+(per-trial `trials.jsonl`, `metrics.txt`, worker logs, `*.hwm.json`, `environment.json`, audits, `run.log`);
+summary copied to [`results/rust_aws/rust_spark-1127-0250_20261127_025258/summary.md`](../../results/rust_aws/rust_spark-1127-0250_20261127_025258/summary.md).
+
+**Correctness.** 39 Rust tests and 7 Python socket tests passed on the master. All 18 physical layouts (30K-960K
+× W = 1/2/4) passed the source audit. The native stage reproduced the archived oracle at 4K/16K/30K. **874 runs, all
+exact:** 108 native direct + 54 simulated-wire trials against the archived oracle, and 712 harness trials (232
+direct, 480 TCP epochs on separate hosts) against the multiplicity-aware oracle on every vote cell. No failed epoch.
+Native 4-shard encoded bytes equal the archived Mac values (44,596 / 117,809 / 7,266,087 / 1,367,614 at 30K).
+
+**Single host, backends compared** (native harness, 30K real positions, median of 3; Mac M2 values from
+[the local evaluation](rust-bitmap-knn-evaluation.md) for reference):
+
+| Configuration | A partition | B histogram | C bitmap | D color bitmap |
+| --- | ---: | ---: | ---: | ---: |
+| tight (1,5), queries/s | 8,174 (M2 9,302) | 8,686 (9,983) | **28,499** (26,601) | 28,314 (26,826) |
+| broad (1000,57), queries/s | 5,241 (5,499) | **8,084** (9,109) | 4,847 (5,421) | 4,856 (5,433) |
+| grid, queries/s | 5,128 (5,359) | **8,124** (9,108) | 4,800 (5,420) | 4,839 (5,434) |
+| build ms / persistent bytes | 2.43 / 990,228 | 2.46 / 990,228 | 4.65 / 1,176,100 | 8.40 / 1,089,804 |
+| single-query p50 tight / broad µs | 124 / 193 | 113 / 127 | 36 / 209 | 36 / 202 |
+
+The Mac ordering holds: bitmap C/D are 3.3× faster than packed B for tight queries; B is 1.7× faster than
+C/D for broad queries and the grid; A is never fastest. D's index is 7% smaller than C's, builds 1.8× longer and
+serves at the same rate.
+
+**Growing reference, single host** (direct mode, no sockets; above 30K = whole copies, synthetic):
+
+| Positions | A grid q/s | B grid q/s | C tight q/s | D tight q/s | B / C / D build ms | Index bytes B / C / D | Peak RSS MiB |
+| ---: | ---: | ---: | ---: | ---: | --- | --- | ---: |
+| 30,000 (real) | 5,094 | 7,822 | 26,626 | 26,858 | 2.7 / 5.0 / 8.4 | 0.99 / 1.18 / 1.09 MB | 9.1 |
+| 240,000 | 879 | 966 | 3,210 | 3,335 | 21.5 / 40.9 / 68.3 | 7.9 / 9.4 / 8.7 MB | 54.8 |
+| 960,000 | 237 | 239 | 710 | 783 | 94.0 / 169.1 / 287.3 | 31.7 / 37.6 / 34.8 MB | 211.3 |
+
+Throughput falls in proportion to the reference (B grid 32.7× lower for 32× the positions, C tight 37.5×); A's
+fixed per-query cost makes it fall less (21.5×) and reach B at 960K. Build time and index size grow linearly (33,
+39 and 36 bytes per position for A/B, C and D). Peak RSS is the same for every arm (211 MiB at 960K): it is set by
+the loaded input arrays, not by the index (32-38 MB).
+
+**Strong scaling** (fixed total positions; median verified queries/s; speedup and efficiency against one remote
+worker, as in the local study):
+
+| Positions | Arm | Configuration | Direct | TCP-1 | TCP-2 | TCP-4 | Speedup W=4 | Efficiency W=4 |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 30,000 (real) | A | grid | 5,094 | 4,446 | 6,313 | 7,694 | 1.73 | 43% |
+| 30,000 (real) | B | grid | 7,822 | 7,206 | 13,895 | 25,581 | 3.55 | 89% |
+| 30,000 (real) | C | tight | 26,626 | 23,009 | 44,594 | 77,950 | 3.39 | 85% |
+| 30,000 (real) | D | grid | 4,705 | 4,364 | 8,515 | 16,142 | 3.70 | 92% |
+| 240,000 | A | grid | 879 | 834 | 1,481 | 2,433 | 2.92 | 73% |
+| 240,000 | B | grid | 966 | 921 | 1,841 | 3,653 | 3.97 | 99% |
+| 960,000 | A | grid | 237 | 229 | 440 | 815 | 3.56 | 89% |
+| 960,000 | B | grid | 239 | 233 | 465 | 923 | 3.97 | 99% |
+| 960,000 | C | tight | 710 | 703 | 1,449 | 3,018 | 4.30 | 107% |
+| 960,000 | D | grid | 139 | 136 | 273 | 548 | 4.04 | 101% |
+
+All 36 arm/configuration/size cells are in the summary. Ranges of the W=4 speedup: at 30K, A 1.73-3.68,
+B 3.55-3.80, C 3.39-3.71, D 3.14-3.70; at 240K, A 2.92-3.92, B 3.96-4.00, C 4.06-4.12, D 3.91-4.00; at 960K,
+A 3.56-3.93, B 3.97-3.98, C 4.10-4.30, D 4.04-4.19.
+
+**Weak scaling** (same positions per worker, W times the total): B, C and D keep 99-102% of the one-worker rate at
+W = 2 and 4 (60K and 240K per worker); A keeps 91-92% for broad/grid at 60K per worker and 98% at 240K.
+
+**Communication and coordination** (TCP, batches of 200, all links, application bytes):
+
+| Positions, W=4 | A / TOP1 tight | B / HST1 tight | A / TOP1 grid | B / HST1 grid | Coordinator share A grid / B grid |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 30,000 (real) | 44,908 B | 136,715 B | 7,258,035 B | 1,856,027 B | 43.4% / 5.4% |
+| 240,000 | 56,644 B | 160,185 B | 6,848,610 B | 1,867,713 B | 12.9% / 0.6% |
+| 960,000 | 88,560 B | 285,768 B | 5,988,117 B | 3,648,339 B | 3.5% / 0.2% |
+
+Requests are 115 B per query per link. TOP1 is 3× smaller than HST1 for tight queries and 1.6-3.9× larger for
+broad ones and the grid; C/D send the same HST1 payload as B (totals differ by a few bytes of timing text). Coordinator work (deserialize + reduce) is at most 6%
+of wall time for B/C/D; for A's broad/grid merge it is 43% at 30K/W=4, which is why A scales worst. Direct mode
+is 1.06-1.16× faster than one remote worker at 30K and 1.01-1.04× at 960K (the cost of delegating over TCP).
+
+**Single-query latency** (batch 1, p50 / p95 ms):
+
+| Positions | Arm, configuration | Direct | TCP-1 | TCP-2 | TCP-4 |
+| --- | --- | --- | --- | --- | --- |
+| 30,000 (real) | B grid | 0.128 / 0.141 | 0.389 / 0.551 | 0.327 / 0.477 | 0.299 / 0.503 |
+| 30,000 (real) | C tight | 0.036 / 0.043 | 0.283 / 0.431 | 0.292 / 0.427 | 0.268 / 0.445 |
+| 960,000 | B grid | 4.731 / 5.063 | 5.840 / 6.500 | 2.570 / 2.903 | 1.390 / 1.642 |
+| 960,000 | C grid | 7.337 / 9.341 | 8.195 / 8.774 | 3.978 / 4.505 | 2.196 / 2.665 |
+
+At 30K the network round trip (about 0.25 ms) dominates and more workers do not help; at 960K four workers cut
+single-query p50 latency 2.0-3.4× below direct and 2.7-4.3× below one remote worker (all four arms, tight and grid).
+
+**Memory.** Peak worker RSS halves with each doubling of W (960K: 211 / 107 / 55 MiB at W = 1 / 2 / 4); the
+coordinator peaks at 4-25 MiB. Worker build time halves likewise (B at 960K: 93 / 46 / 21 ms).
+
+### Findings
+
+1. **Exact at every scale.** 874 runs on EC2, every vote cell equal to the oracle, including physically separate
+   hosts and 32× replicated references.
+2. **No single best backend.** Bitmap C/D win tight radii (3.3× B), packed histogram B wins broad radii and the
+   grid (1.7× C/D), on EC2 as on the Mac. D trades 7% less index memory for 1.8× longer builds.
+3. **Distribution pays off when work per query is large.** At 960K, 4 worker hosts give 3.6-4.3× (B, C, D ≈ 4×,
+   superlinear up to 7% for C/D) and cut single-query latency 2.0-3.4× below direct; at 30K, B/C/D still reach
+   3.1-3.8× in batch throughput, but single-query latency is worse than direct because of the round trip.
+4. **The summary format decides A's scaling.** TOP1 messages are small for tight queries but large for broad ones,
+   and the coordinator's TOP1 merge takes up to 43% of wall time; HST1 merging stays below 6%.
+5. **Weak scaling is essentially perfect** for B/C/D (99-102%): adding a worker with its own data does not slow
+   the query.
+
+### Cost
+
+Script time 0.71 h on 5 nodes ($0.34 EC2 estimate); with setup and shutdown, about 0.8 h for the master and about
+1 h per worker (they waited for the 10-minute master watchdog): **about $0.45-0.50** in total. The workers are now
+powered off by the master at the end of a run.
+
+### Limitations
+
+- Populations above 30K are whole copies of the 30K real reference: replicated systems load, not more diverse
+  data; tie multiplicities change with the copy factor.
+- One instance type (m7i-flex.large, burstable "flex" CPU) and one run; three repetitions per cell, latency one
+  run per cell. EC2 single-host throughput is within about 15% of the Mac M2 for the native harness.
+- Peak RSS is the kernel high-water mark of each process polled every 20 ms, for whole process lifetimes; no
+  phase peaks, cgroup budgets or capacity frontier (plan steps 2 and 5 not run).
+- Superlinear speedups (up to 1.07 per worker) are measured, not explained; smaller per-worker indexes fitting
+  better in cache is a plausible cause.
+- Single-query latency includes the coordinator's TCP round trip within one availability zone.
+
+## Limitations of the setup
 
 - m7i-flex.large is the only instance type used (free-plan eligible, enough memory for the 4.5 GiB admission
   guard); 2 vCPU per host and one worker process per host. "Flex" instances are not guaranteed full CPU at all

@@ -61,8 +61,9 @@ This is the starting point for teammates. The current project studies **scalable
 | [Local parallel replay prototype](developer/local-parallel-replay.md) | Row-group staging, worker/reducer correctness, admission failure and incomplete adaptive benchmarks |
 | [Caching, snapshots and test tiers](developer/caching.md) | Fast exact reruns, run snapshots, reproducibility across machines, test tiers |
 | [AWS pipeline](developer/aws.md) | Frozen inputs in S3, code bundles, one EC2 instance per job, cost tables, the contract experiments keep for AWS, first cloud run results |
-| [Distributed PSI on Spark (AWS)](developer/aws-spark.md) | Multi-node EC2 Spark cluster: the handoff's PSI-first suite on the 130 development windows (exact parity with the sequential reference and the saved trace, 1/2/4 worker hosts; blocked on inputs) and the completed flows benchmark (variants S, D1-D4, 1/2/4 workers, x1/x10: D4 overtakes sequential between 1 and 2 workers) |
-| [Exact flow retrieval on AWS](developer/aws-retrieval.md) | The handoff's 18-trial EC2 subset (1,000 and 30,000 rows) and cgroup memory budgets on verified synthetic copies; blocked on the transferred workload |
+| [Distributed PSI on Spark (AWS)](developer/aws-spark.md) | Multi-node EC2 Spark cluster: the handoff's PSI-first suite on the 130 development windows (exact parity with the sequential reference and the saved trace, 1/2/4 worker hosts; run 2026-11-26: all 52 runs exact) and the completed flows benchmark (variants S, D1-D4, 1/2/4 workers, x1/x10: D4 overtakes sequential between 1 and 2 workers) |
+| [Exact flow retrieval on AWS](developer/aws-retrieval.md) | The handoff's 18-trial EC2 subset (1,000 and 30,000 rows) and cgroup memory budgets on verified synthetic copies, plus the bounded brute-force plans; run 2026-11-26 |
+| [Rust retrieval on AWS](developer/aws-rust.md) | Native A-D backends on EC2: single-host reproduction and growing reference (30K real to 960K replicated), coordinator + 1/2/4 worker hosts over TCP, strong and weak scaling, communication, latency and peak memory; 874 runs, all exact (2026-11-27) |
 
 ## Results
 
