@@ -65,7 +65,7 @@ aws s3 cp s3://cse542-g15/results/rust_aws/<run>/summary.md -           # when d
 
 Options after `--autorun` (comma lists): `--hosts`, `--populations`, `--strong`, `--weak` (per worker),
 `--latency`, `--workers`, `--arms`, `--grids`, `--reps`, `--skip-native`, `--skip-direct`,
-`--skip-distributed`, `--tag`.
+`--skip-distributed`, `--spark`, `--spark-only`, `--compare`, `--tag`.
 
 **Estimate:** the first run took 0.71 h of script time plus about 10 minutes of setup on 5 × m7i-flex.large
 ($0.0958/h each), **about $0.5**; the 4 h limit caps a run at about $2.2.
@@ -75,6 +75,38 @@ four loopback addresses (a local sshd and `ubuntu` user standing in for worker h
 30K/60K/120K packages, native reproduction (its 4-shard wire bytes equal the archived 44,596 / 117,809 /
 7,266,087 / 1,367,614), direct runs, staging, 32 distributed epochs at W = 1/2/4 and the summary. All outputs
 matched the oracle. Timings there are meaningless (one machine).
+
+## Spark baseline (for the Spark / FAISS / native comparison)
+
+`--spark` adds, and `--spark-only` runs alone, a Spark standalone baseline on the same cluster, layouts, queries and
+grid: master and driver on the coordinator host, one Spark worker per worker host, **one executor core per
+host** (`spark.cores.max = W`, `spark.executor.cores = 1`), as the Rust study uses one compute thread per worker
+host. `experiments/spark_knn.py` is plain map-reduce over the existing package:
+
+- *load:* the W shards of the layout (`p<N>/w<W>/worker-*`, staged to every host because Spark chooses where a
+  task runs) are read from local disk into a cached RDD, one partition per shard (`MEMORY_ONLY`);
+- *map:* each query batch (200) is broadcast; each partition computes its class-distance histogram with
+  `experiments.rust_distributed_bench.cells` (the repository's independent NumPy oracle, imported unchanged);
+- *reduce:* the driver collects the W partial histograms, sums them and extracts every `(k, r)` with `votes` -
+  the HST1 merge of the Rust backends B/C/D, here with pickled NumPy arrays;
+- every run is compared with `votes(base cells, copies, grid)` on every cell; batch-1 runs (first 200 queries)
+  give single-query latency.
+
+Recorded per run: application start, load + cache time, queries/s, batch latency, collected bytes, driver merge
+time, executor hosts and the kernel peak of every executor JVM and Python worker (`proc_hwm.py`). The summary adds
+Spark tables (strong/weak scaling, latency) beside Rust B/C. With `--compare s3://.../<earlier Rust run>/` a
+`--spark-only` summary takes its Rust columns from that run.
+
+The comparison is between complete systems: Spark + NumPy brute-force counting versus native Rust indexes and a
+purpose-built TCP protocol. Language, kernel and framework costs are not separated.
+
+```sh
+scripts/aws_spark_cluster.sh up 4 --hours 3 --script aws_rust_bench.sh \
+    --autorun "--hosts 4 --tag spark --spark-only --compare s3://cse542-g15/results/rust_aws/rust_spark-1127-0250_20261127_025258/"
+```
+
+**Local test (2026-11-27):** over SSH to four loopback hosts as above: Spark master, four workers, staging, 8 runs
+(30K-120K, W = 1/2/4, batch 200 and 1), all equal to the oracle; summary tables checked.
 
 ## EC2 results (2026-11-27, cluster `spark-1127-0250`)
 

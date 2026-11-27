@@ -160,6 +160,82 @@ def native_section(root):
     return out
 
 
+def spark_peaks(root, label):
+    """(executor JVM, Python worker) peak KiB over worker hosts for one Spark run."""
+    jvm = py = 0
+    for f in (root / 'spark' / 'hwm').glob(f'{label}.s*.json'):
+        if not f.stat().st_size:
+            continue
+        for p in json.loads(f.read_text())['processes']:
+            cmd = ' '.join(p['cmdline'])
+            if 'CoarseGrainedExecutorBackend' in cmd:
+                jvm = max(jvm, p['vm_hwm_kib'])
+            elif 'pyspark' in cmd:
+                py = max(py, p['vm_hwm_kib'])
+    return jvm or None, py or None
+
+
+def spark_section(root, by):
+    f = root / 'spark' / 'trials.jsonl'
+    if not f.exists():
+        return []
+    runs = defaultdict(list)
+    for line in f.read_text().splitlines():
+        r = json.loads(line)
+        r['jvm_kib'], r['py_kib'] = spark_peaks(root, r['run'])
+        runs[(r['population'], r['w'], r['batch'])].append(r)
+    sq = lambda n, w: med(r['qps'] for r in runs.get((n, w, 200), []))  # noqa: E731
+    rq = lambda n, a, w: med(r['qps'] for r in by.get((n, a, 'grid', w, 200), []))  # noqa: E731
+    out = ['### Spark baseline (same layouts, queries and grid; map = NumPy histogram per shard, reduce = sum)', '',
+           f'{sum(len(v) for v in runs.values())} Spark runs, every vote cell equal to the oracle. One executor core per '
+           'worker host, one partition per shard (cached RDD), one Spark job per batch of 200 queries; the six-configuration '
+           'grid (the histogram answers every configuration at once). Rust columns: the same grid over TCP.', '']
+    rows = []
+    for n in sorted({k[0] for k in runs}):
+        base = sq(n, 1)
+        for w in (1, 2, 4):
+            rs = runs.get((n, w, 200), [])
+            if not rs:
+                continue
+            lat = [x / 1e6 for r in rs for x in r['batch_ns']]
+            jvm = max((r['jvm_kib'] or 0 for r in rs), default=0) / 1024
+            pyk = max((r['py_kib'] or 0 for r in rs), default=0) / 1024
+            v = sq(n, w)
+            rows.append([population(n), w, fmt(v, 1), fmt(v / base if base and v else None, 2),
+                         fmt(v / base / w * 100 if base and v else None) + '%',
+                         fmt(rq(n, 'B', w)), fmt(rq(n, 'C', w)), fmt(rq(n, 'B', w) / v if v and rq(n, 'B', w) else None, 0) + '×',
+                         fmt(med(r['app_start_ns'] / 1e6 for r in rs)), fmt(med(r['build_ns'] / 1e6 for r in rs)),
+                         f'{fmt(pct(lat, 50), 1)} / {fmt(pct(lat, 95), 1)}',
+                         fmt(med(r['response_bytes'] for r in rs)), fmt(jvm, 0), fmt(pyk, 0)])
+    out += [table(['Positions', 'W', 'Spark q/s', 'Speedup vs W=1', 'Efficiency', 'Rust B q/s', 'Rust C q/s',
+                   'Rust B / Spark', 'App start ms', 'Load + cache ms', 'Batch p50 / p95 ms', 'Collected bytes',
+                   'Executor JVM peak MiB', 'Python worker peak MiB'], rows), '']
+    rows = []
+    per = sorted({k[0] // k[1] for k in runs if k[2] == 200})
+    for s in per:
+        vals = {w: sq(s * w, w) for w in (1, 2, 4)}
+        if vals[1] and (vals[2] or vals[4]):
+            rows.append([f'{s:,}', fmt(vals[1], 1), fmt(vals[2], 1), fmt(vals[4], 1),
+                         fmt(vals[2] / vals[1] * 100 if vals[2] else None) + '%',
+                         fmt(vals[4] / vals[1] * 100 if vals[4] else None) + '%'])
+    if rows:
+        out += ['Spark weak scaling (positions per worker fixed):', '',
+                table(['Positions per worker', 'W=1', 'W=2', 'W=4', 'Efficiency W=2', 'Efficiency W=4'], rows), '']
+    rows = []
+    for n in sorted({k[0] for k in runs}):
+        cells_ = []
+        for w in (1, 2, 4):
+            lat = [x / 1e6 for r in runs.get((n, w, 1), []) for x in r['batch_ns']]
+            rl = [x / 1e6 for r in by.get((n, 'B', 'grid', w, 1), []) for x in r['batch_ns']]
+            cells_.append(f'{fmt(pct(lat, 50), 1)} / {fmt(pct(lat, 95), 1)} ({fmt(pct(rl, 50), 2)})' if lat else '–')
+        if any(c != '–' for c in cells_):
+            rows.append([population(n), *cells_])
+    if rows:
+        out += ['Spark single-query latency (batch 1, first 200 queries), p50 / p95 ms (Rust B grid p50 over TCP):', '',
+                table(['Positions', 'W=1', 'W=2', 'W=4'], rows), '']
+    return out
+
+
 def main(root):
     root = Path(root)
     lines = [f'## Rust retrieval on AWS: {root.name}', '']
@@ -309,6 +385,14 @@ def main(root):
                   'workers and runs. Peak: kernel VmHWM of the largest worker process and of the coordinator.', '',
                   table(['Positions', 'Arm', 'W', 'Index bytes per worker', 'Build ms median', 'Build ms max',
                          'Worker peak MiB', 'Coordinator peak MiB'], rows), '']
+
+    ref = by
+    if not by and (root / 'compare').exists():   # Spark-only run: Rust columns from an earlier run (COMPARE)
+        ref = defaultdict(list)
+        for r in load_trials(root / 'compare'):
+            ref[(r['population'], r['arm'], r['grid'], r['w'], r['batch'])].append(r)
+        lines += [f"Rust columns below come from {(root / 'compare' / 'SOURCE').read_text().strip()}.", '']
+    lines += spark_section(root, ref)
 
     cluster = root / 'cluster.json'
     if cluster.exists():

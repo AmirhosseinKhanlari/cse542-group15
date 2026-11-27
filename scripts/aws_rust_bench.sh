@@ -6,7 +6,7 @@
 # Usage: scripts/aws_rust_bench.sh [--hosts 4] [--populations 30000,60000,120000,240000,480000,960000]
 #            [--strong 30000,240000,960000] [--weak 60000,240000] [--latency 30000,960000] [--workers 1,2,4]
 #            [--arms A,B,C,D] [--grids tight,broad,grid] [--reps 3] [--skip-native] [--skip-direct]
-#            [--skip-distributed] [--tag NAME]
+#            [--skip-distributed] [--spark] [--spark-only] [--compare S3_RUN_URI] [--tag NAME]
 #
 # Reuses the existing harness unchanged: experiments.rust_native_stage / rust_matched_trials / rust_rss_profile
 # (single-host four-arm reproduction), scripts/benchmark_rust_distributed.sh prepare / audit / bench / summary
@@ -20,9 +20,13 @@
 #   2. Distributed: coordinator here, workers on separate hosts. Strong scaling: fixed total population, W =
 #      1, 2, 4. Weak scaling: fixed population per worker (--weak sizes per worker; W*size total).
 #      Batch-1 runs at --latency populations give single-query latency.
+#   3. --spark: the same layouts on a Spark standalone cluster started here (one executor core per worker host,
+#      as one Rust worker process per host): experiments/spark_knn.py, map = NumPy class-distance histograms
+#      per shard (the repository's oracle function), reduce = sum on the driver. --spark-only skips 1 and 2.
 # Environment: RUST_TOOLCHAIN (1.100.0), PRICE (USD per instance hour, 0.0958), REMOTE (ssh; `local` runs the
 #   "workers" on this host for a smoke test), WORKER_IPS (comma list instead of the S3 registry), INPUT_PREFIX,
-#   WORKLOAD_PREFIX, RUST_INPUTS (package directory, ~/rust-inputs).
+#   WORKLOAD_PREFIX, RUST_INPUTS (package directory, ~/rust-inputs), COMPARE (S3 URI of an earlier Rust run whose
+#   records fill the Rust columns of a --spark-only summary).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -r /etc/profile.d/spark.sh ] && source /etc/profile.d/spark.sh
@@ -31,7 +35,7 @@ unset CSE542_ALLOW_FINAL_TEST
 
 hosts=4; populations=30000,60000,120000,240000,480000,960000; strong=30000,240000,960000; weak=60000,240000
 latency=30000,960000; wlist=1,2,4; arms=A,B,C,D; grids=tight,broad,grid; reps=3; tag=rust
-native=1; direct=1; distributed=1
+native=1; direct=1; distributed=1; spark=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --hosts) hosts=$2; shift 2 ;;
@@ -47,13 +51,16 @@ while [ $# -gt 0 ]; do
         --skip-native) native=0; shift ;;
         --skip-direct) direct=0; shift ;;
         --skip-distributed) distributed=0; shift ;;
-        *) sed -n '2,22p' "$0"; exit 2 ;;
+        --spark) spark=1; shift ;;
+        --spark-only) spark=1; native=0; direct=0; distributed=0; shift ;;
+        --compare) COMPARE=$2; shift 2 ;;
+        *) sed -n '2,29p' "$0"; exit 2 ;;
     esac
 done
 words() { echo "${1//,/ }"; }
 populations=$(words "$populations"); strong=$(words "$strong"); weak=$(words "$weak"); latency=$(words "$latency")
 wlist=$(words "$wlist"); arms=$(words "$arms"); grids=$(words "$grids")
-[ "$hosts" = 0 ] && distributed=0
+[ "$hosts" = 0 ] && distributed=0 && spark=0
 
 BUCKET=${BUCKET:-cse542-g15}
 CLUSTER=${SPARK_CLUSTER:-local}
@@ -100,6 +107,10 @@ json.dump({'cluster': cluster, 'nodes': int(nodes), 'instance_hours_per_node': r
            'ebs_estimate_usd': round(int(nodes) * 30 * 0.08 * hours / 730, 4),
            'note': 'script wall time only; add setup (~10 min per node) for the bill'}, open(path, 'w'), indent=2)
 EOF
+    if [ -n "${COMPARE:-}" ] && command -v aws >/dev/null; then   # earlier Rust run, for the Spark comparison columns
+        aws s3 sync "$COMPARE" "$root/compare" --only-show-errors --exclude "*" --include "*trials.jsonl" --include "*.hwm.json"
+        echo "$COMPARE" > "$root/compare/SOURCE"
+    fi
     "$py" scripts/rust_aws_summary.py "$root" > "$root/summary.md" 2> "$root/summary.err" && cat "$root/summary.md"
     sync_up && [ "$REMOTE" != local ] && echo "Results: $dest"
     if [ "$REMOTE" != local ] && command -v aws >/dev/null; then
@@ -218,7 +229,7 @@ if [ "$direct" = 1 ]; then
     done
 fi
 
-[ "$distributed" = 1 ] || exit 0
+[ "$distributed" = 1 ] || [ "$spark" = 1 ] || exit 0
 
 echo "=== Worker hosts"
 SSHO=(-o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 -o ServerAliveInterval=15
@@ -266,6 +277,8 @@ for key in "${layouts[@]}"; do
     [ -r "$inp/p$n/package.json" ] || { echo "population $n not prepared (add it to --populations)" >&2; exit 1; }
 done
 
+count=0; failures=0
+if [ "$distributed" = 1 ]; then
 echo "=== Staging shards to worker hosts"
 for key in "${layouts[@]}"; do
     read -r n w <<< "$key"
@@ -276,7 +289,6 @@ for key in "${layouts[@]}"; do
     echo "staged N=$n W=$w"
 done
 
-count=0; failures=0
 epoch() {   # epoch N W ARM GRID BATCH OUTDIR: fresh workers on hosts 0..W-1, then one verified bench run
     local n=$1 w=$2 arm=$3 grid=$4 batch=$5 out=$6 i port ep links=() jobs=() ok=1
     count=$((count + 1)); port=$((7400 + count % 200)); ep=$(basename "$out")
@@ -337,4 +349,74 @@ for n in $latency; do
     done
 done
 echo "=== Distributed epochs: $count, failed: $failures"
+fi
+
+if [ "$spark" = 1 ]; then
+    echo "=== Spark baseline: standalone master on this host, one executor core per worker host"
+    if [ "$REMOTE" = local ]; then myip=127.0.0.1; else myip=$(hostname -I | awk '{print $1}'); fi
+    sclass=$(dirname "$py")/spark-class; [ -x "$sclass" ] || sclass=$(command -v spark-class)
+    shome=$("$py" -c 'import os, pyspark; print(os.path.dirname(pyspark.__file__))')
+    if [ "$REMOTE" = local ]; then sstage=$HOME/rust-local-hosts/sstage; else sstage=/home/ubuntu/sstage; fi
+    SPARK_HOME=$shome PYSPARK_PYTHON=$py nohup "$sclass" org.apache.spark.deploy.master.Master --host "$myip" \
+        --port 7077 --webui-port 8080 > "$root/spark-master.log" 2>&1 < /dev/null &
+    smaster=$!
+    for t in $(seq 1 60); do timeout 1 bash -c "</dev/tcp/$myip/7077" 2>/dev/null && break; sleep 1; done
+    for ((i = 0; i < hosts; i++)); do
+        h=$(whome "$i")
+        on "$i" "mkdir -p $h/ep; SPARK_HOME=\$($py -c 'import os, pyspark; print(os.path.dirname(pyspark.__file__))') \
+            PYSPARK_PYTHON=$py setsid nohup \$(dirname $py)/spark-class org.apache.spark.deploy.worker.Worker \
+            spark://$myip:7077 --host ${WIP[$i]} --cores 2 --memory 6g --webui-port 8081 --work-dir $h/spark-work.s$i \
+            > $h/ep/spark-worker.s$i.log 2>&1 < /dev/null &"
+    done
+    for t in $(seq 1 120); do
+        [ "$(grep -c 'Registering worker' "$root/spark-master.log")" -ge "$hosts" ] && break; sleep 1
+    done
+    grep 'Registering worker' "$root/spark-master.log" | tee "$root/spark-workers.txt"
+    [ "$(grep -c 'Registering worker' "$root/spark-master.log")" -ge "$hosts" ] || { echo "Spark workers missing" >&2; exit 1; }
+    echo "=== Spark: staging each layout to every worker host (executors may run any shard)"
+    for key in "${layouts[@]}"; do
+        read -r n w <<< "$key"
+        for ((i = 0; i < hosts; i++)); do
+            tar -C "$inp/p$n/w$w" -cf - . | on "$i" "mkdir -p $sstage/N$n-w$w && tar -C $sstage/N$n-w$w -xf -"
+        done
+    done
+    mkdir -p "$root/spark/hwm"
+    sfail=0
+    spark_run() {   # spark_run N W BATCH QUERIES LABEL
+        local n=$1 w=$2 b=$3 q=$4 label=$5 i h
+        for ((i = 0; i < hosts; i++)); do
+            h=$(whome "$i")
+            on "$i" "pe=\$(basename \$(readlink -f $py)); setsid nohup $py $(wrepo "$i")/scripts/proc_hwm.py --name java \$pe \
+                --out $h/ep/$label.s$i.hwm.json > /dev/null 2>&1 < /dev/null & echo \$! > $h/ep/$label.s$i.pid"
+        done
+        SPARK_HOME=$shome PYSPARK_PYTHON=$py "$py" -m experiments.spark_knn --input "$inp/p$n" --stage "$sstage/N$n-w$w" \
+            --workers "$w" --master "spark://$myip:7077" --out "$root/spark" --batch "$b" --queries "$q" \
+            --label "$label" --python "$py" --pythonpath "$(wrepo 0)" > "$root/spark/$label.log" 2>&1 \
+            || { sfail=$((sfail + 1)); echo "{\"run\": \"$label\"}" >> "$root/failed_epochs.jsonl"; }
+        grep -E "verified q/s|Error|rror:" "$root/spark/$label.log" | tail -2
+        for ((i = 0; i < hosts; i++)); do
+            h=$(whome "$i")
+            on "$i" "kill \$(cat $h/ep/$label.s$i.pid) 2>/dev/null; sleep 0.3; cat $h/ep/$label.s$i.hwm.json" \
+                > "$root/spark/hwm/$label.s$i.json" 2>/dev/null
+        done
+    }
+    for ((rep = 0; rep < reps; rep++)); do
+        for key in "${layouts[@]}"; do
+            read -r n w <<< "$key"
+            spark_run "$n" "$w" 200 2000 "spark-N$n-w$w-grid-r$rep-b200"
+        done
+        sync_up
+    done
+    echo "=== Spark: single-query latency (batch 1, first 200 queries)"
+    for n in $latency; do
+        for w in $wlist; do
+            [ -n "${seen["$n $w"]:-}" ] || continue
+            spark_run "$n" "$w" 1 200 "spark-N$n-w$w-grid-r0-b1"
+        done
+    done
+    kill "$smaster" 2>/dev/null
+    for ((i = 0; i < hosts; i++)); do on "$i" "pkill -f deploy.worker.Worker || true" || true; done
+    echo "=== Spark runs failed: $sfail"
+    failures=$((failures + sfail))
+fi
 [ "$failures" = 0 ]
