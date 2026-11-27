@@ -47,13 +47,16 @@ macro_rules! with_matrix {
 }
 
 fn itemsize(descr: &str) -> Result<usize> {
+    if !descr.is_ascii() || descr.len() < 3 {
+        return err("invalid npy dtype");
+    }
     let kind = &descr[1..];
     let size: usize = kind[1..].parse().map_err(|_| Error(format!("unsupported dtype {descr}")))?;
     let order = descr.as_bytes()[0];
     if !(order == b'<' || order == b'|' || (order == b'=' && cfg!(target_endian = "little"))) {
         return err(format!("unsupported byte order in dtype {descr}"));
     }
-    if !matches!(&kind[..1], "i" | "u" | "f" | "b") {
+    if !matches!(&kind[..1], "i" | "u" | "f" | "b") || !matches!(size, 1 | 2 | 4 | 8) {
         return err(format!("unsupported dtype {descr}"));
     }
     Ok(size)
@@ -99,14 +102,20 @@ pub fn parse(raw: &[u8]) -> Result<Npy> {
 
     let descr_field = field(header, "descr")?;
     let quote = descr_field.chars().next().ok_or_else(|| Error("bad descr".into()))?;
+    if quote != '\'' && quote != '"' { return err("bad npy dtype delimiter"); }
     let descr_end = descr_field[1..].find(quote).ok_or_else(|| Error("bad descr".into()))?;
     let descr = &descr_field[1..1 + descr_end];
     if descr.len() < 3 {
         return err(format!("unsupported dtype {descr}"));
     }
     let size = itemsize(descr)?;
-    let fortran = field(header, "fortran_order")?.starts_with("True");
+    let fortran = match field(header, "fortran_order")?.split([',', '}']).next().map(str::trim) {
+        Some("True") => true,
+        Some("False") => false,
+        _ => return err("invalid npy fortran_order"),
+    };
     let shape_field = field(header, "shape")?;
+    if !shape_field.starts_with('(') { return err("bad npy shape"); }
     let close = shape_field.find(')').ok_or_else(|| Error("bad shape".into()))?;
     let shape: Vec<usize> = shape_field[1..close]
         .split(',')
@@ -115,9 +124,8 @@ pub fn parse(raw: &[u8]) -> Result<Npy> {
         .map(|s| s.parse::<usize>().map_err(|_| Error(format!("bad shape {s}"))))
         .collect::<Result<_>>()?;
 
-    let count: usize = shape.iter().product();
     let data = &raw[end..];
-    if data.len() != count * size {
+    if shape.iter().try_fold(size, |n, &d| n.checked_mul(d)) != Some(data.len()) {
         return err("npy data length does not match its shape");
     }
     let mut bytes = data.to_vec();
@@ -127,7 +135,7 @@ pub fn parse(raw: &[u8]) -> Result<Npy> {
         }
         let (rows, cols) = (shape[0], shape[1]);
         let mut c = vec![0u8; bytes.len()];
-        for r in 0..rows {
+        for r in 0..if cols == 0 { 0 } else { rows } {
             for k in 0..cols {
                 let src = (k * rows + r) * size;
                 let dst = (r * cols + k) * size;
@@ -155,6 +163,53 @@ macro_rules! decode {
 }
 
 impl Npy {
+    /// NumPy itemsize in bytes.
+    pub fn itemsize(&self) -> Result<usize> {
+        itemsize(&self.descr)
+    }
+
+    /// Number of rows of a 1-D or 2-D array.
+    pub fn rows(&self) -> Result<usize> {
+        match self.shape.len() {
+            1 | 2 => Ok(self.shape[0]),
+            _ => err("expected a 1-D or 2-D array"),
+        }
+    }
+
+    /// Copy selected rows, preserving the dtype, C order and (for 2-D) the column count.
+    /// Indices must be in range; repeated indices are allowed so synthetic copies remain distinct.
+    pub fn slice_rows(&self, indices: &[u64]) -> Result<Npy> {
+        let size = self.itemsize()?;
+        let (rows, row_bytes) = match self.shape.len() {
+            1 => (self.shape[0], size),
+            2 => (
+                self.shape[0],
+                self.shape[1]
+                    .checked_mul(size)
+                    .ok_or_else(|| Error("npy row size overflow".into()))?,
+            ),
+            _ => return err("expected a 1-D or 2-D array"),
+        };
+        let length = indices.len().checked_mul(row_bytes).ok_or_else(|| Error("npy slice too large".into()))?;
+        let mut bytes = Vec::with_capacity(length);
+        for &index in indices {
+            let index = usize::try_from(index).map_err(|_| Error("npy row index out of range".into()))?;
+            if index >= rows {
+                return err(format!("npy row index {index} outside {rows} rows"));
+            }
+            let start = index
+                .checked_mul(row_bytes)
+                .ok_or_else(|| Error("npy row offset overflow".into()))?;
+            bytes.extend_from_slice(&self.bytes[start..start + row_bytes]);
+        }
+        let shape = if self.shape.len() == 1 {
+            vec![indices.len()]
+        } else {
+            vec![indices.len(), self.shape[1]]
+        };
+        Ok(Npy { descr: self.descr.clone(), shape, bytes })
+    }
+
     /// The elements of an integer array as `i64` (any shape), e.g. `bin_counts`.
     pub fn to_i64(&self) -> Result<Vec<i64>> {
         Ok(match &self.descr[1..] {

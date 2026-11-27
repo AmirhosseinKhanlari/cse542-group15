@@ -13,6 +13,7 @@ pub mod bitmap;
 pub mod bitmap_knn;
 pub mod bitsliced;
 pub mod brute;
+pub mod distributed;
 pub mod error;
 pub mod inverted;
 pub mod knn;
@@ -22,6 +23,7 @@ pub mod methods;
 pub mod npy;
 pub mod parity;
 pub mod partition;
+pub mod sha256;
 mod validate;
 
 pub use arrays::{resident_bytes, ArrayRef, NamedArray};
