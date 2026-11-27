@@ -6,8 +6,10 @@
 
 pub mod manifest;
 pub mod protocol;
+pub mod service;
 pub mod staging;
 
 pub use manifest::{Manifest, ShardRecord, FORMAT, PROTOCOL_VERSION};
 pub use protocol::{Envelope, Kind, Limits, HEADER_SIZE, MAGIC, VERSION};
 pub use staging::{stage, StageOptions, PERMUTATION_ALGORITHM};
+pub use service::{run_coordinator, run_direct, run_worker, Backend, CoordinatorOptions, CoordinatorReport, DirectOptions, WorkerOptions};
