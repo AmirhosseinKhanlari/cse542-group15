@@ -130,6 +130,9 @@ independent multiplicity-aware oracle. `bench --input PACKAGE --out NEW` runs
 three sequential rotations (W=0 means direct on the same shuffled W=1
 reference). `summary --out NEW.csv RUN...` aggregates verified trials.
 `verify WORKLOAD NATIVE_STAGE NEW` runs the original 16-control parity check.
+`audit --input PACKAGE --workload WORKLOAD` independently checks every stored
+position ID, feature row, label, count vector and ordered query for W=1/2/4
+against the certified unshuffled source, using bounded row blocks.
 Use `bench --help` for batch size, custom configurations, remote endpoints,
 profiling or smaller matrices.
 `request_bytes` / `response_bytes` count application QUERY / SUMMARY bytes
@@ -175,8 +178,8 @@ the host memory guard. The successful run used the verified native stage and
 the unchanged admission threshold. Per-run manifests, vote files, byte counts,
 timings and worker logs are in the local (Git-ignored) directory
 `results/dist-check-b3Ui3O2s/cert-final/`; the commands above regenerate them
-under a fresh path. The local integration gate is complete. Independent review
-and the separately authorized Linux/EC2 pilot remain outstanding.
+under a fresh path. The following review and [performance study](../experiment-results/rust-distributed-local.md)
+extend that original integration check. The physical EC2 pilot remains outstanding.
 
 ## Final implementation review
 
@@ -212,7 +215,7 @@ NumPy, pandas and psutil and the repo's import dependencies. For example:
 ```bash
 git clone -b experiment/aws-rust-integration https://github.com/AmirhosseinKhanlari/cse542-group15.git
 cd cse542-group15
-# Select the published handoff revision listed in the report, then record it.
+git switch --detach 736bde4cc9ba1cba59dca7d8864949c974b7e111
 git rev-parse HEAD
 rustup toolchain install 1.100.0 --profile minimal
 cargo +1.100.0 build --locked --release --manifest-path rust/flow_index/Cargo.toml --bin flow_distributed

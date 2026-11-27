@@ -94,6 +94,46 @@ def revision():
     return subprocess.check_output(['git','rev-parse','HEAD'], cwd=ROOT, text=True).strip()
 
 
+def audit(args):
+    """Check the staged rows themselves against the approved source, independently of Rust."""
+    guard()
+    meta = json.loads((args.input/'package.json').read_text())
+    cert = json.loads((ROOT/'results/rust_eval_stage_20261126_a1/stage.json').read_text())
+    for file, key in [('workload.npz', 'workload_sha256'), ('verified.json', 'verified_sha256')]:
+        if sha(args.workload/file) != cert[key] or meta[key] != cert[key]:
+            raise ValueError(f'unexpected source: {file}')
+    ref, queries, counts = load(args.workload, 30000)
+    n = meta['population']
+    if n != len(ref) * meta['copies'] or n <= 0:
+        raise ValueError('invalid replica population')
+    for w in (1, 2, 4):
+        guard()
+        stage = args.input/f'w{w}'
+        np.testing.assert_array_equal(np.load(stage/'queries.npy'), queries[:2000])
+        seen = np.zeros(n, dtype=bool)
+        for i in range(w):
+            shard = stage/f'worker-{i:04d}'
+            np.testing.assert_array_equal(np.load(shard/'counts.npy'), counts)
+            ids, features, labels = [np.load(shard/f'{k}.npy', mmap_mode='r')
+                                     for k in ('positions', 'reference', 'labels')]
+            rows = (i+1)*n//w - i*n//w
+            if ids.shape != (rows,) or features.shape != (rows, ref.shape[1]) or labels.shape != (rows,):
+                raise ValueError(f'unbalanced or misaligned shard: {shard}')
+            for start in range(0, rows, 4096):
+                block = slice(start, start+4096)
+                positions = ids[block]
+                if positions.dtype.kind not in 'iu' or np.any(positions < 0) or np.any(positions >= n):
+                    raise ValueError(f'invalid position ID: {shard}')
+                seen[positions] = True
+                base = positions % len(ref)
+                np.testing.assert_array_equal(features[block], ref[base])
+                np.testing.assert_array_equal(labels[block], base >= 27000)
+        # Exactly n balanced slots; visiting every ID proves disjoint membership.
+        if not seen.all():
+            raise ValueError(f'incomplete position coverage: {stage}')
+        print(f'PASS N={n} W={w}: complete disjoint coverage and source-aligned features/labels/queries')
+
+
 def launch(argv, log, profile):
     samples = []
     with log.open('x') as f:
@@ -233,6 +273,9 @@ def main():
     s.add_argument('--seed',type=int,default=542)
     s.add_argument('--base-cells',type=Path)
     s.add_argument('--cells-sha256')
+    a = sub.add_parser('audit', help='verify each staged position, feature row, label and ordered query')
+    a.add_argument('--input', type=Path, required=True)
+    a.add_argument('--workload', type=Path, required=True)
     b = sub.add_parser('bench')
     b.add_argument('--input',type=Path,required=True)
     b.add_argument('--arms',nargs='+',choices=list('ABCD'),default=list('ABCD'))
@@ -250,7 +293,7 @@ def main():
     args=p.parse_args()
     if args.action=='bench' and (args.batch<=0 or args.reps<=0):
         p.error('batch and reps must be positive')
-    {'prepare':prepare,'bench':bench,'summary':summary}[args.action](args)
+    {'prepare':prepare,'bench':bench,'summary':summary,'audit':audit}[args.action](args)
 
 
 if __name__=='__main__':
