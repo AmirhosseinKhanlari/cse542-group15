@@ -123,6 +123,15 @@ order. No query evaluation labels or final-test inputs are required.
 Direct mode also accepts `--batch-size` and `--metrics-out`. `batch_ns` lists
 individual application batch durations in order; `worker.N.index_bytes` is
 the logical index size, not RSS. Direct `ready_ns` includes load and build.
+
+`scripts/benchmark_rust_distributed.sh prepare --workload WORKLOAD --out PACKAGE
+--population 240000` generates physical 1/2/4-worker assignments and an
+independent multiplicity-aware oracle. `bench --input PACKAGE --out NEW` runs
+three sequential rotations (W=0 means direct on the same shuffled W=1
+reference). `summary --out NEW.csv RUN...` aggregates verified trials.
+`verify WORKLOAD NATIVE_STAGE NEW` runs the original 16-control parity check.
+Use `bench --help` for batch size, custom configurations, remote endpoints,
+profiling or smaller matrices.
 `request_bytes` / `response_bytes` count application QUERY / SUMMARY bytes
 over all links, including the 40-byte headers, `.npy` header, inner frame and
 metrics. They exclude TCP/IP and startup/shutdown traffic. `serialize_ns` is
