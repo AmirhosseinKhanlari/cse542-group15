@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import signal
 import subprocess
 import tempfile
 import time
@@ -216,7 +217,8 @@ def summary(args):
                 speed/w if speed else None,*np.percentile(lat,[50,95]),med(lambda r:r.get('request_bytes')),
                 med(lambda r:r.get('response_bytes')),med(lambda r:sum(v for k,v in r.items() if k.endswith('.index_bytes'))),
                 med(lambda r:max(v for k,v in r.items() if k.endswith('.build_ns'))/1e6),
-                med(lambda r:(r.get('all_ready_ns') or r.get('ready_ns') or 0)/1e6),
+                med(lambda r:r['all_ready_ns']/1e6 if r.get('all_ready_ns') is not None else
+                    r['ready_ns']/1e6 if 'ready_ns' in r else None),
                 *[med(lambda r:r[field]/1e6 if field in r else None) for field in
                   ('worker_compute_ns','serialize_ns','deserialize_ns','worker_encode_ns','reduce_ns')],
                 med(lambda r:r['peak_sampled_rss'])])
@@ -252,4 +254,8 @@ def main():
 
 
 if __name__=='__main__':
+    # exec'd by the shell wrapper. SIGTERM must unwind workers() as Ctrl-C does.
+    def terminate(signum, frame):
+        raise SystemExit(128 + signum)
+    signal.signal(signal.SIGTERM, terminate)
     main()
