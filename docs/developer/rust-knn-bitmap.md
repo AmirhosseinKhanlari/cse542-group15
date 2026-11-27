@@ -412,3 +412,7 @@ Not done: SIMD intrinsics (all vectorization is LLVM auto-vectorization of plain
 | 30,000 | k=128, r=57 | partition | 196,863 | 415,549 | 876,730 | 1,813,892 | 11.6 | 3,950 |
 | 30,000 | k=1000, r=57 | histogram | 429,409 | 653,756 | 1,086,793 | 1,907,387 | 0.4 | 6,538 |
 | 30,000 | k=1000, r=57 | partition | 1,671,938 | 3,398,624 | 7,009,812 | 14,349,858 | 78.9 | 30,102 |
+`KnnIndex::partition_summaries` exposes the finalized partition summaries for a
+physical reference matrix in query order. `Frame::pack_top` can serialize them
+without first extracting shard-local votes. The histogram arms expose local
+class-by-distance cells via `histogram`.
