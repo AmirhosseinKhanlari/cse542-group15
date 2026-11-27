@@ -69,7 +69,7 @@ little-endian int64 `[config, query, class]`. A failed connection, missing
 completion, malformed frame or failed final shutdown acknowledgement prevents
 publication. Workers exit after shutdown; start fresh workers for another run.
 
-All four workers use internal blocks of at most 32 queries, appending their
+All four backends use internal blocks of at most 32 queries, appending their
 per-query encodings to one TOP1 or HST1 batch frame. The coordinator rejects
 an application batch if the worst-case decoded keys/overflow or histogram
 cells for a shard exceed `--max-payload`; use a smaller `--batch-size` in
@@ -100,7 +100,7 @@ bytes. They exercise 0/1/63/64/65/129/1025 source rows, replicated positions,
 features, negative and wide radii, batches of 35 plus a tail, and empty
 queries. Fault cases include a malformed length, wrong identity, stale or
 duplicate completion, disconnect and timeout after a successful first batch.
-Tests also reject a changed worker file and invalid request dimensions/IDs.
+Tests also reject a changed worker file, malformed query payloads and invalid request IDs.
 
 For the real development anchor, set `WORKLOAD` to the approved extended
 workload directory with `workload.npz`, `workload.json` and `verified.json`.
@@ -130,3 +130,38 @@ times are sums across workers; construction times are per worker. End-to-end
 time is wall time from first batch preparation through final vote placement,
 excluding startup, shutdown and file publication. Overlapping worker times
 must not be added to that wall time.
+
+### Verified local result (2026-11-26)
+
+Implementation `c7d9eec`, rustc 1.100.0, portable release build on
+`aarch64-apple-darwin`. The four direct controls and every A/B/C/D ×
+1/2/4-worker run matched **all 24,000 signed 64-bit vote cells** (six
+configurations × 2,000 queries × two classes). Raw vote-array SHA-256:
+`123abeed3c540ea96465f67b0c1a7ee61d0e4d6690c877e870960480f71c3b81`.
+The expected hash is the one previously archived in
+[`stage.json`](../../results/rust_eval_stage_20261126_a1/stage.json). The
+existing staged reference (`int16`), labels (`uint8`), counts (`int64`) and
+queries (`int16`) were compared to the approved workload before reuse.
+
+One observed four-worker loopback run (10 batches of 200, seed 542):
+
+| Arm | QUERY bytes, all links | SUMMARY bytes, all links |
+| --- | ---: | ---: |
+| A / TOP1 | 922,880 | 7,257,997 |
+| B / HST1 | 922,880 | 1,856,028 |
+| C / HST1 | 922,880 | 1,856,027 |
+| D / HST1 | 922,880 | 1,856,027 |
+
+The variable-length timing text outside the inner frame can make total
+response sizes differ even when HST1 bytes agree. These are application byte
+counts for this run; no network speedup or cost conclusion was tested.
+
+Rust: 39 tests passed in each of debug and release. Python discovery: 331
+tests, 10 skipped, no failures. Teammate PSI: 20/20. An initial attempt to
+restage the workload and two initial Python regression cases were refused by
+the host memory guard. The successful run used the verified native stage and
+the unchanged admission threshold. Per-run manifests, vote files, byte counts,
+timings and worker logs are in the local (Git-ignored) directory
+`results/dist-check-b3Ui3O2s/cert-final/`; the commands above regenerate them
+under a fresh path. The local integration gate is complete. Independent review
+and the separately authorized Linux/EC2 pilot remain outstanding.

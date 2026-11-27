@@ -4,6 +4,10 @@ This page is a report-writing guide, not a claim that the proposed AWS Rust
 experiment has run. Cite the linked detailed evidence and specify dataset,
 hardware, workload, metrics and whether inputs are real or synthetic.
 
+Local loopback evidence for 1/2/4 independent Rust workers is now recorded in
+the [distributed implementation handoff](rust-distributed.md). Use it for
+correctness claims; distributed EC2 latency, scaling and cost remain unmeasured.
+
 ## Research motivation and original problem
 
 The broader project investigates drift monitoring and adaptive network

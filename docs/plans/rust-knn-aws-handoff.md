@@ -1,7 +1,9 @@
 # Handoff: future AWS evaluation of native Rust kNN
 
-**Status: design only.** At `753f385`, all four kNN arms run locally;
-there is no Rust AWS job, networked retrieval service, persistent
+**Status: historical design.** See the [implemented native worker and
+coordinator handoff](../developer/rust-distributed.md) for current commands.
+At `753f385`, all four kNN arms ran locally;
+there was no Rust AWS job, networked retrieval service, persistent
 multiprocess coordinator, or bitmap wire benchmark. Do not provision,
 publish, deploy or modify the classifier/detector based on this document.
 The AWS owner must approve the code, input transfer, instance choice, budget,

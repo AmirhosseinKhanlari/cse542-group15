@@ -1,13 +1,14 @@
 # Revised native Rust AWS integration and evaluation plan
 
-**Status: design for review, not an implementation or launch authorization.**
+**Status: architecture and evaluation plan; the [native TCP implementation and
+local verification](rust-distributed.md) now cover the local integration gate.
+The Linux pilot and AWS evaluation have not run.**
 This is the current proposed execution plan, revised after Gemini's independent
 review. It supersedes conflicting execution choices in
 [Astra's complete original plan](aws-rust-integration-plan.md), which remains
 unchanged as the historical record and source of further operational detail.
 The [report companion](rust-retrieval-report-guide.md) distinguishes completed
-evidence from hypotheses. No native distributed service or AWS kNN evaluation
-is claimed here.
+evidence from hypotheses.
 
 ## Objective, scope and decision changes
 
@@ -281,5 +282,5 @@ network, inputs, prices, quota, TTL and spending ceiling. Use unique tags and
 result prefixes, per-host checkpoints and independent shutdown timers. Preserve
 failures and completed records, verify final uploads, terminate exact tagged
 instances and confirm volumes/addresses are not left billable. No provisioning
-is authorized by this document. No implementation, measured native AWS
+is authorized by this document. No measured native AWS
 performance, adaptive-retraining benefit or service-level savings is implied.
