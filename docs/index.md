@@ -72,6 +72,7 @@ This is the starting point for teammates. The current project studies **scalable
 | [Update-strategy results](experiment-results/update-comparison.md) | Results of the update-strategy and update-policy comparisons |
 | [Stage 0 results](experiment-results/retraining-stage0.md) | Reproduction check and matched-FPR results |
 | [Temporal feasibility results](experiment-results/temporal-feasibility.md) | No measurable order advantage for the tested HMM; the continuous capture mean ranks higher |
+| [Exact Rust retrieval over local TCP](experiment-results/rust-distributed-local.md) | Direct and 1/2/4-worker measurements, communication, memory, and the physical AWS handoff |
 | [Part C results](experiment-results/retraining-part-c.md) | Benign2017 adaptation: no improvement at matched known-family recall; the abundant-label arms trade recall for FPR |
 | [Part A results](experiment-results/retraining-part-a.md) | Selfmite retraining ladder: weighting did not help on this session; flow-level ambiguity supported, not proven |
 
