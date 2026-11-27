@@ -1,6 +1,8 @@
 # Rust retrieval on AWS: single host and 1/2/4 worker hosts
 
-**Status:** run on EC2 on 2026-11-27 ([results](#ec2-results-2026-11-27-cluster-spark-1127-0250)): 874 runs, all exact.
+**Status:** run on EC2 on 2026-11-27 ([results](#ec2-results-2026-11-27-cluster-spark-1127-0250)): 874 runs, all exact;
+Spark baseline on the same layouts ([results](#spark-baseline-ec2-results-2026-11-27-cluster-spark-1127-1644)): 42 runs, all
+exact, 19-38× slower than Rust B.
 This runs the evaluation requested after the [native TCP implementation](rust-distributed.md) and its
 [local study](../experiment-results/rust-distributed-local.md), following the
 [revised AWS plan](aws-rust-integration-revised.md) where it applies. Algorithms, wire format, staging and
@@ -107,6 +109,52 @@ scripts/aws_spark_cluster.sh up 4 --hours 3 --script aws_rust_bench.sh \
 
 **Local test (2026-11-27):** over SSH to four loopback hosts as above: Spark master, four workers, staging, 8 runs
 (30K-120K, W = 1/2/4, batch 200 and 1), all equal to the oracle; summary tables checked.
+
+### Spark baseline: EC2 results (2026-11-27, cluster `spark-1127-1644`)
+
+Same instance type, AMI, CPU and inputs as the Rust run below; Spark 4.0.1 standalone (Java 17), commit
+`1e4ccf4`, `--spark-only --compare` the Rust run. 42 runs (12 layouts × 3 repetitions, batch 200, grid; 6 batch-1
+runs on the first 200 queries), **every vote cell equal to the oracle**, executors on W distinct hosts in every
+run. Raw records: `s3://cse542-g15/results/rust_aws/spark_spark-1127-1644_20261127_164732/`; summary in
+[`results/rust_aws/spark_spark-1127-1644_20261127_164732/summary.md`](../../results/rust_aws/spark_spark-1127-1644_20261127_164732/summary.md).
+A first attempt (`spark-1127-1618`) failed every run before querying because the driver read the workers' staging
+path; fixed in `1e4ccf4` (about $0.1).
+
+| Positions | W | Spark q/s | Speedup | Efficiency | Rust B q/s | Rust C q/s | Rust B / Spark | Batch p50 ms | Executor JVM / Python peak MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 30,000 (real) | 1 | 330.7 | 1.00 | 100% | 7,206 | 4,379 | 22× | 586 | 268 / 220 |
+| 30,000 (real) | 4 | 668.9 | 2.02 | 51% | 25,581 | 16,094 | 38× | 262 | 262 / 223 |
+| 240,000 | 1 | 48.3 | 1.00 | 100% | 921 | 539 | 19× | 4,111 | 350 / 223 |
+| 240,000 | 4 | 173.3 | 3.59 | 90% | 3,653 | 2,197 | 21× | 1,125 | 311 / 223 |
+| 960,000 | 1 | 11.0 | 1.00 | 100% | 233 | 131 | 21× | 18,267 | 705 / 344 |
+| 960,000 | 4 | 46.9 | 4.28 | 107% | 923 | 536 | 20× | 4,233 | 410 / 227 |
+
+(W = 2 rows, 60K/120K/480K and the latency table are in the summary.) Rust columns are the TCP runs of the same
+layout, grid and batch size.
+
+1. **Same answers, 19-38× slower than Rust B (11-24× slower than Rust C).** The gap is largest at 30K, where Spark's
+   fixed cost per job (roughly 0.1-0.2 s per 200-query batch: scheduling, broadcast, unpickling the cached shard,
+   result collection) dominates, and settles at about 20× from 240K up, where the NumPy brute-force count dominates.
+2. **Spark scales well once the work is large.** Strong scaling to 4 hosts: 2.0× at 30K (51%), 3.6× at 240K (90%),
+   4.3× at 960K (107%, superlinear like Rust C/D); Rust B reaches 3.6×, 4.0× and 4.0×. Weak scaling: 95-97% at
+   W = 4 (Rust B/C/D: 99-102%).
+3. **Fixed costs are seconds, not milliseconds.** Starting the application takes about 6 s and loading + caching
+   the shards about 2-3 s at every size; a Rust worker is ready in 7-460 ms.
+4. **Single-query latency is two to three orders of magnitude higher.** One Spark job per query: p50 117-124 ms at
+   30K for W = 1-4 (Rust over TCP 0.30-0.39 ms) and 198 ms at 960K on 4 hosts (Rust 1.39 ms).
+5. **Memory per host is 5-110× higher.** Executor JVM 262-733 MiB plus Python worker 220-344 MiB per host (about
+   0.5-1 GiB), against 4.5-211 MiB for a Rust worker; the cached partition is held as pickled bytes in the JVM and as arrays in Python.
+6. **Messages are larger.** Each partition returns its full int64 class-distance histogram (about 186 KB per
+   200-query batch, 1.86 MB per worker for 2,000 queries), 2-4× the HST1 bytes of Rust B (0.47-0.91 MB).
+
+**Cost:** 0.62 h of script time ($0.30 EC2 estimate), about $0.35-0.40 with setup; with the failed attempt about
+$0.5 for the Spark baseline.
+
+**Fairness and limits.** Same hardware, hosts, layouts, queries, grid, batch size, one compute core per host and the
+same oracle. The kernels differ: Spark runs a NumPy brute-force count (the repository's oracle function), Rust runs
+its packed and bitmap indexes, so the ratios measure the whole stack (framework + language + kernel), not Spark
+alone. Spark reads shards from local disk like Rust (no HDFS/S3 in the query path) and keeps them cached between
+batches; batch-1 latency uses 200 queries rather than 2,000.
 
 ## EC2 results (2026-11-27, cluster `spark-1127-0250`)
 
