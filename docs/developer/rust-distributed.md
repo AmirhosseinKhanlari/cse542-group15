@@ -68,3 +68,65 @@ the decoded HST1 cells before extracting the requested grid. Output is
 little-endian int64 `[config, query, class]`. A failed connection, missing
 completion, malformed frame or failed final shutdown acknowledgement prevents
 publication. Workers exit after shutdown; start fresh workers for another run.
+
+All four workers use internal blocks of at most 32 queries, appending their
+per-query encodings to one TOP1 or HST1 batch frame. The coordinator rejects
+an application batch if the worst-case decoded keys/overflow or histogram
+cells for a shard exceed `--max-payload`; use a smaller `--batch-size` in
+that case. Only one batch is in flight. Stage writes reference/label rows in
+chunks; the permutation itself occupies memory proportional to the number of
+positions. For a population with no labels the stage uses one empty class;
+otherwise global class IDs are `0..=max(source_labels)`.
+
+### Local verification
+
+From the repo root, with Rust/Cargo and the project's Python dependencies
+(including `numpy` and `psutil`) installed:
+
+```sh
+cargo test --locked --manifest-path rust/flow_index/Cargo.toml
+cargo test --locked --release --manifest-path rust/flow_index/Cargo.toml
+cargo build --locked --release --manifest-path rust/flow_index/Cargo.toml
+python3 -m unittest discover -s tests -p test_rust_distributed.py
+python3 -m unittest discover -s tests
+python3 drift_detection/test_drift_psi.py
+```
+
+The socket tests start separate OS processes, using ephemeral loopback ports.
+They compare the global vote tensor to direct Python feature comparisons;
+for local B/C/D cells they form the expected HST1 frame in Python and compare
+bytes. They exercise 0/1/63/64/65/129/1025 source rows, replicated positions,
+1/2/4 and tiny 8-worker runs, missing classes, ties, all-missing and unseen
+features, negative and wide radii, batches of 35 plus a tail, and empty
+queries. Fault cases include a malformed length, wrong identity, stale or
+duplicate completion, disconnect and timeout after a successful first batch.
+Tests also reject a changed worker file and invalid request dimensions/IDs.
+
+For the real development anchor, set `WORKLOAD` to the approved extended
+workload directory with `workload.npz`, `workload.json` and `verified.json`.
+Use an existing native stage or make a fresh one with the original oracle:
+
+```sh
+python3 -m experiments.rust_native_stage "$WORKLOAD" "$INPUT" --sizes 30000 --knn-queries 2000
+python3 -m experiments.rust_distributed_check "$WORKLOAD" "$INPUT" "$WORK/certified"
+```
+
+The check verifies the workload and verification-file hashes against the
+archived certificate, compares the four staged inputs to the approved source,
+and checks the Python oracle digest before launching any retrieval runs. It
+uses the existing 4.50 GiB admission check before staging or running each
+certified cell. The 30K reference is 27K benign and 3K adware positions;
+only reference labels enter the votes. The 2,000 queries retain their archived
+order. No query evaluation labels or final-test inputs are required.
+
+`--metrics-out` writes successful-run measurements as `key value` text.
+`request_bytes` / `response_bytes` count application QUERY / SUMMARY bytes
+over all links, including the 40-byte headers, `.npy` header, inner frame and
+metrics. They exclude TCP/IP and startup/shutdown traffic. `serialize_ns` is
+coordinator batch preparation, `deserialize_ns` includes summed link payload
+unpacking and inner-frame decoding, and `reduce_ns` covers merge, extraction
+and placement into the final output. Worker compute and inner-frame encode
+times are sums across workers; construction times are per worker. End-to-end
+time is wall time from first batch preparation through final vote placement,
+excluding startup, shutdown and file publication. Overlapping worker times
+must not be added to that wall time.

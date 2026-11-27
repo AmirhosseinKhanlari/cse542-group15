@@ -4,6 +4,7 @@
 //! intentionally not re-hashed per batch.
 
 use std::fs;
+use std::io::Read;
 use std::path::Path;
 
 use crate::error::{Error, Result};
@@ -65,16 +66,33 @@ fn compress(state: &mut [u32; 8], block: &[u8; 64]) {
 
 /// SHA-256 digest of `data`.
 pub fn digest(data: &[u8]) -> [u8; 32] {
+    digest_reader(data).expect("slice reads are infallible")
+}
+
+fn digest_reader(mut input: impl Read) -> std::io::Result<[u8; 32]> {
     let mut state = H0;
-    let mut blocks = data.chunks_exact(64);
-    for block in &mut blocks {
-        compress(&mut state, block.try_into().expect("64-byte block"));
+    let mut buffer = [0u8; 8192];
+    let mut length = 0u64;
+    let mut used = 0;
+    loop {
+        let n = input.read(&mut buffer[used..])?;
+        if n == 0 { break; }
+        length += n as u64;
+        used += n;
+        if used == buffer.len() {
+            for block in buffer.chunks_exact(64) {
+                compress(&mut state, block.try_into().expect("64-byte block"));
+            }
+            used = 0;
+        }
     }
+    let mut blocks = buffer[..used].chunks_exact(64);
+    for block in &mut blocks { compress(&mut state, block.try_into().expect("64-byte block")); }
     let rest = blocks.remainder();
     let mut tail = [0u8; 128];
     tail[..rest.len()].copy_from_slice(rest);
     tail[rest.len()] = 0x80;
-    let bits = (data.len() as u64).wrapping_mul(8);
+    let bits = length.wrapping_mul(8);
     let tail_len = if rest.len() < 56 { 64 } else { 128 };
     tail[tail_len - 8..tail_len].copy_from_slice(&bits.to_be_bytes());
     for block in tail[..tail_len].chunks_exact(64) {
@@ -84,7 +102,7 @@ pub fn digest(data: &[u8]) -> [u8; 32] {
     for (chunk, word) in out.chunks_exact_mut(4).zip(state) {
         chunk.copy_from_slice(&word.to_be_bytes());
     }
-    out
+    Ok(out)
 }
 
 /// Lowercase hexadecimal SHA-256 digest.
@@ -95,8 +113,8 @@ pub fn hex(data: &[u8]) -> String {
 /// SHA-256 of a file's bytes, with the path in read errors.
 pub fn file(path: impl AsRef<Path>) -> Result<String> {
     let path = path.as_ref();
-    let bytes = fs::read(path).map_err(|e| Error(format!("{}: {e}", path.display())))?;
-    Ok(hex(&bytes))
+    let digest = fs::File::open(path).and_then(digest_reader).map_err(|e| Error(format!("{}: {e}", path.display())))?;
+    Ok(digest.iter().map(|b| format!("{b:02x}")).collect())
 }
 
 #[cfg(test)]

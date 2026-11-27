@@ -251,20 +251,25 @@ impl Npy {
 
 /// Serialize as format version 1.0 with the header NumPy writes (padded to a 64-byte boundary).
 pub fn to_bytes(npy: &Npy) -> Vec<u8> {
-    let shape = match npy.shape.len() {
+    let mut out = header(&npy.descr, &npy.shape);
+    out.extend_from_slice(&npy.bytes);
+    out
+}
+
+pub(crate) fn header(descr: &str, dims: &[usize]) -> Vec<u8> {
+    let shape = match dims.len() {
         0 => "()".to_string(),
-        1 => format!("({},)", npy.shape[0]),
-        _ => format!("({})", npy.shape.iter().map(|s| s.to_string()).collect::<Vec<_>>().join(", ")),
+        1 => format!("({},)", dims[0]),
+        _ => format!("({})", dims.iter().map(|s| s.to_string()).collect::<Vec<_>>().join(", ")),
     };
-    let mut header = format!("{{'descr': '{}', 'fortran_order': False, 'shape': {}, }}", npy.descr, shape);
+    let mut header = format!("{{'descr': '{}', 'fortran_order': False, 'shape': {}, }}", descr, shape);
     let total = 10 + header.len() + 1;
     header.push_str(&" ".repeat((64 - total % 64) % 64));
     header.push('\n');
-    let mut out = Vec::with_capacity(10 + header.len() + npy.bytes.len());
+    let mut out = Vec::with_capacity(10 + header.len());
     out.extend_from_slice(b"\x93NUMPY\x01\x00");
     out.extend_from_slice(&(header.len() as u16).to_le_bytes());
     out.extend_from_slice(header.as_bytes());
-    out.extend_from_slice(&npy.bytes);
     out
 }
 

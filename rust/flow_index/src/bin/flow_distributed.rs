@@ -44,11 +44,22 @@ Limits: --max-payload BYTES, --max-batch N and --max-frame BYTES are accepted by
 Backends: A packed partition (TOP1), B packed histogram (HST1), C bitmap histogram (HST1),
 D Mantis-inspired color bitmap histogram (HST1).";
 
-fn options(args: &[String]) -> Result<HashMap<String, String>> {
+fn options(command: &str, args: &[String]) -> Result<HashMap<String, String>> {
+    let allowed = match command {
+        "stage" => "reference labels counts queries out workers seed copies run-id",
+        "worker" => "manifest shard-root shard-id backend listen port-file read-timeout-ms write-timeout-ms max-payload max-batch max-frame",
+        "coordinate" => "manifest shard-root queries endpoints backend configs out metrics-out batch-size connect-timeout-ms read-timeout-ms write-timeout-ms max-payload max-batch max-frame",
+        "direct" => "reference labels counts queries backend configs out classes",
+        "compare" => "expected actual",
+        _ => return Err(Error(USAGE.into())),
+    };
     let mut out = HashMap::new();
     let mut it = args.iter();
     while let Some(key) = it.next() {
         let name = key.strip_prefix("--").ok_or_else(|| Error(format!("unexpected argument {key}\n{USAGE}")))?;
+        if !allowed.split_whitespace().any(|option| option == name) {
+            return Err(Error(format!("unknown {command} option {key}")));
+        }
         let value = it.next().ok_or_else(|| Error(format!("{key} needs a value")))?;
         if out.insert(name.to_string(), value.clone()).is_some() {
             return Err(Error(format!("{key} was given more than once")));
@@ -246,11 +257,11 @@ fn compare_command(opts: &HashMap<String, String>) -> Result<bool> {
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.first().map(String::as_str) {
-        Some("stage") => options(&args[1..]).and_then(|o| stage_command(&o)),
-        Some("worker") => options(&args[1..]).and_then(|o| worker_command(&o)),
-        Some("coordinate") => options(&args[1..]).and_then(|o| coordinate_command(&o)),
-        Some("direct") => options(&args[1..]).and_then(|o| direct_command(&o)),
-        Some("compare") => options(&args[1..]).and_then(|o| compare_command(&o)).map(|ok| {
+        Some("stage") => options("stage", &args[1..]).and_then(|o| stage_command(&o)),
+        Some("worker") => options("worker", &args[1..]).and_then(|o| worker_command(&o)),
+        Some("coordinate") => options("coordinate", &args[1..]).and_then(|o| coordinate_command(&o)),
+        Some("direct") => options("direct", &args[1..]).and_then(|o| direct_command(&o)),
+        Some("compare") => options("compare", &args[1..]).and_then(|o| compare_command(&o)).map(|ok| {
             if !ok {
                 std::process::exit(1);
             }

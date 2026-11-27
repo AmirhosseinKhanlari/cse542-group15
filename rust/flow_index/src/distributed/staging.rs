@@ -5,6 +5,7 @@
 //! full matrix is never retained in a worker.
 
 use std::fs;
+use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 
 use crate::arrays::ArrayRef;
@@ -105,6 +106,20 @@ fn write_new(path: &Path, bytes: &[u8]) -> Result<()> {
     fs::write(path, bytes).map_err(|e| Error(format!("{}: {e}", path.display())))
 }
 
+fn write_selected(path: &Path, source: &Npy, rows: &[u64]) -> Result<String> {
+    let mut shape = source.shape.clone();
+    shape[0] = rows.len();
+    let mut file = BufWriter::new(fs::File::create_new(path)?);
+    file.write_all(&npy::header(&source.descr, &shape))?;
+    // Materialize at most ~1 MiB of feature data, even for many copies.
+    let stride = source.itemsize()? * source.shape.get(1).copied().unwrap_or(1);
+    for chunk in rows.chunks(((1 << 20) / stride).max(1)) {
+        file.write_all(&source.slice_rows(chunk)?.bytes)?;
+    }
+    file.flush()?;
+    sha256::file(path)
+}
+
 /// Stage one physical partition and return its manifest. The destination must not exist.
 pub fn stage(options: &StageOptions) -> Result<Manifest> {
     if options.workers == 0 || options.workers > u32::MAX as usize {
@@ -173,15 +188,11 @@ pub fn stage(options: &StageOptions) -> Result<Manifest> {
     for id in 0..options.workers {
         let positions = partition(&permutation, id, options.workers);
         let base_rows: Vec<u64> = positions.iter().map(|&p| p % source_rows_u64.max(1)).collect();
-        let reference_slice = reference_npy.slice_rows(&base_rows)?;
-        let labels_slice = labels_npy.slice_rows(&base_rows)?;
-        let reference_bytes = npy::to_bytes(&reference_slice);
-        let labels_bytes = npy::to_bytes(&labels_slice);
         let positions_bytes = positions_bytes(positions);
         let dir = options.out.join(format!("worker-{id:04}"));
         fs::create_dir(&dir).map_err(|e| Error(format!("{}: {e}", dir.display())))?;
-        write_new(&dir.join("reference.npy"), &reference_bytes)?;
-        write_new(&dir.join("labels.npy"), &labels_bytes)?;
+        let reference_sha256 = write_selected(&dir.join("reference.npy"), &reference_npy, &base_rows)?;
+        let labels_sha256 = write_selected(&dir.join("labels.npy"), &labels_npy, &base_rows)?;
         write_new(&dir.join("counts.npy"), &counts_bytes)?;
         write_new(&dir.join("positions.npy"), &positions_bytes)?;
 
@@ -193,8 +204,8 @@ pub fn stage(options: &StageOptions) -> Result<Manifest> {
         shards.push(ShardRecord {
             id,
             rows: positions.len(),
-            reference_sha256: sha256::hex(&reference_bytes),
-            labels_sha256: sha256::hex(&labels_bytes),
+            reference_sha256,
+            labels_sha256,
             positions_sha256: sha256::hex(&positions_bytes),
             class_counts,
         });

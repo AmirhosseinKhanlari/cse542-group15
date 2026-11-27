@@ -263,32 +263,37 @@ impl LocalIndex {
         check_decoded_size(&frame, limits)?;
         let matrix = queries.to_matrix()?;
         let compute_start = Instant::now();
-        let (frame_bytes, encode_ns) = with_matrix!(&matrix, |q| {
-            let result: Result<(Vec<u8>, u64)> = match self {
-                LocalIndex::Partition(index) => {
-                    let tops = index.partition_summaries(q, k, radius as i64)?;
-                    if tops.len() != query_rows {
-                        return err("partition summary count does not match query batch");
+        let mut frame_bytes = frame.header().to_vec();
+        let mut encode_ns = 0;
+        with_matrix!(&matrix, |q| {
+            for start in (0..query_rows).step_by(32) {
+                let block = q.slice_rows(start, (start + 32).min(query_rows));
+                let part = Frame { queries: block.rows() as u32, ..frame };
+                let encode_start;
+                let bytes = match self {
+                    LocalIndex::Partition(index) => {
+                        let tops = index.partition_summaries(block, k, radius as i64)?;
+                        encode_start = Instant::now();
+                        part.pack_top(&tops)?
                     }
-                    let encode_start = Instant::now();
-                    let bytes = frame.pack_top(&tops)?;
-                    Ok((bytes, encode_start.elapsed().as_nanos() as u64))
-                }
-                LocalIndex::PackedHistogram(index) => {
-                    let hist = index.histogram(q, Some(radius as i64))?;
-                    let encode_start = Instant::now();
-                    let bytes = frame.pack_hist(&hist_cells(&hist, rows)?)?;
-                    Ok((bytes, encode_start.elapsed().as_nanos() as u64))
-                }
-                LocalIndex::Bitmap(index) => {
-                    let hist = index.histogram(q, radius as usize)?;
-                    let encode_start = Instant::now();
-                    let bytes = frame.pack_hist(&hist_cells(&hist, rows)?)?;
-                    Ok((bytes, encode_start.elapsed().as_nanos() as u64))
-                }
-            };
-            result
-        })?;
+                    LocalIndex::PackedHistogram(index) => {
+                        let hist = index.histogram(block, Some(radius as i64))?;
+                        encode_start = Instant::now();
+                        part.pack_hist(&hist_cells(&hist, rows)?)?
+                    }
+                    LocalIndex::Bitmap(index) => {
+                        let hist = index.histogram(block, radius as usize)?;
+                        encode_start = Instant::now();
+                        part.pack_hist(&hist_cells(&hist, rows)?)?
+                    }
+                };
+                // The existing codecs encode each query independently after one fixed header.
+                let body = &bytes[crate::knn_wire::HEADER_SIZE..];
+                if frame_bytes.len() + body.len() > limits.max_frame { return err("batch exceeds max-frame"); }
+                frame_bytes.extend_from_slice(body);
+                encode_ns += encode_start.elapsed().as_nanos() as u64;
+            }
+        });
         let compute_ns = compute_start.elapsed().as_nanos() as u64 - encode_ns;
         let metrics = format!(
             "backend {}\nqueries {query_rows}\nconfigs {}\nsummary_k {k}\nsummary_radius {radius}\ncompute_ns {compute_ns}\nencode_ns {encode_ns}\nframe_bytes {}\n",
@@ -309,6 +314,14 @@ struct LoadedShard {
     posting_groups: usize,
 }
 
+fn checked_input(path: &Path, hash: &str, shape: &[usize]) -> Result<Npy> {
+    let bytes = fs::read(path).map_err(|e| Error(format!("{}: {e}", path.display())))?;
+    if sha256::hex(&bytes) != hash { return err(format!("{} SHA-256 mismatch", path.display())); }
+    let array = npy::parse(&bytes)?;
+    if array.shape != shape { return err(format!("{} shape mismatch", path.display())); }
+    Ok(array)
+}
+
 fn load_shard(options: &WorkerOptions) -> Result<LoadedShard> {
     let manifest = Manifest::read(&options.manifest)?;
     let shard = manifest.shard(options.shard_id)?.clone();
@@ -317,39 +330,13 @@ fn load_shard(options: &WorkerOptions) -> Result<LoadedShard> {
     let labels_path = dir.join("labels.npy");
     let counts_path = dir.join("counts.npy");
     let positions_path = dir.join("positions.npy");
-    for (path, expected) in [
-        (&reference_path, &shard.reference_sha256),
-        (&labels_path, &shard.labels_sha256),
-        (&counts_path, &manifest.counts_sha256),
-        (&positions_path, &shard.positions_sha256),
-    ] {
-        let actual = sha256::file(path)?;
-        if &actual != expected {
-            return err(format!("{} SHA-256 mismatch", path.display()));
-        }
-    }
-
-    let reference = npy::read(&reference_path)?.to_matrix()?;
-    let labels = npy::read(&labels_path)?.to_i64()?;
-    let counts = npy::read(&counts_path)?.to_i64()?;
-    let positions = npy::read(&positions_path)?.to_i64()?;
-    if positions.len() != shard.rows {
-        return err("position map length does not match shard rows");
-    }
-    if labels.len() != shard.rows {
-        return err("label length does not match shard rows");
-    }
-    if counts.len() != manifest.features {
-        return err("counts length does not match manifest features");
-    }
+    checked_input(&positions_path, &shard.positions_sha256, &[shard.rows])?;
+    let reference = checked_input(&reference_path, &shard.reference_sha256, &[shard.rows, manifest.features])?.to_matrix()?;
+    let labels = checked_input(&labels_path, &shard.labels_sha256, &[shard.rows])?.to_i64()?;
+    let counts = checked_input(&counts_path, &manifest.counts_sha256, &[manifest.features])?.to_i64()?;
     if labels.iter().any(|&y| y < 0 || y as u64 >= manifest.classes as u64) {
         return err("shard label outside the global class vocabulary");
     }
-    let (rows, features) = with_matrix!(&reference, |m| (m.rows(), m.cols()));
-    if rows != shard.rows || features != manifest.features {
-        return err("reference shape does not match the manifest");
-    }
-
     let mut class_counts = vec![0u64; manifest.classes];
     for &label in &labels { class_counts[label as usize] += 1; }
     if class_counts != shard.class_counts { return err("shard class counts mismatch"); }
@@ -515,8 +502,14 @@ struct WorkerLink {
     ready_build_ns: u64,
 }
 
+struct Reply {
+    summary: super::protocol::SummaryPayload,
+    bytes: usize,
+    decode_ns: u64,
+}
+
 impl WorkerLink {
-    fn exchange(&mut self, query: &Envelope, limits: Limits) -> Result<(Envelope, super::protocol::SummaryPayload)> {
+    fn exchange(&mut self, query: &Envelope, limits: Limits) -> Result<Reply> {
         let mut sent = query.clone();
         sent.shard_id = self.shard_id as u32;
         write_envelope(&mut self.stream, &sent)?;
@@ -534,8 +527,9 @@ impl WorkerLink {
         {
             return err(format!("worker {} returned an inconsistent summary envelope", self.shard_id));
         }
+        let start = Instant::now();
         let summary = decode_summary(&response.payload, limits)?;
-        Ok((response, summary))
+        Ok(Reply { summary, bytes: HEADER_SIZE + response.payload.len(), decode_ns: start.elapsed().as_nanos() as u64 })
     }
 }
 
@@ -622,17 +616,20 @@ fn check_decoded_size(frame: &Frame, limits: Limits) -> Result<()> {
 
 fn reduce_histograms(
     backend: Backend,
-    responses: &[(Envelope, super::protocol::SummaryPayload)],
+    responses: &[Reply],
     manifest: &Manifest,
     configs: &[(i64, i64)],
     batch_queries: usize,
     k: u32,
     radius: i32,
+    decode_ns: &mut u64,
 ) -> Result<Votes> {
     let mut total: Option<Histogram> = None;
-    for (shard_id, (_, summary)) in responses.iter().enumerate() {
+    for (shard_id, reply) in responses.iter().enumerate() {
         let frame = expected_frame(backend, batch_queries, manifest, manifest.shard(shard_id)?.rows, k, radius)?;
-        let cells = frame.unpack_hist(&summary.frame)?;
+        let start = Instant::now();
+        let cells = frame.unpack_hist(&reply.summary.frame)?;
+        *decode_ns += start.elapsed().as_nanos() as u64;
         let local = Histogram {
             queries: batch_queries,
             classes: manifest.classes,
@@ -651,17 +648,20 @@ fn reduce_histograms(
 
 fn reduce_tops(
     backend: Backend,
-    responses: &[(Envelope, super::protocol::SummaryPayload)],
+    responses: &[Reply],
     manifest: &Manifest,
     configs: &[(i64, i64)],
     batch_queries: usize,
     k: u32,
     radius: i32,
+    decode_ns: &mut u64,
 ) -> Result<Votes> {
     let mut total: Option<Vec<TopK>> = None;
-    for (shard_id, (_, summary)) in responses.iter().enumerate() {
+    for (shard_id, reply) in responses.iter().enumerate() {
         let frame = expected_frame(backend, batch_queries, manifest, manifest.shard(shard_id)?.rows, k, radius)?;
-        let local = frame.unpack_top(&summary.frame)?;
+        let start = Instant::now();
+        let local = frame.unpack_top(&reply.summary.frame)?;
+        *decode_ns += start.elapsed().as_nanos() as u64;
         if local.len() != batch_queries {
             return err("TOP1 summary count does not match query batch");
         }
@@ -710,15 +710,14 @@ pub fn run_coordinator(options: &CoordinatorOptions) -> Result<CoordinatorReport
     let k = summary_k(&options.configs)?;
     let radius = summary_radius(&options.configs, manifest.features);
 
-    let query_npy = npy::read(&options.queries)?;
+    let query_bytes = fs::read(&options.queries)?;
+    if manifest.query_sha256.as_ref().is_some_and(|expected| *expected != sha256::hex(&query_bytes)) {
+        return err("query file SHA-256 does not match the manifest");
+    }
+    let query_npy = npy::parse(&query_bytes)?;
+    drop(query_bytes);
     if query_npy.shape.len() != 2 || query_npy.shape[1] != manifest.features {
         return err("query file must be a 2-D matrix with the manifest feature count");
-    }
-    if let Some(expected) = &manifest.query_sha256 {
-        let actual = sha256::file(&options.queries)?;
-        if &actual != expected {
-            return err("query file SHA-256 does not match the manifest");
-        }
     }
     let query_rows = query_npy.shape[0];
     for shard in &manifest.shards {
@@ -801,15 +800,12 @@ pub fn run_coordinator(options: &CoordinatorOptions) -> Result<CoordinatorReport
                 })
                 .collect::<Result<Vec<_>>>()
         })?;
-        for (link, (response, _)) in links.iter().zip(&responses) {
-            if response.shard_id as usize != link.shard_id {
-                return err("worker responses are out of shard order");
-            }
-            report.request_bytes += (HEADER_SIZE + query.payload.len()) as u64;
-            report.response_bytes += (HEADER_SIZE + response.payload.len()) as u64;
-        }
         let deserialize_start = Instant::now();
-        for (_, summary) in &responses {
+        for reply in &responses {
+            let summary = &reply.summary;
+            report.request_bytes += (HEADER_SIZE + query.payload.len()) as u64;
+            report.response_bytes += reply.bytes as u64;
+            report.deserialize_ns += reply.decode_ns;
             let fields = parse_fields(&summary.metrics)?;
             if field(&fields,"backend")? != options.backend.name() || number::<usize>(&fields,"queries")? != stop-start
                 || number::<usize>(&fields,"configs")? != options.configs.len() || number::<u32>(&fields,"summary_k")? != k
@@ -821,10 +817,11 @@ pub fn run_coordinator(options: &CoordinatorOptions) -> Result<CoordinatorReport
         }
         report.deserialize_ns += deserialize_start.elapsed().as_nanos() as u64;
         let reduce_start = Instant::now();
+        let mut frame_decode_ns = 0;
         let batch_votes = if options.backend.is_partition() {
-            reduce_tops(options.backend, &responses, &manifest, &options.configs, stop - start, k, radius)?
+            reduce_tops(options.backend, &responses, &manifest, &options.configs, stop - start, k, radius, &mut frame_decode_ns)?
         } else {
-            reduce_histograms(options.backend, &responses, &manifest, &options.configs, stop - start, k, radius)?
+            reduce_histograms(options.backend, &responses, &manifest, &options.configs, stop - start, k, radius, &mut frame_decode_ns)?
         };
         for a in 0..options.configs.len() {
             for q in 0..(stop - start) {
@@ -834,7 +831,8 @@ pub fn run_coordinator(options: &CoordinatorOptions) -> Result<CoordinatorReport
                 }
             }
         }
-        report.reduce_ns += reduce_start.elapsed().as_nanos() as u64;
+        report.reduce_ns += reduce_start.elapsed().as_nanos() as u64 - frame_decode_ns;
+        report.deserialize_ns += frame_decode_ns;
         report.batches += 1;
         batch_id += 1;
         start = stop;
@@ -899,5 +897,20 @@ mod tests {
         assert_eq!(summary_radius(&[(1, 5), (2, 99)], 57), 57);
         assert_eq!(summary_k(&[(1, 5), (1000, 57)]).unwrap(), 1000);
         assert!(summary_k(&[(0, 5)]).is_err());
+    }
+
+    #[test]
+    fn oversized_and_inconsistent_cells_are_rejected() {
+        let mut h = Histogram::empty(1, 2, 0, 1);
+        h.counts[0] = u64::from(u32::MAX) + 1;
+        assert!(hist_cells(&h, u32::MAX as usize).is_err());
+        h.counts = vec![1, 1];
+        assert!(hist_cells(&h, 1).is_err());
+        h.counts.pop();
+        assert!(hist_cells(&h, 3).is_err());
+        for k in [0, u32::MAX] {
+            let f = Frame { queries: 4096, rows: u32::MAX, classes: u32::MAX, radius: 65535, k };
+            assert!(check_decoded_size(&f, Limits::default()).is_err());
+        }
     }
 }

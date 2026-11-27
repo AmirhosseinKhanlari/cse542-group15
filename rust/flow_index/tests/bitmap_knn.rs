@@ -48,6 +48,9 @@ fn histogram_overflow_does_not_partially_mutate() {
     let before = lhs.clone();
     assert!(lhs.add(&rhs).is_err());
     assert_eq!(lhs, before);
+    rhs.counts.pop();
+    assert!(lhs.add(&rhs).is_err());
+    assert_eq!(lhs, before);
 }
 
 #[test]

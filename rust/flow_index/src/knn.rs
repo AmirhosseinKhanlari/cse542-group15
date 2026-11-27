@@ -572,6 +572,12 @@ impl Histogram {
         {
             return err("histogram schemas differ");
         }
+        let expected = self.max_distance.checked_add(1)
+            .and_then(|width| width.checked_mul(self.classes))
+            .and_then(|cells| cells.checked_mul(self.queries));
+        if expected != Some(self.counts.len()) || expected != Some(other.counts.len()) {
+            return err("histogram storage does not match dimensions");
+        }
         if self.counts.iter().zip(&other.counts).any(|(&a, &b)| a.checked_add(b).is_none()) {
             return err("histogram count overflow");
         }
