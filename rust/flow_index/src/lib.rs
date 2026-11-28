@@ -18,12 +18,15 @@ pub mod error;
 pub mod inverted;
 pub mod knn;
 pub mod knn_wire;
+pub mod mantis;
 pub mod matrix;
 pub mod methods;
 pub mod npy;
 pub mod parity;
 pub mod partition;
+pub mod rrr;
 pub mod sha256;
+pub mod stream;
 mod validate;
 
 pub use arrays::{resident_bytes, ArrayRef, NamedArray};
