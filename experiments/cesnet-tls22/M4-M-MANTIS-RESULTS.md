@@ -1,5 +1,7 @@
 # CESNET-TLS22 M4-M: Mantis compression — audit result: blocked (missing dependency)
 
+> **Follow-up (2026-11-28):** after this audit, M4-M1 implemented a native Rust **Mantis-inspired, class-grouped RRR bitmap index**. It has exact colour classes with Mantis-style abundance IDs and an RRR-63 class table with `get_int`-style access. **CQF and Mantis-MST are not implemented.** Results are in [M4-M1-RESULTS.md](M4-M1-RESULTS.md). The audit below is unchanged as a record of the repository state on 2026-11-28 before M4-M1.
+
 **Status (2026-11-28): stopped at the mandatory audit (task §3).**
 - The repository contains **no Mantis compression implementation and no specification of one**. Every local, `origin` and `upstream` branch was searched, plus every worktree's uncommitted files.
 - As instructed, nothing was relabeled as Mantis: not the color-class deduplication (arm D) and not the MST prototype.

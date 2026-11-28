@@ -87,3 +87,35 @@ every array. Keep the staging `manifest.json` with the results.
 
 At $0.0958/h per m7i-flex.large: steps 1–2 about 0.5 h on 5 nodes (≈ $0.25); step 3 about 1 h (≈ $0.5); the build-flag
 ablation and the real 60K runs about 0.5 h each. Under $2 in total, excluding setup time.
+
+## Known issues from the archived EC2 campaign (status 2026-11-28; nothing here was re-run on AWS)
+
+These come from an independent review of the archived 874-run Rust and 42-run Spark EC2 campaign (`docs/developer/aws-rust.md`, `results/rust_aws/`). **None is fixed.** Confirmed means confirmed by reading code or archived outputs; hypotheses are marked as such.
+
+| # | Issue | Evidence | Status |
+| --- | --- | --- | --- |
+| 1 | EC2 binaries were built without `RUSTFLAGS`, so they used the baseline x86-64 target without `popcnt` (hot loops count bits) | `scripts/aws_rust_bench.sh:152` runs `cargo build --locked --release --quiet --manifest-path rust/flow_index/Cargo.toml --bins` with no flags. `aws-rust.md` doesn't disclose it | **Confirmed in code.** The size of the effect on EC2 is unmeasured; a Windows/synthetic measurement found `target-cpu=native` 61% faster for packed and 28% for bitmaps (`docs/developer/rust-knn-bitmap.md`). All cross-system ratios in `aws-rust.md` carry this confound |
+| 2 | Populations above 30K are whole copies of the 30K reference, so they don't support independent-data scaling claims | `scripts/aws_rust_bench.sh:19` ("larger = whole copies of it, synthetic") and `:183` (`prepare --population N` replicates); `aws-rust.md:20,193,279` | **Confirmed.** Under *c* copies, a (k, r) query equals (⌈k/c⌉, r) on the base set. Report >30K only as replicated systems load. A real independent reference is in `experiments.stage_real_reference` (60K, local) and the CESNET-TLS22 stages (1M, local) |
+| 3 | Memory monitoring and result collection need verification | Memory: `scripts/proc_hwm.py` polls each process's VmHWM every 20 ms for whole process lifetimes (`aws_rust_bench.sh:191-192`), with no per-phase peaks. Collection: `aws s3 sync … || true` (`aws_rust_bench.sh:88`) ignores sync errors. The archived raw EC2 trial records (874 Rust, 42 Spark) exist **only on S3**; `cse542-aws-rust/results/review-20261127a` is a local Apple M2 campaign, not EC2 | Collection-error suppression **confirmed in code**. **Unverified:** whether every archived run's raw files reached S3 intact. To check: re-list the S3 prefixes and compare file counts and checksums with each run's `trials.jsonl` and `failed_epochs.jsonl` |
+| 4 | The real-package execution path is unverified on EC2 | `aws_rust_bench.sh` always re-prepares populations by replication; there is no `--real-package` option (see "Real 60K reference on EC2" above). The real path (`stage_real_reference` → `benchmark_rust_distributed.sh prepare-real`/`audit-real`/`bench`) was verified **locally only** (synthetic fixtures; 4K smoke run) | **Unverified on EC2.** Hypothesis: works as a manual master-host run; TCP needs per-worker staging of `p60k_real/w{W}` |
+| 5 | Peak RSS at 960K was about 211 MiB for every arm while the indexes were 32–38 MB; input loading dominates memory | `aws-rust.md:199-204` (table row 960,000: 31.7 / 37.6 / 34.8 MB; peak RSS 211.3 MiB). `flow_distributed` decodes the `.npy` input with a read, then a copy, then a decode (about 2× the int16 reference) | **Confirmed by the archived numbers and the code path.** VmHWM there is not index memory. The local CESNET M4-M1 work shows the fix direction: a streaming loader brings Ck from 167 to 64 MiB at 1M (FS-B), *not* on EC2 |
+
+### Suggested debugging sequence
+
+Cheapest and most informative first:
+
+1. **Reproduce locally before any EC2 time.** Build both binaries and confirm they differ:
+   ```sh
+   cargo build --release --locked --bins
+   RUSTFLAGS='-C target-cpu=x86-64-v3' cargo build --release --locked --bins --target-dir target-v3
+   ```
+2. **Single-host build-flag ablation on one m7i-flex.large:** direct mode, certified 30K, arms B/C/Ck, default vs `x86-64-v3`, 3 interleaved repetitions. Record `binaries.sha256`, the flag and `toolchain.txt` per run.
+3. **Collection audit:** for one archived run, list the S3 prefix, then check counts and checksums against `trials.jsonl`. Remove `|| true` from the sync only after confirming that failures are reported elsewhere. **Don't** change archived data.
+4. **Memory attribution:** add per-phase peaks (load / build / query). Either reset `/proc/self/clear_refs` in the worker, or run `native_bench --features profile-alloc` via `experiments.rust_heap_profile`. Expect input decoding to dominate.
+5. **Real reference:** run the manual real-60K path on the master in direct mode (commands above). Only then add a `--real-package` option to `aws_rust_bench.sh`.
+
+### Relation to the local CESNET-TLS22 work
+
+The CESNET-TLS22 experiments (M1–M3, M4-Q, M4-M1, `experiments/cesnet-tls22/`) ran **only locally** in a Colima Linux VM on an Apple M2. They don't validate or replace any EC2 number above.
+
+The relevant cross-over is the streaming loader and the heap/mmap index files (`rust/flow_index/src/{stream,mantis}.rs`, binary `mantis_bench`). They address issue 5's input-loading memory but haven't been wired into `flow_distributed` or run on EC2.
