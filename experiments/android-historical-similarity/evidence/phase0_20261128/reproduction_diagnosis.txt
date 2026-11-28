@@ -1,0 +1,19 @@
+Phase 0 reproduction diagnosis (2026-11-28, macOS arm64, Python 3.12.0, scikit-learn 1.7.2, numpy 1.26.4)
+
+Dataset: flows_sorted.parquet sha256 a104b8b592d869a2542a1e56eeba86c07d1815cb3509ee75a9850673a663e72c
+         = dataset_sha256 in the saved model's app_partition_signature (results/app_disjoint.json).
+Training matrix: 485,936 x 57 float32 in file order (579 captures), 0 non-finite cells.
+
+Retrained RF (n_estimators=100, random_state=42, n_jobs=4, defaults) vs saved results/app_disjoint.joblib:
+  total nodes 15,518,618 vs 15,504,786; probabilities not bit-identical (max |d| 0.26 on validation flows).
+Tree 0 rebuilt alone with the saved tree's random_state (1608637542) and the same bootstrap counts:
+  identical bootstrap class weights at the root ([0.73844292, 0.26155708], 485,936 draws), identical root split
+  (feature 48, threshold 26.0), first 2,489 nodes identical; first difference at node 2489 (176 weighted samples):
+  saved splits feature 33 at 469.594..., rebuilt splits feature 19 at 2129.5. 155,645 vs 155,639 nodes.
+  => same data, seeds and bootstrap; a deep near-tie is resolved differently. The saved model was most likely
+     trained on another machine/build (classifier.md: "scikit-learn versions and hardware can affect exact behavior").
+     n_jobs is not the cause (tree 0 was rebuilt single-threaded; sklearn_behaviour.n_jobs_4_equals_1 = true).
+Practical equivalence on the 106,105 validation-group flows (validation chose the historical model/threshold;
+this is a reproduction record, not an evaluation):
+  AP 0.36659 (saved) vs 0.36649 (retrained); ROC-AUC 0.6837 vs 0.6832; precision@0.5 0.4173 vs 0.4191;
+  recall@0.5 0.2617 vs 0.2630; decision agreement 97.36% at 0.5, 93.53% at 0.20; mean |dp| 0.0317, 18.1% identical.

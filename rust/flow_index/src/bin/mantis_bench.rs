@@ -6,6 +6,7 @@
 //!     mantis_bench verify --index INDEX --reference R.npy [--labels L.npy]
 //!     mantis_bench query --index INDEX --mode heap|mmap --queries Q.npy --configs k:r[/k:r..] [--batch B] [--limit N] [--warmup N] [--singles N] [--window N] --votes OUT [--cells OUT]
 //!     mantis_bench decode --index INDEX --mode heap|mmap [--random 1000000]
+//!     mantis_bench appmax --index INDEX --mode heap|mmap --queries Q.npy --bounds B.npy [--batch B] --out MAX.npy --valid-out V.npy
 //!     mantis_bench baseline --method ck|b --reference R.npy [--labels L.npy] --counts C.npy --classes K
 //!                           --queries Q.npy --configs k:r --votes OUT [--cells OUT]
 //!
@@ -361,6 +362,41 @@ fn cmd_decode(o: &HashMap<String, String>, m: &mut Metrics) -> Result<()> {
     Ok(())
 }
 
+/// Exact per-app maximum match counts (no k-stop): `B.npy` holds int64 app row bounds over the index rows.
+fn cmd_appmax(o: &HashMap<String, String>, m: &mut Metrics) -> Result<()> {
+    m.os("start");
+    let q = read_queries(req(o, "queries")?)?;
+    let bounds: Vec<u64> = npy::read(req(o, "bounds")?)?.to_i64()?.into_iter().map(|x| x as u64).collect();
+    reset_hwm();
+    let base = heap_mark();
+    let t = Instant::now();
+    let file = IndexFile::open(req(o, "index")?, mode_of(o)?)?;
+    m.put("load_ns", t.elapsed().as_nanos());
+    m.put("index_file_bytes", file.file_bytes);
+    m.put("index_heap_bytes", CURRENT.load(Relaxed) - base);
+    m.put("rows", file.rows);
+    m.put("groups", file.groups);
+    m.os("load");
+    let view = file.view();
+    let batch: usize = o.get("batch").map_or(Ok(1), |v| v.parse()).map_err(|_| Error("bad batch".into()))?;
+    m.put("batch", batch);
+    m.put("queries", q.rows());
+    m.put("apps", bounds.len().saturating_sub(1));
+    reset_hwm();
+    let before = heap_mark();
+    let t = Instant::now();
+    let (maxima, valid) = view.app_max_batched(q.view(), &bounds, file.rows, batch)?;
+    let ns = t.elapsed().as_nanos();
+    m.put("query_ns", ns);
+    m.put("queries_per_s", format!("{:.2}", q.rows() as f64 / (ns as f64 / 1e9)));
+    m.put("query_heap_peak_above_load_bytes", PEAK.load(Relaxed) - before);
+    m.os("query");
+    let apps = bounds.len() - 1;
+    npy::write(req(o, "out")?, &Npy::from_array(&[q.rows(), apps], ArrayRef::U16(&maxima)))?;
+    npy::write(req(o, "valid-out")?, &Npy::from_array(&[q.rows()], ArrayRef::U16(&valid)))?;
+    Ok(())
+}
+
 fn cmd_baseline(o: &HashMap<String, String>, m: &mut Metrics) -> Result<()> {
     let cfg = configs(req(o, "configs")?)?;
     let counts = npy::read(req(o, "counts")?)?.to_i64()?;
@@ -417,17 +453,18 @@ fn main() -> std::process::ExitCode {
     let mut m = Metrics(Vec::new());
     m.put("allocation_tracking_enabled", true);
     let result = match args.first().map(String::as_str) {
-        Some(cmd @ ("build" | "verify" | "query" | "decode" | "baseline")) => options(&args[1..]).and_then(|o| {
+        Some(cmd @ ("build" | "verify" | "query" | "decode" | "appmax" | "baseline")) => options(&args[1..]).and_then(|o| {
             m.put("command", cmd);
             match cmd {
                 "build" => cmd_build(&o, &mut m),
                 "verify" => cmd_verify(&o, &mut m),
                 "query" => cmd_query(&o, &mut m),
                 "decode" => cmd_decode(&o, &mut m),
+                "appmax" => cmd_appmax(&o, &mut m),
                 _ => cmd_baseline(&o, &mut m),
             }
         }),
-        _ => Err(Error("usage: mantis_bench build|verify|query|decode|baseline --key value ...".into())),
+        _ => Err(Error("usage: mantis_bench build|verify|query|decode|appmax|baseline --key value ...".into())),
     };
     m.os("end");
     m.cgroup();

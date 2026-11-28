@@ -1,0 +1,32 @@
+{
+ "pilot_queries": 30000,
+ "rf_fit_seconds_total": 1590.5156762910192,
+ "full_queries": {
+  "outer": 485936,
+  "inner": 1943744
+ },
+ "rust_query_seconds_per_query": {
+  "capped": 0.00013131569166666666,
+  "uncapped": 0.00026446934713333334
+ },
+ "index_build_seconds_total": {
+  "capped": 2.49173166800756,
+  "uncapped": 2.5700164168374613
+ },
+ "pilot_retrieval_stage_seconds_incl_build_and_oracle": {
+  "capped": 137.00101675180485,
+  "uncapped": 296.94228570809355
+ },
+ "retrieval_hours_full": {
+  "capped": 0.08931856705463173,
+  "uncapped": 0.17920719437770966
+ },
+ "stored_maxima_bytes_full": {
+  "per_variant_uint8": 1406784720,
+  "both_variants": 2813569440
+ },
+ "analysis_seconds_pilot": 324.3633603749913,
+ "analysis_scale_factor_inner_rows": 97.1872,
+ "analysis_hours_full_linear": 8.756657438176767,
+ "rf_hours": 0.44180991008083864
+}

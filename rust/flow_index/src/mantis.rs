@@ -31,7 +31,7 @@ use std::io::{BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use crate::bitsliced::{load, planes_for, BlockCounter, LANES};
+use crate::bitsliced::{block_max, load, planes_for, BlockCounter, LANES};
 use crate::error::{err, Result};
 use crate::knn::Histogram;
 use crate::matrix::{Bin, MatrixRef};
@@ -852,5 +852,160 @@ impl<'a> IndexView<'a> {
 impl std::fmt::Debug for IndexFile {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "IndexFile({:?}, {:?}, rows {}, groups {}, bytes {})", self.layout, self.grouping, self.rows, self.groups, self.file_bytes)
+    }
+}
+
+// ------------------------------------------------------------------------------------------------
+// Exact per-app maxima (offline historical similarity; `experiments/android-historical-similarity`).
+
+/// Bits of the 64 rows starting at `row0` that fall inside `[lo, hi)`.
+#[inline(always)]
+fn range_word(row0: usize, lo: usize, hi: usize) -> u64 {
+    let (a, b) = (lo.max(row0), hi.min(row0 + 64));
+    if a >= b {
+        0
+    } else {
+        let n = b - a;
+        (if n == 64 { u64::MAX } else { (1u64 << n) - 1 }) << (a - row0)
+    }
+}
+
+impl<'a> IndexView<'a> {
+    /// Exact maximum match count per app, for every query, by exhaustive evaluation of every reference row:
+    /// no k-stop or other pruning (a global top-k can miss an app's maximum). Reference rows must be grouped
+    /// by app: app `a` is rows `bounds[a]..bounds[a + 1]` (`bounds` is nondecreasing, starts at 0 and ends at
+    /// `rows`). Returns `(maxima, valid)`: `maxima[q * apps + a]` is the largest number of features on which
+    /// query `q` equals a row of app `a` (0 for an app without rows), and `valid[q]` the query's number of
+    /// valid (non-missing) features. The index requires complete references, so every row shares exactly
+    /// `valid[q]` valid features with the query and the per-app similarity is `maxima / valid`.
+    /// `batch` queries share RRR block decoding; results do not depend on `batch` or on the layout.
+    pub fn app_max_batched<T: Bin>(&self, queries: MatrixRef<'_, T>, bounds: &[u64], rows: usize, batch: usize) -> Result<(Vec<u16>, Vec<u16>)> {
+        validate::query_matrix(queries, self.features)?;
+        if bounds.is_empty() || bounds[0] != 0 || *bounds.last().unwrap() as usize != rows || bounds.windows(2).any(|w| w[0] > w[1]) {
+            return err("bounds must be nondecreasing from 0 to the reference row count");
+        }
+        if rows > self.chunks * self.chunk_rows {
+            return err("bounds exceed the index rows");
+        }
+        let apps = bounds.len() - 1;
+        let batch = batch.max(1);
+        let nq = queries.rows();
+        let wpc = self.wpc();
+        let lanes_per_chunk = wpc / LANES;
+        let nplanes = planes_for(self.features);
+        let is_rrr = matches!(self.payload, Payload::Rrr(_));
+        let mut maxima = vec![0u16; nq * apps];
+        let mut valid_out = vec![0u16; nq];
+        let mut chunk_buf: Vec<u64> = Vec::new();
+        let mut slot = vec![usize::MAX; self.groups];
+        let mut counter = BlockCounter::new(nplanes);
+        let mut touched_of: Vec<Vec<(usize, u32)>> = Vec::with_capacity(batch);
+        let mut mult = vec![0u32; self.groups];
+        let mut union: Vec<usize> = Vec::new();
+        let block_rows = 64 * LANES;
+        for first in (0..nq).step_by(batch) {
+            let last = (first + batch).min(nq);
+            touched_of.clear();
+            union.clear();
+            for q in first..last {
+                let mut valid = 0u16;
+                let mut list: Vec<(usize, u32)> = Vec::new();
+                for (f, &v) in queries.row(q).iter().enumerate() {
+                    let v = v.get();
+                    if v < 0 {
+                        continue;
+                    }
+                    valid += 1;
+                    if v < self.counts[f] as i64 {
+                        let id = self.map[(self.offsets[f] + v as u32) as usize];
+                        if id != SENTINEL {
+                            if mult[id as usize] == 0 {
+                                list.push((id as usize, 0));
+                            }
+                            mult[id as usize] += 1;
+                        }
+                    }
+                }
+                for e in list.iter_mut() {
+                    e.1 = mult[e.0];
+                    mult[e.0] = 0;
+                    if slot[e.0] == usize::MAX {
+                        slot[e.0] = union.len();
+                        union.push(e.0);
+                    }
+                }
+                valid_out[q] = valid;
+                touched_of.push(list);
+            }
+            if is_rrr {
+                chunk_buf.resize(union.len() * wpc, 0);
+            }
+            // First app overlapping the current block (rows are scanned in order).
+            let mut app0 = 0usize;
+            for c in 0..self.chunks {
+                let chunk_start = c * self.chunk_rows;
+                if chunk_start >= rows {
+                    break;
+                }
+                if let Payload::Rrr(v) = self.payload {
+                    for (i, &g) in union.iter().enumerate() {
+                        let mut cur = v.cursor(((c * self.groups + g) * (self.chunk_rows / BLOCK)) as u64);
+                        for w in &mut chunk_buf[i * wpc..(i + 1) * wpc] {
+                            *w = cur.next_word();
+                        }
+                    }
+                }
+                for lb in 0..lanes_per_chunk {
+                    let r0 = chunk_start + lb * block_rows;
+                    if r0 >= rows {
+                        break;
+                    }
+                    let r1 = (r0 + block_rows).min(rows);
+                    while app0 < apps && bounds[app0 + 1] as usize <= r0 {
+                        app0 += 1;
+                    }
+                    for (bi, list) in touched_of.iter().enumerate() {
+                        let q = first + bi;
+                        counter.reset();
+                        for &(g, m) in list {
+                            let words: &[u64] = match self.payload {
+                                Payload::Plain(p) => {
+                                    let seg = c * self.groups + g;
+                                    &p[seg * wpc..(seg + 1) * wpc]
+                                }
+                                Payload::Rrr(_) => &chunk_buf[slot[g] * wpc..(slot[g] + 1) * wpc],
+                            };
+                            let x = load(words, lb * LANES, wpc);
+                            for _ in 0..m {
+                                counter.add(x);
+                            }
+                        }
+                        let planes = counter.finish();
+                        let out = &mut maxima[q * apps..(q + 1) * apps];
+                        let mut a = app0;
+                        while a < apps && (bounds[a] as usize) < r1 {
+                            let (lo, hi) = (bounds[a] as usize, bounds[a + 1] as usize);
+                            if hi > lo {
+                                let mut active = [0u64; LANES];
+                                for (i, w) in active.iter_mut().enumerate() {
+                                    *w = range_word(r0 + 64 * i, lo, hi);
+                                }
+                                if active.iter().any(|&w| w != 0) {
+                                    let mx = block_max(planes, active) as u16;
+                                    if mx > out[a] {
+                                        out[a] = mx;
+                                    }
+                                }
+                            }
+                            a += 1;
+                        }
+                    }
+                }
+            }
+            for &g in &union {
+                slot[g] = usize::MAX;
+            }
+        }
+        Ok((maxima, valid_out))
     }
 }

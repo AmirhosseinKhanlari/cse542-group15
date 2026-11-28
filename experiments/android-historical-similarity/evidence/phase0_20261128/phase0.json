@@ -1,0 +1,217 @@
+{
+  "started": "2026-11-28T05:01:24",
+  "python": "3.12.0",
+  "sklearn": "1.7.2",
+  "numpy": "1.26.4",
+  "platform": "macOS-15.8.3-arm64-arm-64bit",
+  "data_sha256": null,
+  "groups_sha256": "635a6899223897dc8ac2424eba7ad3c5368837b3a977b9ffac6f57feb82313eb",
+  "saved": {
+    "files": {
+      "app_disjoint.json": "2d2fe24f7c6aba5357df7e14be7d33677c1ed7bf1fdf5ed747bb69c7dc16a60d",
+      "app_disjoint_summary.json": "ca957d5ac30b166598cb6a49bc0a281b006dfec676be3f67cf362ca062f18c4d"
+    },
+    "recomputed": {
+      "replay_flows_from_batches": 1132166,
+      "confusion_matrix_from_batches": [
+        [
+          752164,
+          84972
+        ],
+        [
+          197493,
+          97537
+        ]
+      ],
+      "accuracy": 0.7505092009475642,
+      "precision": 0.5344229599636182,
+      "recall": 0.3306002779378368,
+      "f1": 0.40849857289142866
+    },
+    "checks": {
+      "confusion_matrix_matches_summary": true,
+      "metrics_match_summary": true,
+      "training_485936_579": true,
+      "replay_1132166_1225": true,
+      "rounded_75.05_53.44_33.06_40.85": true,
+      "n_estimators_100_seed_42": true,
+      "feature_count_57": true
+    },
+    "feature_names": [
+      "Protocol",
+      "Flow Duration",
+      "Total Fwd Packets",
+      "Total Backward Packets",
+      "Total Length of Fwd Packets",
+      "Total Length of Bwd Packets",
+      "Fwd Packet Length Max",
+      "Fwd Packet Length Min",
+      "Fwd Packet Length Mean",
+      "Fwd Packet Length Std",
+      "Bwd Packet Length Max",
+      "Bwd Packet Length Min",
+      "Bwd Packet Length Mean",
+      "Bwd Packet Length Std",
+      "Flow Bytes/s",
+      "Flow Packets/s",
+      "Flow IAT Mean",
+      "Flow IAT Std",
+      "Flow IAT Max",
+      "Flow IAT Min",
+      "Fwd IAT Total",
+      "Fwd IAT Mean",
+      "Fwd IAT Std",
+      "Fwd IAT Max",
+      "Fwd IAT Min",
+      "Bwd IAT Total",
+      "Bwd IAT Mean",
+      "Bwd IAT Std",
+      "Bwd IAT Max",
+      "Bwd IAT Min",
+      "Fwd Header Length",
+      "Bwd Header Length",
+      "Fwd Packets/s",
+      "Bwd Packets/s",
+      "Min Packet Length",
+      "Max Packet Length",
+      "Packet Length Mean",
+      "Packet Length Std",
+      "FIN Flag Count",
+      "SYN Flag Count",
+      "PSH Flag Count",
+      "ACK Flag Count",
+      "URG Flag Count",
+      "Down/Up Ratio",
+      "Average Packet Size",
+      "Init_Win_bytes_forward",
+      "Init_Win_bytes_backward",
+      "act_data_pkt_fwd",
+      "min_seg_size_forward",
+      "Active Mean",
+      "Active Std",
+      "Active Max",
+      "Active Min",
+      "Idle Mean",
+      "Idle Std",
+      "Idle Max",
+      "Idle Min"
+    ],
+    "partition_signature": {
+      "dataset_sha256": "a104b8b592d869a2542a1e56eeba86c07d1815cb3509ee75a9850673a663e72c",
+      "training_apps_sha256": "606ee58454e783804552c57dacaa5f2d5a2ce341ed5dcf548121f5652a47c72d"
+    },
+    "model_training_seconds": 170.24965278800005,
+    "model_bytes": 1240424147
+  },
+  "sklearn_behaviour": {
+    "max_samples_int_n_equals_none": true,
+    "n_jobs_4_equals_1": true,
+    "weighted_uses_same_bootstrap_indices": true,
+    "weighted_differs_from_unweighted": true,
+    "weight_scale_invariant": false
+  },
+  "load_training_seconds": 2.305585207999684,
+  "training": {
+    "flows": 485936,
+    "apps": 579,
+    "benign_flows": 359006,
+    "adware_flows": 126930,
+    "adware_apps": 32,
+    "packages": 574,
+    "nonfinite_cells": 0
+  },
+  "app_weights": {
+    "min": 0.06047032948599298,
+    "max": 7.843623391926135,
+    "mean": 1.0,
+    "effective_sample_size": 320241.0169525134,
+    "adware_weight_share": 0.0552677029360967,
+    "adware_flow_share": 0.26120723716703437,
+    "max_samples_int": 485936
+  },
+  "validation": {
+    "flows": 106105,
+    "apps": 121,
+    "adware_flows": 23086
+  },
+  "saved_model": {
+    "load_seconds": 1.226893791987095,
+    "class": "BaselineClassifier",
+    "params": {
+      "bootstrap": true,
+      "ccp_alpha": 0.0,
+      "class_weight": null,
+      "criterion": "gini",
+      "max_depth": null,
+      "max_features": "sqrt",
+      "max_leaf_nodes": null,
+      "max_samples": null,
+      "min_impurity_decrease": 0.0,
+      "min_samples_leaf": 1,
+      "min_samples_split": 2,
+      "min_weight_fraction_leaf": 0.0,
+      "monotonic_cst": null,
+      "n_estimators": 100,
+      "n_jobs": 1,
+      "oob_score": false,
+      "random_state": 42,
+      "verbose": 0,
+      "warm_start": false
+    },
+    "feature_names_match": true,
+    "training_rows": 485936,
+    "tree_nodes": 15504786,
+    "tree_array_bytes": 1240382880,
+    "app_partition_signature_matches_results": true
+  },
+  "rss_after_saved_model_bytes": 1886814208,
+  "reproduced": {
+    "fit_seconds": 117.18967400002293,
+    "rows": 485936,
+    "weighted": false,
+    "sklearn": "1.7.2",
+    "params": {
+      "bootstrap": true,
+      "ccp_alpha": 0.0,
+      "class_weight": null,
+      "criterion": "gini",
+      "max_depth": null,
+      "max_features": "sqrt",
+      "max_leaf_nodes": null,
+      "max_samples": null,
+      "min_impurity_decrease": 0.0,
+      "min_samples_leaf": 1,
+      "min_samples_split": 2,
+      "min_weight_fraction_leaf": 0.0,
+      "monotonic_cst": null,
+      "n_estimators": 100,
+      "n_jobs": 4,
+      "oob_score": false,
+      "random_state": 42,
+      "verbose": 0,
+      "warm_start": false
+    },
+    "n_samples_bootstrap": 485936,
+    "tree_nodes": 15518618,
+    "tree_array_bytes": 1241489440,
+    "validation_probabilities_identical": false,
+    "training_sample_probabilities_identical": false,
+    "max_abs_difference": 0.26,
+    "tree_nodes_equal": false
+  },
+  "validation_at_0.5_exploratory": {
+    "confusion_matrix": [
+      [
+        74604,
+        8415
+      ],
+      [
+        17015,
+        6071
+      ]
+    ],
+    "note": "validation was used historically to choose the model and the 0.20 threshold; reported only as a reproduction record, not as an evaluation"
+  },
+  "python_maxrss_bytes": 3197173760,
+  "finished": "2026-11-28T05:03:31"
+}
