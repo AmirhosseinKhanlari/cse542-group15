@@ -1,5 +1,7 @@
 # M4-M final handoff (account switch, 2026-11-28)
 
+> **Historical record (2026-11-28, `fdea671`–`6a320ca`); not maintained.** Current priorities: [research roadmap](research-roadmap.md). Numbers: [M4-M1-RESULTS.md](../../experiments/cesnet-tls22/M4-M1-RESULTS.md). Git: [upstream integration plan](upstream-integration-plan.md). Errata: `fdea671` is a merge that also adds files present in neither parent (this page, M4-M1-RESULTS.md, MST-gate and run-2 provenance evidence); the RRR decoder rate is 64–66 MB/s in run 2 (34–40 MB/s was run 1 under host load); test counts are as of `fdea671` (HEAD `200163d` adds `tests/appmax.rs`); the outstanding-work order below is superseded (decoder profiling and the fixed-budget comparison come first, M4-Q2 is optional).
+
 This page is for resuming the CESNET-TLS22 memory-efficiency work from a fresh session or account without repeating it. Read it first, then [PLAN.md](../../experiments/cesnet-tls22/PLAN.md) §0.
 
 ## Repository state

@@ -4,12 +4,13 @@ The question is whether exact historical similarity to **other applications** ad
 
 | Contribution | What | Status |
 | --- | --- | --- |
-| A (systems) | Exact, memory-efficient per-app maximum retrieval over categorical (binned) flows: Rust plain bitmaps and the M4-M1 class-grouped RRR index, with no pruning | Implemented and tested; measured in the pilot and on the full reference |
-| B (evidence for RF) | Lift from the classes of the reference *apps* that a flow closely matches, combined with the RF probability by a small fixed logistic model | Implemented; **exploratory pilot only**, not confirmatory (see [RESULTS.md](RESULTS.md)) |
+| Systems (project track A) | Exact, memory-efficient per-app maximum retrieval over categorical (binned) flows: Rust plain bitmaps and the M4-M1 class-grouped RRR index, with no pruning | Implemented and tested; measured in the pilot and on the full reference |
+| Auxiliary score for the RF (project track C, exploratory) | Lift from the classes of the reference *apps* that a flow closely matches, combined with the RF probability by a small fixed logistic model | Implemented; **exploratory pilot only**, not confirmatory (see [RESULTS.md](RESULTS.md)) |
 
 - **Protocol** (frozen before any held-out label was examined): [docs/plans/offline-historical-similarity.md](../../docs/plans/offline-historical-similarity.md).
 - **Implementation details:** [IMPLEMENTATION.md](IMPLEMENTATION.md).
 - **Results:** [RESULTS.md](RESULTS.md).
+- **Next (approved once, not run):** [external exploratory check protocol (draft)](EXTERNAL-CHECK-PROTOCOL.md).
 
 ## Layout
 

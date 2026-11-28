@@ -1,12 +1,12 @@
 # Offline historical similarity for Android adware RF (plan and frozen protocol)
 
-**Status (2026-11-28):** Phase 0 and the Phase 1 pilot are complete. Results are in [`experiments/android-historical-similarity/RESULTS.md`](../../experiments/android-historical-similarity/RESULTS.md). The full out-of-fold (OOF) run has **not** been launched. It waits for a cost report and approval. The pilot's ML findings are **exploratory**. The lift gain depends on the per-app cap and is not significant for PR-AUC, and the training data contain only nine adware families. The main ML experiment keeps the uncompressed exact backend; compressed RRR is limited to the memory-equivalence check (P16).
+**Status (2026-11-28):** Phase 0 and the Phase 1 pilot are complete. Results are in [`experiments/android-historical-similarity/RESULTS.md`](../../experiments/android-historical-similarity/RESULTS.md). A full out-of-fold (OOF) run over the same 579 apps is **not planned** (RESULTS.md §10). **Approved next steps (2026-11-28), in order:** a recording-session overlap analysis; a training-only freeze of the complete pipeline; owner review of the frozen protocol and the overlap analysis; then **one** disclosed exploratory check on the detector-calibration group ([draft protocol P18–P30](../../experiments/android-historical-similarity/EXTERNAL-CHECK-PROTOCOL.md)). The RF stays unchanged and similarity remains an optional offline auxiliary score through the existing P11 combiner; no new combiner, classifier or TAGE; separate from PSI and retraining. **Recording-session confound:** 28 of the pilot's 32 held-out adware apps share a recording day with a same-family reference app (median 1.44 h); no session identifiers exist in the data. The pilot's ML findings are **exploratory**. The lift gain depends on the per-app cap and is not significant for PR-AUC, and the training data contain only nine adware families. The main ML experiment keeps the uncompressed exact backend; compressed RRR is limited to the memory-equivalence check (P16).
 
 **Research question:** can exact historical similarity across *independent applications* add predictive information to a Random Forest for **offline** network-traffic classification?
 
 **Contributions:**
-- **A (systems):** memory-efficient exact categorical per-app maximum retrieval. It stands on its own, whatever the classification outcome.
-- **B (application-level evidence for RF):** tested here and possibly negative.
+- **Systems part (project track A):** memory-efficient exact categorical per-app maximum retrieval. It stands on its own, whatever the classification outcome.
+- **Auxiliary-score question (project track C, exploratory):** tested here and possibly negative.
 
 **Not claimed:**
 - real-time serving;
@@ -29,7 +29,7 @@
 | # | Decision |
 | --- | --- |
 | P1 | **App** = capture (`app_id`). This is the unit of retrieval aggregation and of every app-level metric. **Folds are grouped by package** (`pipeline.app_groups.package_id`), so the 5 packages with two training captures never span reference and query |
-| P2 | **Primary evaluation:** app-grouped CV within the 579 training captures. 5 outer folds; 4 inner folds inside each outer-training set. Stratified by class at package level: within each class, packages are sorted by `sha256("{seed}:{package}")` and assigned round-robin. Seed `20261128`; inner seed `20261128-inner-{o}`. **v3 replay** (320 captures, readable) is supplementary only, disclosed as previously examined, and **not** part of the pilot |
+| P2 | **Primary evaluation:** app-grouped CV within the 579 training captures. 5 outer folds; 4 inner folds inside each outer-training set. Stratified by class at package level: within each class, packages are sorted by `sha256("{seed}:{package}")` and assigned round-robin. Seed `20261128`; inner seed `20261128-inner-{o}`. **v3 replay** is **not** used for this question: it has had at least 14 earlier label-reading analyses, and all 18 of its known-family adware captures share a recording day with a same-family training capture (median 1.28 h). *(Amended 2026-11-28; the original text allowed it as a disclosed supplementary check.)* |
 | P3 | **RF:** the baseline settings above, with `n_jobs=4` (per-tree seeds don't depend on `n_jobs`; Phase 0 checks this on a small forest). **App-weighted control (exactly one):** `w_i = 1/n_flows(app_i)`, normalized to mean 1, `max_samples = n_train` (an integer equal to the unweighted draw count), everything else unchanged |
 | P4 | **Isolation:** for every fold, the retrieval reference holds exactly the flows of the apps that trained that fold's RF; queries come only from held-out apps. Inner folds are app- (package-) disjoint. Outer: RF on all outer-training apps, reference = exactly those apps, queries only from the outer held-out apps |
 | P5 | **Quantization:** `drift_detection.drift_psi.fit_reference` decile edges, fitted on the fold's reference flows only. `bin_indices` for reference and queries (−1 = NaN/inf = missing). Constant features are dropped by `fit_reference`, so the binned width F' ≤ 57 |
@@ -56,4 +56,7 @@
 - [x] Phase 0: artifact verification, RF reproduction against the saved model, sklearn inspection, app-weight statistics. **Outcome:** the saved metrics are verified from their per-batch records. The retrained RF has the same data hash, seeds, bootstrap and first 2,489 nodes of tree 0, but it is **not bit-identical**: a deep near-tie is resolved differently (AP 0.3665 vs 0.3666 and 97.4% decision agreement on validation flows). Evidence: `experiments/android-historical-similarity/evidence/phase0_20261128/`.
 - [x] Pilot (10K outer queries) including the compressed-vs-uncompressed check, memory and runtime, and a full-OOF cost estimate (2026-11-28; `evidence/pilot_20261128/`).
 - [x] RESULTS.md report items 1–10.
-- [ ] Full OOF run: **not launched.** It waits for a team decision. The pilot suggests adding independent adware apps rather than running a full OOF over the same 579 apps, and the analysis needs a memory-bounded rewrite first (RESULTS.md §10).
+- [–] Full OOF over the same 579 apps: **not planned** (decided 2026-11-28).
+- [ ] Recording-session overlap analysis (`scripts/session_overlap.py`, metadata only).
+- [ ] Training-only freeze (P18–P30) and freeze-manifest commit; owner review.
+- [ ] One detector-calibration external exploratory check. *(Earlier text:* Full OOF run: **not launched.** It waits for a team decision.*)* The pilot suggests adding independent adware apps rather than running a full OOF over the same 579 apps, and the analysis needs a memory-bounded rewrite first (RESULTS.md §10).

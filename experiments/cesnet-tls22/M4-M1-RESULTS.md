@@ -256,7 +256,7 @@ Run 2 (fair phase and `rrr_classes` runs), tight configuration, against a 1M-row
 
 ## 11. Recommendation
 
-- **Adopt the streaming loader in every arm.** It is the largest single memory saving (−57 to −62% against the existing loader), costs nothing in query speed, and makes construction effectively independent of input size.
+- **Adopt the streaming loader in every arm.** It is the largest single memory saving (−57 to −62% against the existing loader; about 79% of the total −73/−78% query-RSS reduction, with RRR adding −36/−38% over streamed plain bitmaps). *Correction (2026-11-28):* it is not free in query speed. On FS-A the streamed plain arm ran 1,684 q/s against Ck's 2,845 (1.6–1.7× slower, `evidence/m4m1_20261128/report/tables.md`); the comparison also changes the index code (`BitmapKnnIndex` → `mantis.rs` plain), so loader and layout are confounded, and FS-B is inconclusive under high variance. Construction memory was measured at 1M rows only; independence from input size is argued from the code, not measured.
 - **For memory-bound offline analysis, use the class-grouped RRR index**: `rrr_classes`, or equivalently `mantis`, since abundance ordering adds nothing. It fits about 1.8× more history in a fixed RAM budget, exactly. Expect batch windows of hours for FS-B-sized feature sets, and prefer batched queries.
 - **Next, in order:**
   1. Decoder speed: table-driven RRR block decode, which bounds the batch window.

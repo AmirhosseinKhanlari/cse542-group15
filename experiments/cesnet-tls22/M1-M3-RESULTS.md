@@ -1,6 +1,6 @@
 # CESNET-TLS22 M1–M3: acquisition, bounded preprocessing and the redundancy gate
 
-**Status:** completed 2026-11-27 on the existing Colima Linux VM. Nothing here is committed. Raw and staged data live outside the repository. Small evidence files are in [`evidence/m1_m3_20261127/`](evidence/m1_m3_20261127/). Dataset provenance is in [DATASET.md](DATASET.md); the design is in [PLAN.md](PLAN.md).
+**Status:** completed 2026-11-27 on the existing Colima Linux VM. Committed in `eccd163`. Raw and staged data live outside the repository. Small evidence files are in [`evidence/m1_m3_20261127/`](evidence/m1_m3_20261127/). Dataset provenance is in [DATASET.md](DATASET.md); the design is in [PLAN.md](PLAN.md).
 
 **No index was benchmarked.** Persistent sizes below are exact `arrays()` byte counts of the existing layouts, computed from measured token and color counts. At 30K they were cross-checked against actually built Python and Rust indexes. Construction, temporary-allocation, in-memory-index and query memory were **not measured** in this milestone (§8).
 

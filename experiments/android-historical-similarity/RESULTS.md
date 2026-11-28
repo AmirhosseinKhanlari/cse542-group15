@@ -174,6 +174,7 @@ The calibrated models are more conservative at 0.5. They trade recall for a lowe
 **Generalization limits:**
 - **Few adware apps:** 32, so each outer fold has 6–7 held-out adware apps.
 - **Family overlap:** held-out adware apps share families with reference apps. There are only **nine training adware families** (2–5 apps each), so the family-level sample size is 9. Similarity to same-family apps is legitimate "known family" evidence, but it says nothing about unseen families: Selfmite is absent from training.
+- **Recording-session confound (found 2026-11-28, metadata only):** 28 of the 32 held-out adware apps were recorded on the same day as a same-family reference app (median gap 1.44 h). Each family was recorded as back-to-back captures on 13–16 June 2017 and benign captures start on 16 June or later, so the pilot's known-family gains cannot be separated from a recording-session fingerprint. No session identifiers exist in the cleaned data. Details: [EXTERNAL-CHECK-PROTOCOL.md §1](EXTERNAL-CHECK-PROTOCOL.md).
 - **Reference size shift:** inner references hold about 3/4 of the outer-training apps, so the combiners are trained on L and S_global computed against smaller references than they are applied to.
 
 ## 8–9. Systems (contribution A)
@@ -246,9 +247,7 @@ Maxima and valid counts are identical in both variants.
 - **What a full OOF would and wouldn't fix:** it removes flow-sampling noise, but the CIs above come from resampling **apps**, and a full OOF adds no apps. With 32 adware apps, the app-level uncertainty would stay about where it is.
 - **The pilot signal:** a statistically real but small calibration gain from lift (permutation p = 0.010, consistent across folds). It is not robust to the size-bias control, and its ranking gain is not significant. There is also a small ranking gain from global similarity.
 - **What would reduce the uncertainty:** more independent adware apps.
-- **Possible next steps (a decision for the team):**
-  - add the detector-calibration group (450 captures, 25 adware) to the cross-fitting pool, with disclosure that it was used earlier for detector calibration;
-  - or evaluate the frozen pipeline once on v3 replay (320 captures, 20 adware, previously examined) as the supplementary check the plan allows.
+- **Decided next step (2026-11-28):** one disclosed exploratory check on the detector-calibration group (450 captures, 25 adware, same 9 families), after a training-only freeze and owner review; no pooling into cross-fitting, and v3 replay is not used for this question. See [EXTERNAL-CHECK-PROTOCOL.md](EXTERNAL-CHECK-PROTOCOL.md). *(Earlier options, superseded: pooling the detector-calibration group into cross-fitting, or one supplementary v3-replay evaluation.)*
 - **Not justified by this evidence:** more retrieval engineering. Retrieval is already about 2% of the memory and minutes of time.
 
 ## What this does not show

@@ -1,6 +1,6 @@
 # CESNET-TLS22 M4-Q: workload-dependent exact kNN retrieval (B, C, D, Ck, Dk)
 
-**Status:** completed 2026-11-28 on the existing Colima Linux VM. Nothing here is committed.
+**Status:** completed 2026-11-28 on the existing Colima Linux VM. Committed in `eccd163`.
 - Every trial is exact: **1,685 timed trials plus 20 heap-profile trials**.
   - Votes were checked for every evaluation query against an independent oracle.
   - On repetition 0, per-distance counts were checked up to each query's cutoff.
@@ -57,7 +57,7 @@ Arm letters follow `flow_distributed`'s backend names (`rust/flow_index/src/dist
 
 **Bw** (weighted row deduplication) was **not ported**. It is a separate hypothesis.
 
-### What was integrated (uncommitted)
+### What was integrated
 
 From `experiment/local-research-followups`:
 - **Ported, unchanged:** `rust/flow_index/src/bitmap_knn.rs`, byte-identical to `91f35cd`. It adds `histogram_kstop`, `retrieve_many_kstop` and `check_configs`, and leaves the baseline `histogram` and `retrieve_many` untouched.

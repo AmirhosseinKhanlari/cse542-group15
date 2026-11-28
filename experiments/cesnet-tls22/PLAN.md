@@ -1,16 +1,16 @@
 # CESNET-TLS22 memory-efficient indexing evaluation: architecture and plan
 
-**Status (updated 2026-11-27, after M1–M3):** M1–M3 are complete. §0 records the actual findings and the decision-gate outcome; [M1-M3-RESULTS.md](M1-M3-RESULTS.md) has every measurement and [DATASET.md](DATASET.md) the provenance.
+**Status (updated 2026-11-28, after M4-M1):** Current priorities and the evidence summary are in the [research roadmap](../../docs/plans/research-roadmap.md); §1–§16 below are the original design and are kept as written (historical), with §0 superseding them. M1–M3 are complete. §0 records the actual findings and the decision-gate outcome; [M1-M3-RESULTS.md](M1-M3-RESULTS.md) has every measurement and [DATASET.md](DATASET.md) the provenance.
 - Where a later section still carries an estimate or prediction, §0 and the inline **[M3 actual]** notes supersede it.
 - M4-Q (query performance of B, C, D, Ck, Dk) is complete; see §0.6 and [M4-Q-RESULTS.md](M4-Q-RESULTS.md).
 - M4-M (Mantis compression) stopped at its audit (§0.7). **M4-M1** then implemented a native Rust **Mantis-inspired, class-grouped RRR bitmap index** with streaming construction and heap/mmap loading (§0.8, [M4-M1-RESULTS.md](M4-M1-RESULTS.md)). CQF and Mantis-MST are not implemented.
-- The memory milestones M4–M8 are not started.
+- The §11 score-arm memory milestones M4–M8 were not run as specified; M4-Q and M4-M1 delivered their kNN-arm counterparts (§0.6, §0.8).
 - No existing index implementation, arm or default was changed.
-- Nothing is committed.
+- Committed on `experiment/cesnet-tls22-worktree` (`eccd163` … `6a320ca`, pushed to `upstream`); not merged to `main` (see the [upstream integration plan](../../docs/plans/upstream-integration-plan.md)).
 
 The original plan was written at `3dc623c`.
 
-**Branch note:** the task names `experiment/cesnet-tls22-evaluation`. That branch is checked out in the main checkout (`cse542-group15`). This file was written in the worktree branch `experiment/cesnet-tls22-worktree`, which is at the same commit. Merge or cherry-pick it into the evaluation branch before implementation starts.
+**Branch note (updated 2026-11-28):** the implementation is on `experiment/cesnet-tls22-worktree`. `experiment/cesnet-tls22-evaluation` diverged (`97dd194`, an unaudited `rust/exact_diagnostic` side commit on `3dc623c`) and is not part of the stack.
 
 ## Evidence tags
 
