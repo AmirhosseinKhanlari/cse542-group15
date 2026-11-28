@@ -1,13 +1,14 @@
 # Historical kNN familiarity versus PSI on CESNET-TLS22: protocol v2
 
-**Status (2026-11-28): protocol v2 approved and implemented; 100K pilot running. Revised after an external review ([RESPONSE-TO-GEMINI.md](RESPONSE-TO-GEMINI.md))
-and label-free diagnostics ([RESULTS.md](RESULTS.md)). The OOD pilot has not been run.** Protocol v1 (§12,
-commit `9bc3fc2`) is superseded and kept for the record. Two blockers remain:
+**Status (2026-11-28): protocol v2 approved and implemented; 100K pilot scored (all exactness checks passed);
+gate results in [RESULTS.md](RESULTS.md).** Revised after an external review
+([RESPONSE-TO-GEMINI.md](RESPONSE-TO-GEMINI.md)) and label-free diagnostics. Protocol v1 (§12, commit `9bc3fc2`)
+is superseded and kept for the record.
 
-- **Paper:** the full text of Zion et al. (2026) could not be retrieved; the publisher returned HTTP 403 and there
-  is no preprint. [PAPER-REVIEW.md](PAPER-REVIEW.md) separates abstract-level facts from claims still awaiting
-  the PDF. Nothing below depends on unverified paper details except the comparison table's paper column.
-- **Review:** only a summary of the external review was available; the full text was not received.
+- **Paper:** the 47-page SSRN preprint was read in full; see [PAPER-REVIEW.md](PAPER-REVIEW.md). The published
+  version was not accessible. Earlier brief-based claims are corrected there: the paper evaluates no MTA or
+  MIRAGE-2019 data, and its τ is not calibrated. Protocol v2 was not changed to imitate the paper (PAPER-REVIEW §5).
+- **Review:** only a summary of the external review has been received; the full text is still pending.
 
 Branch `experiment/psi-historical-familiarity-bitmap`, based on `dc438cd`. Commits: `fbc3162` (plan),
 `9bc3fc2` (v1 pre-registration).
@@ -18,10 +19,13 @@ surprise**, and beyond our **marginal PSI** drift detector?
 
 ## 1. Prior work and claims we avoid
 
-- **Zion, Dvir, Hajaj, Dubin, Filber (2026)**, *Computer Networks* 289:112739, doi:10.1016/j.comnet.2026.112739.
-  Per its abstract (via the authors' lab page): classification by HNSW retrieval of the nearest labelled
-  neighbour; OOD from the same retrieval step with a single global distance threshold; CESNET-TLS22 with 184
-  classes; OOD "up to 0.92 AUROC". See [PAPER-REVIEW.md](PAPER-REVIEW.md). The precursor is arXiv:2403.11206 (2024).
+- **Zion, Dvir, Hajaj, Dubin, Filber (2026)**, *Computer Networks* 289:112739, doi:10.1016/j.comnet.2026.112739;
+  read as the SSRN preprint ([PAPER-REVIEW.md](PAPER-REVIEW.md)). Flows are represented as 17 + N handcrafted
+  values or CNN/MLP embeddings. Each query is labelled by its single nearest neighbour in Elasticsearch HNSW
+  (m = 16, ef_construction = 100; num_candidates 10 for classification, 100 for OOD). OOD = L2 distance to the
+  nearest indexed vector above one global τ. On one day of CESNET-TLS22, OOD AUROC is 0.904 (CNN), 0.889 (MLP)
+  and 0.791 (handcrafted). τ is never calibrated: AUROC over a fixed score grid, plus Youden points read off
+  the evaluation data. The precursor is arXiv:2403.11206 (2024).
 - Nearest-neighbour-distance OOD is established methodology. **We claim no novelty for it**, and no literature
   review has been done.
 - **In-repository negative precedent:** [feature-overlap versus PSI](../../docs/developer/feature-overlap-feasibility.md)
@@ -30,22 +34,15 @@ surprise**, and beyond our **marginal PSI** drift detector?
 
 ## 2. Mapping to our system, by provenance
 
-Inherited = the paper's methodology; existing = engineering already in this repository; proposed = new here.
+The full verified table is [PAPER-REVIEW.md §4](PAPER-REVIEW.md). In short:
 
-| Aspect | Zion et al. 2026 (source) | Ours | Provenance |
-| --- | --- | --- | --- |
-| Flow representation | First few packets; handcrafted features and CNN/MLP embeddings (abstract). Exact dimensions: brief only, unverified | FS-B: 111 binned features (8 statistics, 14 flag columns, 89 PPI cells = first 30 packets × IPT/DIR/SIZE). FS-A: the 22 non-PPI features | Existing (M2 staging) |
-| Feature extraction | Learned or handcrafted continuous vectors | Historical deciles (`drift_psi.fit_reference` / `bin_indices`); no learning | Existing |
-| Retrieval | HNSW, approximate (abstract) | Exact bit-sliced plain bitmaps; full scan (`mantis_bench appmax`, bounds `[0, N]`) | Existing |
-| Distance | L2 (brief; unverified) | Mismatches over the query's valid features; integer, tie-heavy | Existing |
-| OOD score | Distance to the single nearest indexed vector (abstract: "same retrieval step") | d1 = exact minimum mismatch distance to any history row | **Inherited, adapted** |
-| Threshold | Single global threshold (abstract); how it is chosen is unverified | Global τ (paper-faithful), plus length-stratified τ because of the confound (§4) | Inherited plus **proposed** |
-| Class adaptation | Few-shot insertion without retraining | Not evaluated; the bitmap index is built by streaming but has no incremental-insertion API | Out of scope |
-| Memory | 1.2M flows in 171 MB vs 1,350 MB serialized RF (abstract) | FS-B plain bitmaps 62.8 MB payload at 1M rows (M4-M1); RRR not used here. Not comparable (different vectors) | Existing |
-| Baselines | RF (brief; definition unverified) | Flow-length rarity, marginal surprise S_NB, mean top-10 distance (§5) | **Proposed** |
-| PSI integration | None in the abstract | Same int8 batch feeds PSI and kNN; matched false-alarm comparison | **Proposed** |
+| Borrowed methodology (from the paper) | Existing engineering (this repository) | Our own design for this study |
+| --- | --- | --- |
+| Single-nearest-neighbour distance as the OOD score; one global threshold; threshold-free AUROC as the primary metric; unseen classes as OOD positives | Decile-binned CESNET features (M2); exact plain bit-sliced bitmap retrieval with streaming build (`mantis`, `appmax`, k-stop); categorical mismatch distance; PSI (`drift_psi`) | Exact recall-1 d1 instead of approximate HNSW; historical τ calibration on held-out days instead of evaluation-set thresholds; week-ahead temporal split; 5 app-holdout folds; within-exact-length AUROC; flow-length and marginal-surprise (S_NB) baselines; band-stratified τ; PSI comparison at matched false-alarm rates |
 
-**Numbers must not be compared across the two works** (different representation, metric, index and split).
+**Numbers must not be compared across the two works** (different representation, metric, index, split and
+threshold procedure). The paper's closest representation to ours, handcrafted features, is its weakest one for
+retrieval-based OOD.
 
 ## 3. CESNET compatibility and the earlier findings, re-verified
 
@@ -209,14 +206,14 @@ the 1M follow-up (≈ 550K queries over 5 folds) would take about 25 minutes sin
 
 ## 10. External datasets (assessment only; nothing downloaded)
 
-- **MTA:** a malware probe against a CESNET reference. The paper reportedly uses about 29,800 flows from seven
-  families (brief; unverified until the PDF is read). For our schema, PCAPs need a flow exporter matching
-  CESNET's fields (CESNET uses ipfixprobe), restricted to TLS flows, then binned with W-40 edges. That is
+- **MTA:** **the paper does not use MTA.** The earlier "about 29,800 flows from seven families" came from the
+  project brief and is not in the preprint. As a possible future probe of our own: PCAPs need a flow exporter
+  matching CESNET's fields (CESNET uses ipfixprobe), restricted to TLS flows, then binned with W-40 edges. That is
   mechanically possible. **Scientifically, it would mostly measure domain shift:** endpoint sandbox versus ISP
   backbone, different years and different client stacks. A high OOD rate would not show malware novelty unless a
-  **benign control from the same capture domain** shows a lower rate (difference in OOD rates). MTA offers no
-  systematic benign control. Defer.
-- **MIRAGE-2019:** benign Android apps only. It is a possible within-dataset replication of the app-holdout
+  **benign control from the same capture domain** shows a lower rate. MTA offers no systematic benign control.
+  Defer.
+- **MIRAGE-2019:** not used by the paper either. Benign Android apps only. It is a possible within-dataset replication of the app-holdout
   protocol, and conceivably a benign endpoint-domain control, but on a different platform than MTA's Windows
   hosts. Defer until CESNET results exist.
 
@@ -225,8 +222,8 @@ the 1M follow-up (≈ 550K queries over 5 folds) would take about 25 minutes sin
 d1 is discrete, tie-heavy and intrinsically length-dependent. The XS sampling is undocumented, and per-service
 collection sampling distorts frequencies. Apps are few in effective terms. OOD here means unseen service, not
 attack. Weekly change is included in every E result. Calibration and history are interleaved within W-40.
-Synthetic shifts are not physical traffic. The paper's protocol is unverified until the PDF is read, and only a
-summary of the external review was available.
+Synthetic shifts are not physical traffic. The paper was read as a preprint; the published version may differ.
+Only a summary of the external review was available.
 
 ## 12. Superseded: protocol v1 (commit `9bc3fc2`, never run)
 
