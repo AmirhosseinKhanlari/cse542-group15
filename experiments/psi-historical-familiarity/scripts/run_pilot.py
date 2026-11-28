@@ -172,7 +172,8 @@ def cmd_score(a):
 
 def pooled_table(prepared, scores):
     """One row per (fold, evaluated E flow): positives = the fold's held-out apps, negatives = apps in its H."""
-    cols = {k: [] for k in ('fold', 'app', 'day', 'L', 'y', 'd1', 'snb', 'top10', 'len', 'resid', 'd1_A', 'snb_A', 'len_A')}
+    cols = {k: [] for k in ('fold', 'rank', 'app', 'day', 'L', 'y', 'd1', 'snb', 'top10', 'len', 'resid', 'd1_A', 'snb_A',
+                            'len_A')}
     thr = {}
     excluded = {}
     for f in _folds(prepared):
@@ -183,7 +184,7 @@ def pooled_table(prepared, scores):
         use = cls != 'other'
         excluded[f] = int((~use).sum())
         L = arr['E_ppi_len'][use].astype(int)
-        for k, v in (('fold', np.full(use.sum(), f)), ('app', arr['E_app'][use]), ('day', arr['E_day'][use]), ('L', L),
+        for k, v in (('fold', np.full(use.sum(), f)), ('rank', arr['E_rank'][use]), ('app', arr['E_app'][use]), ('day', arr['E_day'][use]), ('L', L),
                      ('y', cls[use] == 'unknown'), ('d1', s['B_d1_E'][use].astype(float)), ('snb', s['B_snb_E'][use]),
                      ('top10', s['B_top10_E'][use]), ('len', length_rarity(arr['H_ppi_len'], L)),
                      ('resid', residualize(s['B_d1_E'][use], L, residual_model(s['B_d1_C1'], arr['C1_ppi_len']))),
@@ -534,9 +535,22 @@ def cmd_compare(a):
         prepared, scores = dirs.split(',')
         t, thr, _ = pooled_table(prepared, scores)
         runs.append((label, prepared, scores, t, thr))
+    # Pair on (fold, W-41 rank): a flow is 'other' (excluded) when its app is absent from H, which can change with
+    # the size of H. Only flows evaluated in every run enter the paired comparison; the rest are counted.
+    keys = [t['fold'].astype(np.int64) * 10**7 + t['rank'] for _, _, _, t, _ in runs]
+    common = keys[0]
+    for k in keys[1:]:
+        common = np.intersect1d(common, k)
+    dropped = {lab: int(len(k) - len(common)) for (lab, *_), k in zip(runs, keys)}
+    aligned = []
+    for (label, prepared, scores_dir, t, thr), k in zip(runs, keys):
+        order = np.argsort(k)
+        sel = order[np.isin(k[order], common)]
+        aligned.append((label, prepared, scores_dir, {c: v[sel] for c, v in t.items()}, thr))
+    runs = aligned
     base = runs[0][3]
     for label, _, _, t, _ in runs[1:]:
-        for k in ('fold', 'app', 'L', 'y'):
+        for k in ('fold', 'rank', 'app', 'L', 'y'):
             if not np.array_equal(t[k], base[k]):
                 raise SystemExit(f'{label}: evaluation rows differ from the base run ({k})')
     y, strata = base['y'], base['fold'] * 100 + base['L']
@@ -549,7 +563,8 @@ def cmd_compare(a):
             reps[key].append(A.value(w))
     reps = {k: np.asarray(v) for k, v in reps.items()}
     b0 = runs[0][0]
-    res = {'env': _env(), 'base': b0, 'n_boot': a.boot, 'runs': {}}
+    res = {'env': _env(), 'base': b0, 'n_boot': a.boot, 'paired_rows': int(len(common)),
+           'rows_not_in_every_run': dropped, 'runs': {}}
     for lab, prepared, scores_dir, t, thr in runs:
         r = {'within_length': point[lab], 'ci95': {k: boot_ci(reps[(lab, k)]) for k in scores},
              'd1_minus_snb': point[lab]['d1'] - point[lab]['snb'], 'd1_minus_snb_ci95': boot_ci(reps[(lab, 'd1')] - reps[(lab, 'snb')]),
