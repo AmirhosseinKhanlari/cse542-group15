@@ -54,7 +54,7 @@ def hwm_by_run(path):
     result = {}
     if path.exists():
         for p in json.loads(path.read_text())['processes']:
-            m = re.search(r'/(r\d+-[ABCD]-w\d+-\w+)/votes\.npy', ' '.join(p['cmdline']))
+            m = re.search(r'/(r\d+-[A-Za-z]+-w\d+-\w+)/votes\.npy', ' '.join(p['cmdline']))
             if m:
                 result[m.group(1)] = max(result.get(m.group(1), 0), p['vm_hwm_kib'])
     return result
@@ -236,6 +236,26 @@ def spark_section(root, by):
     return out
 
 
+def ablation_section(root):
+    runs = defaultdict(list)
+    for f in sorted((root / 'ablation').glob('*/trials.jsonl')):
+        build = f.parent.name.split('-')[0]
+        for line in f.read_text().splitlines():
+            r = json.loads(line)
+            if 'error' not in r:
+                runs[(r['population'], r['arm'], r['grid'], build)].append(r['qps'])
+    if not runs:
+        return []
+    flags = (root / 'build.txt').read_text().strip() if (root / 'build.txt').exists() else '?'
+    rows = []
+    for n, a, g in sorted({k[:3] for k in runs}, key=lambda k: (k[0], k[1], list(GRID).index(k[2]) if k[2] in GRID else 9, k[2])):
+        base, tuned = med(runs.get((n, a, g, 'baseline'), [])), med(runs.get((n, a, g, 'tuned'), []))
+        rows.append([population(n), a, GRID.get(g, g), fmt(base), fmt(tuned), fmt(tuned / base if base and tuned else None, 2)])
+    return ['### Build-flag ablation (single host, direct, alternating order per repetition)', '',
+            f'Baseline: portable x86-64 (no popcnt). Tuned: `{flags}`. Median verified queries/s.', '',
+            table(['Positions', 'Arm', 'Configuration', 'Baseline q/s', 'Tuned q/s', 'Tuned / baseline'], rows), '']
+
+
 def main(root):
     root = Path(root)
     lines = [f'## Rust retrieval on AWS: {root.name}', '']
@@ -247,8 +267,11 @@ def main(root):
                   f"{info.get('availability-zone', '?')}; CPU {cpu.group(1).strip() if cpu else '?'}.", '']
     tc = root / 'toolchain.txt'
     if tc.exists():
-        lines += ['Toolchain: ' + tc.read_text().splitlines()[0] + '.', '']
+        build = root / 'build.txt'
+        flags = build.read_text().strip() if build.exists() else 'RUSTFLAGS=<not recorded: portable x86-64 baseline>'
+        lines += ['Toolchain: ' + tc.read_text().splitlines()[0] + f'; build: `{flags}`.', '']
     lines += native_section(root)
+    lines += ablation_section(root)
 
     trials = load_trials(root)
     failed = root / 'failed_epochs.jsonl'
@@ -262,7 +285,7 @@ def main(root):
 
     pops = sorted({k[0] for k in by})
     arms = sorted({k[1] for k in by})
-    grids = [g for g in GRID if any(k[2] == g for k in by)]
+    grids = [g for g in GRID if any(k[2] == g for k in by)] + sorted({k[2] for k in by} - set(GRID))
 
     # Direct scaling with reference size.
     rows = []
@@ -273,7 +296,7 @@ def main(root):
                 if not rs:
                     continue
                 lat = [x / 1e6 for r in rs for x in r['batch_ns']]
-                rows.append([population(n), a, GRID[g], fmt(qps((n, a, g, 0, 200))),
+                rows.append([population(n), a, GRID.get(g, g), fmt(qps((n, a, g, 0, 200))),
                              fmt(med(r['worker.0.build_ns'] / 1e6 for r in rs), 2), fmt(med(r['worker.0.index_bytes'] for r in rs)),
                              fmt(med(r['ready_ns'] / 1e6 for r in rs), 1),
                              fmt(med(r['hwm_kib'] / 1024 if r['hwm_kib'] else None for r in rs), 1),
@@ -296,7 +319,7 @@ def main(root):
                     continue
                 vals = {w: qps((n, a, g, w, 200)) for w in (0, 1, 2, 4)}
                 sp = {w: vals[w] / base if vals[w] else None for w in (2, 4)}
-                rows.append([population(n), a, GRID[g], fmt(vals[0]), fmt(vals[1]), fmt(vals[2]), fmt(vals[4]),
+                rows.append([population(n), a, GRID.get(g, g), fmt(vals[0]), fmt(vals[1]), fmt(vals[2]), fmt(vals[4]),
                              fmt(sp[2], 2), fmt(sp[4], 2), fmt(sp[4] / 4 * 100 if sp[4] else None) + '%',
                              fmt(vals[0] / base if vals[0] else None, 2)])
     if rows:
@@ -315,7 +338,7 @@ def main(root):
                 vals = {w: qps((s * w, a, g, w, 200)) for w in (1, 2, 4)}
                 if vals[1] is None or not (vals[2] or vals[4]):
                     continue
-                rows.append([f'{s:,}', a, GRID[g], fmt(vals[1]), fmt(vals[2]), fmt(vals[4]),
+                rows.append([f'{s:,}', a, GRID.get(g, g), fmt(vals[1]), fmt(vals[2]), fmt(vals[4]),
                              fmt(vals[2] / vals[1] * 100 if vals[2] else None) + '%',
                              fmt(vals[4] / vals[1] * 100 if vals[4] else None) + '%'])
     if rows:
@@ -336,7 +359,7 @@ def main(root):
                         continue
                     e2e = med(r['end_to_end_ns'] / 1e6 for r in rs)
                     coord = med((r['serialize_ns'] + r['deserialize_ns'] + r['reduce_ns']) / 1e6 for r in rs)
-                    rows.append([population(n), a, GRID[g], w, fmt(med(r['request_bytes'] for r in rs)),
+                    rows.append([population(n), a, GRID.get(g, g), w, fmt(med(r['request_bytes'] for r in rs)),
                                  fmt(med(r['response_bytes'] for r in rs)),
                                  fmt(med((r['request_bytes'] + r['response_bytes']) / r['queries'] for r in rs), 1),
                                  fmt(e2e, 1), fmt(med(r['worker_compute_ns'] / 1e6 for r in rs), 1),
@@ -361,7 +384,7 @@ def main(root):
                     lat = [x / 1e6 for r in by.get((n, a, g, w, 1), []) for x in r['batch_ns']]
                     cells.append(f'{fmt(pct(lat, 50), 3)} / {fmt(pct(lat, 95), 3)}' if lat else '–')
                 if any(c != '–' for c in cells):
-                    rows.append([population(n), a, GRID[g], *cells])
+                    rows.append([population(n), a, GRID.get(g, g), *cells])
     if rows:
         lines += ['### Single-query latency (batch size 1, 2,000 sequential queries), p50 / p95 ms', '',
                   table(['Positions', 'Arm', 'Configuration', 'Direct', 'TCP-1', 'TCP-2', 'TCP-4'], rows), '']

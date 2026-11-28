@@ -6,7 +6,8 @@
 # Usage: scripts/aws_rust_bench.sh [--hosts 4] [--populations 30000,60000,120000,240000,480000,960000]
 #            [--strong 30000,240000,960000] [--weak 60000,240000] [--latency 30000,960000] [--workers 1,2,4]
 #            [--arms A,B,C,D] [--grids tight,broad,grid] [--reps 3] [--skip-native] [--skip-direct]
-#            [--skip-distributed] [--spark] [--spark-only] [--compare S3_RUN_URI] [--tag NAME]
+#            [--skip-distributed] [--spark] [--spark-only] [--compare S3_RUN_URI] [--target-cpu x86-64-v3]
+#            [--build-ablation 30000,960000] [--tag NAME]
 #
 # Reuses the existing harness unchanged: experiments.rust_native_stage / rust_matched_trials / rust_rss_profile
 # (single-host four-arm reproduction), scripts/benchmark_rust_distributed.sh prepare / audit / bench / summary
@@ -20,6 +21,9 @@
 #   2. Distributed: coordinator here, workers on separate hosts. Strong scaling: fixed total population, W =
 #      1, 2, 4. Weak scaling: fixed population per worker (--weak sizes per worker; W*size total).
 #      Batch-1 runs at --latency populations give single-query latency.
+#   --target-cpu CPU builds every Rust binary with RUSTFLAGS="-C target-cpu=CPU" (default: none, the portable
+#      x86-64 baseline without popcnt); --build-ablation POPS also builds the baseline and runs direct mode at POPS
+#      with both binaries, alternating their order per repetition (results under ablation/).
 #   3. --spark: the same layouts on a Spark standalone cluster started here (one executor core per worker host,
 #      as one Rust worker process per host): experiments/spark_knn.py, map = NumPy class-distance histograms
 #      per shard (the repository's oracle function), reduce = sum on the driver. --spark-only skips 1 and 2.
@@ -35,7 +39,7 @@ unset CSE542_ALLOW_FINAL_TEST
 
 hosts=4; populations=30000,60000,120000,240000,480000,960000; strong=30000,240000,960000; weak=60000,240000
 latency=30000,960000; wlist=1,2,4; arms=A,B,C,D; grids=tight,broad,grid; reps=3; tag=rust
-native=1; direct=1; distributed=1; spark=0
+native=1; direct=1; distributed=1; spark=0; target_cpu=; ablation=
 while [ $# -gt 0 ]; do
     case "$1" in
         --hosts) hosts=$2; shift 2 ;;
@@ -54,12 +58,16 @@ while [ $# -gt 0 ]; do
         --spark) spark=1; shift ;;
         --spark-only) spark=1; native=0; direct=0; distributed=0; shift ;;
         --compare) COMPARE=$2; shift 2 ;;
+        --target-cpu) target_cpu=$2; shift 2 ;;
+        --build-ablation) ablation=$2; shift 2 ;;
         *) sed -n '2,29p' "$0"; exit 2 ;;
     esac
 done
 words() { echo "${1//,/ }"; }
 populations=$(words "$populations"); strong=$(words "$strong"); weak=$(words "$weak"); latency=$(words "$latency")
-wlist=$(words "$wlist"); arms=$(words "$arms"); grids=$(words "$grids")
+wlist=$(words "$wlist"); arms=$(words "$arms"); grids=$(words "$grids"); ablation=$(words "$ablation")
+case "$target_cpu" in ''|[a-z0-9]*) ;; *) echo "--target-cpu: a CPU name such as x86-64-v3" >&2; exit 2 ;; esac
+[ -n "$ablation" ] && [ -z "$target_cpu" ] && { echo "--build-ablation needs --target-cpu" >&2; exit 2; }
 [ "$hosts" = 0 ] && distributed=0 && spark=0
 
 BUCKET=${BUCKET:-cse542-g15}
@@ -149,11 +157,29 @@ if ! command -v cargo >/dev/null; then
     source "$HOME/.cargo/env"
 fi
 { rustc -vV; cargo -V; } | tee "$root/toolchain.txt"
-cargo build --locked --release --quiet --manifest-path rust/flow_index/Cargo.toml --bins
+unset RUSTFLAGS
+if [ -n "$target_cpu" ]; then export RUSTFLAGS="-C target-cpu=$target_cpu"; fi
+echo "RUSTFLAGS=${RUSTFLAGS:-<none: portable x86-64 baseline>}" | tee "$root/build.txt"
+# Each flag set builds in its own target directory; the harness's fixed path (rust/flow_index/target/release) only
+# ever receives copies, so a swapped binary can never be mistaken by cargo for an up-to-date build.
+tdir=$HOME/rust-target-${target_cpu:-baseline}
+cargo build --locked --release --quiet --manifest-path rust/flow_index/Cargo.toml --bins --target-dir "$tdir"
+mkdir -p "$(dirname "$BIN")"
+cp "$tdir/release/flow_distributed" "$tdir/release/native_bench" "$(dirname "$BIN")/"
+cp "$tdir/release/flow_distributed" "$HOME/flow_distributed.tuned"
 sha256sum "$BIN" "$NB" | tee "$root/binaries.sha256"
+if [ -n "$ablation" ]; then   # the portable baseline, for the build-flag ablation only
+    env -u RUSTFLAGS cargo build --locked --release --quiet --manifest-path rust/flow_index/Cargo.toml \
+        --bin flow_distributed --target-dir "$HOME/rust-target-baseline"
+    cp "$HOME/rust-target-baseline/release/flow_distributed" "$HOME/flow_distributed.baseline"
+    sha256sum "$HOME/flow_distributed.tuned" "$HOME/flow_distributed.baseline" | tee -a "$root/binaries.sha256"
+    if cmp -s "$HOME/flow_distributed.tuned" "$HOME/flow_distributed.baseline"; then
+        echo "tuned and baseline binaries are identical: RUSTFLAGS had no effect" >&2; exit 1
+    fi
+fi
 
 echo "=== Tests"
-cargo test --locked --release --quiet --manifest-path rust/flow_index/Cargo.toml 2>&1 | grep -E "test result|FAILED|panicked" \
+cargo test --locked --release --quiet --manifest-path rust/flow_index/Cargo.toml --target-dir "$tdir" 2>&1 | grep -E "test result|FAILED|panicked" \
     | tee "$root/rust-tests.txt"
 if grep -q FAILED "$root/rust-tests.txt"; then echo "Rust tests failed" >&2; exit 1; fi
 "$py" -m unittest tests.test_rust_distributed tests.test_rust_distributed_bench 2>&1 | tail -3 | tee "$root/python-tests.txt"
@@ -227,6 +253,24 @@ if [ "$direct" = 1 ]; then
         fi
         sync_up
     done
+fi
+
+if [ -n "$ablation" ]; then
+    echo "=== Build-flag ablation (direct): baseline vs $target_cpu at $ablation"
+    mkdir -p "$root/ablation"
+    for ((rep = 0; rep < reps; rep++)); do
+        order="baseline tuned"; [ $((rep % 2)) = 1 ] && order="tuned baseline"
+        for b in $order; do
+            cp "$HOME/flow_distributed.$b" "$BIN"
+            for n in $ablation; do
+                scripts/benchmark_rust_distributed.sh bench --input "$inp/p$n" --out "$root/ablation/$b-N$n-r$rep" \
+                    --arms $arms --workers 0 --grids $grids --reps 1 --batch 200 | tail -1
+            done
+        done
+        sync_up
+    done
+    cp "$HOME/flow_distributed.tuned" "$BIN"
+    sha256sum -c --quiet <(echo "$(sha256sum "$HOME/flow_distributed.tuned" | cut -d' ' -f1)  $BIN")
 fi
 
 [ "$distributed" = 1 ] || [ "$spark" = 1 ] || exit 0

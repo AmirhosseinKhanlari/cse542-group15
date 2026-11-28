@@ -1,5 +1,11 @@
 # Rust retrieval on AWS: single host and 1/2/4 worker hosts
 
+**Build note (2026-11-28):** the 2026-11-27 runs below used the portable baseline build (no `popcnt`). A local
+check on an AVX-512 Xeon measured the `x86-64-v3` build 1.05-1.64× faster (native harness, 30K; B 1.5-1.6×, C/D
+tight 1.05-1.2×). Correctness, bytes, memory and the scaling pattern do not depend on it; absolute rates, latencies,
+backend ratios and the Rust/Spark ratios do. An EC2 rerun with `--target-cpu x86-64-v3 --build-ablation` is
+planned.
+
 **Status:** run on EC2 on 2026-11-27 ([results](#ec2-results-2026-11-27-cluster-spark-1127-0250)): 874 runs, all exact;
 Spark baseline on the same layouts ([results](#spark-baseline-ec2-results-2026-11-27-cluster-spark-1127-1644)): 42 runs, all
 exact, 19-38× slower than Rust B.
@@ -67,7 +73,17 @@ aws s3 cp s3://cse542-g15/results/rust_aws/<run>/summary.md -           # when d
 
 Options after `--autorun` (comma lists): `--hosts`, `--populations`, `--strong`, `--weak` (per worker),
 `--latency`, `--workers`, `--arms`, `--grids`, `--reps`, `--skip-native`, `--skip-direct`,
-`--skip-distributed`, `--spark`, `--spark-only`, `--compare`, `--tag`.
+`--skip-distributed`, `--spark`, `--spark-only`, `--compare`, `--target-cpu`, `--build-ablation`, `--tag`.
+
+**Build flags.** By default the crate is built with `cargo build --locked --release` and no `RUSTFLAGS`: the portable
+x86-64 baseline, **without `popcnt`**, which every hot loop needs. `--target-cpu x86-64-v3` builds every binary with
+`RUSTFLAGS="-C target-cpu=x86-64-v3"` (popcnt, AVX2, BMI; supported by every m7i host, so the master still builds once
+and the workers' SHA-256 check still holds); `build.txt` and every `environment.json` record which binary ran.
+`--build-ablation 30000,960000` also builds the baseline and runs direct mode with both binaries at those
+populations, alternating their order per repetition, into `ablation/` (summary table "Build-flag ablation"). Each
+flag set builds in its own target directory and the harness path only receives copies; the run stops if the two
+binaries are identical. Only the EC2 script changes: `Cargo.toml` and local builds are untouched. Never mix builds in
+one comparison table.
 
 **Estimate:** the first run took 0.71 h of script time plus about 10 minutes of setup on 5 × m7i-flex.large
 ($0.0958/h each), **about $0.5**; the 4 h limit caps a run at about $2.2.
@@ -79,6 +95,10 @@ four loopback addresses (a local sshd and `ubuntu` user standing in for worker h
 matched the oracle. Timings there are meaningless (one machine).
 
 ## Spark baseline (for the Spark / FAISS / native comparison)
+
+The FAISS side is an optional local backend so far ([FAISS kNN backend](faiss-knn.md)): exact on the certified
+4K/16K/30K workload and measured on one Mac beside the Rust arms. It is not part of this AWS harness and has not
+run on EC2.
 
 `--spark` adds, and `--spark-only` runs alone, a Spark standalone baseline on the same cluster, layouts, queries and
 grid: master and driver on the coordinator host, one Spark worker per worker host, **one executor core per
@@ -283,6 +303,8 @@ powered off by the master at the end of a run.
 - Single-query latency includes the coordinator's TCP round trip within one availability zone.
 
 ## Limitations of the setup
+
+- Build: the archived 2026-11-27 runs use the portable x86-64 build without `popcnt` (see the build note above).
 
 - m7i-flex.large is the only instance type used (free-plan eligible, enough memory for the 4.5 GiB admission
   guard); 2 vCPU per host and one worker process per host. "Flex" instances are not guaranteed full CPU at all
