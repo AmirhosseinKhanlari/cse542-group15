@@ -226,7 +226,7 @@ The 100K pilot passed the frozen gate (RESULTS.md §0):
 - 0 oracle mismatches;
 - calibration stable.
 
-Two findings must be resolved before the larger run:
+Two findings had to be resolved before the larger run (decisions in §10c):
 
 1. **There is no "1M" under protocol v2.** The history days (Mon/Tue/Wed/Sat) hold 635,030 of the 1M ranked
    W-40 rows. After removing each fold's held-out apps, at most **447,716–554,420** rows per fold are eligible. The
@@ -238,6 +238,40 @@ Two findings must be resolved before the larger run:
    first, for example calibrating batch thresholds on the pooled C1 ∪ C2 null with cross-day validation, or a
    randomized tie-break at τ. The threshold-free paired batch AUROC is unaffected and remains the primary batch
    result.
+
+## 10c. Scale-up evaluation (decisions of 2026-11-28; frozen before any scale-up scoring)
+
+**Decision 1 (reference size).** The sample is not re-drawn, and this is **not** a 1M evaluation. Temporal and
+application separation stay exactly as in §6.
+
+- **Primary (common cap):** H = the first **447,000** eligible W-40 ranks per fold (days Mon/Tue/Wed/Sat, fold apps
+  excluded). Hash-rank order is a fixed pseudo-random order, so the sample is deterministic. It is **nested**: it
+  contains the pilot's 100K H. The smallest fold has 447,716 eligible rows, so it uses 99.8% of them. Day and app
+  composition of each capped H is reported against its eligible pool.
+- **Secondary (scaling sensitivity):** H = all eligible rows per fold (447,716–554,420).
+- **Unchanged:** folds, per-fold edge refit (the edge-fit rows do not depend on H, so the bins are identical
+  across sizes), C1, C2, E and seeds. τ is recalibrated on C1 independently for each fold and each size.
+
+**Analyses** (descriptive; the stop gate applied to the 100K pilot only):
+
+- the per-flow metrics of §6.3 for d1, mean top-10, S_NB and length rarity;
+- app-cluster CIs and fold consistency;
+- per band and per exact length;
+- rules at controlled FPR and C2 calibration stability;
+- d1 versus mean top-10 (paired, app-cluster CI).
+
+**Stability as the index grows:** paired differences WL-AUROC(size) − WL-AUROC(100K) on the same E flows with
+shared app-cluster bootstrap draws. The signal is called **stable** if, at 447K, both gate criteria still hold
+(beyond length ≥ 0.05 with CI > 0.5; beyond S_NB ≥ 0.02 with CI > 0). The direction and size of the change
+are reported either way.
+
+**Resources:** appmax and k-stop throughput, index file and heap bytes, load time and peak RSS at each size.
+
+**Decision 2 (batch thresholds).** No threshold is changed post hoc, and random tie-breaking is not used as the
+operational fix. The threshold-free paired batch AUROC remains the batch evidence; it is also reported at 447K.
+**Thresholded PSI + kNN batch detection stays exploratory** until a separately pre-registered calibration
+protocol is validated on independent days. The independent-day false-alarm failure stands as documented
+(RESULTS §0.3).
 
 ## 11. Limitations
 

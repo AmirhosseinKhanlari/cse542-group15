@@ -112,6 +112,12 @@ both alarm on about 15–17% of batches (week shift).
 - Quadrants: 54 stable and familiar, 33 low-drift and unfamiliar, 12 drift and familiar, 0 drift and
   unfamiliar. The two signals fire on different days. This is complementary, but it is not evidence of usefulness.
 
+**Status of the batch-threshold result (decision of 2026-11-28):**
+- The thresholds are **not** adjusted post hoc, and random tie-breaking is not adopted as the operational fix.
+- The paired batch AUROC above stands as threshold-free evidence.
+- Thresholded PSI + kNN batch detection is **exploratory** until a separately pre-registered calibration protocol
+  is validated on independent days.
+
 ### 0.4 Controlled synthetic checks (fold 0; 40 batches each; NOT realistic traffic)
 
 | Manipulation | PSI bit-identical | Batch S_NB bit-identical | Rows length-consistent | Unfamiliar share of shuffled rows (before → after) | Batch alarms: PSI / kNN / combined |
