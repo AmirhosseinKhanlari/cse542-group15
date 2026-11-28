@@ -3,6 +3,7 @@
 **Status (updated 2026-11-27, after M1–M3):** M1–M3 are complete. §0 records the actual findings and the decision-gate outcome; [M1-M3-RESULTS.md](M1-M3-RESULTS.md) has every measurement and [DATASET.md](DATASET.md) the provenance.
 - Where a later section still carries an estimate or prediction, §0 and the inline **[M3 actual]** notes supersede it.
 - M4-Q (query performance of B, C, D, Ck, Dk) is complete; see §0.6 and [M4-Q-RESULTS.md](M4-Q-RESULTS.md).
+- M4-M (Mantis compression) stopped at its audit: the repository has no Mantis compression implementation or specification (§0.7, [M4-M-MANTIS-RESULTS.md](M4-M-MANTIS-RESULTS.md)).
 - The memory milestones M4–M8 are not started.
 - No existing index implementation, arm or default was changed.
 - Nothing is committed.
@@ -136,6 +137,24 @@ Full report: [M4-Q-RESULTS.md](M4-Q-RESULTS.md).
 - **Colors give no query-speed benefit:** geometric-mean D/C 0.975–1.025 and Dk/Ck 1.008–1.021. By code, D performs the same bitmap additions as C. D builds 1.8–1.9× slower.
 - **Memory (secondary):** zero construction temporaries in every arm. Process peak RSS is the same for every arm (213.6 MiB, FS-B 1M), set by loading the input.
 - **Caveat:** B has a per-row branch when r < F, which slows it near the median distance and inflates mid-radius bitmap speedups (`knn.rs:1097-1101`; inferred from code, not measured with counters).
+
+### 0.7 M4-M: Mantis compression audit (2026-11-28): blocked
+
+Every local, `origin` and `upstream` ref and every worktree was searched. None contains Mantis's compressed color-class representation (RRR/succinct bit vectors with rank/select, the CQF map) or any compressed-bitmap codec. What exists:
+- **Arm D:** Mantis-inspired color-class deduplication, with uncompressed bitmaps; benchmarked in M3 and M4-Q.
+- **An MST prototype:** on the unmerged branch `feature/mst-color-index`, over uint32 row-ID color lists. It was rejected on CIC: 7.7× slower, with no lower process memory.
+
+Neither was relabeled as Mantis, and no compression benchmark was run.
+
+**Analytic bound** (not a Mantis result): the zero-order entropy of the actual 1M bitmaps plus RRR-63 class bits.
+- FS-A: ≈ 59 bits/row, against 100 (D) and 128 (packed).
+- FS-B: ≈ 278 bits/row, against 459 (D) and 448 (packed).
+
+So succinct bit-vector compression of the existing bitmaps could plausibly save about 1.6–2×. Colors contribute almost nothing to that bound.
+
+**VM facilities:** cgroup v2 with the memory controller, a hard Docker `--memory` cap, no swap. Enforced budgets are available for a future run. Peak RSS today is set by loading the input (3–4× the index), so the loader must stream before any index compression can lower peak RSS.
+
+**Decision needed:** see §16, item 7.
 
 ## 1. Executive summary
 
@@ -788,3 +807,11 @@ Bytes per row come from §3.3 with `V ≈ 6F` (decile bins) [A, replaced by M3 m
    - **Why:** bitmap extraction cost scales with the number of classes and B's does not, so this is the condition most likely to remove the bitmap advantage under realistic kNN classification votes.
    - **Optional:** a branch-free bounded-radius variant of B as a separate arm, leaving B unchanged.
    - **Superseded:** the earlier M4-lite (`bounded` vs `bitmap-opt` heap profiling, score semantics) is superseded for the kNN arms by M4-Q's heap measurements. It remains available for the score arms.
+7. **After M4-M's audit (2026-11-28), the next milestone needs a decision.** "Mantis compression" is not defined or implemented in the repository. The recommended option is **M4-M1: succinct (RRR-63) compression of the existing C/D bitmaps, explicitly labeled as such and not as Mantis.** It would:
+   - be a dependency-free Rust implementation with exact reconstruction tests;
+   - compare Model A (resident compressed bitmaps, streaming block decode per query) with Model B (memory-mapped compressed blocks);
+   - run at 1M under cgroup budgets of, for example, 32, 64 and 128 MiB;
+   - be paired with a streaming input loader so that peak RSS reflects the index.
+
+   The alternatives are importing the published Mantis code (CQF and SDSL, C++, an external dependency) or evaluating the MST prototype on CESNET as MST. M4-Q2 (vote-class count) stays separate and deferred.
+

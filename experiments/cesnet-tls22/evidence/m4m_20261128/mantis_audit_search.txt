@@ -1,0 +1,65 @@
+# Mantis audit search, 2026-11-28T06:46Z, HEAD eccd163
+## refs searched (after git fetch upstream/origin)
+e2-stage0-part-a 93e3b8c
+e3-min 1a9d0a3
+experiment/adaptive-knn 09d1243
+experiment/aws-rust-integration 56e2f8a
+experiment/bitmap-index 8f6a8ac
+experiment/bitmap-knn 09d1243
+experiment/cesnet-tls22-evaluation 3dc623c
+experiment/cesnet-tls22-worktree eccd163
+experiment/faiss-baseline 17146c4
+experiment/index-optimization fdcc758
+experiment/knn e00d696
+experiment/local-research-followups 60dc3ad
+experiment/lsh-retrieval 3dc623c
+experiment/rust-knn-bitmap 1db2b7c
+experiment/rust-knn-evaluation 41a6114
+feature-set-comparison cf4ccdb
+feature/evidence-precheck 087982a
+feature/mst-color-index d8e4a2b
+integration/dataset-v2 aa08d07
+main 2c10339
+temporal-feasibility db88795
+origin 2c10339
+origin/aws-run d4bf533
+origin/aws-spark 17146c4
+origin/data-cleaning-v2 f86f66c
+origin/e2-stage0-part-a 93e3b8c
+origin/experiment/aws-rust-integration 56e2f8a
+origin/experiment/bitmap-index 8f6a8ac
+origin/experiment/bitmap-knn 09d1243
+origin/experiment/faiss-baseline 17146c4
+origin/experiment/index-optimization fdcc758
+origin/experiment/knn e00d696
+origin/experiment/lsh-retrieval 2c10339
+origin/experiment/rust-knn-bitmap 1db2b7c
+origin/experiment/rust-knn-evaluation 41a6114
+origin/feature-set-comparison b831aa5
+origin/feature/mst-color-index d8e4a2b
+origin/integration/dataset-v2 aa08d07
+origin/main 2c10339
+upstream e5ab5ab
+upstream/drift-detection 2227276
+upstream/experiment/cesnet-tls22-evaluation 3dc623c
+upstream/experiment/local-research-followups 60dc3ad
+upstream/experiment/lsh-retrieval 3dc623c
+upstream/main 1ceaf1b
+upstream/wenjun e5ab5ab
+## code files (*.py *.rs *.c *.cpp *.h *.hpp) matching mantis|RRR|sdsl|quotient filter|CQF|squeakr|roaring|EWAH|elias|succinct|minimum spanning|MST, path: refs
+experiments/cesnet_tls22_stats.py: refs/heads/experiment/cesnet-tls22-worktree
+experiments/mst_feasibility.py: refs/heads/feature/mst-color-index refs/remotes/origin/feature/mst-color-index
+pipeline/mst_color_retrieval.py: refs/heads/feature/mst-color-index refs/remotes/origin/feature/mst-color-index
+rust/flow_index/src/bin/flow_distributed.rs: refs/heads/experiment/aws-rust-integration refs/heads/experiment/cesnet-tls22-evaluation refs/heads/experiment/cesnet-tls22-worktree refs/heads/experiment/faiss-baseline refs/heads/experiment/local-research-followups refs/heads/experiment/lsh-retrieval refs/heads/main refs/remotes/origin/aws-spark refs/remotes/origin/experiment/aws-rust-integration refs/remotes/origin/experiment/faiss-baseline refs/remotes/origin/experiment/lsh-retrieval refs/remotes/origin/main refs/remotes/upstream/experiment/cesnet-tls22-evaluation refs/remotes/upstream/experiment/local-research-followups refs/remotes/upstream/experiment/lsh-retrieval
+## paths matching mantis|mst|compress|rrr|cqf|succinct|delta
+heads/feature/mst-color-index: docs/developer/mst-color-retrieval.md
+heads/feature/mst-color-index: experiments/benchmark_mst_color.py
+heads/feature/mst-color-index: experiments/mst_feasibility.py
+heads/feature/mst-color-index: pipeline/mst_color_retrieval.py
+heads/feature/mst-color-index: tests/test_mst_color_retrieval.py
+remotes/origin/feature/mst-color-index: docs/developer/mst-color-retrieval.md
+remotes/origin/feature/mst-color-index: experiments/benchmark_mst_color.py
+remotes/origin/feature/mst-color-index: experiments/mst_feasibility.py
+remotes/origin/feature/mst-color-index: pipeline/mst_color_retrieval.py
+remotes/origin/feature/mst-color-index: tests/test_mst_color_retrieval.py
+## uncommitted/untracked files of all worktrees: no matches
