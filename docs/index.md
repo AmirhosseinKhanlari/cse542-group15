@@ -12,6 +12,7 @@ This is the starting point for teammates. The current project studies **scalable
 | [Project evolution](plans/project-evolution.md) | Evidence behind the transition from classifier accuracy to replay and exact retrieval efficiency |
 | [AWS PSI and flow retrieval handoff](plans/flow-retrieval-agent-handoff.md) | EC2 PSI-first benchmark plan, retrieval subset, fixed-memory tests, and artifact transfer |
 | [Rust kNN AWS handoff](plans/rust-knn-aws-handoff.md) | Proposed native kNN integration, correctness and memory gates, and future distributed interfaces; not deployed |
+| [AWS follow-ups handoff](plans/aws-followups-handoff.md) | What is ready for EC2 from the local follow-ups (new arms, sweep points, per-shard compute, the real 60K reference), the build-flag ablation, a costed run matrix and how to collect comparable results |
 | [Revised AWS Rust integration plan](developer/aws-rust-integration-revised.md) | Current proposed architecture, local correctness gates and prioritized AWS evaluation; no launch authorization |
 | [Distributed Rust retrieval](developer/rust-distributed.md) | Physical shard format, local socket verification and native worker handoff |
 | [Original AWS Rust integration plan](developer/aws-rust-integration-plan.md) | Astra's historical complete plan; superseded where the revised plan differs |
@@ -64,6 +65,7 @@ This is the starting point for teammates. The current project studies **scalable
 | [AWS pipeline](developer/aws.md) | Frozen inputs in S3, code bundles, one EC2 instance per job, cost tables, the contract experiments keep for AWS, first cloud run results |
 | [Distributed PSI on Spark (AWS)](developer/aws-spark.md) | Multi-node EC2 Spark cluster: the handoff's PSI-first suite on the 130 development windows (exact parity with the sequential reference and the saved trace, 1/2/4 worker hosts; run 2026-11-26: all 52 runs exact) and the completed flows benchmark (variants S, D1-D4, 1/2/4 workers, x1/x10: D4 overtakes sequential between 1 and 2 workers) |
 | [Exact flow retrieval on AWS](developer/aws-retrieval.md) | The handoff's 18-trial EC2 subset (1,000 and 30,000 rows) and cgroup memory budgets on verified synthetic copies, plus the bounded brute-force plans; run 2026-11-26 |
+| [Local research follow-ups](developer/local-research-followups.md) | Factorial k/radius sweeps with located crossovers, opt-in k-aware bitmap extraction (Ck/Dk), weighted row deduplication over distinct (vector, label) pairs (Bw), guarded staging of an independent real 60K reference, and heap by phase (counting allocator); exact on synthetic fixtures and a 4K smoke run, not yet benchmarked at scale or on AWS |
 | [Rust retrieval on AWS](developer/aws-rust.md) | Native A-D backends on EC2: single-host reproduction and growing reference (30K real to 960K replicated), coordinator + 1/2/4 worker hosts over TCP, strong and weak scaling, communication, latency and peak memory; 874 runs, all exact (2026-11-27); Spark baseline on the same layouts: 42 exact runs, 19-38× slower than Rust B |
 
 ## Results

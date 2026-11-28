@@ -131,6 +131,14 @@ hardware may move or eliminate the crossover. Color deduplication lowers
 posting storage, but repeated additions mean its query-rate gain should not be
 attributed to a measured weighted-color optimization.
 
+**Follow-up (branch `experiment/local-research-followups`):** the extraction above
+evaluates every distance level with no stop on k. An opt-in k-aware variant
+(arms `Ck`/`Dk`, `BitmapKnnIndex::histogram_kstop`) stops once every configuration's
+cutoff is settled and keeps the votes exact; factorial k and radius sweeps locate
+the crossover instead of comparing endpoints. See
+[local research follow-ups](local-research-followups.md); the baseline arms and
+the results above are unchanged.
+
 **Separate RSS runs:** 5 ms external samples, 512 MiB sampled watchdog,
 one fresh process per arm/size, six-configuration grid. Raw timestamped
 samples and the exact phase markers are in

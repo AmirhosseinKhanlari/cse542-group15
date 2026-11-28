@@ -68,13 +68,22 @@ def point(key, rows):
                              med(lambda r: r['kstop_levels'] / queries(r) if r.get('kstop_levels') else None)]))
 
 
-def crossover(xs, first, second):
-    """(last x where first > second, next x where first <= second), or None if the sign never changes."""
+def crossings(xs, first, second):
+    """Every sign change of `first > second` along xs, as (x before, x after) pairs."""
     wins = [a > b for a, b in zip(first, second)]
-    for i in range(1, len(wins)):
-        if wins[i] != wins[i - 1]:
-            return xs[i - 1], xs[i], wins[0]
-    return None
+    return [(xs[i - 1], xs[i]) for i in range(1, len(wins)) if wins[i] != wins[i - 1]]
+
+
+def crossover(xs, first, second):
+    """(last x where the initial winner wins, next x where it loses, first > second initially) for the first sign
+    change, or None if the sign never changes."""
+    flips = crossings(xs, first, second)
+    return (*flips[0], first[0] > second[0]) if flips else None
+
+
+def noisy(xs, first, second):
+    flips = crossings(xs, first, second)
+    return f' The order changes {len(flips)} times along the sweep; compare the min–max ranges.' if len(flips) > 1 else ''
 
 
 def fmt(v, digits=0):
@@ -112,7 +121,8 @@ def section(points, sweep, fixed):
         else:
             lo, hi, first_wins = c
             lead, trail = (a, b) if first_wins else (b, a)
-            found.append(f'- {a} vs {b}: {lead} is faster up to {var} = {lo}; {trail} is faster from {var} = {hi}.')
+            note = noisy(common, [by[a, x]['qps_median'] for x in common], [by[b, x]['qps_median'] for x in common])
+            found.append(f'- {a} vs {b}: {lead} is faster up to {var} = {lo}; {trail} is faster from {var} = {hi}.{note}')
     if sweep == 'k' and all(('A', x) in by and ('B', x) in by for x in xs):
         resp = [(x, by['A', x]['resp_bytes_per_query'], by['B', x]['resp_bytes_per_query']) for x in xs]
         if all(r[1] is not None and r[2] is not None for r in resp):

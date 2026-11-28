@@ -289,7 +289,9 @@ def bench(args):
         'commit': revision(), 'binary_sha256': sha(BIN), 'platform': platform.platform(),
         'cpu_count': os.cpu_count(), 'ram_bytes': psutil.virtual_memory().total,
         'package': meta, 'batch': args.batch, 'profile': args.profile}, indent=2))
-    grids = dict(GRIDS)
+    # Sweep points are also valid --grids names (e.g. k128r57), so scripts/aws_rust_bench.sh can schedule
+    # them as fresh-worker TCP epochs without changes.
+    grids = {**GRIDS, **sweep_grids(['r', 'k'])}
     if args.configs:
         grids['custom'] = [tuple(map(int,c.split(':'))) for c in args.configs.split(',')]
         names = ['custom']
@@ -385,7 +387,8 @@ def main():
     b.add_argument('--arms',nargs='+',choices=ARMS,default=list('ABCD'),
                    help='A-D as archived; Ck/Dk (k-aware C/D) and Bw (weighted B) are experimental')
     b.add_argument('--workers',nargs='+',type=int,choices=[0,1,2,4],default=[0,1,2,4])
-    b.add_argument('--grids',nargs='+',choices=list(GRIDS),default=list(GRIDS))
+    b.add_argument('--grids',nargs='+',choices=[*GRIDS, *sweep_grids(['r', 'k'])],default=list(GRIDS),
+                   help='tight, broad, grid, or single sweep points such as k1r5 / k128r57')
     b.add_argument('--configs',help='custom k:r pairs separated by commas')
     b.add_argument('--sweep',nargs='+',choices=['r','k'],help='factorial sweeps: r at k=1 and/or k at r=57')
     b.add_argument('--batch',type=int,default=200)

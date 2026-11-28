@@ -27,6 +27,11 @@ class SweepScheduleTest(unittest.TestCase):
         self.assertIn('k1r57', both)
         self.assertEqual([c for c in configs if c[0] == 1], [(1, r) for r in (0, 1, 2, 3, 5, 8, 13, 21, 34, 57)])
         self.assertEqual(list(bench.sweep_grids(['k'])), [f'k{k}r57' for k, _ in bench.K_SWEEP])
+        # Sweep points are accepted as --grids names (scheduled one epoch at a time by the EC2 script).
+        with mock.patch('sys.argv', ['b', 'bench', '--input', 'x', '--out', 'y', '--grids', 'k128r57', 'tight']), \
+             mock.patch.object(bench, 'bench') as run:
+            bench.main()
+        self.assertEqual(run.call_args[0][0].grids, ['k128r57', 'tight'])
 
     def test_replicated_votes_still_follow_ceil_k_over_copies(self):
         # The oracle identity the sweep relies on for replicated populations.
@@ -51,6 +56,8 @@ class CrossoverReportTest(unittest.TestCase):
     def test_crossover_located_between_points(self):
         self.assertEqual(factorial_report.crossover([0, 1, 2, 3], [5, 4, 2, 1], [3, 3, 3, 3]), (1, 2, True))
         self.assertIsNone(factorial_report.crossover([0, 1], [5, 4], [1, 1]))
+        self.assertEqual(factorial_report.crossings([0, 1, 2, 3], [5, 1, 5, 1], [3, 3, 3, 3]), [(0, 1), (1, 2), (2, 3)])
+        self.assertIn('3 times', factorial_report.noisy([0, 1, 2, 3], [5, 1, 5, 1], [3, 3, 3, 3]))
 
     def test_report_end_to_end(self):
         rows = []
@@ -184,6 +191,19 @@ class NewArmsSocketTest(unittest.TestCase):
         self.assertEqual((meta['reference_kind'], meta['copies'], meta['population']), ('real', 1, 1500))
         np.testing.assert_array_equal(np.load(pkg / 'expected-grid.npy'),
                                       knn_oracle(self.ref, labels, self.q, bench.GRID))
+        # A real factorial sweep through bench() and the report, on the tiny package (direct and one TCP worker).
+        sweep = self.root / 'sweep'
+        args = argparse.Namespace(input=pkg, out=sweep, workers=[0, 1], arms=['A', 'B', 'Ck', 'Bw'], grids=['grid'],
+                                  configs=None, sweep=['k'], batch=200, reps=1, profile=False, endpoints=None)
+        with mock.patch.object(bench, 'guard', return_value=0), mock.patch.object(bench, 'revision', return_value='test'):
+            bench.bench(args)
+        records = [json.loads(l) for l in (sweep / 'trials.jsonl').read_text().splitlines()]
+        self.assertEqual(len(records), 2 * 4 * len(bench.K_SWEEP))
+        self.assertTrue(all(r['reference'] == 'real' and r['copies'] == 1 and len(r['configs']) == 1 for r in records))
+        self.assertTrue(all('worker.0.compute_ns' in r for r in records if r['w'] == 1))
+        with mock.patch('sys.argv', ['factorial_report', str(sweep), '--out', str(self.root / 'report')]):
+            factorial_report.main()
+        self.assertIn('Communication:', (self.root / 'report' / 'report.md').read_text())
         shard = pkg / 'w2' / 'worker-0001' / 'reference.npy'
         tampered = np.load(shard)
         tampered[3, 2] = (tampered[3, 2] + 1) % 3
