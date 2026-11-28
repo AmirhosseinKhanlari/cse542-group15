@@ -6,6 +6,7 @@ import argparse
 from contextlib import contextmanager, ExitStack
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import time
@@ -16,7 +17,8 @@ from experiments.benchmark_flow_retrieval import guard, load, sha
 from experiments.rust_native_stage import GRID
 
 ROOT = Path(__file__).resolve().parents[1]
-BIN = ROOT / 'rust/flow_index/target/release/flow_distributed'
+# FLOW_DISTRIBUTED_BIN selects another build (for example a scratch CARGO_TARGET_DIR or a RUSTFLAGS ablation).
+BIN = Path(os.environ.get('FLOW_DISTRIBUTED_BIN', ROOT / 'rust/flow_index/target/release/flow_distributed'))
 
 
 def command(name, **options):

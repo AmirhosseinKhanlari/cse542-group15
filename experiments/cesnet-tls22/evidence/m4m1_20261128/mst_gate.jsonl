@@ -1,0 +1,2 @@
+{"fs": "A", "classes": 100, "tokens_nonempty": 103, "mst_total_weight": 9783005, "mst_root_children": 64, "sum_class_sizes": 19000000, "mst_bits_per_row_global_width": 205.4, "mst_bits_per_row_chunk_local_width": 166.3, "delta_positions_per_row": 9.78}
+{"fs": "B", "classes": 459, "tokens_nonempty": 487, "mst_total_weight": 43419577, "mst_root_children": 228, "sum_class_sizes": 92661707, "mst_bits_per_row_global_width": 911.8, "mst_bits_per_row_chunk_local_width": 738.1, "delta_positions_per_row": 43.42}

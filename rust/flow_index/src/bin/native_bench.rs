@@ -29,7 +29,7 @@ use std::time::{Duration, Instant};
 use flow_index::npy::{self, Npy};
 use flow_index::{
     contiguous_shards, with_matrix, AnyIndex, ArrayRef, Bin, BitmapKnnIndex, Error, Histogram, KnnIndex, MatrixRef, Method, Params,
-    Result, RetrievalStats, Shard, Votes,
+    Result, RetrievalStats, Shard, Votes, WeightedKnnIndex, WeightedLayout,
 };
 
 // ------------------------------------------------------------------------------- counting allocator
@@ -90,28 +90,31 @@ fn heap_mark() -> usize {
 }
 
 /// A counted heap quantity, or -1 when the counting allocator is not compiled in (`--features profile-alloc`).
-/// (Ported from experiment/local-research-followups 91f35cd.)
+/// (From experiment/local-research-followups 91f35cd.)
 fn heap(bytes: usize) -> i64 {
     if cfg!(feature = "profile-alloc") { bytes as i64 } else { -1 }
 }
 
 // ------------------------------------------------------------------------------------- kNN arms
 
-/// The native kNN arms by name. `*-kstop` are the opt-in k-aware bitmap extractions ported from
-/// experiment/local-research-followups 91f35cd (Ck / Dk); the weighted arm (Bw) is deliberately not ported.
-const KNN_METHODS: [&str; 6] = [
+/// The native kNN arms by name. `*-kstop` are the opt-in k-aware bitmap extractions (Ck / Dk) and `weighted-*` the
+/// opt-in weighted row-dedup arms (Bw), all from experiment/local-research-followups (91f35cd, 6b3a55e).
+const KNN_METHODS: [&str; 8] = [
     "histogram",
     "partition",
     "bitmap-histogram",
     "color-bitmap-histogram",
     "bitmap-histogram-kstop",
     "color-bitmap-histogram-kstop",
+    "weighted-histogram",
+    "weighted-histogram-vectors",
 ];
 
 enum KnnArm {
     Packed(KnnIndex, Method),
     /// The flag selects the k-aware extraction.
     Bitmap(BitmapKnnIndex, bool),
+    Weighted(WeightedKnnIndex),
 }
 
 impl KnnArm {
@@ -124,6 +127,10 @@ impl KnnArm {
             "color-bitmap-histogram" => KnnArm::Bitmap(BitmapKnnIndex::new(r, counts, labels, classes, true)?, false),
             "bitmap-histogram-kstop" => KnnArm::Bitmap(BitmapKnnIndex::new(r, counts, labels, classes, false)?, true),
             "color-bitmap-histogram-kstop" => KnnArm::Bitmap(BitmapKnnIndex::new(r, counts, labels, classes, true)?, true),
+            "weighted-histogram" => KnnArm::Weighted(WeightedKnnIndex::new(r, counts, labels, classes)?),
+            "weighted-histogram-vectors" => {
+                KnnArm::Weighted(WeightedKnnIndex::with_layout(r, counts, labels, classes, WeightedLayout::Vectors)?)
+            }
             _ => return Err(Error(format!("unknown kNN method {method} (one of {})", KNN_METHODS.join(", ")))),
         })
     }
@@ -140,6 +147,7 @@ impl KnnArm {
             KnnArm::Packed(index, method) => index.retrieve_many(q, configs, *method, shards, stats),
             KnnArm::Bitmap(index, false) => index.retrieve_many(q, configs),
             KnnArm::Bitmap(index, true) => index.histogram_kstop(q, configs, Some(levels))?.votes(configs),
+            KnnArm::Weighted(index) => index.retrieve_many(q, configs),
         }
     }
 
@@ -151,6 +159,7 @@ impl KnnArm {
             KnnArm::Packed(index, _) => index.histogram(q, Some(radius)),
             KnnArm::Bitmap(index, false) => index.histogram(q, (radius as usize).min(q.cols())),
             KnnArm::Bitmap(index, true) => index.histogram_kstop(q, configs, None),
+            KnnArm::Weighted(index) => index.histogram(q, (radius as usize).min(q.cols())),
         }
     }
 
@@ -158,6 +167,7 @@ impl KnnArm {
         match self {
             KnnArm::Packed(i, _) => i.rows(),
             KnnArm::Bitmap(i, _) => i.rows(),
+            KnnArm::Weighted(i) => i.rows(),
         }
     }
 
@@ -166,22 +176,30 @@ impl KnnArm {
         match self {
             KnnArm::Packed(i, _) => flow_index::resident_bytes(&i.arrays()) + i.label_bytes(),
             KnnArm::Bitmap(i, _) => i.persistent_bytes(),
+            KnnArm::Weighted(i) => i.persistent_bytes(),
         }
     }
 
-    /// Bitmap posting groups (tokens or color classes); 0 for the packed arms.
+    /// Bitmap posting groups (tokens or color classes); 0 for the packed and weighted arms.
     fn posting_groups(&self) -> usize {
         match self {
-            KnnArm::Packed(..) => 0,
             KnnArm::Bitmap(i, _) => i.posting_groups(),
+            _ => 0,
         }
     }
 
-    /// Query scratch the index retains between calls (the bitmap arms allocate per call).
+    fn distinct_rows(&self) -> usize {
+        match self {
+            KnnArm::Weighted(i) => i.distinct_rows(),
+            _ => self.rows(),
+        }
+    }
+
+    /// Query scratch the index retains between calls (the bitmap and weighted arms allocate per call).
     fn scratch_bytes(&self) -> usize {
         match self {
             KnnArm::Packed(i, _) => i.scratch_bytes(),
-            KnnArm::Bitmap(..) => 0,
+            _ => 0,
         }
     }
 }
@@ -397,8 +415,8 @@ fn worker(args: &[String]) -> Result<()> {
             let start = Instant::now();
             let mut index = with_matrix!(&reference, |r| AnyIndex::build(method, r, &counts, Params::default()))?;
             m.put("build_ns", start.elapsed().as_nanos());
-            m.put("build_heap_peak_bytes", PEAK.load(Relaxed) - before_build);
-            m.put("index_heap_bytes", CURRENT.load(Relaxed) - before_build);
+            m.put("build_heap_peak_bytes", heap(PEAK.load(Relaxed).saturating_sub(before_build)));
+            m.put("index_heap_bytes", heap(CURRENT.load(Relaxed).saturating_sub(before_build)));
             m.put("persistent_bytes", flow_index::resident_bytes(&index.arrays()));
             phase_end(&mut m, "build");
             let before_query = heap_mark();
@@ -424,7 +442,7 @@ fn worker(args: &[String]) -> Result<()> {
                 Ok::<(), Error>(())
             })?;
             phase_marker("postquery");
-            m.put("query_heap_peak_bytes", PEAK.load(Relaxed) - before_query);
+            m.put("query_heap_peak_bytes", heap(PEAK.load(Relaxed).saturating_sub(before_query)));
             m.put("retained_scratch_bytes", index.scratch_bytes().map_or(-1, |b| b as i64));
             phase_end(&mut m, "query");
             for (&pos, &s) in singles.iter().zip(&single_scores) {
@@ -471,11 +489,17 @@ fn worker(args: &[String]) -> Result<()> {
             m.put("build_temporary_peak_bytes", heap(build_peak.saturating_sub(index_heap)));
             m.put("persistent_bytes", arm.persistent_bytes());
             m.put("posting_groups", arm.posting_groups());
+            m.put("distinct_rows", arm.distinct_rows());
             phase_end(&mut m, "build");
             if shard_count != 0 && !matches!(arm, KnnArm::Packed(..)) {
                 return Err(Error("only the packed arms support simulated shards".into()));
             }
             let shards = (shard_count > 0).then(|| contiguous_shards(arm.rows(), shard_count)).transpose()?;
+            if std::env::var_os("FLOW_BENCH_DROP_INPUT").is_some() {
+                // Opt-in: free the decoded reference so the steady-state heap is index + queries + output.
+                drop(reference);
+                m.put("input_dropped", true);
+            }
             m.put("steady_heap_bytes", heap(CURRENT.load(Relaxed)));
             let before_query = heap_mark();
             PHASE.store(2, Relaxed);

@@ -1,0 +1,35 @@
+# Run 2 provenance (captured 2026-11-28T08:59Z, while run 2 was running; before integrating local-research-followups)
+head 015b4afabe05fa4290bb7f945f2a8b16803231bd
+branch experiment/cesnet-tls22-worktree
+run1_binary_sha256 5b6ba2d14d20fafb46dc807cd92754d090515759c431c3d2a79ad16d145ee3b1
+run2_binary_sha256 37785f52c095bb0622d1acc7450d775f0411037aa2f8c750cf688119969595a6
+rustc 1.100.0 (0ef1bc386 2026-11-09); image rust:1.100.0-bookworm sha256:75d26c23c24cc6ea1cdabf0714a6bff8fd7bf3248716043fd7ae86dac7f41b94
+build: CARGO_TARGET_DIR=~/data/cesnet-tls22/rust-target cargo build --release --locked --offline --bin mantis_bench (no RUSTFLAGS, no features; counting allocator is always on in mantis_bench)
+runtime image: python:3.12-slim-bookworm sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+## git status --short
+ M docs/index.md
+ M experiments/cesnet-tls22/M4-M-MANTIS-RESULTS.md
+ M experiments/cesnet-tls22/PLAN.md
+ M rust/flow_index/src/lib.rs
+?? docs/plans/m4-m-final-handoff.md
+?? experiments/cesnet-tls22/M4-M1-RESULTS.md
+?? experiments/cesnet-tls22/M4-M1-RUST-PLAN.md
+?? experiments/cesnet-tls22/evidence/m4m1_20261128/
+?? experiments/cesnet_tls22_mantis_bench.py
+?? experiments/cesnet_tls22_mantis_report.py
+?? rust/flow_index/src/bin/mantis_bench.rs
+?? rust/flow_index/src/mantis.rs
+?? rust/flow_index/src/rrr.rs
+?? rust/flow_index/src/stream.rs
+?? rust/flow_index/tests/mantis.rs
+## sha256 of untracked source files
+41eb889977683dc48c799291420bdb72dc4c7fb9d30414bb180957302cb8e04b  docs/plans/m4-m-final-handoff.md
+17de88ffdb02d02cc7d5dd4da50f4caa383937e28a589d8074a6d2eff8d45105  experiments/cesnet-tls22/M4-M1-RESULTS.md
+255fac51691f622510917f643121827a595a935619ea090f7aa670eaf265469a  experiments/cesnet-tls22/M4-M1-RUST-PLAN.md
+741a410a6e1a65b2ccd7a7212ce50eda6cc96d7106d6ba7fc0f8645ae11674e6  experiments/cesnet_tls22_mantis_bench.py
+b4c34dbdc24d25f1db4d32e68f78b30d355c36bcad3af13c0bbb6789b9593d5e  experiments/cesnet_tls22_mantis_report.py
+17936553fe23693be93e2d452922320cdf9ac5a3f0d956f2dd101607abbdf682  rust/flow_index/src/bin/mantis_bench.rs
+5c1e2c34eaf626387255c91ce3afdbed18f8afcaeabab5f7cdc4b0a960977f3d  rust/flow_index/src/mantis.rs
+222c3fe383ac65062833eb23b59d207d4ac0f31dd5f56d26fc6ad6dc9457d315  rust/flow_index/src/rrr.rs
+35b977404a02c338bff42ebafb58b503f4c73ce4cf7bf03ad3fc5e4f7f9695fc  rust/flow_index/src/stream.rs
+790de8958c74127e307022a8ce28fb8a9abcd81b9cf9a707f92fbccdb7460799  rust/flow_index/tests/mantis.rs
