@@ -1,14 +1,12 @@
 # Rust retrieval on AWS: single host and 1/2/4 worker hosts
 
-**Build note (2026-11-28):** the 2026-11-27 runs below used the portable baseline build (no `popcnt`). A local
-check on an AVX-512 Xeon measured the `x86-64-v3` build 1.05-1.64× faster (native harness, 30K; B 1.5-1.6×, C/D
-tight 1.05-1.2×). Correctness, bytes, memory and the scaling pattern do not depend on it; absolute rates, latencies,
-backend ratios and the Rust/Spark ratios do. An EC2 rerun with `--target-cpu x86-64-v3 --build-ablation` is
-planned.
-
-**Status:** run on EC2 on 2026-11-27 ([results](#ec2-results-2026-11-27-cluster-spark-1127-0250)): 874 runs, all exact;
-Spark baseline on the same layouts ([results](#spark-baseline-ec2-results-2026-11-27-cluster-spark-1127-1644)): 42 runs, all
-exact, 19-38× slower than Rust B.
+**Status (2026-11-28):** headline results are the
+[`x86-64-v3` run](#ec2-results-x86-64-v3-build-2026-11-28-cluster-spark-1128-1419---headline) (1,018 runs, all exact).
+The [2026-11-27 run](#ec2-results-2026-11-27-cluster-spark-1127-0250-baseline-build) used the portable x86-64 build
+without `popcnt` (874 runs, all exact) and is kept as the baseline of the build-flag ablation: correctness, bytes,
+memory and the scaling pattern agree; absolute rates and latencies are 1.1-1.6× lower there. Spark baseline on the
+same layouts ([results](#spark-baseline-ec2-results-2026-11-27-cluster-spark-1127-1644)): 42 runs, all exact, 28-56×
+slower than Rust B with the tuned build.
 This runs the evaluation requested after the [native TCP implementation](rust-distributed.md) and its
 [local study](../experiment-results/rust-distributed-local.md), following the
 [revised AWS plan](aws-rust-integration-revised.md) where it applies. Algorithms, wire format, staging and
@@ -176,7 +174,82 @@ its packed and bitmap indexes, so the ratios measure the whole stack (framework 
 alone. Spark reads shards from local disk like Rust (no HDFS/S3 in the query path) and keeps them cached between
 batches; batch-1 latency uses 200 queries rather than 2,000.
 
-## EC2 results (2026-11-27, cluster `spark-1127-0250`)
+## EC2 results, `x86-64-v3` build (2026-11-28, cluster `spark-1128-1419`) - headline
+
+Same cluster shape, instance type, AMI, CPU, inputs, matrix and command as the 2026-11-27 run, plus
+`--target-cpu x86-64-v3 --build-ablation 30000,960000`; commit `615dcfc`, rustc 1.100.0. 0.74 h of script time
+(**about $0.45** with setup). Raw records: `s3://cse542-g15/results/rust_aws/rust-v3_spark-1128-1419_20261128_142155/`;
+summary in [`results/rust_aws/rust-v3_spark-1128-1419_20261128_142155/summary.md`](../../results/rust_aws/rust-v3_spark-1128-1419_20261128_142155/summary.md).
+**Correctness:** 108 native + 54 wire + 712 harness trials (480 TCP epochs) plus 144 ablation trials, 1,018 runs, all exact; 0 failed.
+Native 4-shard encoded bytes and all TCP response bytes are identical to the baseline-build run (bytes do not depend
+on the build).
+
+**Build-flag ablation on EC2** (direct, same host, the two binaries alternating per repetition; tuned / baseline
+queries/s, medians of 3):
+
+| Arm | 30K tight / broad / grid | 960K tight / broad / grid |
+| --- | --- | --- |
+| A partition | 1.54 / 1.33 / 1.32 | 1.56 / 1.53 / 1.53 |
+| B histogram | 1.58 / 1.54 / 1.53 | 1.59 / 1.51 / 1.51 |
+| C bitmap | 1.14 / 1.25 / 1.28 | 1.11 / 1.22 / 1.25 |
+| D color bitmap | 1.15 / 1.23 / 1.26 | 1.10 / 1.19 / 1.21 |
+
+`popcnt`/AVX2 speed the packed kernels (A, B) by 1.3-1.6× and the bitmaps (C, D) by 1.1-1.3×, consistently at 30K
+and 960K. Every comparison below uses the tuned build only.
+
+**Backends on one host** (native harness, 30K real, median queries/s):
+
+| Configuration | A partition | B histogram | C bitmap | D color bitmap |
+| --- | ---: | ---: | ---: | ---: |
+| tight (1,5) | 12,584 | 13,337 | 34,016 | **35,250** |
+| broad (1000,57) | 6,958 | **12,523** | 6,768 | 6,849 |
+| grid | 6,681 | **12,603** | 6,812 | 6,717 |
+
+With the tuned build the bitmaps lead tight queries by 2.6× (was 3.3×) and B leads broad queries and the grid by 1.8×
+(was 1.7×); A now ties C/D on broad/grid but is still never fastest. Single-query p50: 29-30 µs (C/D tight),
+78-83 µs (B), 80-144 µs (A). Index bytes and peak RSS are identical to the baseline build; build times are similar
+or slightly lower.
+
+**Growing reference, direct mode:** 30K → 960K (32×) lowers throughput 32.9× for B grid (12,033 → 366), 32.1× for C
+tight (29,396 → 916), 33.9× for D tight (32,648 → 964) and 18.7× for A grid (6,821 → 364); build time 2.0 → 76 ms (A,
+B), 4.6 → 153 ms (C), 7.9 → 266 ms (D); peak RSS 9.2 → 211 MiB for every arm.
+
+**Strong scaling** (W = 4 against TCP-1; ranges over tight / broad / grid):
+
+| Positions | A | B | C | D |
+| --- | --- | --- | --- | --- |
+| 30,000 (real) | 1.54-3.48× | 3.44-3.80× | 2.96-3.65× | 2.99-3.64× |
+| 240,000 | 2.61-3.89× | 3.91-3.93× | 4.08-4.11× | 3.80-4.02× |
+| 960,000 | 3.40-3.88× | 3.92-3.97× | 4.01-4.30× | 3.99-4.14× |
+
+Representative cells (queries/s, direct / TCP-1 / TCP-2 / TCP-4): 30K B grid 12,033 / 10,683 / 20,717 / 37,230;
+30K C tight 29,396 / 27,089 / 47,668 / 80,222; 960K B grid 366 / 343 / 691 / 1,357; 960K C tight 916 / 810 / 1,608 /
+3,483. Faster workers make the fixed per-batch cost relatively larger, so scaling at 30K is a little lower than with
+the baseline build (C tight 2.96× vs 3.39×); from 240K on it is unchanged (≈ 4×, superlinear up to 1.07 per worker
+for C/D).
+
+**Weak scaling** (W = 2 and 4): B 95-100%, C 97-103%, D 93-103%, A 87-99% (A broad/grid at 60K per worker 87%).
+
+**Communication and coordination:** bytes as before (TOP1 3× smaller than HST1 for tight queries, 1.6-3.9× larger for
+broad/grid). Coordinator share of wall time: B/C/D at most 7.3% (B grid, 30K, W = 4), A grid up to 45%. Direct is
+1.09-1.21× faster than one remote worker at 30K and 1.02-1.13× at 960K.
+
+**Single-query latency** (batch 1, p50 ms): 30K direct 0.03 (C/D tight) to 0.17 (C/D grid), over TCP 0.20-0.38 with
+no gain from more workers; 960K: four workers bring p50 1.7-3.1× below direct and 2.2-5.1× below TCP-1 (B grid 2.80
+direct, 4.20 TCP-1, 1.03 TCP-4; C grid 5.52 / 6.17 / 1.84). One remote worker adds 0.3-2.3 ms to a 960K query
+over direct, more than the network round trip; not investigated.
+
+**Rust vs Spark** (same layouts, queries and grid; the Spark run of 2026-11-27 does not depend on the Rust build):
+Rust B over TCP is **28-56× faster** than Spark (56× at 30K with W = 4, 28-32× from 60K up) and Rust C 14-29×
+(previously 19-38× and 11-24× with the baseline build).
+
+**Cost so far (Rust/Spark study):** baseline-build run about $0.45-0.50, Spark baseline about $0.5 (including the
+failed attempt), this run about $0.45: **about $1.45**.
+
+## EC2 results (2026-11-27, cluster `spark-1127-0250`, baseline build)
+
+*Portable x86-64 build without `popcnt`; superseded as headline by the `x86-64-v3` run above, kept as the build-flag
+baseline. All statements in this section refer to that build.*
 
 1 coordinator + 4 worker hosts, m7i-flex.large (2 vCPU, 8 GiB), Intel Xeon Platinum 8488C, us-east-2c, AMI
 `ami-09cdee81def788c75` (Ubuntu 24.04), rustc 1.100.0 (0ef1bc386 2026-11-09), release build, commit `9aa4742`
@@ -304,7 +377,8 @@ powered off by the master at the end of a run.
 
 ## Limitations of the setup
 
-- Build: the archived 2026-11-27 runs use the portable x86-64 build without `popcnt` (see the build note above).
+- Build: headline numbers use `-C target-cpu=x86-64-v3` on m7i (Sapphire Rapids); the 2026-11-27 run used the
+  portable baseline. AVX-512 (`x86-64-v4`) was not tried.
 
 - m7i-flex.large is the only instance type used (free-plan eligible, enough memory for the 4.5 GiB admission
   guard); 2 vCPU per host and one worker process per host. "Flex" instances are not guaranteed full CPU at all
