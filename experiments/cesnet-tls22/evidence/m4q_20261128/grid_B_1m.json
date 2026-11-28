@@ -1,0 +1,172 @@
+{
+  "fs": "B",
+  "size": 1000000,
+  "features": 111,
+  "calibration_queries": 500,
+  "k": {
+    "1": {
+      "dk_quantiles": {
+        "q0": 0,
+        "q10": 0,
+        "q25": 1,
+        "q50": 3,
+        "q75": 9,
+        "q90": 18,
+        "q100": 34
+      },
+      "dk_mean": 6.28,
+      "radii": {
+        "very_tight": 0,
+        "tight": 1,
+        "medium": 3,
+        "broad": 18,
+        "very_broad": 111
+      }
+    },
+    "10": {
+      "dk_quantiles": {
+        "q0": 0,
+        "q10": 1,
+        "q25": 2,
+        "q50": 7,
+        "q75": 14,
+        "q90": 24,
+        "q100": 39
+      },
+      "dk_mean": 9.654,
+      "radii": {
+        "very_tight": 1,
+        "tight": 2,
+        "medium": 7,
+        "broad": 24,
+        "very_broad": 111
+      }
+    },
+    "100": {
+      "dk_quantiles": {
+        "q0": 0,
+        "q10": 2,
+        "q25": 5,
+        "q50": 13,
+        "q75": 20,
+        "q90": 30,
+        "q100": 45
+      },
+      "dk_mean": 13.994,
+      "radii": {
+        "very_tight": 2,
+        "tight": 5,
+        "medium": 13,
+        "broad": 30,
+        "very_broad": 111
+      }
+    }
+  },
+  "configs": [
+    {
+      "k": 1,
+      "r": 0,
+      "levels": [
+        "very_tight"
+      ]
+    },
+    {
+      "k": 1,
+      "r": 1,
+      "levels": [
+        "tight"
+      ]
+    },
+    {
+      "k": 1,
+      "r": 3,
+      "levels": [
+        "medium"
+      ]
+    },
+    {
+      "k": 1,
+      "r": 18,
+      "levels": [
+        "broad"
+      ]
+    },
+    {
+      "k": 1,
+      "r": 111,
+      "levels": [
+        "very_broad"
+      ]
+    },
+    {
+      "k": 10,
+      "r": 1,
+      "levels": [
+        "very_tight"
+      ]
+    },
+    {
+      "k": 10,
+      "r": 2,
+      "levels": [
+        "tight"
+      ]
+    },
+    {
+      "k": 10,
+      "r": 7,
+      "levels": [
+        "medium"
+      ]
+    },
+    {
+      "k": 10,
+      "r": 24,
+      "levels": [
+        "broad"
+      ]
+    },
+    {
+      "k": 10,
+      "r": 111,
+      "levels": [
+        "very_broad"
+      ]
+    },
+    {
+      "k": 100,
+      "r": 2,
+      "levels": [
+        "very_tight"
+      ]
+    },
+    {
+      "k": 100,
+      "r": 5,
+      "levels": [
+        "tight"
+      ]
+    },
+    {
+      "k": 100,
+      "r": 13,
+      "levels": [
+        "medium"
+      ]
+    },
+    {
+      "k": 100,
+      "r": 30,
+      "levels": [
+        "broad"
+      ]
+    },
+    {
+      "k": 100,
+      "r": 111,
+      "levels": [
+        "very_broad"
+      ]
+    }
+  ]
+}

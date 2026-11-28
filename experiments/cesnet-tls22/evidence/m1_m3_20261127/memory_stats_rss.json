@@ -1,0 +1,54 @@
+{
+  "stage": "stats",
+  "ok": true,
+  "error": null,
+  "mode": "rss",
+  "wall_seconds": 10.856183208001312,
+  "cpu_seconds": 10.780048828,
+  "admission_available_bytes": 7740100608,
+  "rss": {
+    "baseline_bytes": 41369600,
+    "vmhwm_bytes": 406716416,
+    "vmhwm_at_entry_bytes": 41369600,
+    "ru_maxrss_bytes": 406716416,
+    "sampled_max_bytes": 398270464,
+    "final_bytes": 112017408,
+    "sample_interval_seconds": 0.01,
+    "stage_increment_bytes": 365346816
+  },
+  "cgroup": {
+    "memory_peak_bytes": 538165248,
+    "memory_current_at_entry_bytes": 39464960,
+    "memory_stat_at_exit": {
+      "anon": 73375744,
+      "file": 109711360,
+      "kernel": 1347584,
+      "shmem": 0,
+      "file_mapped": 25640960
+    },
+    "note": "container-wide; includes page cache of files read (e.g. the HDF5 input)"
+  },
+  "heap": null,
+  "arrow_pool_final_bytes": 0,
+  "extra": {
+    "snapshots": 20
+  },
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Linux-6.8.0-117-generic-aarch64-with-glibc2.36",
+    "machine": "aarch64",
+    "cpu_count": 6,
+    "total_memory_bytes": 8306655232,
+    "available_memory_bytes_at_start": 7692685312,
+    "page_size": 4096,
+    "thp": "always [madvise] never",
+    "cgroup_memory_max": "3221225472",
+    "thread_env": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "NUMEXPR_NUM_THREADS": "1",
+      "BLOSC_NTHREADS": "1"
+    }
+  }
+}

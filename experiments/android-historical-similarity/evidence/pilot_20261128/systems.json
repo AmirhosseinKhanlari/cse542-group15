@@ -1,0 +1,267 @@
+{
+ "python_maxrss_after_loading_training_and_validation_bytes": 626311168,
+ "python_maxrss_at_start_bytes": 153174016,
+ "quantize_seconds": 3.1719906250364147,
+ "reference": {
+  "flows": 485936,
+  "apps": 579,
+  "features_raw": 57,
+  "features_binned": 57,
+  "bins_per_feature_max": 10,
+  "tokens": 317,
+  "missing_cells": 0
+ },
+ "representations_bytes": {
+  "float32_features": 110793408,
+  "int8_bins_F": 27698352,
+  "int8_bins_padded_64": 31099904,
+  "nibble_packed_4bit": 15549952,
+  "token_bitmaps_uncompressed_exact_rows": 19255848
+ },
+ "variants": {
+  "all_rows": {
+   "rows": 485936,
+   "cap": 0,
+   "eligible_apps": 579,
+   "app_metadata_bytes": 10430,
+   "app_id_string_bytes": 28791,
+   "plain_build": {
+    "max_rss_bytes": 9797632,
+    "peak_footprint_bytes": 5423872,
+    "wall_seconds": 0.14970908302348107,
+    "file_bytes": "20194144",
+    "start_heap_current_bytes": "3253",
+    "start_heap_peak_bytes": "3289",
+    "build_heap_peak_above_start_bytes": "7105704",
+    "build_heap_current_bytes": "4289",
+    "build_heap_peak_bytes": "7108997",
+    "end_heap_current_bytes": "5585",
+    "end_heap_peak_bytes": "7108997"
+   },
+   "plain_heap_query": {
+    "index_file_bytes": "20194144",
+    "index_heap_bytes": "20194939",
+    "groups": "312",
+    "query_ns": "506578916",
+    "queries_per_s": "1974.03",
+    "query_heap_peak_above_load_bytes": "1174176",
+    "max_rss_bytes": 25706496,
+    "peak_footprint_bytes": 25051968,
+    "wall_seconds": 0.5253347500110976
+   },
+   "plain_mmap_query": {
+    "index_file_bytes": "20194144",
+    "index_heap_bytes": "794",
+    "groups": "312",
+    "query_ns": "508123875",
+    "queries_per_s": "1968.02",
+    "query_heap_peak_above_load_bytes": "1174176",
+    "max_rss_bytes": 25837568,
+    "peak_footprint_bytes": 5079936,
+    "wall_seconds": 0.5244749590056017
+   },
+   "rrr_build": {
+    "max_rss_bytes": 12959744,
+    "peak_footprint_bytes": 7930688,
+    "wall_seconds": 0.343446416023653,
+    "file_bytes": "9518352",
+    "start_heap_current_bytes": "3232",
+    "start_heap_peak_bytes": "3268",
+    "build_heap_peak_above_start_bytes": "9323088",
+    "build_heap_current_bytes": "4294",
+    "build_heap_peak_bytes": "9326360",
+    "end_heap_current_bytes": "5655",
+    "end_heap_peak_bytes": "9326360"
+   },
+   "rrr_heap_query": {
+    "index_file_bytes": "9518352",
+    "index_heap_bytes": "9519172",
+    "groups": "290",
+    "query_ns": "42066915000",
+    "queries_per_s": "23.77",
+    "query_heap_peak_above_load_bytes": "4125336",
+    "max_rss_bytes": 17629184,
+    "peak_footprint_bytes": 15369216,
+    "wall_seconds": 42.08416500000749
+   },
+   "rrr_mmap_query": {
+    "index_file_bytes": "9518352",
+    "index_heap_bytes": "819",
+    "groups": "290",
+    "query_ns": "40505232708",
+    "queries_per_s": "24.69",
+    "query_heap_peak_above_load_bytes": "4125336",
+    "max_rss_bytes": 17072128,
+    "peak_footprint_bytes": 5358528,
+    "wall_seconds": 40.531749209039845
+   },
+   "all_backends_identical": true,
+   "scratch_output_bytes_per_query": 1158
+  },
+  "dedup_uncapped": {
+   "rows": 353360,
+   "cap": 0,
+   "eligible_apps": 579,
+   "app_metadata_bytes": 10430,
+   "app_id_string_bytes": 28791,
+   "plain_build": {
+    "max_rss_bytes": 9797632,
+    "peak_footprint_bytes": 5440320,
+    "wall_seconds": 0.1129214579705149,
+    "file_bytes": "15146080",
+    "start_heap_current_bytes": "3301",
+    "start_heap_peak_bytes": "3337",
+    "build_heap_peak_above_start_bytes": "7089576",
+    "build_heap_current_bytes": "4336",
+    "build_heap_peak_bytes": "7092917",
+    "end_heap_current_bytes": "5602",
+    "end_heap_peak_bytes": "7092917"
+   },
+   "plain_heap_query": {
+    "index_file_bytes": "15146080",
+    "index_heap_bytes": "15146875",
+    "groups": "312",
+    "query_ns": "383408583",
+    "queries_per_s": "2608.18",
+    "query_heap_peak_above_load_bytes": "1174176",
+    "max_rss_bytes": 20660224,
+    "peak_footprint_bytes": 20005696,
+    "wall_seconds": 0.40052416699472815
+   },
+   "plain_mmap_query": {
+    "index_file_bytes": "15146080",
+    "index_heap_bytes": "794",
+    "groups": "312",
+    "query_ns": "386246250",
+    "queries_per_s": "2589.02",
+    "query_heap_peak_above_load_bytes": "1174176",
+    "max_rss_bytes": 20807680,
+    "peak_footprint_bytes": 5063488,
+    "wall_seconds": 0.4012840829673223
+   },
+   "rrr_build": {
+    "max_rss_bytes": 12173312,
+    "peak_footprint_bytes": 7291648,
+    "wall_seconds": 0.25060454197227955,
+    "file_bytes": "6025312",
+    "start_heap_current_bytes": "3280",
+    "start_heap_peak_bytes": "3316",
+    "build_heap_peak_above_start_bytes": "9167880",
+    "build_heap_current_bytes": "4342",
+    "build_heap_peak_bytes": "9171200",
+    "end_heap_current_bytes": "5672",
+    "end_heap_peak_bytes": "9171200"
+   },
+   "rrr_heap_query": {
+    "index_file_bytes": "6025312",
+    "index_heap_bytes": "6026132",
+    "groups": "290",
+    "query_ns": "23464423875",
+    "queries_per_s": "42.62",
+    "query_heap_peak_above_load_bytes": "4125336",
+    "max_rss_bytes": 13664256,
+    "peak_footprint_bytes": 11371392,
+    "wall_seconds": 23.483004625013564
+   },
+   "rrr_mmap_query": {
+    "index_file_bytes": "6025312",
+    "index_heap_bytes": "819",
+    "groups": "290",
+    "query_ns": "23495706958",
+    "queries_per_s": "42.56",
+    "query_heap_peak_above_load_bytes": "4125336",
+    "max_rss_bytes": 13598720,
+    "peak_footprint_bytes": 5342080,
+    "wall_seconds": 23.521781916962937
+   },
+   "all_backends_identical": true,
+   "scratch_output_bytes_per_query": 1158
+  },
+  "capped": {
+   "rows": 153174,
+   "cap": 294,
+   "eligible_apps": 521,
+   "app_metadata_bytes": 10430,
+   "app_id_string_bytes": 28791,
+   "plain_build": {
+    "max_rss_bytes": 10108928,
+    "peak_footprint_bytes": 5423872,
+    "wall_seconds": 0.05994987499434501,
+    "file_bytes": "7573984",
+    "start_heap_current_bytes": "3237",
+    "start_heap_peak_bytes": "3273",
+    "build_heap_peak_above_start_bytes": "7065384",
+    "build_heap_current_bytes": "4272",
+    "build_heap_peak_bytes": "7068661",
+    "end_heap_current_bytes": "5574",
+    "end_heap_peak_bytes": "7068661"
+   },
+   "plain_heap_query": {
+    "index_file_bytes": "7573984",
+    "index_heap_bytes": "7574778",
+    "groups": "312",
+    "query_ns": "195765583",
+    "queries_per_s": "5108.15",
+    "query_heap_peak_above_load_bytes": "1174176",
+    "max_rss_bytes": 13090816,
+    "peak_footprint_bytes": 12436288,
+    "wall_seconds": 0.21157037501689047
+   },
+   "plain_mmap_query": {
+    "index_file_bytes": "7573984",
+    "index_heap_bytes": "793",
+    "groups": "312",
+    "query_ns": "191649625",
+    "queries_per_s": "5217.86",
+    "query_heap_peak_above_load_bytes": "1174176",
+    "max_rss_bytes": 13025280,
+    "peak_footprint_bytes": 4817664,
+    "wall_seconds": 0.20517974998801947
+   },
+   "rrr_build": {
+    "max_rss_bytes": 12320768,
+    "peak_footprint_bytes": 7291648,
+    "wall_seconds": 0.11853691603755578,
+    "file_bytes": "3499760",
+    "start_heap_current_bytes": "3216",
+    "start_heap_peak_bytes": "3252",
+    "build_heap_peak_above_start_bytes": "10464072",
+    "build_heap_current_bytes": "4279",
+    "build_heap_peak_bytes": "10467328",
+    "end_heap_current_bytes": "5646",
+    "end_heap_peak_bytes": "10467328"
+   },
+   "rrr_heap_query": {
+    "index_file_bytes": "3499760",
+    "index_heap_bytes": "3500579",
+    "groups": "289",
+    "query_ns": "14689548958",
+    "queries_per_s": "68.08",
+    "query_heap_peak_above_load_bytes": "4109196",
+    "max_rss_bytes": 11010048,
+    "peak_footprint_bytes": 8733568,
+    "wall_seconds": 14.706364625017159
+   },
+   "rrr_mmap_query": {
+    "index_file_bytes": "3499760",
+    "index_heap_bytes": "819",
+    "groups": "289",
+    "query_ns": "14709203000",
+    "queries_per_s": "67.98",
+    "query_heap_peak_above_load_bytes": "4109196",
+    "max_rss_bytes": 10977280,
+    "peak_footprint_bytes": 5227392,
+    "wall_seconds": 14.738499541999772
+   },
+   "all_backends_identical": true,
+   "scratch_output_bytes_per_query": 1158
+  }
+ },
+ "rf_model": {
+  "saved_joblib_bytes": 1240424147,
+  "tree_array_bytes": 1240382880,
+  "tree_nodes": 15504786
+ },
+ "predictions_bytes_per_flow": 8,
+ "python_maxrss_end_bytes": 858406912
+}

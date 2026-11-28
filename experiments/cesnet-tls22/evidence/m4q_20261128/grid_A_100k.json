@@ -1,0 +1,268 @@
+{
+  "fs": "A",
+  "size": 100000,
+  "features": 22,
+  "calibration_queries": 500,
+  "k": {
+    "1": {
+      "dk_quantiles": {
+        "q0": 0,
+        "q10": 0,
+        "q25": 0,
+        "q50": 1,
+        "q75": 1,
+        "q90": 2,
+        "q100": 4
+      },
+      "dk_mean": 0.732,
+      "radii": {
+        "very_tight": 0,
+        "tight": 0,
+        "medium": 1,
+        "broad": 2,
+        "very_broad": 22
+      }
+    },
+    "5": {
+      "dk_quantiles": {
+        "q0": 0,
+        "q10": 0,
+        "q25": 0,
+        "q50": 1,
+        "q75": 2,
+        "q90": 3,
+        "q100": 5
+      },
+      "dk_mean": 1.296,
+      "radii": {
+        "very_tight": 0,
+        "tight": 0,
+        "medium": 1,
+        "broad": 3,
+        "very_broad": 22
+      }
+    },
+    "10": {
+      "dk_quantiles": {
+        "q0": 0,
+        "q10": 0,
+        "q25": 1,
+        "q50": 2,
+        "q75": 2,
+        "q90": 3,
+        "q100": 5
+      },
+      "dk_mean": 1.62,
+      "radii": {
+        "very_tight": 0,
+        "tight": 1,
+        "medium": 2,
+        "broad": 3,
+        "very_broad": 22
+      }
+    },
+    "50": {
+      "dk_quantiles": {
+        "q0": 0,
+        "q10": 1,
+        "q25": 2,
+        "q50": 3,
+        "q75": 3,
+        "q90": 4,
+        "q100": 6
+      },
+      "dk_mean": 2.386,
+      "radii": {
+        "very_tight": 1,
+        "tight": 2,
+        "medium": 3,
+        "broad": 4,
+        "very_broad": 22
+      }
+    },
+    "100": {
+      "dk_quantiles": {
+        "q0": 0,
+        "q10": 1,
+        "q25": 2,
+        "q50": 3,
+        "q75": 4,
+        "q90": 4,
+        "q100": 6
+      },
+      "dk_mean": 2.81,
+      "radii": {
+        "very_tight": 1,
+        "tight": 2,
+        "medium": 3,
+        "broad": 4,
+        "very_broad": 22
+      }
+    }
+  },
+  "configs": [
+    {
+      "k": 1,
+      "r": 0,
+      "levels": [
+        "very_tight",
+        "tight"
+      ]
+    },
+    {
+      "k": 1,
+      "r": 1,
+      "levels": [
+        "medium"
+      ]
+    },
+    {
+      "k": 1,
+      "r": 2,
+      "levels": [
+        "broad"
+      ]
+    },
+    {
+      "k": 1,
+      "r": 22,
+      "levels": [
+        "very_broad"
+      ]
+    },
+    {
+      "k": 5,
+      "r": 0,
+      "levels": [
+        "very_tight",
+        "tight"
+      ]
+    },
+    {
+      "k": 5,
+      "r": 1,
+      "levels": [
+        "medium"
+      ]
+    },
+    {
+      "k": 5,
+      "r": 3,
+      "levels": [
+        "broad"
+      ]
+    },
+    {
+      "k": 5,
+      "r": 22,
+      "levels": [
+        "very_broad"
+      ]
+    },
+    {
+      "k": 10,
+      "r": 0,
+      "levels": [
+        "very_tight"
+      ]
+    },
+    {
+      "k": 10,
+      "r": 1,
+      "levels": [
+        "tight"
+      ]
+    },
+    {
+      "k": 10,
+      "r": 2,
+      "levels": [
+        "medium"
+      ]
+    },
+    {
+      "k": 10,
+      "r": 3,
+      "levels": [
+        "broad"
+      ]
+    },
+    {
+      "k": 10,
+      "r": 22,
+      "levels": [
+        "very_broad"
+      ]
+    },
+    {
+      "k": 50,
+      "r": 1,
+      "levels": [
+        "very_tight"
+      ]
+    },
+    {
+      "k": 50,
+      "r": 2,
+      "levels": [
+        "tight"
+      ]
+    },
+    {
+      "k": 50,
+      "r": 3,
+      "levels": [
+        "medium"
+      ]
+    },
+    {
+      "k": 50,
+      "r": 4,
+      "levels": [
+        "broad"
+      ]
+    },
+    {
+      "k": 50,
+      "r": 22,
+      "levels": [
+        "very_broad"
+      ]
+    },
+    {
+      "k": 100,
+      "r": 1,
+      "levels": [
+        "very_tight"
+      ]
+    },
+    {
+      "k": 100,
+      "r": 2,
+      "levels": [
+        "tight"
+      ]
+    },
+    {
+      "k": 100,
+      "r": 3,
+      "levels": [
+        "medium"
+      ]
+    },
+    {
+      "k": 100,
+      "r": 4,
+      "levels": [
+        "broad"
+      ]
+    },
+    {
+      "k": 100,
+      "r": 22,
+      "levels": [
+        "very_broad"
+      ]
+    }
+  ]
+}

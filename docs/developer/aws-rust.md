@@ -374,6 +374,11 @@ powered off by the master at the end of a run.
 - Superlinear speedups (up to 1.07 per worker) are measured, not explained; smaller per-worker indexes fitting
   better in cache is a plausible cause.
 - Single-query latency includes the coordinator's TCP round trip within one availability zone.
+- The binaries were built without `RUSTFLAGS` (baseline x86-64 target, no `popcnt` instruction); an earlier
+  synthetic measurement found `target-cpu=native` up to 61% faster for the packed kernel
+  ([native packed kNN](rust-knn-bitmap.md)). Cross-system ratios carry this build choice.
+- Follow-ups prepared but not yet run on EC2 (k-aware C/D, weighted deduplication, factorial sweeps, a real 60K
+  reference, per-shard compute): [AWS follow-ups handoff](../plans/aws-followups-handoff.md).
 
 ## Limitations of the setup
 

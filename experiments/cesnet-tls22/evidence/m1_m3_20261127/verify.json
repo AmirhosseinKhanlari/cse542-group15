@@ -1,0 +1,14 @@
+{
+  "file": "CESNET-TLS22-XS.h5",
+  "bytes": 1290987618,
+  "sha256": "b8292b4033a2f2a11945a8206e0cd9ccf8842e1ac07a6b95c334ca2eae570fdd",
+  "md5": "4dcadea7ef51b590b16ba8c7a8098921",
+  "computed_s3_multipart_etag": "84ee24bd467e8b5de682139433b956a5-154",
+  "part_bytes": 8388608,
+  "server_etag": "84ee24bd467e8b5de682139433b956a5-154",
+  "server_content_length": 1290987618,
+  "server_last_modified": "Fri, 23 Oct 2026 10:17:59 GMT",
+  "redirect_target": "https://s3.cl4.du.cesnet.cz/cesnet-tls22/CESNET-TLS22-XS.h5",
+  "etag_matches": true,
+  "length_matches": true
+}

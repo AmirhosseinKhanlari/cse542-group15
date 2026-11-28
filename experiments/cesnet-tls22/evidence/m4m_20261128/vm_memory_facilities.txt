@@ -1,0 +1,7 @@
+kernel 6.8.0-117-generic
+6
+               total        used        free      shared  buff/cache   available
+Mem:      8306655232   627298304   407126016      741376  7480975360  7679356928
+cgroup2fs
+cpuset cpu io memory hugetlb pids rdma misc
+always [madvise] never

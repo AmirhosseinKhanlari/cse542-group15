@@ -1,0 +1,95 @@
+diff --git a/docs/index.md b/docs/index.md
+index 56f5802..ed21f23 100644
+--- a/docs/index.md
++++ b/docs/index.md
+@@ -56,7 +56,7 @@ This is the starting point for teammates. The current project studies **scalable
+ | [Native packed kNN and bitmap retrieval](developer/rust-knn-bitmap.md) | Rust packed histogram and partition kNN with exact shard merging and the wire codec, the ordinary bitmap index with carry-save bit-sliced counters, byte-for-byte parity with the Python reference, and native benchmarks (synthetic workload) |
+ | [Native four-arm kNN evaluation](developer/rust-bitmap-knn-evaluation.md) | Exact architecture, certified local throughput and memory results, reproducibility, and remaining limits |
+ | [Optional FAISS kNN backend](developer/faiss-knn.md) | Exact FAISS (`IndexBinaryFlat`, `IndexFlatIP`) reproduction of the tie-inclusive class votes: semantic analysis, one-hot encoding with per-query offsets, adversarial and certified-workload verification, and a preliminary local comparison with the four Rust arms; optional dependency, not run on AWS |
+-| [CESNET-TLS22 memory-efficiency evaluation](../experiments/cesnet-tls22/PLAN.md) | Independent-dataset test of the Mantis-inspired bitmap + color hypothesis: plan, [dataset provenance](../experiments/cesnet-tls22/DATASET.md), [M1–M3 results](../experiments/cesnet-tls22/M1-M3-RESULTS.md) (bounded preprocessing of the official 10M-row XS file with separately measured RSS and heap; at 1M rows color classes miss the packed threshold on the packet-sequence features (459 vs 448) and most merges are padding artifacts) and [M4-Q query results](../experiments/cesnet-tls22/M4-Q-RESULTS.md) (exact kNN on 100K/1M real rows: bitmap beats packed for tight radii, crossover near r ≈ 65 of 111 on FS-B, k-aware early termination beats packed everywhere tested, colors give no speedup; 1,685 timed trials, all exact); [M4-M Mantis audit](../experiments/cesnet-tls22/M4-M-MANTIS-RESULTS.md) (blocked: no Mantis compression implementation or specification in the repository; analytic succinct-bitmap bound and next decision) |
++| [CESNET-TLS22 memory-efficiency evaluation](../experiments/cesnet-tls22/PLAN.md) | Independent-dataset test of the Mantis-inspired bitmap + color hypothesis: plan, [dataset provenance](../experiments/cesnet-tls22/DATASET.md), [M1–M3 results](../experiments/cesnet-tls22/M1-M3-RESULTS.md) (bounded preprocessing of the official 10M-row XS file with separately measured RSS and heap; at 1M rows color classes miss the packed threshold on the packet-sequence features (459 vs 448) and most merges are padding artifacts) and [M4-Q query results](../experiments/cesnet-tls22/M4-Q-RESULTS.md) (exact kNN on 100K/1M real rows: bitmap beats packed for tight radii, crossover near r ≈ 65 of 111 on FS-B, k-aware early termination beats packed everywhere tested, colors give no speedup; 1,685 timed trials, all exact); [M4-M Mantis audit](../experiments/cesnet-tls22/M4-M-MANTIS-RESULTS.md) and [M4-M1 memory results](../experiments/cesnet-tls22/M4-M1-RESULTS.md) (native Rust Mantis-inspired class-grouped RRR bitmap index with streaming construction and heap/mmap loading: RRR saves 41–45% of index bytes, streaming plus compression cut query-time peak RSS by 73–78% against the existing Ck loader, compressed queries are 120–200× slower; CQF and MST not implemented); [account-switch handoff](plans/m4-m-final-handoff.md) |
+ | [Retrieval report companion](developer/rust-retrieval-report-guide.md) | Report-ready background, completed evidence, proposed AWS experiments and limitations |
+ | [Validation gate](developer/validation-gate.md) | Accept a retrained candidate only if it beats the deployed model on held-out labeled packages; criteria, independence rules, limitations |
+ | [Disk-backed replay proof of concept](developer/bounded-replay.md) | Ordered replay equivalence, preparation and memory measurements, local PSI histogram reduction, remaining blockers |
+diff --git a/experiments/cesnet-tls22/M4-M-MANTIS-RESULTS.md b/experiments/cesnet-tls22/M4-M-MANTIS-RESULTS.md
+index 4a152cb..76acbfd 100644
+--- a/experiments/cesnet-tls22/M4-M-MANTIS-RESULTS.md
++++ b/experiments/cesnet-tls22/M4-M-MANTIS-RESULTS.md
+@@ -1,5 +1,7 @@
+ # CESNET-TLS22 M4-M: Mantis compression — audit result: blocked (missing dependency)
+ 
++> **Follow-up (2026-11-28):** after this audit, M4-M1 implemented a native Rust **Mantis-inspired, class-grouped RRR bitmap index**. It has exact colour classes with Mantis-style abundance IDs and an RRR-63 class table with `get_int`-style access. **CQF and Mantis-MST are not implemented.** Results are in [M4-M1-RESULTS.md](M4-M1-RESULTS.md). The audit below is unchanged as a record of the repository state on 2026-11-28 before M4-M1.
++
+ **Status (2026-11-28): stopped at the mandatory audit (task §3).**
+ - The repository contains **no Mantis compression implementation and no specification of one**. Every local, `origin` and `upstream` branch was searched, plus every worktree's uncommitted files.
+ - As instructed, nothing was relabeled as Mantis: not the color-class deduplication (arm D) and not the MST prototype.
+diff --git a/experiments/cesnet-tls22/PLAN.md b/experiments/cesnet-tls22/PLAN.md
+index 5c1987e..94455c1 100644
+--- a/experiments/cesnet-tls22/PLAN.md
++++ b/experiments/cesnet-tls22/PLAN.md
+@@ -3,7 +3,7 @@
+ **Status (updated 2026-11-27, after M1–M3):** M1–M3 are complete. §0 records the actual findings and the decision-gate outcome; [M1-M3-RESULTS.md](M1-M3-RESULTS.md) has every measurement and [DATASET.md](DATASET.md) the provenance.
+ - Where a later section still carries an estimate or prediction, §0 and the inline **[M3 actual]** notes supersede it.
+ - M4-Q (query performance of B, C, D, Ck, Dk) is complete; see §0.6 and [M4-Q-RESULTS.md](M4-Q-RESULTS.md).
+-- M4-M (Mantis compression) stopped at its audit: the repository has no Mantis compression implementation or specification (§0.7, [M4-M-MANTIS-RESULTS.md](M4-M-MANTIS-RESULTS.md)).
++- M4-M (Mantis compression) stopped at its audit (§0.7). **M4-M1** then implemented a native Rust **Mantis-inspired, class-grouped RRR bitmap index** with streaming construction and heap/mmap loading (§0.8, [M4-M1-RESULTS.md](M4-M1-RESULTS.md)). CQF and Mantis-MST are not implemented.
+ - The memory milestones M4–M8 are not started.
+ - No existing index implementation, arm or default was changed.
+ - Nothing is committed.
+@@ -156,6 +156,36 @@ So succinct bit-vector compression of the existing bitmaps could plausibly save
+ 
+ **Decision needed:** see §16, item 7.
+ 
++### 0.8 M4-M1: Mantis-inspired class-grouped RRR bitmap index, memory results (2026-11-28)
++
++Full report: [M4-M1-RESULTS.md](M4-M1-RESULTS.md); plan: [M4-M1-RUST-PLAN.md](M4-M1-RUST-PLAN.md).
++
++**What was built:** native Rust; tests and oracle checks are listed under "Exactness" below.
++- RRR-63 succinct bit vectors in sdsl's block layout.
++- Exact colour-class grouping with Mantis-style abundance IDs.
++- A streaming two-pass builder.
++- One index file usable from the heap (Model A) or by `mmap` (Model B).
++- The k-stop kernel.
++
++**Not built:** the CQF key map (a dense array replaces it), Mantis-MST (failed the gate) and the LRU cache. Don't call it complete Mantis.
++
++**Verified at 1M rows:**
++- **Payload size.**
++  - RRR alone: −44.9% (FS-A, 7.32 MB) and −41.2% (FS-B, 36.96 MB) against plain token bitmaps (13.29 / 62.83 MB).
++  - Adding class grouping: −45.3% / −45.5% (7.27 / 34.27 MB).
++  - Abundance-ordered IDs add **0 bytes**: `rrr_classes` equals `mantis` exactly.
++- **Peak RSS while querying** (heap mode): Ck with the existing loader 36 / 167 MiB → plain streamed 15.4 / 63.9 → RRR 9.9 / 39.9 → class-grouped RRR 9.9 / 37.3 MiB. Streaming accounts for most of the saving against Ck; compression saves a further 36–42%.
++- **Construction peak RSS** (streaming builder, after the memory fix): FS-A 4.4–5.6 MiB and FS-B 12.6–17.8 MiB, against 36 / 167 MiB for the whole-matrix loader.
++- **Query cost:** RRR decodes at about 35–40 MB/s, so compressed queries run 13–14 q/s (FS-A) and 2–4.4 q/s (FS-B), against 1,600–2,000 and 300–440 q/s for plain streamed bitmaps. Batch 8 gives 33 and 6–7 q/s.
++- **Memory caps:**
++  - FS-A: every streamed arm runs at 32 MiB, while Ck and packed B are OOM-killed.
++  - FS-B: Ck and B are OOM-killed even at 128 MiB.
++  - FS-B at 32 MiB: compressed and plain *heap* are OOM-killed. Compressed mmap runs at an unchanged 3–4 q/s; plain mmap runs at 18–22 q/s instead of about 600, through page reclaim and refault on a fast host cache.
++- **Fair shared-budget comparison:** <!--PLAN_FAIR-->PENDING (run 2).<!--/PLAN_FAIR-->
++- **Exactness:** 10 of 10 indexes reconstruct exactly. Run 1 has 142 / 142 trials with exact votes and 44 / 44 with exact cells; the merged final check is <!--PLAN_VERIFY-->PENDING<!--/PLAN_VERIFY-->.
++
++**Next milestone:** <!--PLAN_NEXT-->PENDING final results.<!--/PLAN_NEXT-->
++
+ ## 1. Executive summary
+ 
+ - **The question.** Can a Mantis-inspired index (token → color-class mapping over deduplicated row bitmaps) be built over a large, *independent* network-flow dataset with lower **construction peak memory** and **persistent size** than simpler exact alternatives, while giving exactly the same answers? Query speed is secondary.
+diff --git a/rust/flow_index/src/lib.rs b/rust/flow_index/src/lib.rs
+index f871165..7cbb3e4 100644
+--- a/rust/flow_index/src/lib.rs
++++ b/rust/flow_index/src/lib.rs
+@@ -18,12 +18,15 @@ pub mod error;
+ pub mod inverted;
+ pub mod knn;
+ pub mod knn_wire;
++pub mod mantis;
+ pub mod matrix;
+ pub mod methods;
+ pub mod npy;
+ pub mod parity;
+ pub mod partition;
++pub mod rrr;
+ pub mod sha256;
++pub mod stream;
+ mod validate;
+ 
+ pub use arrays::{resident_bytes, ArrayRef, NamedArray};

@@ -1,0 +1,165 @@
+{
+ "times_source": "git:f86f66c:data-cleaning/output/per_app_summary.csv",
+ "times_sha256": "3b8d53098b95f8a493597e272c3c5b2c780b598442fb3600871211e5b5740f30",
+ "rule": "exclude reference r for query q if any AM/PM placement (written date + time-of-day mod 12 h + {0, 12 h}) of r [first, last] is within W minutes of any placement of q",
+ "windows_min": [
+  0,
+  30,
+  120,
+  360
+ ],
+ "same_day": {
+  "pilot_outer_heldout_vs_other_folds": {
+   "adware_with_same_family_ref": 32,
+   "same_calendar_day": 28,
+   "median_hours_nearest_start": 1.4418055555555556,
+   "quartiles_hours_nearest_start_linear": [
+    1.0022222222222221,
+    1.4418055555555556,
+    2.676180555555556
+   ]
+  },
+  "detector_calibration_vs_training": {
+   "adware_with_same_family_ref": 25,
+   "same_calendar_day": 21,
+   "median_hours_nearest_start": 2.5694444444444446,
+   "quartiles_hours_nearest_start_linear": [
+    1.0966666666666667,
+    2.5694444444444446,
+    7.224722222222222
+   ]
+  },
+  "replay_known_family_vs_training": {
+   "adware_with_same_family_ref": 18,
+   "same_calendar_day": 18,
+   "median_hours_nearest_start": 1.8158333333333334,
+   "quartiles_hours_nearest_start_linear": [
+    0.9258333333333333,
+    1.8158333333333334,
+    4.404791666666666
+   ]
+  }
+ },
+ "windows": {
+  "none": {
+   "pilot": {
+    "same_family_left_mean": 2.375,
+    "same_family_left_min": 1,
+    "same_family_left_max": 4,
+    "adware_queries_zero_left": 0,
+    "adware_queries": 32,
+    "adware_query_excluded_adware_mean": 0.0,
+    "adware_query_excluded_benign_mean": 0.0,
+    "benign_query_excluded_adware_mean": 0.0,
+    "benign_query_excluded_benign_mean": 0.0
+   },
+   "detector_calibration": {
+    "same_family_left_mean": 3.44,
+    "same_family_left_min": 2,
+    "same_family_left_max": 5,
+    "adware_queries_zero_left": 0,
+    "adware_queries": 25,
+    "adware_query_excluded_adware_mean": 0.0,
+    "adware_query_excluded_benign_mean": 0.0,
+    "benign_query_excluded_adware_mean": 0.0,
+    "benign_query_excluded_benign_mean": 0.0
+   }
+  },
+  "0min": {
+   "pilot": {
+    "same_family_left_mean": 2.375,
+    "same_family_left_min": 1,
+    "same_family_left_max": 4,
+    "adware_queries_zero_left": 0,
+    "adware_queries": 32,
+    "adware_query_excluded_adware_mean": 0.875,
+    "adware_query_excluded_benign_mean": 0.0625,
+    "benign_query_excluded_adware_mean": 0.003656307129798903,
+    "benign_query_excluded_benign_mean": 0.5411334552102377
+   },
+   "detector_calibration": {
+    "same_family_left_mean": 3.4,
+    "same_family_left_min": 2,
+    "same_family_left_max": 5,
+    "adware_queries_zero_left": 0,
+    "adware_queries": 25,
+    "adware_query_excluded_adware_mean": 0.76,
+    "adware_query_excluded_benign_mean": 0.0,
+    "benign_query_excluded_adware_mean": 0.004705882352941176,
+    "benign_query_excluded_benign_mean": 0.7388235294117647
+   }
+  },
+  "30min": {
+   "pilot": {
+    "same_family_left_mean": 1.75,
+    "same_family_left_min": 0,
+    "same_family_left_max": 3,
+    "adware_queries_zero_left": 5,
+    "adware_queries": 32,
+    "adware_query_excluded_adware_mean": 2.0,
+    "adware_query_excluded_benign_mean": 0.15625,
+    "benign_query_excluded_adware_mean": 0.009140767824497258,
+    "benign_query_excluded_benign_mean": 2.4643510054844606
+   },
+   "detector_calibration": {
+    "same_family_left_mean": 3.12,
+    "same_family_left_min": 2,
+    "same_family_left_max": 5,
+    "adware_queries_zero_left": 0,
+    "adware_queries": 25,
+    "adware_query_excluded_adware_mean": 1.36,
+    "adware_query_excluded_benign_mean": 0.0,
+    "benign_query_excluded_adware_mean": 0.007058823529411765,
+    "benign_query_excluded_benign_mean": 3.084705882352941
+   }
+  },
+  "120min": {
+   "pilot": {
+    "same_family_left_mean": 1.3125,
+    "same_family_left_min": 0,
+    "same_family_left_max": 3,
+    "adware_queries_zero_left": 6,
+    "adware_queries": 32,
+    "adware_query_excluded_adware_mean": 4.1875,
+    "adware_query_excluded_benign_mean": 0.4375,
+    "benign_query_excluded_adware_mean": 0.025594149908592323,
+    "benign_query_excluded_benign_mean": 8.588665447897624
+   },
+   "detector_calibration": {
+    "same_family_left_mean": 2.28,
+    "same_family_left_min": 1,
+    "same_family_left_max": 4,
+    "adware_queries_zero_left": 0,
+    "adware_queries": 25,
+    "adware_query_excluded_adware_mean": 4.6,
+    "adware_query_excluded_benign_mean": 0.12,
+    "benign_query_excluded_adware_mean": 0.01411764705882353,
+    "benign_query_excluded_benign_mean": 10.870588235294118
+   }
+  },
+  "360min": {
+   "pilot": {
+    "same_family_left_mean": 0.3125,
+    "same_family_left_min": 0,
+    "same_family_left_max": 3,
+    "adware_queries_zero_left": 24,
+    "adware_queries": 32,
+    "adware_query_excluded_adware_mean": 9.375,
+    "adware_query_excluded_benign_mean": 1.09375,
+    "benign_query_excluded_adware_mean": 0.06398537477148081,
+    "benign_query_excluded_benign_mean": 26.822669104204753
+   },
+   "detector_calibration": {
+    "same_family_left_mean": 0.68,
+    "same_family_left_min": 0,
+    "same_family_left_max": 2,
+    "adware_queries_zero_left": 15,
+    "adware_queries": 25,
+    "adware_query_excluded_adware_mean": 12.2,
+    "adware_query_excluded_benign_mean": 0.72,
+    "benign_query_excluded_adware_mean": 0.07529411764705882,
+    "benign_query_excluded_benign_mean": 34.46823529411765
+   }
+  }
+ }
+}

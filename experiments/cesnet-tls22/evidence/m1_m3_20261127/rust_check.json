@@ -1,0 +1,51 @@
+{
+  "binary": "/Users/kalvinliang/data/cesnet-tls22/rust-target/release/flow-index",
+  "results": [
+    {
+      "feature_set": "A",
+      "rows": 30000,
+      "queries": 2000,
+      "bitmap_arrays_bytes_actual": 387172,
+      "bitmap_arrays": {
+        "bin_counts.npy": 88,
+        "bitmaps.npy": 386456,
+        "feature_offsets.npy": 92,
+        "missing_bitmaps.npy": 0,
+        "missing_feature_to_bitmap.npy": 88,
+        "missing_features.npy": 0,
+        "row_count.npy": 4,
+        "token_to_bitmap.npy": 444
+      },
+      "bitmap_bytes_computed_m3": 387172,
+      "bitmap_bytes_match": true,
+      "rust_partition_colors": 97,
+      "m3_colors": 97,
+      "colors_match": true,
+      "bounded_equals_bitmap_scores": true,
+      "nan_scores": 0
+    },
+    {
+      "feature_set": "B",
+      "rows": 30000,
+      "queries": 2000,
+      "bitmap_arrays_bytes_actual": 1830620,
+      "bitmap_arrays": {
+        "bin_counts.npy": 444,
+        "bitmaps.npy": 1827224,
+        "feature_offsets.npy": 448,
+        "missing_bitmaps.npy": 0,
+        "missing_feature_to_bitmap.npy": 444,
+        "missing_features.npy": 0,
+        "row_count.npy": 4,
+        "token_to_bitmap.npy": 2056
+      },
+      "bitmap_bytes_computed_m3": 1830620,
+      "bitmap_bytes_match": true,
+      "rust_partition_colors": 456,
+      "m3_colors": 456,
+      "colors_match": true,
+      "bounded_equals_bitmap_scores": true,
+      "nan_scores": 0
+    }
+  ]
+}

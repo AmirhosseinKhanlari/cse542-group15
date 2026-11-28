@@ -1,0 +1,44 @@
+{
+  "binary_sha256": "37785f52c095bb0622d1acc7450d775f0411037aa2f8c750cf688119969595a6",
+  "image": "python:3.12-slim-bookworm",
+  "configs": {
+    "A": {
+      "tight": "10:0",
+      "broad": "10:22"
+    },
+    "B": {
+      "tight": "10:1",
+      "broad": "10:111"
+    }
+  },
+  "caps": [
+    "128m",
+    "64m",
+    "32m"
+  ],
+  "limit": 200,
+  "warmup": 20,
+  "singles": 32,
+  "kinds": {
+    "plain_tokens": [
+      "plain",
+      "tokens"
+    ],
+    "plain_classes": [
+      "plain",
+      "classes"
+    ],
+    "rrr_tokens": [
+      "rrr",
+      "tokens"
+    ],
+    "rrr_classes": [
+      "rrr",
+      "canonical"
+    ],
+    "mantis": [
+      "rrr",
+      "classes"
+    ]
+  }
+}

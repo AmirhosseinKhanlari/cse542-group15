@@ -1,0 +1,7 @@
+# native_bench (sha256 fe8a0d9bc6bd32a0...) default classes vs regenerated certified CIC 4K stage (workload 2f85c844...), 6-configuration grid
+histogram (6, 2000, 2) equal to certified oracle: True ['classes 2']
+partition (6, 2000, 2) equal to certified oracle: True ['classes 2']
+bitmap-histogram (6, 2000, 2) equal to certified oracle: True ['classes 2']
+color-bitmap-histogram (6, 2000, 2) equal to certified oracle: True ['classes 2']
+bitmap-histogram-kstop (6, 2000, 2) equal to certified oracle: True ['classes 2']
+color-bitmap-histogram-kstop (6, 2000, 2) equal to certified oracle: True ['classes 2']

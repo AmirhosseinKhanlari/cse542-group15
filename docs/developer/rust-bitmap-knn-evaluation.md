@@ -131,6 +131,14 @@ hardware may move or eliminate the crossover. Color deduplication lowers
 posting storage, but repeated additions mean its query-rate gain should not be
 attributed to a measured weighted-color optimization.
 
+**Follow-up (branch `experiment/local-research-followups`):** the extraction above
+evaluates every distance level with no stop on k. An opt-in k-aware variant
+(arms `Ck`/`Dk`, `BitmapKnnIndex::histogram_kstop`) stops once every configuration's
+cutoff is settled and keeps the votes exact; factorial k and radius sweeps locate
+the crossover instead of comparing endpoints. See
+[local research follow-ups](local-research-followups.md); the baseline arms and
+the results above are unchanged.
+
 **Separate RSS runs:** 5 ms external samples, 512 MiB sampled watchdog,
 one fresh process per arm/size, six-configuration grid. Raw timestamped
 samples and the exact phase markers are in
@@ -288,3 +296,13 @@ color multiplicity only after correctness. The existing
 `results` artifacts are Git-ignored and must not be overwritten. Final-test
 data must not be accessed. Multiprocess execution and AWS integration are
 explicitly deferred.
+
+## Additions on `experiment/cesnet-tls22-worktree` (2026-11-28, uncommitted)
+
+- `BitmapKnnIndex::histogram_kstop` and `retrieve_many_kstop` (k-aware extraction) were ported unchanged from `experiment/local-research-followups` `91f35cd`. The baseline `histogram` and `retrieve_many` are unchanged. Tests are in `rust/flow_index/tests/kstop.rs`, covering 3–120 features.
+- `native_bench worker knn` accepts two new methods, `bitmap-histogram-kstop` (Ck) and `color-bitmap-histogram-kstop` (Dk). It also reports `kstop_levels`, `posting_groups` and heap-phase fields; these read `-1` without `--features profile-alloc`.
+- Two new environment variables, `FLOW_BENCH_CLASSES` and `FLOW_BENCH_CELLS_OUT`:
+  - `FLOW_BENCH_CLASSES` sets the vote classes. It defaults to 2, so the certified stages above behave as before.
+  - `FLOW_BENCH_CELLS_OUT` writes the arm's class-by-distance cells after timing, for oracle checks.
+- The weighted (Bw) arm was not ported.
+- CESNET-TLS22 results: [M4-Q-RESULTS.md](../../experiments/cesnet-tls22/M4-Q-RESULTS.md).

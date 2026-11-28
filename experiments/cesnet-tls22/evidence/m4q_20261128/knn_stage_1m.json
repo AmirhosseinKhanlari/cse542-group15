@@ -1,0 +1,141 @@
+{
+  "source_stage": "/Users/kalvinliang/data/cesnet-tls22/runs/m2_stage",
+  "source_files_sha256": {
+    "A_draw0.i8.npy": "2d97867a6ba509a38ef6dbdabaa6c51e7696044dfee3f825c5ca9f475e94ede5",
+    "A_draw1.i8.npy": "a8b5da92a485bf4834b7141f5d30caaaaaed1e64c11640646defbc4ecf79c510",
+    "A_draw2.i8.npy": "c047fd5a11d598a06ddb1693c34e5c9636a6093c4059d3cdb9b847497c0b4fe2",
+    "A_queries.i8.npy": "4657b06adcc05384a8f66046ed8cb18fb6a5f3400c48f0e589f4a762584f568b",
+    "A_reference.i8.npy": "bbb8a378685a459035f718683e052e89cdac974dec4d601e38e3bb901350f816",
+    "B_draw0.i8.npy": "9573c86f213ea6bceebeda129185cdc968f630fc3d367e499d8fa2de0bcb1a6b",
+    "B_draw1.i8.npy": "db0d110be6ae11a046295987c8ef453d770150e511d0b1d0a8faf9f390de60ba",
+    "B_draw2.i8.npy": "7d1978747e72ba299b6dd62972d62722908cae94e0165a6f0c021c6ca8998d21",
+    "B_queries.i8.npy": "e2552ba15ff023a14d8c695236f0706acc1af6a4136a16385de765100ed022c7",
+    "B_reference.i8.npy": "5ec20a2c5e40c74fbc1cf6a1dcc86497a32a3097199c2e178631bbc2d39a6f20",
+    "labels_draw0.i16.npy": "1a056de10b9f10c2e9986838b501ecad55fd1e53bce8ac8e9f379c727bfdcb87",
+    "labels_draw1.i16.npy": "513579dbef5dc6d5a9d766e79f872a3b65a6360738b71165a3bb0faecaa7b3f1",
+    "labels_draw2.i16.npy": "3fc8f8dfe79d0791a47d0a23e8ced67d4f88e3d82ccc58f1aa2ecde949f52be1",
+    "labels_queries.i16.npy": "50e8e4207a6d57c50afbafb59dc6bc631d217b04c138adce1808fe422195cb2c",
+    "labels_reference.i16.npy": "921c45aa083bb79a6631045b871059a0e1a2bfeb17bf6f5dc67297a09371a13c",
+    "ppi_len_draw0.u8.npy": "d2e035032b963b31f8bbcbb7223a1c7e2979cda9d5e94792db70c813aeef024e",
+    "ppi_len_draw1.u8.npy": "5d01261e1cd39280954f6651b63dc9e3db0c5645950c505d145d48bca3c33467",
+    "ppi_len_draw2.u8.npy": "47a512afb3fe765d3a624b5db8c90193976557a16c49e4d0df44239e48a9fd8e",
+    "ppi_len_queries.u8.npy": "2c8f1f2c6ce022c8122ec37cf4268f84396d18742244c2a6e28de2acbbcd09c0",
+    "ppi_len_reference.u8.npy": "e6b7aa627feb41c5b29d22acd2821df2664cc9d07cc7565363b0b0c82858146e",
+    "raw_fp_draw0.u64.npy": "c39ed7cb705b28aa9f3698c8416a23466ef30e90c4b36908f10e0cdfef755b61",
+    "raw_fp_draw1.u64.npy": "2750006d61ef7bc82b6bc2e53b262a52f73ba8e39684628ad5398c8f9a147c4d",
+    "raw_fp_draw2.u64.npy": "f523bf02698dd1098fc72d35d9ead406f1d01771872eee264869a71cfb119eaa",
+    "raw_fp_reference.u64.npy": "374fb337fd823d8542128854f4f94a1f1bd4cd9d7e5cf503833fb629b9b09a95"
+  },
+  "sizes": [
+    1000000
+  ],
+  "calibration_queries": 500,
+  "feature_sets": {
+    "A": {
+      "features": 22,
+      "max_bins": 10,
+      "evaluation_queries": 1500,
+      "calibration_queries": 500,
+      "sizes": {
+        "1000000": {
+          "oracle_seconds": 84.41908671200508,
+          "files_sha256": {
+            "1000000_counts.npy": "5de30ab5285402eb3594e710e88b287aa03f42ef3cf4231a8f6298070e988e71",
+            "1000000_knn_queries.npy": "d05a6f749a1b23a00682534ba5724904410e0dbe9018a91f3bae6e3f1574cfe0",
+            "1000000_labels.npy": "aa67b39a5a21515aa8c408c91091e86be969551762b8da0ed323c31ac82ad115",
+            "1000000_oracle_cal.npy": "3ca5377c419d638a1b8fe348012ae252772ca38253dd5c467473d60348700bce",
+            "1000000_oracle_eval.npy": "b93a934f8e7d9a9fbd7a6abcd00cb2a6303ee6747e4f2645450b58d62cb34433",
+            "1000000_reference.npy": "bbb8a378685a459035f718683e052e89cdac974dec4d601e38e3bb901350f816"
+          }
+        }
+      },
+      "calibration_queries_sha256": "03b744d0ff739b9fbd009f188dd225ad4a1d3d821717676e325f5c7c026af2c4"
+    },
+    "B": {
+      "features": 111,
+      "max_bins": 10,
+      "evaluation_queries": 1500,
+      "calibration_queries": 500,
+      "sizes": {
+        "1000000": {
+          "oracle_seconds": 217.04777226198348,
+          "files_sha256": {
+            "1000000_counts.npy": "59f857f12102d0ea55c9ff0719e91e88bbed25692d047d5d8cd135a656afa7b0",
+            "1000000_knn_queries.npy": "27fd946530ff4a764ce5bebfc248c20e5601182952fd7f4a775d79811c49def2",
+            "1000000_labels.npy": "aa67b39a5a21515aa8c408c91091e86be969551762b8da0ed323c31ac82ad115",
+            "1000000_oracle_cal.npy": "9ba8f40ea51a52865ed8e17f4190967db4a501bbe4af0be42906ebc574202909",
+            "1000000_oracle_eval.npy": "453c167166645f283f0c21aa7beb75983c791e9e70a108eac19e2385cc5e9da1",
+            "1000000_reference.npy": "5ec20a2c5e40c74fbc1cf6a1dcc86497a32a3097199c2e178631bbc2d39a6f20"
+          }
+        }
+      },
+      "calibration_queries_sha256": "1643d047159f2e242fdfc42c67117bbd999870273ccbde775f0fcbd98d640cc9"
+    }
+  },
+  "oracle_crosscheck": [
+    {
+      "fs": "A",
+      "size": 1000000,
+      "queries": 40,
+      "configs": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          10,
+          22
+        ],
+        [
+          100,
+          11
+        ],
+        [
+          50,
+          1
+        ]
+      ],
+      "equal_to_rust_native_stage_knn_oracle": true
+    },
+    {
+      "fs": "B",
+      "size": 1000000,
+      "queries": 40,
+      "configs": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          10,
+          111
+        ],
+        [
+          100,
+          55
+        ],
+        [
+          50,
+          1
+        ]
+      ],
+      "equal_to_rust_native_stage_knn_oracle": true
+    }
+  ]
+}

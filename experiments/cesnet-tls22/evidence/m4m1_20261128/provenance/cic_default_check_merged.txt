@@ -1,0 +1,9 @@
+histogram (6, 2000, 2) equal to certified oracle: True ['classes 2', 'distinct_rows 4000', 'kstop_levels 0']
+partition (6, 2000, 2) equal to certified oracle: True ['classes 2', 'distinct_rows 4000', 'kstop_levels 0']
+bitmap-histogram (6, 2000, 2) equal to certified oracle: True ['classes 2', 'distinct_rows 4000', 'kstop_levels 0']
+color-bitmap-histogram (6, 2000, 2) equal to certified oracle: True ['classes 2', 'distinct_rows 4000', 'kstop_levels 0']
+bitmap-histogram-kstop (6, 2000, 2) equal to certified oracle: True ['classes 2', 'distinct_rows 4000', 'kstop_levels 54851']
+color-bitmap-histogram-kstop (6, 2000, 2) equal to certified oracle: True ['classes 2', 'distinct_rows 4000', 'kstop_levels 54851']
+weighted-histogram (6, 2000, 2) equal to certified oracle: True ['classes 2', 'distinct_rows 3027', 'kstop_levels 0']
+weighted-histogram-vectors (6, 2000, 2) equal to certified oracle: True ['classes 2', 'distinct_rows 2949', 'kstop_levels 0']
+ALL EQUAL
