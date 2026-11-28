@@ -91,6 +91,7 @@ This is the starting point for teammates. The current project studies **scalable
 
 | Page | What it covers |
 | --- | --- |
+| [Historical kNN familiarity vs PSI (CESNET-TLS22)](../experiments/psi-historical-familiarity/PLAN.md) | **Plan only, not implemented:** adapting nearest-neighbour-distance OOD scoring to the exact bitmap kNN on CESNET-TLS22; feature compatibility with PSI (same bins), mapping to the paper, day-ordered protocol with an unknown-service holdout, a read-only oracle probe (FS-B d1 strongly length-confounded; FS-A too coarse), resources, gated recommendation |
 | [LSH feasibility gate](../experiments/lsh-retrieval/README.md) | Diagnostic gate, design review, conditional Rust pilot and review checklist; LSH is not implemented and is investigated separately, outside the current direction |
 | [M4-M final handoff](plans/m4-m-final-handoff.md) | Historical record of the M4-M1 account-switch handoff (2026-11-28); numbers live in M4-M1-RESULTS.md, priorities in the research roadmap |
 | [Independent capture-AUC audit](plans/capture-auc-audit.md) | Verification of 0.980, recording-date confounding, what the HMM comparison rules out, and evidence limits on retraining |
