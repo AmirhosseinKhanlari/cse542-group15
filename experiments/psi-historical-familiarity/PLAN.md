@@ -189,7 +189,63 @@ in different weeks, so normal weekly change is included in every E result; PSI i
 flow-level, so they are compared only at batch level at matched null alarm rates; there is a prior negative
 Android result; and the paper's own CESNET protocol is unverified.
 
-## 10. Recommendation
+## 10. Pre-registered 100K pilot (frozen 2026-11-28, before any pilot data was scored)
+
+Approved with these requirements: FS-B is primary and FS-A secondary; flow length is a major confound with
+its own baseline; the holdout is excluded from history **and** calibration; the combined alarm is matched to
+PSI's false-alarm rate; and the shuffle experiment is a controlled synthetic test with a PSI bit-identity check.
+
+**Roles.** Every role excludes the held-out APP set U (§4.3.2):
+
+| Role | Rows | Purpose |
+| --- | --- | --- |
+| Edge fit | W-40 ranks 1.0M–1.1M, day ≤ 8 Oct | `drift_psi.fit_reference` refit (strict: no U, no later days); the bins for both detectors |
+| H | The first 100,000 W-40 ranks in 0–1M with day ≤ 8 Oct | kNN index and PSI expected proportions |
+| C1 | W-40 draw ranks 1.1M–1.4M, day 9 Oct | τ, length statistics, all batch thresholds |
+| C2 | W-40 draw ranks 1.1M–1.4M, day 10 Oct | Independent null: false-alarm rates and S0–S3 source rows |
+| E | 35,000 W-41 rows (hash ranks 0–34,999, seed 20261128; ranks 0–1,999 must reproduce the staged queries) | Evaluation. U flows are positives; flows of apps present in H are negatives; other apps are reported and excluded |
+
+**U.** Apps of the 1.4M sampled W-40 rows, grouped by majority CATEGORY. In each category, order apps by
+`mix64(20261128 ^ APP)` and take the first `floor(0.2·n + 0.5)`. Labels select U and score results only.
+
+**Per-flow scores.** d1 = valid − max from `mantis_bench appmax`, bounds [0, |H|], plain layout, heap mode.
+Length-residualized d1: `(d1 − μ_C1(L)) / max(σ_C1(L), 1)` per exact PPI_LEN L; a length with fewer than 30
+C1 rows uses its band instead. **Length-only baseline:** `−log((n_H(L) + 1) / (|H| + 28))`, the rarity of
+the flow's length in history. Bands: 3–5, 6–9, 10–19, 20–29, 30. AUROC uses mid-ranks for ties; confidence
+intervals use an app-cluster bootstrap (1,000 resamples).
+
+**Stop gate (FS-B).** Both must hold, or the pilot stops: no PSI-integration claims and no 1M run.
+
+- **G1:** d1 AUROC ≥ 0.60 in a majority of the eligible length bands (≥ 30 positive and ≥ 30 negative flows).
+- **G2:** global AUROC(residualized d1) − AUROC(length-only) ≥ 0.05, with the bootstrap 95% CI lower bound > 0.
+
+**Batch layer** (batch size 500; resampled with replacement unless stated):
+
+- **PSI alone:** `drift_psi.calibrate(alpha=.05, q_feat=.99)` on 1,000 C1 batches; alarm = `alarms(...)['psi']`,
+  the PSI signal exactly as deployed. Its realized C1 false-alarm rate r is the common target.
+- **kNN alone:** s = share of flows with d1 above their band's τ (the C1 0.95 quantile, method `higher`);
+  alarm when s exceeds the smallest t with P_C1(s > t) ≤ r.
+- **Length-only:** the same construction on the length-rarity score.
+- **Combined:** PSI (K ≥ m_c) or kNN (s > t_c), each calibrated at r/2 on C1. The budget is halved again until
+  the joint C1 rate is ≤ r. False-alarm rates are reported on 500 C2 batches.
+- **Reporting rule:** a higher alarm count alone is not an improvement. Detection is reported only with the C2
+  false-alarm rate beside it, with Wilson intervals.
+
+**Scenarios:**
+
+| | Scenario | Type |
+| --- | --- | --- |
+| S0 | C2 stable (null) | Real |
+| S1 | C2 rows resampled with CATEGORY weight ∝ share^−0.5 | Real rows, synthetic mix |
+| S2a | Controlled synthetic: in a fraction p ∈ {.1, .25, .5, 1} of a batch's rows, every column is permuted independently | Synthetic. PSI must be bit-identical to the unshuffled batch |
+| S2b | Controlled synthetic: the 89-cell PPI block is permuted among rows **with equal PPI_LEN**, p ∈ {.25, 1} | Synthetic. Length stays consistent; PSI bit-identical |
+| S3 | S1 plus S2b at p = .25 | Synthetic |
+| S4 | E known-app batches with U flows injected at shares {0, .02, .05, .10, .25} | Real; 0% is the week-41 baseline |
+| S5 | Real replay: consecutive 500-flow batches of known-app E flows per day | Real; descriptive quadrants |
+
+S0, S1 and S4 use 200 batches each; S2 and S3 use 40 batches per dose (they need new queries).
+
+## 11. Recommendation
 
 **Proceed, staged and gated, after E-A1 finishes:**
 
