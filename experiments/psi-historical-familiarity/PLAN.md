@@ -1,259 +1,226 @@
-# Historical kNN familiarity versus PSI on CESNET-TLS22: compatibility analysis and protocol
+# Historical kNN familiarity versus PSI on CESNET-TLS22: protocol v2
 
-**Status (2026-11-28): design plus one read-only feasibility probe. Nothing is implemented, no kNN was run, no
-detector was changed.** Implementation waits for approval and for Copilot's E-A1 benchmark to finish, because
-it shares this machine. Branch `experiment/psi-historical-familiarity-bitmap`, based on `dc438cd`.
+**Status (2026-11-28): protocol v2, revised after an external review ([RESPONSE-TO-GEMINI.md](RESPONSE-TO-GEMINI.md))
+and label-free diagnostics ([RESULTS.md](RESULTS.md)). The OOD pilot has not been run.** Protocol v1 (§12,
+commit `9bc3fc2`) is superseded and kept for the record. Two blockers remain:
 
-The question: does adapting nearest-neighbour-distance out-of-distribution (OOD) scoring to our **exact
-categorical bitmap kNN** give information that our **marginal PSI** drift detector does not? CESNET-TLS22 is the
-primary dataset. External datasets are assessed in §8 but are not proposed yet.
+- **Paper:** the full text of Zion et al. (2026) could not be retrieved; the publisher returned HTTP 403 and there
+  is no preprint. [PAPER-REVIEW.md](PAPER-REVIEW.md) separates abstract-level facts from claims still awaiting
+  the PDF. Nothing below depends on unverified paper details except the comparison table's paper column.
+- **Review:** only a summary of the external review was available; the full text was not received.
 
-## 1. Prior work and what is not claimed
+Branch `experiment/psi-historical-familiarity-bitmap`, based on `dc438cd`. Commits: `fbc3162` (plan),
+`9bc3fc2` (v1 pre-registration).
 
-- **Paper under study.** Zion et al. (2026), *Ultra Fast Encrypted Network Traffic Classification Based on
-  Classification by Retrieval Powered by Out-of-Distribution*. The paper is not in the repository, and a web
-  search (2026-11-28) did not locate it. The methodology below follows the project brief: packet-sequence
-  representations, learned embeddings, HNSW retrieval with L2 distance, nearest-neighbour label as the class,
-  and nearest-neighbour distance above a threshold as OOD. Per the brief, it is also evaluated on CESNET-TLS22.
-  **None of this is verified against the PDF.** The same group's precursor is Lukach, Dubin, Dvir and Hajaj,
-  *CBR: Adaptive Classification By Retrieval of Encrypted Network Traffic with Out-of-distribution*
-  (arXiv:2403.11206, 2024).
-- Nearest-neighbour-distance OOD detection is established, both in the paper above and in the wider OOD
-  literature. **We claim no novelty for the concept.** No literature review was done, so no novelty claim of any
-  kind is made.
-- **In-repository negative precedent.** [Feature-overlap versus PSI](../../docs/developer/feature-overlap-feasibility.md)
-  (Android, 1,000 reference flows, mean `1 − max similarity` per 200-flow window) found **no useful signal**. Its
-  novelty alarms fired on 30–70% of control windows. This plan differs in four ways: a 1M-row reference, a labelled
-  unknown-service holdout, marginal-preserving controls that hold PSI fixed by construction, and length
-  stratification. Its failure mode (unfamiliar-but-benign traffic) is still the main risk here (§7).
+The question: can the paper's nearest-neighbour-distance OOD rule be adapted to our **exact categorical bitmap
+kNN**, and does the resulting historical familiarity carry information beyond **flow length**, beyond **marginal
+surprise**, and beyond our **marginal PSI** drift detector?
 
-## 2. CESNET feature compatibility (inspected, not assumed)
+## 1. Prior work and claims we avoid
 
-| Item | What the code and data show | Consequence |
-| --- | --- | --- |
-| Source | `~/data/cesnet-tls22/raw/CESNET-TLS22-XS.h5`, 10M rows, day tables `D20211004`–`D20211017` ([DATASET.md](../cesnet-tls22/DATASET.md)) | Already local; no download |
-| Sample | `runs/m2_sample`: 1.4M W-2021-40 rows (hash-ranked) and 2,000 W-2021-41 rows; `*_labels.parquet` keeps `rank`, `day`, `row` | Day-level splits possible without re-reading the HDF5 |
-| Bin edges | `cesnet_tls22_prepare.edges` = `drift_psi.fit_reference` (deciles, merged duplicates, constants dropped) on W-40 ranks 1.0M–1.1M only | **PSI and kNN use the same bins**, fit on historical data only |
-| Encoding | `cesnet_tls22_prepare.stage` = `drift_psi.bin_indices` with those edges; int8 matrices in hash-rank order | The kNN matrix is exactly PSI's binned input. PSI is `psi_from_bins(ref, B)` on the same rows, with no second encoding |
-| Schema / order | FS-B: 111 features (8 stats, 14 flag columns, 89 PPI cells), order from `stage.json`; FS-A: the 22 non-PPI columns; 5 constant features dropped (`FLAG_URG`, `FLAG_URG_REV`, `FLAG_ACK`, `FLAG_PSH`, `PPI_IPT_1`) | One feature list for both detectors; PSI's `ref` dict must be built in `stage.json` order |
-| Bins per feature | 2–10 | Within the bitmap kNN limit of 15 |
-| Missing values | The dataset has 0 non-finite values; staged matrices are complete; the kNN skips negative query values | No missing cells in practice. Padding is **not** missing (next row) |
-| PPI padding | Positions ≥ `PPI_LEN` are 0 in all channels and are binned as ordinary values | Padding cells match trivially, so **d1 depends strongly on flow length** (§6 probe) |
-| PSI "expected" | `fit_reference` takes proportions from its fit rows; staging keeps only edges | Recompute expected as `_smooth(bincount)` over the kNN reference rows, so both detectors share one reference population (documented deviation) |
-| Labels | `APP` (191) and `CATEGORY` (21) in separate files; never features | Used for evaluation and holdout construction only |
-| Certified oracle | `cesnet_tls22_knn_bench.distance_histogram` (NumPy, shares no code with Rust), cross-checked against `rust_native_stage.knn_oracle`; saved for 2,000 W-41 queries × 1M reference | d1 is directly verifiable; it gave the probe in §6 |
+- **Zion, Dvir, Hajaj, Dubin, Filber (2026)**, *Computer Networks* 289:112739, doi:10.1016/j.comnet.2026.112739.
+  Per its abstract (via the authors' lab page): classification by HNSW retrieval of the nearest labelled
+  neighbour; OOD from the same retrieval step with a single global distance threshold; CESNET-TLS22 with 184
+  classes; OOD "up to 0.92 AUROC". See [PAPER-REVIEW.md](PAPER-REVIEW.md). The precursor is arXiv:2403.11206 (2024).
+- Nearest-neighbour-distance OOD is established methodology. **We claim no novelty for it**, and no literature
+  review has been done.
+- **In-repository negative precedent:** [feature-overlap versus PSI](../../docs/developer/feature-overlap-feasibility.md)
+  (Android) found no useful novelty signal: alarms fired on 30–70% of control windows. Its failure mode
+  (unfamiliar-but-benign traffic) remains the main risk.
 
-**Conclusion: compatible.** PSI and kNN can consume literally the same int8 batch. The one real incompatibility
-is semantic: padding makes raw d1 partly a flow-length score.
+## 2. Mapping to our system, by provenance
 
-## 3. Mapping the paper's methodology to ours
+Inherited = the paper's methodology; existing = engineering already in this repository; proposed = new here.
 
-| Step | Paper (per brief, unverified) | Ours | Comparable? |
+| Aspect | Zion et al. 2026 (source) | Ours | Provenance |
 | --- | --- | --- | --- |
-| Input | Packet sequences | FS-B includes the first 30 packets' IPT, direction and size (the same CESNET PPI field), plus flow statistics and flags | Same raw source, different representation |
-| Representation | Learned embedding | Historical decile bins, no learning | **No** |
-| Index | HNSW (approximate) | Exact bit-sliced plain bitmaps (`mantis` `Layout::Plain`, `Grouping::Tokens`) | **No**; ours has no recall loss |
-| Distance | L2 in embedding space | Mismatches over the query's valid features (integer 0..111) | **No**; discrete, with heavy ties |
-| Step 4: class = nearest label | Yes | Not used. Labels are evaluation-only (per-app maxima could provide it later) | Out of scope |
-| Step 5: OOD = d1 > τ | Yes | d1 > τ, with τ from historical calibration data only | **Yes**: same decision rule |
-| Unknown classes | Per brief, held-out classes | Proposed held-out APP set (§4.3) | Protocol-level only |
-| Numbers | — | — | **Do not compare AUROC or speed numerically across the two works** |
+| Flow representation | First few packets; handcrafted features and CNN/MLP embeddings (abstract). Exact dimensions: brief only, unverified | FS-B: 111 binned features (8 statistics, 14 flag columns, 89 PPI cells = first 30 packets × IPT/DIR/SIZE). FS-A: the 22 non-PPI features | Existing (M2 staging) |
+| Feature extraction | Learned or handcrafted continuous vectors | Historical deciles (`drift_psi.fit_reference` / `bin_indices`); no learning | Existing |
+| Retrieval | HNSW, approximate (abstract) | Exact bit-sliced plain bitmaps; full scan (`mantis_bench appmax`, bounds `[0, N]`) | Existing |
+| Distance | L2 (brief; unverified) | Mismatches over the query's valid features; integer, tie-heavy | Existing |
+| OOD score | Distance to the single nearest indexed vector (abstract: "same retrieval step") | d1 = exact minimum mismatch distance to any history row | **Inherited, adapted** |
+| Threshold | Single global threshold (abstract); how it is chosen is unverified | Global τ (paper-faithful), plus length-stratified τ because of the confound (§4) | Inherited plus **proposed** |
+| Class adaptation | Few-shot insertion without retraining | Not evaluated; the bitmap index is built by streaming but has no incremental-insertion API | Out of scope |
+| Memory | 1.2M flows in 171 MB vs 1,350 MB serialized RF (abstract) | FS-B plain bitmaps 62.8 MB payload at 1M rows (M4-M1); RRR not used here. Not comparable (different vectors) | Existing |
+| Baselines | RF (brief; definition unverified) | Flow-length rarity, marginal surprise S_NB, mean top-10 distance (§5) | **Proposed** |
+| PSI integration | None in the abstract | Same int8 batch feeds PSI and kNN; matched false-alarm comparison | **Proposed** |
 
-## 4. Proposed temporal evaluation protocol
+**Numbers must not be compared across the two works** (different representation, metric, index and split).
 
-### 4.1 Roles (row-disjoint, day-ordered)
+## 3. CESNET compatibility and the earlier findings, re-verified
 
-| Role | Rows | Days | Use |
+| # | Earlier finding | Re-verification (2026-11-28) | Status |
 | --- | --- | --- | --- |
-| Edge fit | W-40 ranks 1.0M–1.1M (existing edges) | 4–10 Oct | Bins only (already fixed) |
-| Reference **H** | W-40 ranks 0–1M with day ≤ 8 Oct (≈820K rows) | 4–8 Oct | kNN index and PSI expected proportions |
-| Calibration **C** | W-40 draw ranks 1.1M–1.4M with day ∈ {9, 10} (≈54K rows) | 9–10 Oct | PSI thresholds, τ, and batch-alarm thresholds |
-| Evaluation **E** | W-41, restaged per day (proposal: 5,000 rows/day = 35K; today only 2,000 exist) | 11–17 Oct | All reported results |
+| 1 | PSI and kNN can consume the same batch | `cesnet_tls22_prepare.stage` bins with `drift_psi.bin_indices` using `fit_reference` edges; tests `test_same_batch_feeds_psi_and_knn`, `test_batch_psi_equals_score_window` | Holds |
+| 2 | Compatible bins | Same edges, same order (`stage.json`), 2–10 bins per feature, no missing cells | Holds |
+| 3 | PSI expected must come from the kNN reference | `psi_bridge.psi_reference` (`_smooth(bincount)` of H) equals `fit_reference` expected on the same rows (`test_expected_equals_fit_reference`) | Holds |
+| 4 | FS-A d1 is coarse | 5 distinct values, 76% zeros (1M probe) | Holds; FS-A secondary only |
+| 5 | FS-B d1 correlates with length | Spearman 0.66 (1M, W-41 probe) and **0.660 again** on an independent W-40 sample (30K reference, 1,000 queries) | Holds, replicated |
+| 6 | Padding stored as ordinary zeros | Confirmed and extended: IPT padding never has its own bin and shares it with real zero gaps (up to 78% of real values); DIR and SIZE padding share bins with real values at positions 4–7 | Holds, sharpened |
+| 7 | All W-41 apps exist in W-40 | True for the 2,000 staged W-41 queries | Holds for that sample; the 70K restage may add a few ("other", excluded) |
 
-Ranks are disjoint row positions within day tables, so H, C and E share no records. Identical feature vectors
-across roles are genuine familiarity and are kept (duplicates are retained, as everywhere in this project).
-Caveat: edge-fit rows include days 9–10, which overlap C's days but not its rows. Edges are historical relative
-to E. A dev run uses H truncated to 100K rows; the final run uses the full H.
+## 4. The length confound (diagnostics in [RESULTS.md](RESULTS.md))
 
-### 4.2 Scores (independent; no trained fusion)
+- **Padding masking is not a remedy.** Treating the query's padding as missing (the existing kernel's
+  missing-value rule) leaves Spearman(d1, PPI_LEN) unchanged (0.665 vs 0.660) and barely moves short flows (mean
+  d1 1.80 vs 1.89 for 3–5 packets). Padding cells of short flows already matched other short flows.
+- **The confound is mostly intrinsic.** Short flows have few real degrees of freedom: 38% of 3–5-packet flows
+  have an exact historical twin, against 0% of 20+-packet flows. Normalized d1/valid still rises with length.
+- **Ordinal distance** (masked, Σ|bin difference|) equals Hamming over a thermometer encoding, so the existing
+  kernel can compute it. It has finer resolution (76 distinct values) but similar confounding (0.62).
+- **Therefore:** keep raw Hamming d1 as the paper-faithful primary score; never interpret a global AUROC
+  without the length baseline; make the **primary estimand within exact length** (§6). Length-stratified
+  thresholds alone are not sufficient: they equalize false-positive rates per band, but they do not show
+  information beyond length.
 
-- **kNN familiarity, per flow:** exact d1(q) over H. With the full-scan path (§5) there is always a neighbour.
-  With a radius-limited path a query reports `no_neighbor_within_radius`; it is never imputed. Secondary score:
-  d10 (tie-inclusive 10th-neighbour distance).
-- **Flow threshold τ:** the 0.95 and 0.99 quantiles of d1 on C (method `higher`, rule `d1 > τ`). Also
-  **length-stratified τ** per `PPI_LEN` band (3–5, 6–9, 10–19, 20–29, 30), because of §6. Report the tie mass at τ.
-- **Batch statistics:** mean, median, p90 and max d1; count and fraction with d1 > τ; no-neighbour count.
-- **Batch alarms:** PSI uses the existing `drift_psi.calibrate(..., alpha=.05, q_feat=.99)` PSI-only rule, as
-  the feature-overlap screen did. kNN alarms when the fraction above τ exceeds its (1 − α) quantile over null
-  batches drawn from C. **C (combined)** = either alarm, each at α/2 (Bonferroni), plus the four-quadrant table.
-  Quadrants are investigation categories, not security decisions.
+## 5. Scores
 
-### 4.3 Experiments
-
-1. **Real temporal replay (descriptive).** E per day in batches of 500 against H. Report PSI, familiarity and
-   quadrants. No ground truth for "drift", so this is description only.
-2. **Unknown-service holdout (labelled OOD, closest to the paper).** Before any scoring, a seeded draw of 20% of
-   APPs, stratified by CATEGORY, is removed from H and C. Their E flows are positives; known-APP E flows are
-   negatives. Per-flow: AUROC, FPR at 95% TPR, TPR at τ, **overall and within each PPI_LEN band**. Batch-level:
-   detection rate versus injected unknown share (0, 2, 5, 10, 25%) at matched null alarm rate for A, B and C.
-   Needed because the probe shows no W-41 query APP is absent from W-40.
-3. **Controlled shifts built from held-out real C rows** (to replace synthetic-only cases):
-   1. stable replay: resampled C;
-   2. familiar composition shift: CATEGORY-reweighted resampling of C (marginals move, rows stay real);
-   3. **novel joint combinations**: within a batch, independently permute each feature column (or only the PPI
-      block against the stats block, for a milder dose). **Every marginal histogram of the batch, and therefore
-      every PSI value, is exactly unchanged.** This is checkable bit for bit, so any PSI difference is a bug.
-      Dose-response over the permuted-row fraction p ∈ {0, .1, .25, .5, 1};
-   4. combined: composition shift plus permutation, and unknown-APP injection.
-4. **Synthetic unit cases** (small, in tests) for the same four scenarios with known ground truth.
-
-**Labels and leakage rules:** APP/CATEGORY only select holdouts and score results. τ, PSI thresholds and the
-holdout draw never see E. Every role's row hash is recorded.
-
-## 5. Minimal implementation changes
-
-| Change | Size | Notes |
+| Score | Definition | Role |
 | --- | --- | --- |
-| **Rust: none required for d1.** `mantis_bench build --layout plain --grouping tokens`, then `mantis_bench appmax` with bounds `[0, N]` returns the exact maximum match count and valid count per query: d1 = valid − max. Full scan, no radius, no k-stop, plain layout, no RRR | 0 lines | Already tested against brute force (`tests/appmax.rs`: plain/RRR, heap/mmap, batches 1–64, multi-chunk) and wrapped by `hsim.similarity.RustBackend` |
-| Optional Rust helper: `nearest_distance(&Histogram, q)` in a **new** `familiarity.rs`, for k-stop with config (1, r) (faster; gives `no_neighbor_within_radius` and d_k) | ~40 lines + tests | Only if appmax throughput is insufficient. Adds one `pub mod` line to `lib.rs`; `knn.rs` and `mantis_bench.rs` (which Copilot is editing) stay untouched |
-| `cesnet_tls22_prepare.sample`: optional `--query-rows` (default 2000) for per-day W-41 restaging | ~5 lines | Default behaviour unchanged; new output directory |
-| `experiments/psi-historical-familiarity/`: roles, PSI-reference builder (reusing `drift_psi`), familiarity wrapper, scenario generators, report | ~400 lines Python | Reuse `drift_psi.psi_from_bins` / `calibrate` / `alarms` unchanged. Validation gate untouched |
-| Tests | ~25 cases | d1 vs `distance_histogram`, identical/one/multi mismatch, missing query values, unseen categories, duplicates, ties, radius, multi-chunk (>64,512 rows), batch invariance, day disjointness, τ boundary, aggregation, column permutation leaves PSI bit-identical, PSI/kNN on one batch |
+| **d1** | Exact global nearest-neighbour Hamming distance over valid features, from `appmax` with bounds `[0, |H|]` (full scan, **no radius, so no censoring**) | Primary, paper-faithful |
+| Mean top-10 | Mean of the 10 smallest distances (multiset, so ties are irrelevant), from the existing k-stop cells (`mantis_bench query --cells`, config `10:F`, radius F, so uncensored) | Robustness; ρ(d1, top-10) = 0.95 in diagnostics |
+| **S_NB** | Marginal surprise `−Σ_j log p̂_j(b_qj)`, with p̂ the PSI expected proportions of H (EPS-smoothed) | Baseline: what independent marginals already say per flow |
+| **Length rarity** | `−log((n_H(L) + 1) / (|H| + 28))` | Baseline: flow length alone |
+| Length-residualized d1 | `(d1 − μ_C1(L)) / max(σ_C1(L), 1)` per exact L | Descriptive (global comparisons) |
 
-## 6. Feasibility probe (read-only, existing oracle files)
+No RF-uncertainty baseline: no CESNET classifier exists in the repository, and the Android RF uses different
+data, features and labels, so it is not comparable. Training one is out of scope.
 
-`python -I experiments/psi-historical-familiarity/scripts/oracle_d1_probe.py` reads the saved oracle histograms
-(1M W-40 reference × 2,000 W-41 queries). No kNN was run. Results (2026-11-28):
+## 6. Protocol v2
 
-| | FS-A (22 features) | FS-B (111 features) |
+### 6.1 Roles (row-disjoint; history and calibration day-disjoint and both mixing weekdays with weekend; evaluation strictly later)
+
+| Role | Rows | Days (2021) | Purpose |
+| --- | --- | --- | --- |
+| Edge fit | W-40 ranks 1.0M–1.1M on H days, fold apps removed | Mon 4, Tue 5, Wed 6, Sat 9 Oct | Per-fold `fit_reference` refit: bins for both detectors |
+| H | The first 100,000 eligible W-40 ranks in 0–1M | Mon 4, Tue 5, Wed 6, Sat 9 Oct | kNN index; PSI and S_NB expected proportions; length rarity |
+| C1 | W-40 draw ranks 1.1M–1.4M (subsample ≤ 20,000) | Thu 7, Sun 10 Oct | τ, length statistics, every batch threshold |
+| C2 | W-40 draw ranks 1.1M–1.4M (≤ 20,000) | Fri 8 Oct | Independent null: false-alarm rates and τ stability |
+| E | 70,000 W-41 rows, hash ranks 0–69,999 under the M2 query seed (ranks 0–1,999 must reproduce the staged queries bit for bit) | Mon 11 – Sun 17 Oct | Evaluation only |
+
+v1 used Sat/Sun for calibration while evaluation spans Mon–Sun, and that was a flaw. The cost of the fix is
+that C1 (Thu) precedes part of H (Sat). History and calibration remain day-disjoint, and both precede E.
+
+### 6.2 Folds (unseen-application OOD; Experiment A)
+
+- **Folds:** apps of the 1.4M W-40 sample (191), grouped by majority CATEGORY and ordered by
+  `mix64(20261128 ^ APP)`, are dealt round-robin into 5 folds (32–47 apps each). Every app is held out exactly once.
+- **Per fold f:** U_f is removed from the edge fit, H, C1 and C2. Its E flows are positives. E flows of apps in
+  H_f are negatives; other E flows are excluded and counted.
+- **Sample size (from label counts only; no outcome was inspected):** 4,500–20,700 positive flows per fold at
+  E = 70K, but only **8–15 effective app clusters** per fold (Kish), because large apps dominate. App clusters are
+  the binding constraint, so inference pools all 5 folds with app-cluster resampling, and an app-weighted AUROC
+  is reported as a sensitivity.
+- **Secondary (only if §7 PASS):** leave-one-category-out for categories with ≥ 5 apps (novel service type).
+  Vendor-disjoint folds need app names, which the staged data does not contain; that requires further
+  investigation.
+
+### 6.3 Per-flow track (kNN versus baselines; PSI does not apply per flow)
+
+- **Primary estimand: within-length AUROC (WL-AUROC).** Positives are compared with negatives only at the same
+  exact PPI_LEN, pooled as `Σ_L n1_L·n0_L·AUC_L / Σ_L n1_L·n0_L`. Length rarity has WL-AUROC = 0.5 by
+  construction, so WL-AUROC − 0.5 is the information beyond length.
+- **Also reported:** global AUROC for every score (d1 against length rarity shows how much length explains);
+  per-band AUROC; app-weighted WL-AUROC; per-E-day WL-AUROC range; FS-A versus FS-B.
+- **Controlled false-positive rates:** τ is fit on C1 (known apps only) at nominal 1%, 5% and 10%, both globally
+  and per band. TPR and FPR are reported on E, and the realized exceedance is reported on C2 (calibration
+  stability).
+- **Confidence intervals:** app-cluster bootstrap over the pooled folds (1,000 resamples; an app keeps its
+  fold), with a day-block bootstrap over the 7 E days as a sensitivity. The wider interval is reported.
+- **Exactness:** appmax d1 must equal the NumPy oracle (`cesnet_tls22_knn_bench.distance_histogram`) on a fixed
+  subset of every fold (250 C1 and 250 E queries). Any mismatch aborts the run.
+
+### 6.4 Batch track (PSI, kNN, combined, baselines; at matched false-alarm rates)
+
+- **Batches** are 500 flows. **Natural ID batches** are consecutive known-app E flows within one day.
+  **Contaminated batches** are the same batches with a share s ∈ {.02, .05, .10, .25} replaced by same-day U_f
+  flows (paired design).
+- **Detectors:**
+  - PSI: the deployed `drift_psi.calibrate(alpha=.05, q_feat=.99)` rule; statistic K.
+  - kNN: share of flows above band τ.95.
+  - S_NB-batch: mean S_NB.
+  - Length-only: share above length-rarity τ.95.
+  - **Combined:** PSI (K ≥ m_c) or kNN (share > t_c), each calibrated at half the target. The budget is halved
+    until the joint rate on C1 null batches is ≤ PSI's realized C1 rate r.
+- **Calibration:** every threshold comes from 1,000 C1 null batches at rate r.
+- **Reported:** C2 false-alarm rate, natural-E alarm rate (week shift), detection on contaminated batches with
+  Wilson intervals, and threshold-free paired batch AUROC (contaminated vs its clean twin) per statistic.
+  **More alarms are never an improvement on their own**: a gain must hold at the matched C2 false-alarm rate.
+
+### 6.5 Experiment B: controlled synthetic joint shifts (labelled synthetic throughout; never primary evidence)
+
+- **Column shuffle:** a narrow sanity check only. PSI and batch-mean S_NB must be bit-identical, and the share of
+  physically inconsistent rows (padding pattern contradicting PPI_LEN) is reported.
+- **Length-conditioned PPI-block shuffle:** the main synthetic case. PPI blocks move only among rows with equal
+  PPI_LEN. It preserves length/padding consistency but **not** byte, duration and round-trip consistency, so it is
+  still not physical traffic.
+
+### 6.6 Experiment C: temporal replay (descriptive)
+
+Natural known-app E batches per day: PSI, kNN, quadrant counts. All W-41 apps of the staged sample exist in W-40,
+so **this is not an unseen-application evaluation**.
+
+## 7. Stop gate v2 (replaces the absolute 0.60 rule; frozen before any OOD outcome)
+
+**Why 0.60 was dropped:** it was not baseline-relative. With 8–15 effective app clusters per fold, a per-band
+AUROC has a wide sampling error, so a 5-band majority vote is fragile. FS-B on the pooled folds decides:
+
+| Outcome | Condition | Consequence |
 | --- | --- | --- |
-| P(d1 = 0): an identical historical flow exists | 0.76 | 0.20 |
-| d1 median / p90 / p99 / max | 0 / 1 / 2 / 4 | 4 / 19 / 31 / 38 |
-| τ = q.95 of the first 500 queries; share of the other 1,500 above it | τ = 1; 4.5% | τ = 24; 4.1% |
-| W-41 queries whose APP is absent from W-40 | 0 | 0 |
-| Spearman(d1, log APP reference support) | −0.05 | −0.03 |
-| Spearman(d1, PPI_LEN) | 0.04 | **0.66** |
+| **PASS** | (i) WL-AUROC(d1) − 0.5 ≥ 0.05 with 95% CI lower bound > 0.5 (beyond length); **and** (ii) WL-AUROC(d1) − WL-AUROC(S_NB) ≥ 0.02 with CI lower bound > 0 (beyond marginal surprise); **and** (ii)'s sign holds in ≥ 4 of 5 folds; **and** zero oracle mismatches | Batch track, secondary folds, then the 1M run |
+| **FAIL** | The CI upper bound of (i) is below 0.55, **or** the CI upper bound of (ii) is below 0.02 | Stop: document the negative result. No PSI-integration claims, no 1M run. Column-shuffle sanity results may still be reported |
+| **INCONCLUSIVE** | Otherwise | No 1M run. Report the CI widths; any enlargement (E rows, folds) must be decided before re-running |
 
-Reading:
+The effect sizes 0.05 and 0.02 are judgment calls fixed now as the smallest effects worth integrating. If (i)
+passes but (ii) fails, the batch track still runs at 100K, labelled exploratory, because PSI is a different
+(batch) statistic from S_NB. Calibration stability (C2 τ.95 exceedance within [2.5%, 10%]) is a validity
+check: when it fails, threshold-based results are flagged.
 
-- FS-A d1 takes only five values and is mostly 0, so it is too coarse to be a primary score. Use FS-B.
-- FS-B d1 is driven by flow length: mean 0.85 for 3–5 packets versus 14.7 for 30 packets, so a single global τ
-  mostly flags long flows. Stratified τ and stratified AUROC are therefore mandatory, not optional.
-- Within this probe, d1 barely tracks how rare an app is in history, and a temporal split alone gives no
-  unknown-service positives. That is why the app holdout (§4.3.2) is required.
-- These 2,000 queries are all W-41 (the M4-Q "cal"/"eval" names are query halves, not historical calibration),
-  so the τ split here is illustrative, not the protocol.
+## 8. Implementation status and minimal changes
 
-## 7. Resource requirements (estimates, except where measured)
+[IMPLEMENTATION.md](IMPLEMENTATION.md) holds the details. The verified building blocks are:
 
-| Item | Estimate | Basis |
-| --- | --- | --- |
-| Index | FS-B plain-tokens payload ≈ 63 MB at 1M rows (≈ 51 MB at 820K: 13 of 16 row chunks); ≈ 8 MB at 100K (2 chunks) | M4-M1 measured 62,834,688 B at 1M |
-| d1 queries (appmax, full scan) | Hundreds of queries/s at 1M FS-B, single thread (not measured on CESNET) | M4-Q full-scan arms: B 147–305 q/s at 1M FS-B |
-| Query volume | ≈ 35K E + ≈ 50K C null-batch queries + ≈ 20K controlled-shift queries | §4 |
-| Wall time | ≈ 5–15 min per full 1M pass; ≈ 10× less at the 100K dev size | Above |
-| Oracle checks | NumPy oracle on a fixed 500-query subset at 1M and all queries at 100K | 84 s for 2,000 FS-A queries at 1M (measured) |
-| PSI | < 1 s per scenario (bincounts) | — |
-| Memory | Index heap ≈ 63 MB (or mmap); Python < 1 GB | — |
-| Restaging W-41 | One bounded HDF5 pass; minutes | M2 `sample` |
+- the `appmax` d1 path, with `rust/flow_index/tests/familiarity_d1.rs` (3/3 passing);
+- the PSI bridge, scenarios and metrics (`fam/`), with 23/23 tests passing.
 
-No Docker, no AWS, no RRR. Everything runs single-process after E-A1 finishes.
+Before any pilot run, the code must change to v2: day roles, 5 folds, S_NB, mean top-10, the WL-AUROC gate,
+paired batches and E = 70K. No Rust change, no RRR, no new classifier, no RF, validation-gate or AWS change.
 
-## 8. External datasets (assessment only; nothing downloaded)
+## 9. Resources
 
-From general knowledge of these datasets; **verify before any use**.
+The FS-B index at 100K is about 8 MB. Queries per fold: about 70K E + 40K C plus oracle subsets, so about
+550K appmax queries over 5 folds. In the 23-test run, appmax on small references took well under a second; at
+100K the cost is unmeasured and will be recorded. The diagnostics ran in 15 s with 0.56 GB peak RSS (30K
+reference × 1,000 queries × 3 metrics, NumPy). The 1M run happens only after PASS.
 
-| | MIRAGE-2019 | MTA (malware-traffic-analysis.net) |
-| --- | --- | --- |
-| Content | Labelled mobile-app traffic from instrumented Android devices; benign apps only | Incident PCAPs from infected Windows hosts; mixed protocols |
-| Features | Per-packet size, direction and IAT for leading packets: PPI-like features can be built; TLS-only filtering needed | Raw PCAP. Needs a flow exporter that reproduces CESNET's PPI, statistics and flags exactly; preprocessing is substantial |
-| Categorical representation | Rebuildable, but edges must be refit on MIRAGE's own historical split; CESNET edges do not transfer | Same, and the benign population is undefined |
-| Benign / malicious controls | Benign only | Malicious, without a matched benign control at the same vantage point |
-| Cross-dataset with a CESNET reference | **Not meaningful.** Device-side versus ISP-backbone vantage, different era and apps make everything unfamiliar | **Not meaningful**, for the same reason; unfamiliar ≠ malicious |
-| Possible value | Within-dataset replication of the app-holdout protocol | Low; incident-level labels and no controls |
+## 10. External datasets (assessment only; nothing downloaded)
 
-Recommendation: no external dataset until the CESNET results exist. MIRAGE-2019 can be considered afterwards as a
-within-dataset replication. MTA is not recommended for this question.
+- **MTA:** a malware probe against a CESNET reference. The paper reportedly uses about 29,800 flows from seven
+  families (brief; unverified until the PDF is read). For our schema, PCAPs need a flow exporter matching
+  CESNET's fields (CESNET uses ipfixprobe), restricted to TLS flows, then binned with W-40 edges. That is
+  mechanically possible. **Scientifically, it would mostly measure domain shift:** endpoint sandbox versus ISP
+  backbone, different years and different client stacks. A high OOD rate would not show malware novelty unless a
+  **benign control from the same capture domain** shows a lower rate (difference in OOD rates). MTA offers no
+  systematic benign control. Defer.
+- **MIRAGE-2019:** benign Android apps only. It is a possible within-dataset replication of the app-holdout
+  protocol, and conceivably a benign endpoint-domain control, but on a different platform than MTA's Windows
+  hosts. Defer until CESNET results exist.
 
-## 9. Possible contributions and limitations
+## 11. Limitations
 
-**If results are positive, the possible contributions are:** exact (recall-1) nearest-neighbour familiarity at
-1M-row scale in bounded memory, so ANN recall is not a confound; a controlled demonstration, with PSI invariance
-by construction, of whether exact joint familiarity sees shifts marginal PSI cannot; measured overhead of adding
-the familiarity layer to batch monitoring.
+d1 is discrete, tie-heavy and intrinsically length-dependent. The XS sampling is undocumented, and per-service
+collection sampling distorts frequencies. Apps are few in effective terms. OOD here means unseen service, not
+attack. Weekly change is included in every E result. Calibration and history are interleaved within W-40.
+Synthetic shifts are not physical traffic. The paper's protocol is unverified until the PDF is read, and only a
+summary of the external review was available.
 
-**Limitations known now:** d1 is discrete and tie-heavy; it is confounded with flow length; the XS sampling
-procedure is undocumented, and per-service collection sampling (1:15) distorts reference frequencies; there are
-no malicious labels, so OOD means *unseen service*, not attack; calibration (days 9–10) and evaluation (W-41) are
-in different weeks, so normal weekly change is included in every E result; PSI is batch-level and kNN is
-flow-level, so they are compared only at batch level at matched null alarm rates; there is a prior negative
-Android result; and the paper's own CESNET protocol is unverified.
+## 12. Superseded: protocol v1 (commit `9bc3fc2`, never run)
 
-## 10. Pre-registered 100K pilot (frozen 2026-11-28, before any pilot data was scored)
+v1 used H on 4–8 Oct, C1 = Sat 9, C2 = Sun 10, a single 20% holdout, 35K E rows, and the gate "d1 AUROC ≥ 0.60
+in a majority of length bands and residualized − length-only ≥ 0.05". It was superseded because:
 
-Approved with these requirements: FS-B is primary and FS-A secondary; flow length is a major confound with
-its own baseline; the holdout is excluded from history **and** calibration; the combined alarm is matched to
-PSI's false-alarm rate; and the shuffle experiment is a controlled synthetic test with a PSI bit-identity check.
+- calibration was weekend-only;
+- the absolute threshold had no marginal-surprise baseline;
+- a single fold gives 8–15 effective app clusters.
 
-**Roles.** Every role excludes the held-out APP set U (§4.3.2):
-
-| Role | Rows | Purpose |
-| --- | --- | --- |
-| Edge fit | W-40 ranks 1.0M–1.1M, day ≤ 8 Oct | `drift_psi.fit_reference` refit (strict: no U, no later days); the bins for both detectors |
-| H | The first 100,000 W-40 ranks in 0–1M with day ≤ 8 Oct | kNN index and PSI expected proportions |
-| C1 | W-40 draw ranks 1.1M–1.4M, day 9 Oct | τ, length statistics, all batch thresholds |
-| C2 | W-40 draw ranks 1.1M–1.4M, day 10 Oct | Independent null: false-alarm rates and S0–S3 source rows |
-| E | 35,000 W-41 rows (hash ranks 0–34,999, seed 20261128; ranks 0–1,999 must reproduce the staged queries) | Evaluation. U flows are positives; flows of apps present in H are negatives; other apps are reported and excluded |
-
-**U.** Apps of the 1.4M sampled W-40 rows, grouped by majority CATEGORY. In each category, order apps by
-`mix64(20261128 ^ APP)` and take the first `floor(0.2·n + 0.5)`. Labels select U and score results only.
-
-**Per-flow scores.** d1 = valid − max from `mantis_bench appmax`, bounds [0, |H|], plain layout, heap mode.
-Length-residualized d1: `(d1 − μ_C1(L)) / max(σ_C1(L), 1)` per exact PPI_LEN L; a length with fewer than 30
-C1 rows uses its band instead. **Length-only baseline:** `−log((n_H(L) + 1) / (|H| + 28))`, the rarity of
-the flow's length in history. Bands: 3–5, 6–9, 10–19, 20–29, 30. AUROC uses mid-ranks for ties; confidence
-intervals use an app-cluster bootstrap (1,000 resamples).
-
-**Stop gate (FS-B).** Both must hold, or the pilot stops: no PSI-integration claims and no 1M run.
-
-- **G1:** d1 AUROC ≥ 0.60 in a majority of the eligible length bands (≥ 30 positive and ≥ 30 negative flows).
-- **G2:** global AUROC(residualized d1) − AUROC(length-only) ≥ 0.05, with the bootstrap 95% CI lower bound > 0.
-
-**Batch layer** (batch size 500; resampled with replacement unless stated):
-
-- **PSI alone:** `drift_psi.calibrate(alpha=.05, q_feat=.99)` on 1,000 C1 batches; alarm = `alarms(...)['psi']`,
-  the PSI signal exactly as deployed. Its realized C1 false-alarm rate r is the common target.
-- **kNN alone:** s = share of flows with d1 above their band's τ (the C1 0.95 quantile, method `higher`);
-  alarm when s exceeds the smallest t with P_C1(s > t) ≤ r.
-- **Length-only:** the same construction on the length-rarity score.
-- **Combined:** PSI (K ≥ m_c) or kNN (s > t_c), each calibrated at r/2 on C1. The budget is halved again until
-  the joint C1 rate is ≤ r. False-alarm rates are reported on 500 C2 batches.
-- **Reporting rule:** a higher alarm count alone is not an improvement. Detection is reported only with the C2
-  false-alarm rate beside it, with Wilson intervals.
-
-**Scenarios:**
-
-| | Scenario | Type |
-| --- | --- | --- |
-| S0 | C2 stable (null) | Real |
-| S1 | C2 rows resampled with CATEGORY weight ∝ share^−0.5 | Real rows, synthetic mix |
-| S2a | Controlled synthetic: in a fraction p ∈ {.1, .25, .5, 1} of a batch's rows, every column is permuted independently | Synthetic. PSI must be bit-identical to the unshuffled batch |
-| S2b | Controlled synthetic: the 89-cell PPI block is permuted among rows **with equal PPI_LEN**, p ∈ {.25, 1} | Synthetic. Length stays consistent; PSI bit-identical |
-| S3 | S1 plus S2b at p = .25 | Synthetic |
-| S4 | E known-app batches with U flows injected at shares {0, .02, .05, .10, .25} | Real; 0% is the week-41 baseline |
-| S5 | Real replay: consecutive 500-flow batches of known-app E flows per day | Real; descriptive quadrants |
-
-S0, S1 and S4 use 200 batches each; S2 and S3 use 40 batches per dose (they need new queries).
-
-## 11. Recommendation
-
-**Proceed, staged and gated, after E-A1 finishes:**
-
-1. Build the roles, the PSI-reference builder and the appmax d1 wrapper (no Rust change). Verify d1 against the
-   oracle, and verify that column permutation leaves PSI bit-identical.
-2. Run the unknown-service holdout at 100K. **Pre-registered gate:** if FS-B length-stratified per-flow AUROC is
-   below 0.60 in a majority of PPI_LEN bands, report a negative result and stop before the PSI-combination work.
-3. Otherwise run the controlled shifts, the real W-41 replay and the 1M final pass, then write README,
-   ARCHITECTURE, RESULTS and limitations.
-
-Do not start with the external datasets.
+Code written for v1 (`scripts/run_pilot.py`) refuses to run until updated.
