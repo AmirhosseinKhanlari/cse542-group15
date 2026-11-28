@@ -62,7 +62,7 @@ The implemented offline runner separates prediction-time state from delayed labe
 
 ### Track C similarity path
 
-The saved Random Forest remains the baseline. Pilot fold RFs and reference folds yield per-query/per-app maxima, then `S_global` and app-label lift become inputs to the existing spline/logistic combiner. This is an offline exploratory analysis, not a new classifier architecture and not PSI/retraining integration. The detector-calibration check is deferred.
+The saved Random Forest remains the baseline. Pilot fold RFs and reference folds yield per-query/per-app maxima, then `S_global` and app-label lift become inputs to the existing spline/logistic combiner. This is an offline exploratory analysis, not a new classifier architecture and not PSI/retraining integration. The detector-calibration check is deferred. Training-only freeze helpers and synthetic tests from the earlier Stage 1 proposal remain in the source tree, but the freeze was interrupted before a complete manifest or pilot recompute was produced; any partial run files are local-only and are not evidence of a frozen evaluation. No external-check stage was authorized or run.
 
 ### Track D distributed path
 
