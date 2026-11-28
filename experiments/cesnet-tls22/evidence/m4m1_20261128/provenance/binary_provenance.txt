@@ -1,0 +1,6 @@
+# Binary provenance check (2026-11-28)
+run2 mantis_bench sha256 37785f52c095bb0622d1acc7450d775f0411037aa2f8c750cf688119969595a6
+rebuilt from git archive d39abf8 (mounted at /repo, rust:1.100.0-bookworm, --release --locked --offline): 5db5eea79a07ae497f3663f5450a8f96dbc18b324e9821e28ba5bd681cdef446 (differs)
+same tree with the two post-build mantis.rs doc-comment edits reverted (they shift panic-location line numbers): 37785f52c095bb0622d1acc7450d775f0411037aa2f8c750cf688119969595a6 (identical)
+=> run 2 executed the code committed in d39abf8; the only later source change is documentation text.
+merged tree (fdea671 + docs) native_bench sha256 11732c6ded006e331c42134d25346aedeca2a8953b33785d327b31799fe3e6a5; cargo test --release: 56 passed, 0 failed

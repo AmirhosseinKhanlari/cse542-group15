@@ -169,22 +169,29 @@ Full report: [M4-M1-RESULTS.md](M4-M1-RESULTS.md); plan: [M4-M1-RUST-PLAN.md](M4
 
 **Not built:** the CQF key map (a dense array replaces it), Mantis-MST (failed the gate) and the LRU cache. Don't call it complete Mantis.
 
-**Verified at 1M rows:**
+**Deployment framing:** offline historical analysis and batch kNN. Memory and exactness are primary; batch throughput is a secondary space-time trade-off.
+
+**Verified at 1M rows** (final, runs 1 and 2):
 - **Payload size.**
   - RRR alone: −44.9% (FS-A, 7.32 MB) and −41.2% (FS-B, 36.96 MB) against plain token bitmaps (13.29 / 62.83 MB).
   - Adding class grouping: −45.3% / −45.5% (7.27 / 34.27 MB).
   - Abundance-ordered IDs add **0 bytes**: `rrr_classes` equals `mantis` exactly.
 - **Peak RSS while querying** (heap mode): Ck with the existing loader 36 / 167 MiB → plain streamed 15.4 / 63.9 → RRR 9.9 / 39.9 → class-grouped RRR 9.9 / 37.3 MiB. Streaming accounts for most of the saving against Ck; compression saves a further 36–42%.
 - **Construction peak RSS** (streaming builder, after the memory fix): FS-A 4.4–5.6 MiB and FS-B 12.6–17.8 MiB, against 36 / 167 MiB for the whole-matrix loader.
-- **Query cost:** RRR decodes at about 35–40 MB/s, so compressed queries run 13–14 q/s (FS-A) and 2–4.4 q/s (FS-B), against 1,600–2,000 and 300–440 q/s for plain streamed bitmaps. Batch 8 gives 33 and 6–7 q/s.
+- **Capacity under a fixed heap budget** (model fitted to the 1M measurements; linear extrapolation): class-grouped RRR holds **1.75× (FS-A) and 1.80× (FS-B)** more historical rows than plain streamed bitmaps. Examples: 64 MiB → 8.1M against 4.6M rows (FS-A), and 1.8M against 1.0M rows (FS-B).
+- **Batch cost (secondary):** RRR decodes at about 64 MB/s, and every query decodes all its selected bitmaps. Compressed throughput is 24.7 / 4.3 q/s at batch 1 and 58.1 / 12.2 q/s at batch 8 (FS-A / FS-B), against roughly 1,700 / 300–600 q/s plain. A 100K-query batch over a 1M-row history takes 0.5–1 h (FS-A) and 2.3–6.5 h (FS-B).
 - **Memory caps:**
   - FS-A: every streamed arm runs at 32 MiB, while Ck and packed B are OOM-killed.
   - FS-B: Ck and B are OOM-killed even at 128 MiB.
   - FS-B at 32 MiB: compressed and plain *heap* are OOM-killed. Compressed mmap runs at an unchanged 3–4 q/s; plain mmap runs at 18–22 q/s instead of about 600, through page reclaim and refault on a fast host cache.
-- **Fair shared-budget comparison:** <!--PLAN_FAIR-->PENDING (run 2).<!--/PLAN_FAIR-->
-- **Exactness:** 10 of 10 indexes reconstruct exactly. Run 1 has 142 / 142 trials with exact votes and 44 / 44 with exact cells; the merged final check is <!--PLAN_VERIFY-->PENDING<!--/PLAN_VERIFY-->.
+- **Fair shared-budget comparison:** budgets of 12 MiB (FS-A) and 48 MiB (FS-B), set between the measured compressed and plain needs.
+  - Plain heap: OOM-killed (4/4 per feature set).
+  - Plain mmap: survives only by continuous reclaim and refault: 13K–136K major faults and up to 3.9M file refaults per 252 queries. It runs at 206–285 q/s (FS-A) and 18–65 q/s (FS-B), because refaults are served from a fast host cache. Slow storage is untested.
+  - Compressed arms (heap and mmap): resident, with **0 refaults**, at 22–25 q/s (FS-A) and 3.6–4.4 q/s (FS-B).
+  - Every vote is exact.
+- **Exactness:** 10 of 10 indexes reconstruct exactly. Run 1 has 142 / 142 trials with exact votes and 44 / 44 with exact cells; the merged final check (runs 1 and 2) gives **208 / 208 trials with exact votes and 54 / 54 with exact per-distance counts**. Run 2 rebuilt the 8 run-1 indexes byte-identically, and its binary is provenance-checked against `d39abf8`. Ordered neighbour identities are not produced or verified.
 
-**Next milestone:** <!--PLAN_NEXT-->PENDING final results.<!--/PLAN_NEXT-->
+**Next milestone (recommended):** a faster RRR block decoder (table-driven or SIMD), to shrink offline batch windows. Then Model B (mmap) on genuinely slow storage, then M4-Q2 multi-class votes. Adopt the streaming loader everywhere. Don't implement CQF or MST for this workload.
 
 ## 1. Executive summary
 
@@ -844,4 +851,4 @@ Bytes per row come from §3.3 with `V ≈ 6F` (decile bins) [A, replaced by M3 m
    - be paired with a streaming input loader so that peak RSS reflects the index.
 
    The alternatives are importing the published Mantis code (CQF and SDSL, C++, an external dependency) or evaluating the MST prototype on CESNET as MST. M4-Q2 (vote-class count) stays separate and deferred.
-
+8. **After M4-M1 (2026-11-28):** see §0.8. The memory objective is met: −41 to −45% index bytes, −73 to −78% query-time peak RSS against the existing loader, and about 1.8× capacity per RAM budget, all exact. It costs batch time (hours per 100K FS-B queries). Next: decoder speed, then slow-storage Model B, then M4-Q2. Handoff: [docs/plans/m4-m-final-handoff.md](../../docs/plans/m4-m-final-handoff.md).

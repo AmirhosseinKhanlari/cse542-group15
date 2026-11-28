@@ -9,7 +9,7 @@ This page is for resuming the CESNET-TLS22 memory-efficiency work from a fresh s
 | Branch | `experiment/cesnet-tls22-worktree` (worktree `cse542/cesnet-tls22-worktree`) |
 | Remote and tracking | `upstream` = `git@github.com:kalvinliang965/cse542-project.git`; tracks `upstream/experiment/cesnet-tls22-worktree`. Not pushed to `origin`, not merged to `main` |
 | Base | `3dc623c` (LSH feasibility docs) on top of `2c10339` (FAISS) |
-| Commits on this branch | <!--COMMITS-->filled at commit time<!--/COMMITS--> |
+| Commits on this branch | `eccd163` M1–M3 and M4-Q · `015b4af` M4-M audit · `d39abf8` M4-M1 implementation · `fdea671` merge of `local-research-followups` (committed and pushed by hand during the account switch; tested afterwards) · `75ebbf2` docs in progress · then the final M4-M1 results / docs commit (see `git log upstream/experiment/cesnet-tls22-worktree`) |
 
 **Research objective (unchanged):** memory-efficient **exact** historical kNN retrieval over categorical network-flow data on resource-constrained machines. The target workload is offline historical analysis and batch similarity retrieval, where similarity can add evidence to ML classification. Query speed is secondary; correctness is mandatory.
 
@@ -37,7 +37,24 @@ This page is for resuming the CESNET-TLS22 memory-efficiency work from a fresh s
 
 ## Final M4-M1 results (1M rows)
 
-<!--RESULTS-->See M4-M1-RESULTS.md (filled at completion).<!--/RESULTS-->
+All exact: 208 / 208 trials with exact votes and 54 / 54 with exact per-distance counts against the M4-Q oracle; 10 / 10 indexes reconstruct exactly. Full tables: [M4-M1-RESULTS.md](../../experiments/cesnet-tls22/M4-M1-RESULTS.md).
+
+**Primary metrics:**
+
+| Metric | FS-A | FS-B |
+| --- | ---: | ---: |
+| Index payload: plain → RRR → class-grouped RRR | 13.29 → 7.32 → 7.27 MB | 62.83 → 36.96 → 34.27 MB |
+| Construction peak RSS (streaming builder) | 4.4–5.6 MiB | 12.6–17.8 MiB |
+| Query peak RSS: existing Ck loader → plain streamed → class-grouped RRR | 36.1 → 15.4 → 9.8 MiB | 167 → 63.9 → 37.3 MiB |
+| Rows per 64 MiB heap budget: plain → class-grouped RRR (model) | 4.6M → 8.1M | 1.0M → 1.8M |
+
+- **Where the saving comes from:** streaming, then RRR, then class grouping. Abundance-ordered IDs contribute 0 bytes.
+- **Fair budget** (FS-A 12 MiB, FS-B 48 MiB):
+  - plain heap is OOM-killed;
+  - plain mmap survives only through heavy page refaults (up to 3.9M), served from a fast host cache;
+  - compressed arms stay resident with 0 refaults.
+
+**Secondary** (offline batch, space-time trade-off): compressed queries run 24.7 / 4.3 q/s (FS-A / FS-B) at batch 1 and 58.1 / 12.2 q/s at batch 8. A 100K-query batch over 1M rows takes 0.5–1 h (FS-A) or 2.3–6.5 h (FS-B), against minutes for plain bitmaps.
 
 ## Data and evidence (outside Git)
 
@@ -98,4 +115,25 @@ experiments/cesnet-tls22/run_in_vm.sh experiments.cesnet_tls22_mantis_report $D/
 
 ## Integration of `experiment/local-research-followups`
 
-<!--FOLLOWUPS-->Filled at merge time.<!--/FOLLOWUPS-->
+Merged in `fdea671`. Already on this branch before the merge (byte-identical, not re-applied): `bitmap_knn.rs` k-stop from `91f35cd`, ported in M4-Q.
+
+**Brought in by the merge:**
+- `weighted_knn.rs` (Bw) and its `native_bench` arms (`weighted-histogram`, `weighted-histogram-vectors`).
+- The `flow_distributed` Ck/Dk/Bw backends and per-shard compute.
+- `rust_distributed_bench` sweeps, `prepare-real` and `audit-real`.
+- `factorial_report.py`, `rust_heap_profile.py`, `stage_real_reference.py`.
+- `tests/kstop_weighted.rs` and `tests/test_local_followups.py`.
+- `docs/developer/local-research-followups.md`, `docs/plans/aws-followups-handoff.md`, and the doc pointers.
+
+**Conflict:** `native_bench.rs` was resolved by hand as a union.
+- Kept from M4-Q: `FLOW_BENCH_CLASSES` (default 2), `FLOW_BENCH_CELLS_OUT`, `posting_groups`, and the `200.min(nq)` warmup guard.
+- Kept from the follow-up branch: the Bw arms, `distinct_rows` and `FLOW_BENCH_DROP_INPUT`.
+- The weighted arms also gained class-count support and a cells path.
+
+**Verified after the merge:**
+- `cargo test --release`: 56 passed, 0 failed.
+- `tests.test_local_followups`: 10 / 10, including the 2 socket tests with `FLOW_DISTRIBUTED_BIN` set.
+- `tests.test_cesnet_tls22`: 9 / 9. Drift checks: 20 / 20.
+- The merged `native_bench` with defaults reproduces the certified CIC oracle for all 8 kNN methods (`evidence/m4m1_20261128/provenance/cic_default_check_merged.txt`).
+
+The two k-stop test files (`kstop.rs` from M4-Q and `kstop_weighted.rs`) overlap in coverage; both are kept.
