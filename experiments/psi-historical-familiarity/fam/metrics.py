@@ -66,3 +66,55 @@ def rate(flags):
     k, n = int(flags.sum()), len(flags)
     lo, hi = wilson(k, n)
     return {'alarms': k, 'batches': n, 'rate': k / n if n else float('nan'), 'wilson95': [lo, hi]}
+
+
+class StratifiedAUC:
+    """Weighted Mann-Whitney AUROC pooled over strata: positives are compared with negatives of the SAME stratum only,
+    ties count one half, and every pair is weighted by w_pos * w_neg. With strata = (fold, exact flow length) this is
+    the within-length AUROC of protocol v2 (length alone scores exactly 0.5 under it). One sort per score; each call
+    with new weights (bootstrap multiplicities) is O(n)."""
+
+    def __init__(self, scores, positive, strata):
+        s = np.asarray(scores, dtype=float)
+        st = np.asarray(strata, dtype=np.int64)
+        y = np.asarray(positive, dtype=bool)
+        if np.isnan(s).any():
+            raise ValueError('NaN score')
+        self.order = np.lexsort((s, st))
+        s, st, self.y = s[self.order], st[self.order], y[self.order]
+        new_group = np.r_[True, (s[1:] != s[:-1]) | (st[1:] != st[:-1])]
+        self.group_start = np.flatnonzero(new_group)
+        g_stratum = st[self.group_start]
+        new_stratum = np.r_[True, g_stratum[1:] != g_stratum[:-1]]
+        self.first_group = np.maximum.accumulate(np.where(new_stratum, np.arange(len(g_stratum)), 0))
+        self.stratum_start = np.flatnonzero(np.r_[True, st[1:] != st[:-1]])
+        self.strata = st[self.stratum_start]
+
+    def parts(self, weights=None):
+        """(numerator, denominator) per stratum."""
+        w = np.ones(len(self.order)) if weights is None else np.asarray(weights, dtype=float)[self.order]
+        pos = np.where(self.y, w, 0.0)
+        neg = np.where(self.y, 0.0, w)
+        pg, ng = np.add.reduceat(pos, self.group_start), np.add.reduceat(neg, self.group_start)
+        excl = np.cumsum(ng) - ng
+        below = excl - excl[self.first_group]
+        num_g = pg * (below + 0.5 * ng)
+        g_stratum_start = np.searchsorted(self.group_start, self.stratum_start)
+        num = np.add.reduceat(num_g, g_stratum_start)
+        den = np.add.reduceat(pos, self.stratum_start) * np.add.reduceat(neg, self.stratum_start)
+        return num, den
+
+    def value(self, weights=None):
+        num, den = self.parts(weights)
+        return float(num.sum() / den.sum()) if den.sum() > 0 else float('nan')
+
+
+def cluster_weights(groups, n, seed):
+    """n bootstrap weight vectors resampling the distinct values of `groups` with replacement (a resampled cluster
+    keeps all its rows; its multiplicity becomes their weight). Yields one row-weight vector at a time."""
+    g = np.asarray(groups)
+    values, idx = np.unique(g, return_inverse=True)
+    rng = np.random.default_rng(seed)
+    for _ in range(n):
+        m = np.bincount(rng.integers(0, len(values), len(values)), minlength=len(values)).astype(float)
+        yield m[idx]

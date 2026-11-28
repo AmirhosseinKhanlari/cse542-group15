@@ -1,17 +1,17 @@
-"""Historical kNN familiarity versus PSI on CESNET-TLS22: the pre-registered pilot (PLAN.md section 10).
+"""Historical kNN familiarity versus PSI on CESNET-TLS22: the protocol-v2 100K pilot (PLAN.md sections 5-7).
 
-    D=~/data/cesnet-tls22; F=$D/familiarity
-    python run_pilot.py restage --raw $D/raw/CESNET-TLS22-XS.h5 --rows 35000 --out $F/w41_35k
-    python run_pilot.py prepare --sample $D/runs/m2_sample --w41 $F/w41_35k --stage $D/runs/m2_stage \\
+    D=~/data/cesnet-tls22; F=$D/familiarity; B=rust/flow_index/target/release/mantis_bench
+    python run_pilot.py restage --raw $D/raw/CESNET-TLS22-XS.h5 --rows 70000 --out $F/w41_70k
+    python run_pilot.py prepare --sample $D/runs/m2_sample --w41 $F/w41_70k --stage $D/runs/m2_stage \\
                                 --orig-edges $D/runs/m2_edges/edges.json --h-rows 100000 --out $F/prep_100k
-    python run_pilot.py score   --prepared $F/prep_100k --rust-bin BIN --out $F/score_100k
+    python run_pilot.py score   --prepared $F/prep_100k --rust-bin $B --out $F/score_100k
     python run_pilot.py gate    --prepared $F/prep_100k --scores $F/score_100k --out $F/gate_100k.json
     python run_pilot.py batches --prepared $F/prep_100k --scores $F/score_100k --gate $F/gate_100k.json \\
-                                --rust-bin BIN --out $F/batches_100k [--controlled-only]
+                                --rust-bin $B --out $F/batches_100k
 
-Every output path must be new. Labels (APP, CATEGORY) select the holdout and score results; they are never
-features. `batches` refuses to run the PSI-integration scenarios unless the stop gate passed; with
-`--controlled-only` it runs only the controlled synthetic shuffle verification (S2a, S2b).
+Every output path must be new. APP and CATEGORY select folds and score results; they are never features. The gate
+has three outcomes (PASS / FAIL / INCONCLUSIVE); `batches` runs the PSI comparison only when the gate allows it
+(PLAN section 7) and otherwise only the labelled synthetic sanity checks.
 """
 import argparse
 import json
@@ -29,6 +29,9 @@ import fam  # noqa: F401  (sets sys.path for the repository and hsim)
 from fam import data, familiarity as F, metrics as M, psi_bridge as P, scenarios as S
 
 BATCH = 500
+QUANTILES = (0.90, 0.95, 0.99)
+SHARES = (0.02, 0.05, 0.10, 0.25)
+GATE = {'beyond_length_min': 0.05, 'beyond_snb_min': 0.02, 'fold_sign_min': 4, 'fail_length_ci_hi': 0.55}
 
 
 def _new(path):
@@ -39,13 +42,24 @@ def _new(path):
 
 
 def _dump(path, obj):
-    Path(path).write_text(json.dumps(obj, indent=2, default=lambda o: o.item() if hasattr(o, 'item') else str(o)) + '\n')
+    def conv(o):
+        if hasattr(o, 'item'):
+            return o.item()
+        if isinstance(o, np.ndarray):
+            return o.tolist()
+        return str(o)
+    Path(path).write_text(json.dumps(obj, indent=2, default=conv) + '\n')
 
 
 def _env():
     commit = subprocess.run(['git', 'rev-parse', 'HEAD'], capture_output=True, text=True, cwd=Path(__file__).parent).stdout.strip()
-    return {'commit': commit, 'python': sys.version.split()[0], 'numpy': np.__version__, 'platform': platform.platform(),
-            'peak_rss_bytes_python': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}
+    dirty = subprocess.run(['git', 'status', '--porcelain'], capture_output=True, text=True, cwd=Path(__file__).parent).stdout.strip()
+    return {'commit': commit, 'worktree_dirty': bool(dirty), 'python': sys.version.split()[0], 'numpy': np.__version__,
+            'platform': platform.platform(), 'peak_rss_bytes_python': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}
+
+
+def _folds(root):
+    return sorted(int(p.name[4:]) for p in Path(root).glob('fold*') if p.is_dir())
 
 
 # ------------------------------------------------------------------------------------- per-flow scores
@@ -84,305 +98,451 @@ def cmd_restage(a):
 
 
 def cmd_prepare(a):
-    t = time.perf_counter()
-    meta = data.prepare(a.sample, a.w41, a.stage, a.orig_edges, _new(a.out), a.h_rows)
-    print(json.dumps({'seconds': time.perf_counter() - t, 'roles': meta['roles'], 'E_classes': meta['E_classes'],
-                      'holdout_apps': len(meta['holdout']['apps']), 'cross_checks': meta['cross_checks']}, indent=2))
-    if not all(meta['cross_checks'].values()):
-        raise SystemExit('encoding cross-check failed')
+    root = _new(a.out)
+    root.mkdir(parents=True)
+    summary = {}
+    for f in range(a.folds):
+        t = time.perf_counter()
+        meta = data.prepare(a.sample, a.w41, a.stage, a.orig_edges, root / f'fold{f}', a.h_rows, f, a.folds)
+        summary[f] = {'seconds': time.perf_counter() - t, 'roles': {k: v['rows'] for k, v in meta['roles'].items()},
+                      'E_classes': meta['E_classes'], 'holdout_apps': len(meta['holdout']['apps']),
+                      'holdout_rows_in_roles': meta['holdout']['rows_in_roles'], 'cross_checks': meta['cross_checks']}
+        if not all(meta['cross_checks'].values()) or any(meta['holdout']['rows_in_roles'].values()):
+            raise SystemExit(f'fold {f}: encoding cross-check or holdout exclusion failed: {summary[f]}')
+        print(f'fold {f}:', json.dumps(summary[f]))
+    _dump(root / 'prepare.json', {'env': _env(), 'folds': summary})
 
 
 def cmd_score(a):
-    arr, meta = data.load(a.prepared)
-    out = _new(a.out)
-    out.mkdir(parents=True)
-    feature_sets = {'B': np.arange(len(meta['features']['B'])), 'A': np.asarray(meta['features']['A_columns'])}
-    d1, report = {}, {'env': _env(), 'feature_sets': {}}
-    for fs, cols in feature_sets.items():
-        H = arr['H_bins'][:, cols]
-        t = time.perf_counter()
-        index = F.Familiarity(a.rust_bin, out / f'work_{fs}', H, arr['counts'][cols], tag=fs)
-        build_wall = time.perf_counter() - t
-        for role in ('C1', 'C2', 'E'):
-            d1[f'{fs}_{role}'] = index.d1(arr[f'{role}_bins'][:, cols], f'{fs}_{role}')
-        # Independent oracle on a fixed subset: the first a.oracle C1 and a.oracle E queries.
-        oq = np.concatenate([arr['C1_bins'][:a.oracle, cols], arr['E_bins'][:a.oracle, cols]])
-        got = np.concatenate([d1[f'{fs}_C1'][:a.oracle], d1[f'{fs}_E'][:a.oracle]])
-        t = time.perf_counter()
-        expected = F.d1_oracle(H, oq)
-        report['feature_sets'][fs] = {
-            'features': int(len(cols)), 'reference_rows': int(len(H)),
-            'oracle': {'queries': int(len(oq)), 'mismatches': int((expected != got).sum()), 'seconds': time.perf_counter() - t},
-            'statuses': {k: {'no_valid': int((v == F.NO_VALID).sum()), 'no_neighbor': int((v == F.NO_NEIGHBOR).sum())}
-                         for k, v in d1.items() if k.startswith(fs)},
-            'build': {**index.built['build'], 'python_wall_seconds': build_wall}, 'index': index.built,
-            'queries': index.calls}
-        if (expected != got).any():
-            np.savez(out / 'd1.npz', **d1)
-            _dump(out / 'score.json', report)
-            raise SystemExit(f'FS-{fs}: appmax d1 differs from the oracle on {(expected != got).sum()} queries')
-    np.savez(out / 'd1.npz', **d1)
-    _dump(out / 'score.json', report)
-    print(json.dumps({fs: r['oracle'] for fs, r in report['feature_sets'].items()}, indent=2))
+    root = _new(a.out)
+    root.mkdir(parents=True)
+    report = {'env': _env(), 'folds': {}}
+    for f in _folds(a.prepared):
+        arr, meta = data.load(Path(a.prepared) / f'fold{f}')
+        names = meta['features']['B']
+        sets = {'B': np.arange(len(names)), 'A': np.asarray(meta['features']['A_columns'])}
+        out, rep = {}, {}
+        for fs, cols in sets.items():
+            H = arr['H_bins'][:, cols]
+            ref = P.psi_reference([names[c] for c in cols], meta['edges'], H)
+            t = time.perf_counter()
+            index = F.Familiarity(a.rust_bin, root / f'work_f{f}_{fs}', H, arr['counts'][cols], tag=f'f{f}{fs}')
+            build_wall = time.perf_counter() - t
+            for role in ('C1', 'C2', 'E'):
+                X = arr[f'{role}_bins'][:, cols]
+                out[f'{fs}_d1_{role}'] = index.d1(X, f'{fs}_{role}')
+                t = time.perf_counter()
+                out[f'{fs}_snb_{role}'] = P.marginal_surprise(ref, X)
+                rep.setdefault('snb_seconds', {})[f'{fs}_{role}'] = time.perf_counter() - t
+            if fs == 'B':
+                top, first = index.mean_topk(arr['E_bins'], 'B_E_top10', k=10)
+                out['B_top10_E'] = top
+                rep['top10_first_level_equals_appmax_d1'] = bool(np.array_equal(first, out['B_d1_E']))
+            oq = np.concatenate([arr['C1_bins'][:a.oracle, cols], arr['E_bins'][:a.oracle, cols]])
+            got = np.concatenate([out[f'{fs}_d1_C1'][:a.oracle], out[f'{fs}_d1_E'][:a.oracle]])
+            t = time.perf_counter()
+            expected = F.d1_oracle(H, oq)
+            oracle = {'queries': int(len(oq)), 'mismatches': int((expected != got).sum()), 'seconds': time.perf_counter() - t}
+            if fs == 'B':
+                from experiments.cesnet_tls22_knn_bench import distance_histogram
+                h = distance_histogram(H, arr['E_bins'][:a.oracle_top10])
+                want = F.topk_from_cells(h[:, None, :], 10)[0]
+                oracle['top10_queries'] = int(len(want))
+                oracle['top10_mismatches'] = int((want != out['B_top10_E'][:a.oracle_top10]).sum())
+            rep[fs] = {'features': int(len(cols)), 'reference_rows': int(len(H)), 'oracle': oracle,
+                       'build': {**index.built['build'], 'python_wall_seconds': build_wall}, 'index': index.built,
+                       'calls': index.calls,
+                       'statuses': {r: {'no_valid': int((out[f'{fs}_d1_{r}'] == F.NO_VALID).sum()),
+                                        'no_neighbor': int((out[f'{fs}_d1_{r}'] == F.NO_NEIGHBOR).sum())}
+                                    for r in ('C1', 'C2', 'E')}}
+            if oracle['mismatches'] or oracle.get('top10_mismatches') or (fs == 'B' and not rep['top10_first_level_equals_appmax_d1']):
+                np.savez(root / f'fold{f}.npz', **out)
+                report['folds'][f] = rep
+                _dump(root / 'score.json', report)
+                raise SystemExit(f'fold {f} FS-{fs}: exactness check failed: {oracle}')
+        np.savez(root / f'fold{f}.npz', **out)
+        report['folds'][f] = rep
+        print(f'fold {f}:', json.dumps({fs: rep[fs]['oracle'] for fs in ('B', 'A')}))
+    _dump(root / 'score.json', report)
+
+
+# --------------------------------------------------------------------------------------------- gate
+
+def pooled_table(prepared, scores):
+    """One row per (fold, evaluated E flow): positives = the fold's held-out apps, negatives = apps in its H."""
+    cols = {k: [] for k in ('fold', 'app', 'day', 'L', 'y', 'd1', 'snb', 'top10', 'len', 'resid', 'd1_A', 'snb_A', 'len_A')}
+    thr = {}
+    excluded = {}
+    for f in _folds(prepared):
+        arr, _ = data.load(Path(prepared) / f'fold{f}')
+        with np.load(Path(scores) / f'fold{f}.npz') as z:
+            s = {k: z[k] for k in z.files}
+        cls = arr['E_class']
+        use = cls != 'other'
+        excluded[f] = int((~use).sum())
+        L = arr['E_ppi_len'][use].astype(int)
+        for k, v in (('fold', np.full(use.sum(), f)), ('app', arr['E_app'][use]), ('day', arr['E_day'][use]), ('L', L),
+                     ('y', cls[use] == 'unknown'), ('d1', s['B_d1_E'][use].astype(float)), ('snb', s['B_snb_E'][use]),
+                     ('top10', s['B_top10_E'][use]), ('len', length_rarity(arr['H_ppi_len'], L)),
+                     ('resid', residualize(s['B_d1_E'][use], L, residual_model(s['B_d1_C1'], arr['C1_ppi_len']))),
+                     ('d1_A', s['A_d1_E'][use].astype(float)), ('snb_A', s['A_snb_E'][use]),
+                     ('len_A', length_rarity(arr['H_ppi_len'], L))):
+            cols[k].append(v)
+        thr[f] = threshold_rules(arr, s, use)
+    t = {k: np.concatenate(v) for k, v in cols.items()}
+    if (t['d1'] < 0).any():
+        raise SystemExit('unexpected d1 status in a full-scan run')
+    return t, thr, excluded
+
+
+def threshold_rules(arr, s, use):
+    """Counts for OOD rules at controlled false-positive rates, tau from C1 only (global = paper-faithful; band)."""
+    y = arr['E_class'][use] == 'unknown'
+    L = {r: arr[f'{r}_ppi_len'] for r in ('H', 'C1', 'C2', 'E')}
+    scores = {'d1': {r: s[f'B_d1_{r}'].astype(float) for r in ('C1', 'C2', 'E')},
+              'snb': {r: s[f'B_snb_{r}'] for r in ('C1', 'C2', 'E')},
+              'len': {r: length_rarity(L['H'], L[r]) for r in ('C1', 'C2', 'E')}}
+    out = {}
+    for name, sc in scores.items():
+        for q in QUANTILES:
+            for mode in ('global', 'band'):
+                if mode == 'global':
+                    tau = np.quantile(sc['C1'], q, method='higher')
+                    t_e, t_c2 = np.full(len(sc['E']), tau), np.full(len(sc['C2']), tau)
+                else:
+                    taus = F.band_thresholds(sc['C1'], F.length_band(L['C1']), q)
+                    t_e, t_c2 = taus[F.length_band(L['E'])], taus[F.length_band(L['C2'])]
+                fe = (sc['E'] > t_e)[use]
+                out[f'{name}_{mode}_q{q}'] = {'tp': int((fe & y).sum()), 'pos': int(y.sum()), 'fp': int((fe & ~y).sum()),
+                                              'neg': int((~y).sum()), 'c2_exceed': int((sc['C2'] > t_c2).sum()),
+                                              'c2': int(len(sc['C2']))}
+    return out
+
+
+def boot_ci(values):
+    v = np.asarray(values)
+    return [float(np.nanquantile(v, 0.025)), float(np.nanquantile(v, 0.975))]
 
 
 def cmd_gate(a):
-    arr, meta = data.load(a.prepared)
-    with np.load(Path(a.scores) / 'd1.npz') as z:
-        d1 = {k: z[k] for k in z.files}
     out = _new(a.out)
-    cls = arr['E_class']
-    use = cls != 'other'
-    y = cls[use] == 'unknown'
-    app = arr['E_app'][use]
-    L_e, L_c1, L_h = arr['E_ppi_len'][use], arr['C1_ppi_len'], arr['H_ppi_len']
-    bands_e = F.length_band(L_e)
-    len_score = length_rarity(L_h, L_e)
-    result = {'env': _env(), 'flows': {'positives': int(y.sum()), 'negatives': int((~y).sum()), 'excluded_other': int((~use).sum()),
-                                      'positive_apps': int(len(np.unique(app[y]))), 'negative_apps': int(len(np.unique(app[~y])))},
-              'feature_sets': {}}
-    for fs in ('B', 'A'):
-        e, c1 = d1[f'{fs}_E'][use], d1[f'{fs}_C1']
-        if (e < 0).any() or (c1 < 0).any():
-            raise SystemExit('unexpected d1 status in a full-scan run')
-        table = residual_model(c1, L_c1)
-        resid = residualize(e, L_e, table)
-        scores = {'d1': e.astype(float), 'd1_length_residualized': resid, 'length_only': len_score}
-        tau = F.band_thresholds(c1, F.length_band(L_c1), 0.95)
-        flags = F.unfamiliar(e, tau[bands_e])
-        per_band = []
-        for b, name in enumerate(F.BAND_NAMES):
-            s = bands_e == b
-            n1, n0 = int((s & y).sum()), int((s & ~y).sum())
-            per_band.append({'band': name, 'positives': n1, 'negatives': n0, 'eligible': n1 >= 30 and n0 >= 30, 'tau95': tau[b],
-                             **{f'auroc_{k}': M.auroc(v[s], y[s]) for k, v in scores.items()},
-                             'tpr_at_tau': float(flags[s & y].mean()) if n1 else None,
-                             'fpr_at_tau': float(flags[s & ~y].mean()) if n0 else None,
-                             'mean_d1_pos': float(e[s & y].mean()) if n1 else None, 'mean_d1_neg': float(e[s & ~y].mean()) if n0 else None})
-        boot = M.cluster_bootstrap_auroc(scores, y, app, n=a.boot, seed=a.seed)
-        diff = boot['d1_length_residualized'] - boot['length_only']
-        res = {
-            'global': {k: {'auroc': M.auroc(v, y), 'fpr_at_95tpr': M.fpr_at_tpr(v, y),
-                           'bootstrap95': np.nanquantile(boot[k], [0.025, 0.975]).tolist()} for k, v in scores.items()},
-            'residualized_minus_length': {'auroc_diff': M.auroc(resid, y) - M.auroc(len_score, y),
-                                          'bootstrap95': np.nanquantile(diff, [0.025, 0.975]).tolist()},
-            'tau_rule': {'tpr': float(flags[y].mean()), 'fpr': float(flags[~y].mean()), 'tau95_by_band': tau.tolist()},
-            'per_band': per_band,
-            'descriptive': {'C1_mean_d1': float(c1.mean()), 'C2_mean_d1': float(d1[f'{fs}_C2'].mean()),
-                            'E_known_mean_d1': float(e[~y].mean()), 'E_unknown_mean_d1': float(e[y].mean()),
-                            'E_known_frac_above_tau': float(flags[~y].mean()),
-                            'C2_frac_above_tau': float(F.unfamiliar(d1[f'{fs}_C2'], tau[F.length_band(arr['C2_ppi_len'])]).mean())},
+    t, thr, excluded = pooled_table(a.prepared, a.scores)
+    score_meta = json.loads((Path(a.scores) / 'score.json').read_text())
+    mismatches = sum(r[fs]['oracle']['mismatches'] + r[fs]['oracle'].get('top10_mismatches', 0)
+                     for r in score_meta['folds'].values() for fs in ('B', 'A'))
+    y, fold, L = t['y'], t['fold'], t['L']
+    wl_strata, gl_strata = fold * 100 + L, fold
+    names = ('d1', 'snb', 'top10', 'len', 'resid', 'd1_A', 'snb_A')
+    WL = {k: M.StratifiedAUC(t[k], y, wl_strata) for k in names}
+    GL = {k: M.StratifiedAUC(t[k], y, gl_strata) for k in names}
+    point = {k: {'within_length': WL[k].value(), 'global': GL[k].value()} for k in names}
+    # App-weighted sensitivity: every (fold, app, role) carries total weight 1.
+    key = np.array([f'{f}|{ap}|{yy}' for f, ap, yy in zip(fold, t['app'], y)])
+    _, inv, cnt = np.unique(key, return_inverse=True, return_counts=True)
+    w_app = 1.0 / cnt[inv]
+    for k in names:
+        point[k]['within_length_app_weighted'] = WL[k].value(w_app)
+    boots = {}
+    for label, groups, seed in (('app_cluster', t['app'], a.seed), ('day_block', t['day'], a.seed + 1)):
+        rec = {f'wl_{k}': [] for k in names} | {f'gl_{k}': [] for k in ('d1', 'snb', 'len', 'top10')}
+        for w in M.cluster_weights(groups, a.boot, seed):
+            for k in names:
+                rec[f'wl_{k}'].append(WL[k].value(w))
+            for k in ('d1', 'snb', 'len', 'top10'):
+                rec[f'gl_{k}'].append(GL[k].value(w))
+        rec = {k: np.asarray(v) for k, v in rec.items()}
+        boots[label] = {
+            **{k: boot_ci(v) for k, v in rec.items()},
+            'wl_d1_minus_0.5': boot_ci(rec['wl_d1'] - 0.5),
+            'wl_d1_minus_wl_snb': boot_ci(rec['wl_d1'] - rec['wl_snb']),
+            'wl_top10_minus_wl_snb': boot_ci(rec['wl_top10'] - rec['wl_snb']),
+            'wl_d1A_minus_wl_snbA': boot_ci(rec['wl_d1_A'] - rec['wl_snb_A']),
+            'gl_d1_minus_gl_len': boot_ci(rec['gl_d1'] - rec['gl_len']),
         }
-        eligible = [p for p in per_band if p['eligible']]
-        g1 = sum(p['auroc_d1'] >= 0.60 for p in eligible) > len(eligible) / 2 if eligible else False
-        g2 = res['residualized_minus_length']['auroc_diff'] >= 0.05 and res['residualized_minus_length']['bootstrap95'][0] > 0
-        res['gate'] = {'G1_bands_with_d1_auroc_ge_0.60': sum(p['auroc_d1'] >= 0.60 for p in eligible),
-                       'G1_eligible_bands': len(eligible), 'G1': bool(g1), 'G2': bool(g2), 'pass': bool(g1 and g2),
-                       'binding': fs == 'B'}
-        result['feature_sets'][fs] = res
-    result['decision'] = 'PASS' if result['feature_sets']['B']['gate']['pass'] else 'STOP'
+    # Per fold, per exact length, per band and per day (point estimates).
+    per_fold = {}
+    for k in ('d1', 'snb', 'top10'):
+        num, den = WL[k].parts()
+        st = WL[k].strata
+        for f in np.unique(fold):
+            m = st // 100 == f
+            per_fold.setdefault(int(f), {})[k] = float(num[m].sum() / den[m].sum())
+    for f, r in per_fold.items():
+        r['d1_minus_snb'] = r['d1'] - r['snb']
+        r['positives'] = int((y & (fold == f)).sum())
+        r['negatives'] = int((~y & (fold == f)).sum())
+        r['positive_apps'] = int(len(np.unique(t['app'][y & (fold == f)])))
+    per_length = []
+    parts = {k: WL[k].parts() for k in ('d1', 'snb', 'top10')}
+    for Lv in range(3, 31):
+        row = {'L': Lv, 'positives': int((y & (L == Lv)).sum()), 'negatives': int((~y & (L == Lv)).sum())}
+        for k, (num, den) in parts.items():
+            m = WL[k].strata % 100 == Lv
+            row[k] = float(num[m].sum() / den[m].sum()) if den[m].sum() > 0 else None
+        per_length.append(row)
+    per_band = []
+    for b, (lo, hi) in enumerate(F.BANDS):
+        row = {'band': F.BAND_NAMES[b], 'positives': int((y & (L >= lo) & (L <= hi)).sum()),
+               'negatives': int((~y & (L >= lo) & (L <= hi)).sum())}
+        for k, (num, den) in parts.items():
+            m = (WL[k].strata % 100 >= lo) & (WL[k].strata % 100 <= hi)
+            row[k] = float(num[m].sum() / den[m].sum()) if den[m].sum() > 0 else None
+        per_band.append(row)
+    per_day = {str(d): {k: WL[k].value((t['day'] == d).astype(float)) for k in ('d1', 'snb')} for d in np.unique(t['day'])}
+    rules = {}
+    for f, r in thr.items():
+        for k, v in r.items():
+            acc = rules.setdefault(k, {x: 0 for x in v})
+            for x in v:
+                acc[x] += v[x]
+    for k, v in rules.items():
+        v['tpr'], v['fpr'], v['c2_exceedance'] = v['tp'] / v['pos'], v['fp'] / v['neg'], v['c2_exceed'] / v['c2']
+    # Decision (PLAN section 7, with the approved requirement: beyond BOTH flow length and S_NB).
+    ci_len = boots['app_cluster']['wl_d1']
+    ci_diff = boots['app_cluster']['wl_d1_minus_wl_snb']
+    wl_d1, diff = point['d1']['within_length'], point['d1']['within_length'] - point['snb']['within_length']
+    folds_pos = sum(r['d1_minus_snb'] > 0 for r in per_fold.values())
+    beyond_length = wl_d1 - 0.5 >= GATE['beyond_length_min'] and ci_len[0] > 0.5
+    beyond_snb = diff >= GATE['beyond_snb_min'] and ci_diff[0] > 0
+    if beyond_length and beyond_snb and folds_pos >= GATE['fold_sign_min'] and mismatches == 0:
+        decision = 'PASS'
+    elif ci_len[1] < GATE['fail_length_ci_hi'] or ci_diff[1] < GATE['beyond_snb_min']:
+        decision = 'FAIL'
+    else:
+        decision = 'INCONCLUSIVE'
+    stability = {k: v['c2_exceedance'] for k, v in rules.items() if k.startswith('d1_band_q0.95') or k.startswith('d1_global_q0.95')}
+    result = {
+        'env': _env(), 'gate_rule': GATE, 'decision': decision,
+        'criteria': {'wl_d1': wl_d1, 'wl_d1_app_ci95': ci_len, 'beyond_length': bool(beyond_length),
+                     'wl_d1_minus_wl_snb': diff, 'diff_app_ci95': ci_diff, 'beyond_snb': bool(beyond_snb),
+                     'folds_with_positive_diff': int(folds_pos), 'oracle_mismatches': int(mismatches),
+                     'calibration_stability_c2_exceedance_q0.95': stability,
+                     'calibration_stability_ok': bool(all(0.025 <= v <= 0.10 for v in stability.values()))},
+        'flows': {'positives': int(y.sum()), 'negatives': int((~y).sum()), 'excluded_other_by_fold': excluded,
+                  'apps': int(len(np.unique(t['app'])))},
+        'point': point, 'bootstrap': boots, 'n_boot': a.boot, 'per_fold': per_fold, 'per_length': per_length,
+        'per_band': per_band, 'per_day': per_day, 'threshold_rules': rules,
+    }
     _dump(out, result)
-    print(json.dumps({fs: {'gate': r['gate'], 'global': {k: round(v['auroc'], 4) for k, v in r['global'].items()},
-                           'diff': r['residualized_minus_length']} for fs, r in result['feature_sets'].items()}, indent=2))
-    print('decision:', result['decision'])
+    print(json.dumps({'decision': decision, 'criteria': result['criteria'],
+                      'point': {k: {kk: round(vv, 4) for kk, vv in v.items()} for k, v in point.items()}}, indent=2))
 
 
 # --------------------------------------------------------------------------------------------- batches
 
 class Detectors:
-    """PSI alone (deployed rule), kNN alone, length-only and the combined OR rule, all calibrated on C1 batches."""
+    """PSI alone (deployed rule), kNN, S_NB-batch, length-only and the combined OR rule, calibrated on C1 batches."""
+
+    STATS = ('knn', 'snb', 'len')
 
     def __init__(self, ref, null):
-        self.ref = ref
         self.thr = P.calibrate(ref, [b['psi'] for b in null], BATCH)
-        psi_flags = np.array([P.psi_alarm(b['psi'], self.thr, BATCH) for b in null])
-        self.r = float(psi_flags.mean())
-        s = np.array([b['knn'] for b in null])
-        ln = np.array([b['len'] for b in null])
+        self.r = float(np.mean([P.psi_alarm(b['psi'], self.thr, BATCH) for b in null]))
+        vals = {k: np.array([b[k] for b in null]) for k in self.STATS}
+        self.t = {k: M.threshold_at_rate(v, self.r) for k, v in vals.items()}
         K = np.array([P.exceed_count(b['psi'], self.thr) for b in null])
-        self.t_knn, self.t_len = M.threshold_at_rate(s, self.r), M.threshold_at_rate(ln, self.r)
-        budget, F_ = self.r / 2, len(ref)
+        budget, nf = self.r / 2, len(ref)
         while True:
-            self.m_c = next((m for m in range(1, F_ + 1) if (K >= m).mean() <= budget), F_ + 1)
-            self.t_c = M.threshold_at_rate(s, budget)
-            joint = float(((K >= self.m_c) | (s > self.t_c)).mean())
+            self.m_c = next((m for m in range(1, nf + 1) if (K >= m).mean() <= budget), nf + 1)
+            self.t_c = M.threshold_at_rate(vals['knn'], budget)
+            joint = float(((K >= self.m_c) | (vals['knn'] > self.t_c)).mean())
             if joint <= self.r or budget < 1e-6:
                 break
             budget /= 2
-        self.calibration = {'target_rate_r': self.r, 'psi_m': self.thr.psi_m, 'knn_t': self.t_knn, 'len_t': self.t_len,
+        self.calibration = {'target_rate_r': self.r, 'psi_m': self.thr.psi_m, 'thresholds': self.t,
                             'combined': {'budget_each': budget, 'm_c': self.m_c, 't_c': self.t_c, 'joint_C1_rate': joint},
-                            'C1_rates': {'psi': self.r, 'knn': float((s > self.t_knn).mean()), 'len': float((ln > self.t_len).mean())}}
+                            'C1_rates': {'psi': self.r, **{k: float((vals[k] > self.t[k]).mean()) for k in self.STATS}}}
 
     def decide(self, b):
         K = P.exceed_count(b['psi'], self.thr)
-        return {'psi': P.psi_alarm(b['psi'], self.thr, BATCH), 'knn': b['knn'] > self.t_knn, 'len': b['len'] > self.t_len,
-                'combined': (K >= self.m_c) or (b['knn'] > self.t_c), 'K': K}
+        out = {'psi': P.psi_alarm(b['psi'], self.thr, BATCH), 'combined': (K >= self.m_c) or (b['knn'] > self.t_c), 'K': K}
+        out.update({k: b[k] > self.t[k] for k in self.STATS})
+        return out
 
 
-def summarize(det, batches, extra=None):
+DETECTORS = ('psi', 'knn', 'combined', 'snb', 'len')
+
+
+def summarize(det, batches):
     dec = [det.decide(b) for b in batches]
-    out = {k: M.rate([d[k] for d in dec]) for k in ('psi', 'knn', 'len', 'combined')}
-    out['mean_knn_unfamiliar_share'] = float(np.mean([b['knn'] for b in batches]))
-    out['mean_K'] = float(np.mean([d['K'] for d in dec]))
-    q = {}
+    out = {k: M.rate([d[k] for d in dec]) for k in DETECTORS}
+    out['quadrants'] = {}
     for d in dec:
-        key = f"{'high' if d['psi'] else 'low'}_drift/{'low' if d['knn'] else 'high'}_familiarity"
-        q[key] = q.get(key, 0) + 1
-    out['quadrants'] = q
-    if extra:
-        out.update(extra)
-    return out
+        q = f"{'high' if d['psi'] else 'low'}_drift/{'low' if d['knn'] else 'high'}_familiarity"
+        out['quadrants'][q] = out['quadrants'].get(q, 0) + 1
+    return out, dec
 
 
 def cmd_batches(a):
     gate = json.loads(Path(a.gate).read_text())
-    if gate['decision'] != 'PASS' and not a.controlled_only:
-        raise SystemExit('stop gate did not pass: only --controlled-only (S2a/S2b verification) may run')
-    arr, meta = data.load(a.prepared)
-    with np.load(Path(a.scores) / 'd1.npz') as z:
-        d1 = {k: z[k] for k in z.files}
-    score_meta = json.loads((Path(a.scores) / 'score.json').read_text())
-    out = _new(a.out)
-    out.mkdir(parents=True)
+    allowed = gate['decision'] == 'PASS' or gate['criteria']['beyond_length']
+    label = 'confirmatory (gate PASS)' if gate['decision'] == 'PASS' else (
+        'EXPLORATORY: beyond length but not beyond S_NB' if allowed else 'synthetic sanity only (gate did not allow)')
+    root = _new(a.out)
+    root.mkdir(parents=True)
     rng = np.random.default_rng(a.seed)
-    names = meta['features']['B']
-    ref = P.psi_reference(names, meta['edges'], arr['H_bins'])
-    tau = F.band_thresholds(d1['B_C1'], F.length_band(arr['C1_ppi_len']), 0.95)
-    len_c1 = length_rarity(arr['H_ppi_len'], arr['C1_ppi_len'])
-    len_t = np.quantile(len_c1, 0.95, method='higher')
-    roles = {}
-    for role in ('C1', 'C2', 'E'):
-        L = arr[f'{role}_ppi_len']
-        roles[role] = {'bins': arr[f'{role}_bins'], 'len': L, 'd1': d1[f'B_{role}'],
-                       'u': F.unfamiliar(d1[f'B_{role}'], tau[F.length_band(L)]),
-                       'lf': length_rarity(arr['H_ppi_len'], L) > len_t}
+    results = {'env': _env(), 'gate_decision': gate['decision'], 'label': label, 'batch_size': BATCH, 'folds': {}}
+    pooled = {}
     psi_times = []
+    for f in _folds(a.prepared):
+        if not allowed and f != 0:
+            break
+        arr, meta = data.load(Path(a.prepared) / f'fold{f}')
+        with np.load(Path(a.scores) / f'fold{f}.npz') as z:
+            s = {k: z[k] for k in z.files}
+        names = meta['features']['B']
+        ref = P.psi_reference(names, meta['edges'], arr['H_bins'])
+        tau = F.band_thresholds(s['B_d1_C1'], F.length_band(arr['C1_ppi_len']), 0.95)
+        len_t = np.quantile(length_rarity(arr['H_ppi_len'], arr['C1_ppi_len']), 0.95, method='higher')
+        rows = {}
+        for r in ('C1', 'C2', 'E'):
+            L = arr[f'{r}_ppi_len']
+            rows[r] = {'bins': arr[f'{r}_bins'], 'u': F.unfamiliar(s[f'B_d1_{r}'], tau[F.length_band(L)]),
+                       'lf': length_rarity(arr['H_ppi_len'], L) > len_t, 'len': L}
 
-    def stats(bins, u, lf):
-        t = time.perf_counter()
-        p = P.batch_psi(ref, bins)
-        psi_times.append(time.perf_counter() - t)
-        return {'psi': p, 'knn': float(np.mean(u)), 'len': float(np.mean(lf))}
+        def stats(bins, u, lf):
+            t0 = time.perf_counter()
+            p = P.batch_psi(ref, bins)
+            psi_times.append(time.perf_counter() - t0)
+            return {'psi': p, 'psi_mean': float(np.nanmean(p)), 'knn': float(np.mean(u)), 'len': float(np.mean(lf)),
+                    'snb': P.batch_marginal_surprise(ref, bins)}
 
-    def from_rows(role, idx):
-        r = roles[role]
-        return stats(r['bins'][idx], r['u'][idx], r['lf'][idx])
+        def take(r, idx):
+            x = rows[r]
+            return stats(x['bins'][idx], x['u'][idx], x['lf'][idx])
 
-    null = [from_rows('C1', rng.choice(len(roles['C1']['d1']), BATCH)) for _ in range(a.null_batches)]
-    det = Detectors(ref, null)
-    results = {'env': _env(), 'gate_decision': gate['decision'], 'calibration': det.calibration,
-               'tau95_by_band': tau.tolist(), 'length_rarity_t95': float(len_t), 'batch_size': BATCH}
-    results['S0_C2_null'] = summarize(det, [from_rows('C2', rng.choice(len(roles['C2']['d1']), BATCH)) for _ in range(a.c2_batches)])
+        null = [take('C1', rng.integers(0, len(rows['C1']['u']), BATCH)) for _ in range(a.null_batches)]
+        det = Detectors(ref, null)
+        fold_res = {'calibration': det.calibration}
+        if allowed:
+            c2, _ = summarize(det, [take('C2', rng.integers(0, len(rows['C2']['u']), BATCH)) for _ in range(a.c2_batches)])
+            fold_res['C2_null'] = c2
+            cls, day = arr['E_class'], arr['E_day']
+            natural, contaminated = [], {sh: [] for sh in SHARES}
+            per_day = {}
+            for d in sorted(set(day.tolist())):
+                known = np.flatnonzero((day == d) & (cls == 'known'))
+                unknown = np.flatnonzero((day == d) & (cls == 'unknown'))
+                for i in range(0, len(known) - BATCH + 1, BATCH):
+                    idx = known[i:i + BATCH]
+                    b = take('E', idx)
+                    natural.append(b)
+                    per_day.setdefault(d, []).append(b)
+                    for sh in SHARES:
+                        m = int(round(sh * BATCH))
+                        j = idx.copy()
+                        pos = rng.choice(BATCH, m, replace=False)
+                        j[pos] = rng.choice(unknown, m, replace=len(unknown) < m)
+                        contaminated[sh].append(take('E', j))
+            nat, nat_dec = summarize(det, natural)
+            fold_res['E_natural_known'] = nat
+            fold_res['E_natural_by_day'] = {d: summarize(det, v)[0] for d, v in per_day.items()}
+            for sh, bs in contaminated.items():
+                res, dec = summarize(det, bs)
+                res['paired_auroc'] = {k: M.auroc(np.r_[[b[k] for b in bs], [b[k] for b in natural]],
+                                                  np.r_[np.ones(len(bs), bool), np.zeros(len(natural), bool)])
+                                       for k in ('psi_mean', 'knn', 'snb', 'len')}
+                res['paired_auroc']['psi_K'] = M.auroc(np.r_[[d['K'] for d in dec], [d['K'] for d in nat_dec]],
+                                                       np.r_[np.ones(len(bs), bool), np.zeros(len(natural), bool)])
+                res['paired_win_rate'] = {k: float(np.mean([c[k] > n[k] for c, n in zip(bs, natural)]))
+                                          for k in ('psi_mean', 'knn', 'snb', 'len')}
+                fold_res[f'E_contaminated_{sh}'] = res
+            for key in ['C2_null', 'E_natural_known'] + [f'E_contaminated_{sh}' for sh in SHARES]:
+                acc = pooled.setdefault(key, {k: [0, 0] for k in DETECTORS})
+                for k in DETECTORS:
+                    acc[k][0] += fold_res[key][k]['alarms']
+                    acc[k][1] += fold_res[key][k]['batches']
+        if f == 0:
+            fold_res['synthetic'] = synthetic(a, arr, s, meta, ref, det, rows, rng, root)
+        results['folds'][f] = fold_res
+    results['pooled'] = {key: {k: {'alarms': v[0], 'batches': v[1], 'rate': v[0] / v[1] if v[1] else None,
+                                   'wilson95': list(M.wilson(v[0], v[1]))} for k, v in acc.items()}
+                         for key, acc in pooled.items()}
+    results['resources'] = {'psi_seconds_per_batch_median': float(np.median(psi_times))}
+    _dump(root / 'batches.json', results)
+    print(json.dumps({'label': label, 'pooled': {k: {d: round(v[d]['rate'], 4) for d in DETECTORS}
+                                                 for k, v in results['pooled'].items()}}, indent=2))
 
-    index = F.Familiarity(a.rust_bin, out / 'work', built=score_meta['feature_sets']['B']['index'])
+
+def synthetic(a, arr, s, meta, ref, det, rows, rng, root):
+    """CONTROLLED SYNTHETIC (fold 0): within-batch shuffles of C2 rows. PSI and batch S_NB must be bit-identical."""
+    index = F.Familiarity(a.rust_bin, root / 'work_synthetic', built=json.loads(
+        (Path(a.scores) / 'score.json').read_text())['folds']['0']['B']['index'])
+    names = meta['features']['B']
     ppi_cols = np.asarray(meta['features']['ppi_columns'])
     j_len = names.index('PPI_LEN')
-
-    def shuffled(kind, p, n_batches, base_sampler):
-        """Controlled synthetic: shuffled batches built from held-out C2 rows. PSI must be bit-identical."""
-        base, new, rows_all, lens = [], [], [], []
-        for _ in range(n_batches):
-            idx = base_sampler()
-            b = roles['C2']['bins'][idx]
-            L = roles['C2']['len'][idx].copy()
+    tau = F.band_thresholds(s['B_d1_C1'], F.length_band(arr['C1_ppi_len']), 0.95)
+    d1_c2, L_c2 = s['B_d1_C2'], rows['C2']['len']
+    out = {'label': 'CONTROLLED SYNTHETIC: not realistic traffic'}
+    for kind, p in (('column', 0.25), ('column', 1.0), ('ppi_block', 0.25), ('ppi_block', 1.0)):
+        built, all_rows = [], []
+        for _ in range(a.shuffle_batches):
+            idx = rng.integers(0, len(d1_c2), BATCH)
+            b, L = rows['C2']['bins'][idx], L_c2[idx].copy()
             if kind == 'column':
-                nb, rows, sources = S.column_shuffle(b, p, rng)
-                L[rows] = roles['C2']['len'][idx][sources[j_len]]
+                nb, sel, sources = S.column_shuffle(b, p, rng)
+                Lsrc = L[sources[j_len]]
+                consistent = np.all([L[sources[j]] == Lsrc for j in ppi_cols], axis=0)
+                L[sel] = Lsrc
             else:
-                nb, rows = S.ppi_block_shuffle(b, ppi_cols, L, p, rng)
-            base.append(idx)
-            new.append(nb)
-            rows_all.append(rows)
-            lens.append(L)
-        q = np.concatenate([nb[rows] for nb, rows in zip(new, rows_all)])
-        dq = index.d1(q, f'{kind}_{p}') if len(q) else np.empty(0, np.int16)
-        batches, identical, frac_new, frac_old, twins = [], 0, [], [], 0
-        at = 0
-        for idx, nb, rows, L in zip(base, new, rows_all, lens):
-            d = roles['C2']['d1'][idx].copy()
-            d[rows] = dq[at:at + len(rows)]
-            at += len(rows)
+                nb, sel = S.ppi_block_shuffle(b, ppi_cols, L, p, rng)
+                consistent = np.ones(len(sel), bool)
+            built.append((idx, b, nb, sel, L, consistent))
+            all_rows.append(nb[sel])
+        q = np.concatenate(all_rows)
+        dq = index.d1(q, f'syn_{kind}_{p}')
+        at, batches, identical, snb_identical, before, after, consistent_share, twins = 0, [], 0, 0, [], [], [], 0
+        for idx, b, nb, sel, L, consistent in built:
+            d = d1_c2[idx].copy()
+            d[sel] = dq[at:at + len(sel)]
+            at += len(sel)
             u = F.unfamiliar(d, tau[F.length_band(L)])
-            lf = length_rarity(arr['H_ppi_len'], L) > len_t
-            before, after = P.batch_psi(ref, roles['C2']['bins'][idx]), stats(nb, u, lf)
-            identical += int(before.tobytes() == after['psi'].tobytes())
-            if len(rows):
-                frac_new.append(float(u[rows].mean()))
-                frac_old.append(float(roles['C2']['u'][idx][rows].mean()))
-                twins += int((d[rows] == 0).sum())
-            batches.append(after)
-        if identical != n_batches:
-            raise SystemExit(f'{kind} p={p}: PSI changed in {n_batches - identical} batches')
-        return summarize(det, batches, {
-            'label': 'CONTROLLED SYNTHETIC', 'psi_bit_identical_batches': f'{identical}/{n_batches}',
-            'shuffled_rows': int(len(q)), 'shuffled_rows_unfamiliar_before': float(np.mean(frac_old)) if frac_old else None,
-            'shuffled_rows_unfamiliar_after': float(np.mean(frac_new)) if frac_new else None,
-            'shuffled_rows_with_exact_historical_twin': twins})
-
-    c2_sampler = lambda: rng.choice(len(roles['C2']['d1']), BATCH)
-    for p in (0.1, 0.25, 0.5, 1.0):
-        results[f'S2a_column_shuffle_p{p}'] = shuffled('column', p, a.shuffle_batches, c2_sampler)
-    for p in (0.25, 1.0):
-        results[f'S2b_ppi_block_shuffle_p{p}'] = shuffled('ppi_block', p, a.shuffle_batches, c2_sampler)
-
-    if not a.controlled_only:
-        cats = arr['C2_category']
-        temper = lambda: S.tempered_sample(cats, BATCH, rng)
-        results['S1_composition_tempered'] = summarize(det, [from_rows('C2', temper()) for _ in range(a.scenario_batches)])
-        results['S3_composition_plus_ppi_block_p0.25'] = shuffled('ppi_block', 0.25, a.shuffle_batches, temper)
-        cls = arr['E_class']
-        known, unknown = np.flatnonzero(cls == 'known'), np.flatnonzero(cls == 'unknown')
-        for share in (0.0, 0.02, 0.05, 0.10, 0.25):
-            results[f'S4_unknown_share_{share}'] = summarize(
-                det, [from_rows('E', S.inject(known, unknown, BATCH, share, rng)[0]) for _ in range(a.scenario_batches)])
-        replay = {}
-        for day in sorted(set(arr['E_day'].tolist())):
-            rows = np.flatnonzero((arr['E_day'] == day) & (cls == 'known'))
-            chunks = [rows[i:i + BATCH] for i in range(0, len(rows) - BATCH + 1, BATCH)]
-            replay[day] = summarize(det, [from_rows('E', c) for c in chunks])
-        results['S5_real_replay_known_apps'] = replay
-
-    calls = index.calls
-    q_ns = sum(int(c.get('query_ns', 0)) for c in calls)
-    nq = sum(c['queries'] for c in calls)
-    results['resources'] = {
-        'psi_seconds_per_batch_median': float(np.median(psi_times)),
-        'knn_query_seconds_per_flow': q_ns / 1e9 / nq if nq else None,
-        'knn_seconds_per_500_flow_batch_excluding_load': q_ns / 1e9 / nq * BATCH if nq else None,
-        'index_load_seconds_median': float(np.median([int(c['load_ns']) / 1e9 for c in calls])) if calls else None,
-        'index_heap_bytes': calls[0].get('index_heap_bytes') if calls else None,
-        'appmax_calls': calls}
-    _dump(out / 'batches.json', results)
-    print(json.dumps({k: ({d: v[d]['rate'] for d in ('psi', 'knn', 'len', 'combined')} if isinstance(v, dict) and 'psi' in v else None)
-                      for k, v in results.items() if k.startswith('S')}, indent=2))
+            lf = length_rarity(arr['H_ppi_len'], L) > np.quantile(length_rarity(arr['H_ppi_len'], arr['C1_ppi_len']), .95, method='higher')
+            p0, p1 = P.batch_psi(ref, b), P.batch_psi(ref, nb)
+            identical += int(p0.tobytes() == p1.tobytes())
+            snb_identical += int(P.batch_marginal_surprise(ref, b) == P.batch_marginal_surprise(ref, nb))
+            before.append(float(rows['C2']['u'][idx][sel].mean()))
+            after.append(float(u[sel].mean()))
+            consistent_share.append(float(consistent.mean()))
+            twins += int((d[sel] == 0).sum())
+            batches.append({'psi': p1, 'psi_mean': float(np.nanmean(p1)), 'knn': float(u.mean()), 'len': float(lf.mean()),
+                            'snb': P.batch_marginal_surprise(ref, nb)})
+        if identical != len(built) or snb_identical != len(built):
+            raise SystemExit(f'{kind} p={p}: PSI or batch S_NB changed under a within-batch permutation')
+        res, _ = summarize(det, batches)
+        res.update(psi_bit_identical=f'{identical}/{len(built)}', snb_batch_bit_identical=f'{snb_identical}/{len(built)}',
+                   shuffled_rows=int(len(q)), shuffled_rows_unfamiliar_before=float(np.mean(before)),
+                   shuffled_rows_unfamiliar_after=float(np.mean(after)),
+                   shuffled_rows_length_consistent=float(np.mean(consistent_share)),
+                   shuffled_rows_with_exact_twin=int(twins))
+        out[f'{kind}_p{p}'] = res
+    out['calls'] = index.calls
+    return out
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
     s = sub.add_parser('restage')
-    s.add_argument('--raw', required=True); s.add_argument('--rows', type=int, default=35_000); s.add_argument('--out', required=True)
+    s.add_argument('--raw', required=True); s.add_argument('--rows', type=int, default=70_000); s.add_argument('--out', required=True)
     s = sub.add_parser('prepare')
     for k in ('sample', 'w41', 'stage', 'orig-edges', 'out'):
         s.add_argument(f'--{k}', required=True)
-    s.add_argument('--h-rows', type=int, default=100_000)
+    s.add_argument('--h-rows', type=int, default=100_000); s.add_argument('--folds', type=int, default=data.FOLDS)
     s = sub.add_parser('score')
     s.add_argument('--prepared', required=True); s.add_argument('--rust-bin', required=True); s.add_argument('--out', required=True)
-    s.add_argument('--oracle', type=int, default=250, help='C1 and E queries each checked against the NumPy oracle')
+    s.add_argument('--oracle', type=int, default=250, help='C1 and E queries per fold checked against the NumPy oracle')
+    s.add_argument('--oracle-top10', type=int, default=100)
     s = sub.add_parser('gate')
     s.add_argument('--prepared', required=True); s.add_argument('--scores', required=True); s.add_argument('--out', required=True)
     s.add_argument('--boot', type=int, default=1000); s.add_argument('--seed', type=int, default=20261128)
     s = sub.add_parser('batches')
     for k in ('prepared', 'scores', 'gate', 'rust-bin', 'out'):
         s.add_argument(f'--{k}', required=True)
-    s.add_argument('--controlled-only', action='store_true')
     s.add_argument('--seed', type=int, default=20261129)
     s.add_argument('--null-batches', type=int, default=1000); s.add_argument('--c2-batches', type=int, default=500)
-    s.add_argument('--scenario-batches', type=int, default=200); s.add_argument('--shuffle-batches', type=int, default=40)
+    s.add_argument('--shuffle-batches', type=int, default=40)
     a = ap.parse_args()
-    if a.cmd != 'restage':
-        raise SystemExit('protocol v1 (weekend calibration, single fold, absolute gate) is superseded by PLAN.md '
-                         'protocol v2; update this runner before scoring any pilot data')
     {'restage': cmd_restage, 'prepare': cmd_prepare, 'score': cmd_score, 'gate': cmd_gate, 'batches': cmd_batches}[a.cmd](a)
 
 

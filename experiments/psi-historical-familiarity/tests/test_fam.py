@@ -190,36 +190,93 @@ class Scenarios(unittest.TestCase):
 
 
 class Roles(unittest.TestCase):
-    def test_holdout_is_stratified_and_deterministic(self):
+    def test_folds_are_stratified_complete_and_deterministic(self):
         app = np.repeat(np.arange(30), 10)
         cat = np.repeat(np.arange(30) % 3, 10)
-        u1, _ = data.holdout_apps(app, cat)
-        u2, _ = data.holdout_apps(app, cat)
-        np.testing.assert_array_equal(u1, u2)
-        self.assertEqual(len(u1), 6)                                   # floor(0.2 * 10 + 0.5) = 2 per category
-        self.assertEqual(sorted(np.bincount(np.arange(30)[u1] % 3)), [2, 2, 2])
+        f1, maj = data.holdout_folds(app, cat, folds=5)
+        f2, _ = data.holdout_folds(app, cat, folds=5)
+        self.assertEqual(f1, f2)
+        self.assertEqual(sorted(f1), list(range(30)))                   # every app in exactly one fold
+        for c in range(3):                                              # 10 apps per category -> 2 per fold
+            self.assertEqual(np.bincount([f1[a] for a in range(30) if maj[a] == c], minlength=5).tolist(), [2] * 5)
 
-    def test_temporal_separation_and_holdout_exclusion(self):
+    def test_v2_roles_days_disjointness_and_holdout_exclusion(self):
         n = 1_400_000
         rng = np.random.default_rng(8)
-        days = np.array(list(data.H_DAYS) + [data.C1_DAY, data.C2_DAY])
+        days = np.array(list(data.prep.TRAIN_DAYS))
         day = days[rng.integers(0, len(days), n)]
         app = rng.integers(0, 50, n)
         U = np.array([1, 2, 3])
-        edge, roles = data.assign_roles(np.arange(n), day, app, U, 50_000)
+        edge, roles = data.assign_roles(np.arange(n), day, app, U, 50_000, c_cap=5_000)
         sets = [set(v.tolist()) for v in roles.values()] + [set(np.flatnonzero(edge).tolist())]
         for i in range(len(sets)):
             for j in range(i + 1, len(sets)):
                 self.assertFalse(sets[i] & sets[j])
         self.assertTrue(np.isin(day[roles['H']], data.H_DAYS).all() and np.isin(day[edge], data.H_DAYS).all())
-        self.assertTrue((day[roles['C1']] == data.C1_DAY).all() and (day[roles['C2']] == data.C2_DAY).all())
+        self.assertTrue(np.isin(day[roles['C1']], data.C1_DAYS).all() and np.isin(day[roles['C2']], data.C2_DAYS).all())
+        self.assertFalse(set(data.H_DAYS) & set(data.C1_DAYS) or set(data.H_DAYS) & set(data.C2_DAYS)
+                         or set(data.C1_DAYS) & set(data.C2_DAYS))
         for idx in list(roles.values()) + [np.flatnonzero(edge)]:
             self.assertFalse(np.isin(app[idx], U).any())
         self.assertTrue((roles['H'] < 1_000_000).all() and (roles['C1'] >= 1_100_000).all())
-        self.assertEqual(len(roles['H']), 50_000)
-        self.assertLess(max(data.H_DAYS), data.C1_DAY)
-        self.assertLess(data.C1_DAY, data.C2_DAY)
-        self.assertLess(data.C2_DAY, min(data.prep.TEST_DAYS))
+        self.assertEqual((len(roles['H']), len(roles['C1']), len(roles['C2'])), (50_000, 5_000, 5_000))
+        self.assertLess(max(data.H_DAYS + data.C1_DAYS + data.C2_DAYS), min(data.prep.TEST_DAYS))
+        weekday = {d: __import__('datetime').date(2021, 10, int(d[-2:])).weekday() for d in data.prep.TRAIN_DAYS}
+        for group in (data.H_DAYS, data.C1_DAYS):                        # both mix weekdays and weekend
+            self.assertTrue({weekday[d] >= 5 for d in group} == {True, False})
+
+
+class V2Scores(unittest.TestCase):
+    def test_stratified_auc_matches_brute_force_and_weights(self):
+        rng = np.random.default_rng(12)
+        n = 600
+        s, y, st = rng.integers(0, 6, n).astype(float), rng.random(n) < 0.3, rng.integers(0, 4, n)
+        num = den = 0.0
+        for k in range(4):
+            a, b = s[(st == k) & y], s[(st == k) & ~y]
+            num += (a[:, None] > b[None]).sum() + 0.5 * (a[:, None] == b[None]).sum()
+            den += len(a) * len(b)
+        auc = M.StratifiedAUC(s, y, st)
+        self.assertAlmostEqual(auc.value(), num / den, places=12)
+        w = rng.integers(0, 4, n)                                         # integer weights == row duplication
+        rep = np.repeat(np.arange(n), w)
+        self.assertAlmostEqual(auc.value(w.astype(float)), M.StratifiedAUC(s[rep], y[rep], st[rep]).value(), places=12)
+        L = rng.integers(3, 31, n)                                        # a pure length score is exactly 0.5 within length
+        self.assertEqual(M.StratifiedAUC(L.astype(float), y, L).value(), 0.5)
+
+    def test_cluster_weights_keep_clusters_whole(self):
+        g = np.repeat(np.arange(5), 3)
+        for w in M.cluster_weights(g, 20, 0):
+            self.assertEqual(w.sum(), 15)
+            for k in range(5):
+                self.assertEqual(len(set(w[g == k])), 1)
+
+    def test_marginal_surprise_and_batch_invariance(self):
+        rng = np.random.default_rng(13)
+        names = ['a', 'b']
+        raw = pd.DataFrame({'a': rng.normal(size=2000), 'b': rng.gamma(2, size=2000)})
+        fit = drift_psi.fit_reference(raw, names)
+        bins = drift_psi.bin_indices(fit, raw).astype(np.int8)
+        ref = P.psi_reference(names, fit, bins)
+        snb = P.marginal_surprise(ref, bins[:5])
+        want = [-sum(np.log(ref[n]['expected'][bins[i, j]]) for j, n in enumerate(names)) for i in range(5)]
+        np.testing.assert_allclose(snb, want, rtol=1e-12)
+        batch = bins[:500]
+        new, _, _ = S.column_shuffle(batch, 1.0, rng)
+        self.assertEqual(P.batch_marginal_surprise(ref, batch), P.batch_marginal_surprise(ref, new))
+        self.assertAlmostEqual(P.batch_marginal_surprise(ref, batch), P.marginal_surprise(ref, batch).mean(), places=9)
+
+    def test_topk_from_cells(self):
+        rng = np.random.default_rng(14)
+        ref, _, q = random_case(rng)
+        q = q[2:]                                                          # queries with valid features
+        hist = __import__('experiments.cesnet_tls22_knn_bench', fromlist=['x']).distance_histogram(ref, q)
+        mean, first = F.topk_from_cells(hist[:, None, :], 10)
+        for i in range(len(q)):
+            valid = q[i] >= 0
+            d = np.sort(((ref != q[i]) & valid).sum(axis=1))
+            self.assertAlmostEqual(mean[i], d[:10].mean(), places=12)
+            self.assertEqual(first[i], d[0])
 
 
 class Metrics(unittest.TestCase):
@@ -270,6 +327,18 @@ class RustBacked(unittest.TestCase):
             # Multiple query batches: two calls equal one call; an index can be reused.
             again = F.Familiarity(RUST, tmp, built=index.built)
             np.testing.assert_array_equal(np.concatenate([again.d1(q[:25], 'a'), again.d1(q[25:], 'b')]), got)
+
+    def test_mean_top10_from_kstop_cells_equals_brute_force(self):
+        rng = np.random.default_rng(15)
+        ref, counts, q = random_case(rng, rows=3000, d=8, nq=30)
+        q = q[2:]
+        with tempfile.TemporaryDirectory() as tmp:
+            index = F.Familiarity(RUST, tmp, ref, counts, 't')
+            mean, first = index.mean_topk(q, 'k', k=10)
+            np.testing.assert_array_equal(first, index.d1(q, 'd'))
+        for i in range(len(q)):
+            d = np.sort(((ref != q[i]) & (q[i] >= 0)).sum(axis=1))
+            self.assertAlmostEqual(mean[i], d[:10].mean(), places=12)
 
     def test_multi_chunk_reference(self):
         rng = np.random.default_rng(11)

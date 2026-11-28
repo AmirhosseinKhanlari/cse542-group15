@@ -100,6 +100,20 @@ def summarize_batch(d1, tau_per_flow, radius=None):
     return out
 
 
+def topk_from_cells(cells, k):
+    """(mean of the k smallest distances, first non-empty level) per query from `[queries, classes, levels]` cells.
+    Cells up to the k-th neighbour level are exact in k-stop output; levels beyond it are never read."""
+    c = np.asarray(cells, dtype=np.int64).sum(axis=1)
+    levels = np.arange(c.shape[1])
+    before = np.cumsum(c, axis=1) - c
+    take = np.clip(k - before, 0, None)
+    take = np.minimum(c, take)
+    got = take.sum(axis=1)
+    if (got < k).any():
+        raise ValueError('fewer than k reference rows within the radius')
+    return (take * levels).sum(axis=1) / k, (c > 0).argmax(axis=1).astype(np.int16)
+
+
 class Familiarity:
     """One plain-token bitmap index over a complete reference; d1 for any query batch (`mantis_bench appmax`)."""
 
@@ -114,6 +128,28 @@ class Familiarity:
         self.built = built
         self.rows, self.features = (int(x) for x in np.load(built['reference'], mmap_mode='r').shape)
         self.calls = []
+
+    def mean_topk(self, queries, tag, k=10):
+        """Mean of the k smallest distances per query, from the existing k-stop class-distance cells
+        (`mantis_bench query --cells`, configuration k:F, i.e. radius = feature count: never censored). Also returns
+        the first non-empty level (d1), as a cross-check against `d1`."""
+        import subprocess
+        q = np.ascontiguousarray(queries, dtype=np.int8)
+        w = self.backend.workdir
+        qp, vp, cp = w / f'{tag}.q.npy', w / f'{tag}.votes.npy', w / f'{tag}.cells.npy'
+        np.save(qp, q)
+        cmd = [self.backend.binary, 'query', '--index', self.built['index'], '--mode', self.backend.mode,
+               '--queries', str(qp), '--configs', f'{k}:{self.features}', '--batch', str(self.backend.batch),
+               '--warmup', '0', '--singles', '0', '--votes', str(vp), '--cells', str(cp)]
+        p = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        metrics = dict(line.partition(' ')[::2] for line in p.stdout.splitlines())
+        if p.returncode != 0 or metrics.get('outcome') != 'completed':
+            raise RuntimeError(f'{cmd} failed: {p.stderr[-2000:]}')
+        cells = np.load(cp)
+        for f in (qp, vp, cp):
+            f.unlink()
+        self.calls.append({'tag': tag, 'queries': len(q), 'kind': f'kstop_top{k}', **metrics})
+        return topk_from_cells(cells, k)
 
     def d1(self, queries, tag):
         q = np.ascontiguousarray(queries, dtype=np.int8)

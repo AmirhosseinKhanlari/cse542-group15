@@ -1,6 +1,6 @@
 # Historical kNN familiarity versus PSI on CESNET-TLS22: protocol v2
 
-**Status (2026-11-28): protocol v2, revised after an external review ([RESPONSE-TO-GEMINI.md](RESPONSE-TO-GEMINI.md))
+**Status (2026-11-28): protocol v2 approved and implemented; 100K pilot running. Revised after an external review ([RESPONSE-TO-GEMINI.md](RESPONSE-TO-GEMINI.md))
 and label-free diagnostics ([RESULTS.md](RESULTS.md)). The OOD pilot has not been run.** Protocol v1 (§12,
 commit `9bc3fc2`) is superseded and kept for the record. Two blockers remain:
 
@@ -161,6 +161,13 @@ Natural known-app E batches per day: PSI, kNN, quadrant counts. All W-41 apps of
 so **this is not an unseen-application evaluation**.
 
 ## 7. Stop gate v2 (replaces the absolute 0.60 rule; frozen before any OOD outcome)
+
+**Approved 2026-11-28, with one added requirement, before any OOD outcome existed.** The familiarity signal must
+carry useful information beyond **both** the flow-length-only baseline **and** marginal surprise S_NB; beating
+chance alone is never sufficient. Criterion (i) is the beyond-length test: under within-exact-length AUROC, the
+length-only baseline is exactly 0.5. Criterion (ii) is the beyond-S_NB test. PASS needs both. The implemented
+rule (`scripts/run_pilot.py`, `GATE`, `cmd_gate`) uses the app-cluster bootstrap for both intervals; the
+day-block bootstrap is reported as a sensitivity.
 
 **Why 0.60 was dropped:** it was not baseline-relative. With 8–15 effective app clusters per fold, a per-band
 AUROC has a wide sampling error, so a 5-band majority vote is fragile. FS-B on the pooled folds decides:

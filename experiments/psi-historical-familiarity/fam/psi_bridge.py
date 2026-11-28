@@ -51,3 +51,30 @@ def exceed_count(psi_values, thresholds):
 def psi_alarm(psi_values, thresholds, n):
     """The deployed PSI decision, `drift_psi.alarms(...)['psi']`."""
     return bool(drift_psi.alarms(window(psi_values, n), thresholds)['psi'])
+
+
+def _neglog_tables(ref):
+    return [-np.log(np.asarray(r['expected'])) for r in ref.values()]
+
+
+def marginal_surprise(ref, bins):
+    """Per-flow marginal surprise S_NB(q) = -sum_j log p_j(b_qj), with p_j the (EPS-smoothed) PSI expected
+    proportions of the reference. Missing cells (negative bins) contribute nothing."""
+    B = np.asarray(bins)
+    out = np.zeros(len(B))
+    for j, t in enumerate(_neglog_tables(ref)):
+        col = B[:, j].astype(np.int64)
+        ok = col >= 0
+        out[ok] += t[col[ok]]
+    return out
+
+
+def batch_marginal_surprise(ref, bins):
+    """Mean S_NB of a batch computed from per-feature bin counts, so any within-batch permutation of a column leaves
+    it bit-identical (as for PSI)."""
+    B = np.asarray(bins)
+    total = 0.0
+    for j, t in enumerate(_neglog_tables(ref)):
+        col = B[:, j].astype(np.int64)
+        total += float(np.bincount(col[col >= 0], minlength=len(t)) @ t)
+    return total / len(B)

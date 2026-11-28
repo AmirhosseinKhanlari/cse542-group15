@@ -1,10 +1,10 @@
-"""Roles, the held-out APP set, the strict edge refit and binning (PLAN section 10).
+"""Roles, the held-out application folds, the strict edge refit and binning (PLAN.md protocol v2, section 6).
 
 All inputs are the existing local CESNET-TLS22 artifacts: the M2 sample (`runs/m2_sample`: 1.4M hash-ranked
 W-2021-40 rows with day, APP and CATEGORY) and a W-2021-41 restage made with the same keyed hash ranks as the M2
 queries (`restage_w41`; ranks 0-1,999 must reproduce the M2 queries). Binning is `drift_psi.fit_reference` /
-`drift_psi.bin_indices`, exactly as `cesnet_tls22_prepare.edges` / `stage` do, refit on rows that exclude the
-held-out APPs and every day after the history window. Labels never become features.
+`drift_psi.bin_indices`, exactly as `cesnet_tls22_prepare.edges` / `stage` do, refit per fold on history-day rows
+that exclude the fold's held-out APPs. Labels never become features.
 """
 import hashlib
 import json
@@ -16,8 +16,12 @@ from experiments import cesnet_tls22_prepare as prep
 
 HOLDOUT_SEED = 20261128
 QUERY_SEED = 20261127 + 1           # `prep.sample` default seed + 1: the M2 query ranks
-H_DAYS = prep.TRAIN_DAYS[:5]        # 4-8 Oct 2021
-C1_DAY, C2_DAY = 'D20211009', 'D20211010'
+# Protocol v2: history and calibration are day-disjoint and both mix weekdays with weekend; E (W-41) is later.
+H_DAYS = ('D20211004', 'D20211005', 'D20211006', 'D20211009')      # Mon, Tue, Wed, Sat
+C1_DAYS = ('D20211007', 'D20211010')                                # Thu, Sun: thresholds
+C2_DAYS = ('D20211008',)                                            # Fri: independent null
+C_CAP = 20_000
+FOLDS = 5
 REF_RANKS, EDGE_RANKS, DRAW_RANKS = (0, 1_000_000), (1_000_000, 1_100_000), (1_100_000, 1_400_000)
 ROLES = ('H', 'C1', 'C2', 'E')
 
@@ -26,22 +30,27 @@ def sha256_array(a):
     return hashlib.sha256(np.ascontiguousarray(a).tobytes()).hexdigest()
 
 
-def holdout_apps(app, category, seed=HOLDOUT_SEED, fraction=0.2):
-    """Held-out APP set U: apps grouped by majority CATEGORY; in each category the first floor(fraction * n + 0.5)
-    apps in mix64(seed ^ APP) order. Uses label metadata only."""
+def holdout_folds(app, category, folds=FOLDS, seed=HOLDOUT_SEED):
+    """Application folds: apps grouped by majority CATEGORY, ordered within a category by mix64(seed ^ APP) and dealt
+    round-robin into `folds` folds, so every app is held out exactly once. Uses label metadata only.
+    Returns ({app: fold}, {app: majority category})."""
     app, category = np.asarray(app, dtype=np.int64), np.asarray(category, dtype=np.int64)
     apps = np.unique(app)
+    order = np.lexsort((category, app))
+    a_sorted, c_sorted = app[order], category[order]
+    starts = np.flatnonzero(np.r_[True, a_sorted[1:] != a_sorted[:-1]])
     majority = {}
-    for a in apps:
-        v, c = np.unique(category[app == a], return_counts=True)
-        majority[int(a)] = int(v[np.argmax(c)])
+    for s, e in zip(starts, np.r_[starts[1:], len(a_sorted)]):
+        v, c = np.unique(c_sorted[s:e], return_counts=True)
+        majority[int(a_sorted[s])] = int(v[np.argmax(c)])
     key = prep.mix64(np.uint64(seed) ^ apps.astype(np.uint64))
-    chosen = []
+    fold_of = {}
     for cat in sorted(set(majority.values())):
         members = np.array([a for a in apps if majority[int(a)] == cat])
-        order = members[np.argsort(key[np.searchsorted(apps, members)], kind='stable')]
-        chosen.extend(int(a) for a in order[:int(np.floor(fraction * len(members) + 0.5))])
-    return np.array(sorted(chosen), dtype=np.int64), majority
+        ranked = members[np.argsort(key[np.searchsorted(apps, members)], kind='stable')]
+        for i, a in enumerate(ranked):
+            fold_of[int(a)] = i % folds
+    return fold_of, majority
 
 
 # ------------------------------------------------------------------------------------- W-41 restage
@@ -94,9 +103,10 @@ def restage_w41(raw, out, rows, chunk_rows=prep.CHUNK_ROWS):
 
 # ------------------------------------------------------------------------------------------ prepare
 
-def assign_roles(rank, day, app, holdout, h_rows):
+def assign_roles(rank, day, app, holdout, h_rows, c_cap=C_CAP):
     """Edge-fit mask and the H / C1 / C2 ranks of the W-40 sample (row i has rank i). Every role excludes the
-    held-out APPs; H and the edge fit use days 4-8 Oct, C1 day 9, C2 day 10 (PLAN section 10)."""
+    held-out APPs. H and the edge fit use H_DAYS; C1 and C2 are the first `c_cap` eligible draw ranks on C1_DAYS and
+    C2_DAYS (hash-rank order is a fixed pseudo-random order)."""
     rank, day, app = np.asarray(rank), np.asarray(day).astype(str), np.asarray(app)
     if not np.array_equal(rank, np.arange(len(rank))):
         raise ValueError('expected rows in rank order')
@@ -107,8 +117,8 @@ def assign_roles(rank, day, app, holdout, h_rows):
     if len(h_ranks) != h_rows:
         raise ValueError(f'only {len(h_ranks)} eligible history rows')
     draws = (rank >= DRAW_RANKS[0]) & (rank < DRAW_RANKS[1]) & known_rows
-    return edge_mask, {'H': h_ranks, 'C1': np.flatnonzero(draws & (day == C1_DAY)),
-                       'C2': np.flatnonzero(draws & (day == C2_DAY))}
+    return edge_mask, {'H': h_ranks, 'C1': np.flatnonzero(draws & np.isin(day, C1_DAYS))[:c_cap],
+                       'C2': np.flatnonzero(draws & np.isin(day, C2_DAYS))[:c_cap]}
 
 
 def _labels(path, columns=('rank', 'day', 'APP', 'CATEGORY')):
@@ -136,9 +146,9 @@ def _bin(ref, raw_cols, names):
     return bins.astype(np.int8)
 
 
-def prepare(sample_dir, w41_dir, stage_dir, orig_edges, out, h_rows):
-    """Build H, C1, C2 and E (FS-B bins, PPI_LEN, APP, CATEGORY, day, rank) and write `prepared.npz` plus
-    `prepared.json` into a new directory."""
+def prepare(sample_dir, w41_dir, stage_dir, orig_edges, out, h_rows, fold, folds=FOLDS):
+    """For one held-out fold: build H, C1, C2 and E (FS-B bins, PPI_LEN, APP, CATEGORY, day, rank) and write
+    `prepared.npz` plus `prepared.json` into a new directory."""
     import pandas as pd
     from drift_detection.drift_psi import fit_reference
     sample_dir, w41_dir, stage_dir, out = map(Path, (sample_dir, w41_dir, stage_dir, out))
@@ -147,7 +157,8 @@ def prepare(sample_dir, w41_dir, stage_dir, orig_edges, out, h_rows):
     lab = _labels(sample_dir / 'reference_labels.parquet')
     rank, day = lab['rank'].to_numpy(), lab['day'].to_numpy().astype(str)
     app, cat = lab['APP'].to_numpy().astype(np.int64), lab['CATEGORY'].to_numpy().astype(np.int64)
-    U, majority = holdout_apps(app, cat)
+    fold_of, majority = holdout_folds(app, cat, folds)
+    U = np.array(sorted(a for a, f in fold_of.items() if f == fold), dtype=np.int64)
     edge_mask, role_ranks = assign_roles(rank, day, app, U, h_rows)
 
     # Pass 1: strict edge refit (deciles; constants dropped), as cesnet_tls22_prepare.edges.
@@ -216,14 +227,15 @@ def prepare(sample_dir, w41_dir, stage_dir, orig_edges, out, h_rows):
         'h_rows': int(h_rows), 'roles': {role: {'rows': int(len(d['rank'])), 'days': sorted(set(d['day'].tolist())),
                                                 'apps': int(len(np.unique(d['app']))), 'rank_sha256': sha256_array(d['rank'])}
                                          for role, d in data.items()},
-        'holdout': {'seed': HOLDOUT_SEED, 'fraction': 0.2, 'apps': U.tolist(), 'apps_in_w40_sample': int(len(majority)),
+        'holdout': {'seed': HOLDOUT_SEED, 'fold': int(fold), 'folds': int(folds), 'apps': U.tolist(),
+                    'apps_in_w40_sample': int(len(majority)),
                     'excluded_from': ['edge fit', 'H', 'C1', 'C2'],
                     'rows_in_roles': {r: int(np.isin(data[r]['app'], U).sum()) for r in ('H', 'C1', 'C2')}},
         'E_classes': {c: int((e_class == c).sum()) for c in ('known', 'unknown', 'other')},
         'edge_fit': {'ranks': list(EDGE_RANKS), 'days': list(H_DAYS), 'rows': int(edge_mask.sum()),
                      'dropped_constant': [n for n in raw_names if n not in edges]},
         'features': {'B': names, 'A_columns': fs_a, 'ppi_columns': ppi_cols, 'bin_counts': counts.tolist()},
-        'temporal_order': {'edge_fit_and_H': list(H_DAYS), 'C1': C1_DAY, 'C2': C2_DAY, 'E': list(prep.TEST_DAYS)},
+        'days': {'edge_fit_and_H': list(H_DAYS), 'C1': list(C1_DAYS), 'C2': list(C2_DAYS), 'E': list(prep.TEST_DAYS)},
         'edges': {n: edges[n]['edges'] for n in names},
         'cross_checks': checks,
     }
