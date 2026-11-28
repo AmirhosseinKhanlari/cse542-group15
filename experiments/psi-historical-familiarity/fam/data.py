@@ -105,7 +105,8 @@ def restage_w41(raw, out, rows, chunk_rows=prep.CHUNK_ROWS):
 
 def assign_roles(rank, day, app, holdout, h_rows, c_cap=C_CAP):
     """Edge-fit mask and the H / C1 / C2 ranks of the W-40 sample (row i has rank i). Every role excludes the
-    held-out APPs. H and the edge fit use H_DAYS; C1 and C2 are the first `c_cap` eligible draw ranks on C1_DAYS and
+    held-out APPs. `h_rows=None` takes every eligible history row; otherwise the first `h_rows` in hash-rank order
+    (nested across sizes). H and the edge fit use H_DAYS; C1 and C2 are the first `c_cap` eligible draw ranks on C1_DAYS and
     C2_DAYS (hash-rank order is a fixed pseudo-random order)."""
     rank, day, app = np.asarray(rank), np.asarray(day).astype(str), np.asarray(app)
     if not np.array_equal(rank, np.arange(len(rank))):
@@ -113,8 +114,9 @@ def assign_roles(rank, day, app, holdout, h_rows, c_cap=C_CAP):
     known_rows = ~np.isin(app, holdout)
     in_h_days = np.isin(day, H_DAYS)
     edge_mask = (rank >= EDGE_RANKS[0]) & (rank < EDGE_RANKS[1]) & in_h_days & known_rows
-    h_ranks = np.flatnonzero((rank < REF_RANKS[1]) & in_h_days & known_rows)[:h_rows]
-    if len(h_ranks) != h_rows:
+    eligible = np.flatnonzero((rank < REF_RANKS[1]) & in_h_days & known_rows)
+    h_ranks = eligible if h_rows is None else eligible[:h_rows]
+    if h_rows is not None and len(h_ranks) != h_rows:
         raise ValueError(f'only {len(h_ranks)} eligible history rows')
     draws = (rank >= DRAW_RANKS[0]) & (rank < DRAW_RANKS[1]) & known_rows
     return edge_mask, {'H': h_ranks, 'C1': np.flatnonzero(draws & np.isin(day, C1_DAYS))[:c_cap],
@@ -160,6 +162,15 @@ def prepare(sample_dir, w41_dir, stage_dir, orig_edges, out, h_rows, fold, folds
     fold_of, majority = holdout_folds(app, cat, folds)
     U = np.array(sorted(a for a, f in fold_of.items() if f == fold), dtype=np.int64)
     edge_mask, role_ranks = assign_roles(rank, day, app, U, h_rows)
+    pool = (rank < REF_RANKS[1]) & np.isin(day, H_DAYS) & ~np.isin(app, U)
+    hr = role_ranks['H']
+    h_sampling = {
+        'requested': 'all' if h_rows is None else int(h_rows), 'rows': int(len(hr)), 'eligible_rows': int(pool.sum()),
+        'rule': 'first eligible ranks in hash-rank order (deterministic, nested across sizes)',
+        'day_share_H': {d: float(np.mean(day[hr] == d)) for d in H_DAYS},
+        'day_share_eligible': {d: float(np.mean(day[pool] == d)) for d in H_DAYS},
+        'apps_H': int(len(np.unique(app[hr]))), 'apps_eligible': int(len(np.unique(app[pool]))),
+    }
 
     # Pass 1: strict edge refit (deciles; constants dropped), as cesnet_tls22_prepare.edges.
     pos = np.full(len(rank), -1, dtype=np.int64)
@@ -224,7 +235,7 @@ def prepare(sample_dir, w41_dir, stage_dir, orig_edges, out, h_rows, fold, folds
     arrays.update(E_class=e_class, counts=counts, holdout_apps=U)
     np.savez(out / 'prepared.npz', **arrays)
     meta = {
-        'h_rows': int(h_rows), 'roles': {role: {'rows': int(len(d['rank'])), 'days': sorted(set(d['day'].tolist())),
+        'h_rows': h_sampling['rows'], 'h_sampling': h_sampling, 'roles': {role: {'rows': int(len(d['rank'])), 'days': sorted(set(d['day'].tolist())),
                                                 'apps': int(len(np.unique(d['app']))), 'rank_sha256': sha256_array(d['rank'])}
                                          for role, d in data.items()},
         'holdout': {'seed': HOLDOUT_SEED, 'fold': int(fold), 'folds': int(folds), 'apps': U.tolist(),

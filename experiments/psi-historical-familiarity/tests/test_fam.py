@@ -220,6 +220,10 @@ class Roles(unittest.TestCase):
             self.assertFalse(np.isin(app[idx], U).any())
         self.assertTrue((roles['H'] < 1_000_000).all() and (roles['C1'] >= 1_100_000).all())
         self.assertEqual((len(roles['H']), len(roles['C1']), len(roles['C2'])), (50_000, 5_000, 5_000))
+        _, every = data.assign_roles(np.arange(n), day, app, U, None, c_cap=5_000)   # all eligible, nested
+        np.testing.assert_array_equal(every['H'][:50_000], roles['H'])
+        self.assertTrue(np.isin(day[every['H']], data.H_DAYS).all() and not np.isin(app[every['H']], U).any())
+        self.assertTrue((every['H'] < 1_000_000).all() and len(every['H']) > 50_000)
         self.assertLess(max(data.H_DAYS + data.C1_DAYS + data.C2_DAYS), min(data.prep.TEST_DAYS))
         weekday = {d: __import__('datetime').date(2021, 10, int(d[-2:])).weekday() for d in data.prep.TRAIN_DAYS}
         for group in (data.H_DAYS, data.C1_DAYS):                        # both mix weekdays and weekend

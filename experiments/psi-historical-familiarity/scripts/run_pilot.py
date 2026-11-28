@@ -103,8 +103,10 @@ def cmd_prepare(a):
     summary = {}
     for f in range(a.folds):
         t = time.perf_counter()
-        meta = data.prepare(a.sample, a.w41, a.stage, a.orig_edges, root / f'fold{f}', a.h_rows, f, a.folds)
+        h_rows = None if a.h_rows == 'all' else int(a.h_rows)
+        meta = data.prepare(a.sample, a.w41, a.stage, a.orig_edges, root / f'fold{f}', h_rows, f, a.folds)
         summary[f] = {'seconds': time.perf_counter() - t, 'roles': {k: v['rows'] for k, v in meta['roles'].items()},
+                      'h_sampling': meta['h_sampling'],
                       'E_classes': meta['E_classes'], 'holdout_apps': len(meta['holdout']['apps']),
                       'holdout_rows_in_roles': meta['holdout']['rows_in_roles'], 'cross_checks': meta['cross_checks']}
         if not all(meta['cross_checks'].values()) or any(meta['holdout']['rows_in_roles'].values()):
@@ -520,6 +522,79 @@ def synthetic(a, arr, s, meta, ref, det, rows, rng, root):
     return out
 
 
+def cmd_compare(a):
+    """Paired comparison across reference sizes: the same E flows and the same app-cluster bootstrap draws."""
+    out = _new(a.out)
+    runs = []
+    for spec in a.run:
+        label, dirs = spec.split('=', 1)
+        prepared, scores = dirs.split(',')
+        t, thr, _ = pooled_table(prepared, scores)
+        runs.append((label, prepared, scores, t, thr))
+    base = runs[0][3]
+    for label, _, _, t, _ in runs[1:]:
+        for k in ('fold', 'app', 'L', 'y'):
+            if not np.array_equal(t[k], base[k]):
+                raise SystemExit(f'{label}: evaluation rows differ from the base run ({k})')
+    y, strata = base['y'], base['fold'] * 100 + base['L']
+    scores = ('d1', 'top10', 'snb')
+    auc = {(lab, k): M.StratifiedAUC(t[k], y, strata) for lab, _, _, t, _ in runs for k in scores}
+    point = {lab: {k: auc[(lab, k)].value() for k in scores} for lab, *_ in runs}
+    reps = {key: [] for key in auc}
+    for w in M.cluster_weights(base['app'], a.boot, a.seed):
+        for key, A in auc.items():
+            reps[key].append(A.value(w))
+    reps = {k: np.asarray(v) for k, v in reps.items()}
+    b0 = runs[0][0]
+    res = {'env': _env(), 'base': b0, 'n_boot': a.boot, 'runs': {}}
+    for lab, prepared, scores_dir, t, thr in runs:
+        r = {'within_length': point[lab], 'ci95': {k: boot_ci(reps[(lab, k)]) for k in scores},
+             'd1_minus_snb': point[lab]['d1'] - point[lab]['snb'], 'd1_minus_snb_ci95': boot_ci(reps[(lab, 'd1')] - reps[(lab, 'snb')]),
+             'd1_minus_top10': point[lab]['d1'] - point[lab]['top10'],
+             'd1_minus_top10_ci95': boot_ci(reps[(lab, 'd1')] - reps[(lab, 'top10')])}
+        if lab != b0:
+            for k in scores:
+                r[f'{k}_minus_base'] = point[lab][k] - point[b0][k]
+                r[f'{k}_minus_base_ci95'] = boot_ci(reps[(lab, k)] - reps[(b0, k)])
+        A = M.StratifiedAUC(t['d1'], y, strata)
+        S = M.StratifiedAUC(t['snb'], y, strata)
+        nd, dd = A.parts()
+        ns, ds = S.parts()
+        r['per_fold_d1_minus_snb'] = {int(f): float(nd[A.strata // 100 == f].sum() / dd[A.strata // 100 == f].sum()
+                                                    - ns[S.strata // 100 == f].sum() / ds[S.strata // 100 == f].sum())
+                                      for f in np.unique(base['fold'])}
+        r['gate_criteria_hold'] = bool(point[lab]['d1'] - 0.5 >= GATE['beyond_length_min'] and boot_ci(reps[(lab, 'd1')])[0] > 0.5
+                                       and r['d1_minus_snb'] >= GATE['beyond_snb_min'] and r['d1_minus_snb_ci95'][0] > 0)
+        rules = {}
+        for f, rr in thr.items():
+            for k, v in rr.items():
+                acc = rules.setdefault(k, {x: 0 for x in v})
+                for x in v:
+                    acc[x] += v[x]
+        r['rules_q0.95'] = {k: {'tpr': v['tp'] / v['pos'], 'fpr': v['fp'] / v['neg'], 'c2_exceedance': v['c2_exceed'] / v['c2']}
+                            for k, v in rules.items() if 'q0.95' in k}
+        sm = json.loads((Path(scores_dir) / 'score.json').read_text())
+        perf = {}
+        for f, v in sm['folds'].items():
+            calls = [c for c in v['B']['calls'] if c.get('kind') is None]
+            kst = [c for c in v['B']['calls'] if c.get('kind')]
+            q, ns_ = sum(int(c['queries']) for c in calls), sum(int(c['query_ns']) for c in calls)
+            perf[f] = {'reference_rows': v['B']['reference_rows'], 'appmax_qps': q / (ns_ / 1e9),
+                       'appmax_load_ms': float(np.median([int(c['load_ns']) / 1e6 for c in calls])),
+                       'index_file_bytes': int(calls[0]['index_file_bytes']), 'index_heap_bytes': int(calls[0]['index_heap_bytes']),
+                       'appmax_max_rss_bytes': max(int(c.get('max_rss_bytes', 0)) for c in calls),
+                       'kstop_top10_qps': float(kst[0]['qps']) if kst else None,
+                       'kstop_max_rss_bytes': None,
+                       'build_ns': int(v['B']['build']['build_ns']),
+                       'build_max_rss_bytes': int(v['B']['build'].get('max_rss_bytes', 0)),
+                       'oracle_mismatches': v['B']['oracle']['mismatches'] + v['A']['oracle']['mismatches']
+                       + v['B']['oracle'].get('top10_mismatches', 0)}
+        r['performance'] = perf
+        res['runs'][lab] = r
+    _dump(out, res)
+    print(json.dumps({lab: {k: v for k, v in r.items() if k not in ('performance', 'rules_q0.95')} for lab, r in res['runs'].items()}, indent=1))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -528,7 +603,8 @@ def main():
     s = sub.add_parser('prepare')
     for k in ('sample', 'w41', 'stage', 'orig-edges', 'out'):
         s.add_argument(f'--{k}', required=True)
-    s.add_argument('--h-rows', type=int, default=100_000); s.add_argument('--folds', type=int, default=data.FOLDS)
+    s.add_argument('--h-rows', default='100000', help="history rows per fold, or 'all' eligible rows")
+    s.add_argument('--folds', type=int, default=data.FOLDS)
     s = sub.add_parser('score')
     s.add_argument('--prepared', required=True); s.add_argument('--rust-bin', required=True); s.add_argument('--out', required=True)
     s.add_argument('--oracle', type=int, default=250, help='C1 and E queries per fold checked against the NumPy oracle')
@@ -542,8 +618,13 @@ def main():
     s.add_argument('--seed', type=int, default=20261129)
     s.add_argument('--null-batches', type=int, default=1000); s.add_argument('--c2-batches', type=int, default=500)
     s.add_argument('--shuffle-batches', type=int, default=40)
+    s = sub.add_parser('compare', help='paired comparison of runs at different reference sizes (PLAN 10c)')
+    s.add_argument('--run', action='append', required=True, help='LABEL=PREPARED_DIR,SCORES_DIR (first = base)')
+    s.add_argument('--out', required=True); s.add_argument('--boot', type=int, default=1000)
+    s.add_argument('--seed', type=int, default=20261130)
     a = ap.parse_args()
-    {'restage': cmd_restage, 'prepare': cmd_prepare, 'score': cmd_score, 'gate': cmd_gate, 'batches': cmd_batches}[a.cmd](a)
+    {'restage': cmd_restage, 'prepare': cmd_prepare, 'score': cmd_score, 'gate': cmd_gate, 'batches': cmd_batches,
+     'compare': cmd_compare}[a.cmd](a)
 
 
 if __name__ == '__main__':
