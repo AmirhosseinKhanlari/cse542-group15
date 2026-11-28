@@ -1,0 +1,16 @@
+{
+ "evidence": {
+  "batches.json": "73a924b368c90604b0b6cc0a2ab7e099abf988e3f957f7d5281f7b91bdf71daf",
+  "distances_30k.json": "eabdbfb56c6a5975097b11cfe1beee6d359375f0099c0ddd0091566170f2c484",
+  "gate.json": "319c7d5359314e568cee08d3840bf9164702ae67d8ba5a8cf3a0868f6017ca36",
+  "padding_audit.json": "eba2cbbae313cc3ae5f6c7575e43a1d1960173c8dba104f6b283f115b9279faa",
+  "prepare.json": "d07800f9bd0fe22745fe104cbc2e8e82e4d4b298db853d056dd24eb354309a8d",
+  "restage.json": "9c7afbfb8c6611a918ee7231bcccd09508c7c63f6482261e063e1f9fae8ab1b7",
+  "score.json": "e7244102ff1f58ee0ba4bc86fc4a7dbb1bd615dbd804773c15ddba1948a6d932"
+ },
+ "raw_outputs_outside_git": {
+  "gate_100k.json": "db270eae1cee23da5d51f3179212c1ceb38c2d3495e6451a19e28db7023dfb18",
+  "batches_100k/batches.json": "d59820000e92db0d811d27e408276b025e9e9b3e26bb1c8e00cda321cc4cc441",
+  "score_100k/score.json": "6dea7e67d52c21cc490f0e1a87c63c7fc436dc7eaf7dcdd0d5e6f0907dc546b0"
+ }
+}

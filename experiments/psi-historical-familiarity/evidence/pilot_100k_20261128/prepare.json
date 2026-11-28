@@ -1,0 +1,137 @@
+{
+ "env": {
+  "commit": "00388ef4df16cae04839e89e23d5fded0882f5de",
+  "worktree_dirty": true,
+  "python": "3.12.0",
+  "numpy": "1.26.4",
+  "platform": "macOS-15.8.3-arm64-arm-64bit",
+  "peak_rss_bytes_python": 924336128
+ },
+ "folds": {
+  "0": {
+   "seconds": 6.207520874973852,
+   "roles": {
+    "H": 100000,
+    "C1": 20000,
+    "C2": 20000,
+    "E": 70000
+   },
+   "E_classes": {
+    "known": 51609,
+    "unknown": 18390,
+    "other": 1
+   },
+   "holdout_apps": 47,
+   "holdout_rows_in_roles": {
+    "H": 0,
+    "C1": 0,
+    "C2": 0
+   },
+   "cross_checks": {
+    "w41_first_2000_raw_equal_m2_queries": true,
+    "w41_first_2000_rebinned_with_m2_edges_equal_staged_B_queries": true,
+    "first_1000_H_rows_rebinned_with_m2_edges_equal_staged_B_reference": true
+   }
+  },
+  "1": {
+   "seconds": 4.0288216669578105,
+   "roles": {
+    "H": 100000,
+    "C1": 20000,
+    "C2": 20000,
+    "E": 70000
+   },
+   "E_classes": {
+    "known": 49099,
+    "unknown": 20900,
+    "other": 1
+   },
+   "holdout_apps": 41,
+   "holdout_rows_in_roles": {
+    "H": 0,
+    "C1": 0,
+    "C2": 0
+   },
+   "cross_checks": {
+    "w41_first_2000_raw_equal_m2_queries": true,
+    "w41_first_2000_rebinned_with_m2_edges_equal_staged_B_queries": true,
+    "first_1000_H_rows_rebinned_with_m2_edges_equal_staged_B_reference": true
+   }
+  },
+  "2": {
+   "seconds": 3.9706400000141002,
+   "roles": {
+    "H": 100000,
+    "C1": 20000,
+    "C2": 20000,
+    "E": 70000
+   },
+   "E_classes": {
+    "known": 58741,
+    "unknown": 11258,
+    "other": 1
+   },
+   "holdout_apps": 36,
+   "holdout_rows_in_roles": {
+    "H": 0,
+    "C1": 0,
+    "C2": 0
+   },
+   "cross_checks": {
+    "w41_first_2000_raw_equal_m2_queries": true,
+    "w41_first_2000_rebinned_with_m2_edges_equal_staged_B_queries": true,
+    "first_1000_H_rows_rebinned_with_m2_edges_equal_staged_B_reference": true
+   }
+  },
+  "3": {
+   "seconds": 3.9836453329771757,
+   "roles": {
+    "H": 100000,
+    "C1": 20000,
+    "C2": 20000,
+    "E": 70000
+   },
+   "E_classes": {
+    "known": 59291,
+    "unknown": 10709,
+    "other": 0
+   },
+   "holdout_apps": 35,
+   "holdout_rows_in_roles": {
+    "H": 0,
+    "C1": 0,
+    "C2": 0
+   },
+   "cross_checks": {
+    "w41_first_2000_raw_equal_m2_queries": true,
+    "w41_first_2000_rebinned_with_m2_edges_equal_staged_B_queries": true,
+    "first_1000_H_rows_rebinned_with_m2_edges_equal_staged_B_reference": true
+   }
+  },
+  "4": {
+   "seconds": 4.009385250043124,
+   "roles": {
+    "H": 100000,
+    "C1": 20000,
+    "C2": 20000,
+    "E": 70000
+   },
+   "E_classes": {
+    "known": 61256,
+    "unknown": 8743,
+    "other": 1
+   },
+   "holdout_apps": 32,
+   "holdout_rows_in_roles": {
+    "H": 0,
+    "C1": 0,
+    "C2": 0
+   },
+   "cross_checks": {
+    "w41_first_2000_raw_equal_m2_queries": true,
+    "w41_first_2000_rebinned_with_m2_edges_equal_staged_B_queries": true,
+    "first_1000_H_rows_rebinned_with_m2_edges_equal_staged_B_reference": true
+   }
+  }
+ }
+}

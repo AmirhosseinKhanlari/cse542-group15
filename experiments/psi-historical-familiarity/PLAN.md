@@ -1,7 +1,7 @@
 # Historical kNN familiarity versus PSI on CESNET-TLS22: protocol v2
 
-**Status (2026-11-28): protocol v2 approved and implemented; 100K pilot scored (all exactness checks passed);
-gate results in [RESULTS.md](RESULTS.md).** Revised after an external review
+**Status (2026-11-28): protocol v2 100K pilot complete — gate PASS (per-flow); batch thresholds did not transfer
+to the independent null day; the larger run awaits a decision (§11).** Revised after an external review
 ([RESPONSE-TO-GEMINI.md](RESPONSE-TO-GEMINI.md)) and label-free diagnostics. Protocol v1 (§12, commit `9bc3fc2`)
 is superseded and kept for the record.
 
@@ -216,6 +216,28 @@ the 1M follow-up (≈ 550K queries over 5 folds) would take about 25 minutes sin
 - **MIRAGE-2019:** not used by the paper either. Benign Android apps only. It is a possible within-dataset replication of the app-holdout
   protocol, and conceivably a benign endpoint-domain control, but on a different platform than MTA's Windows
   hosts. Defer until CESNET results exist.
+
+## 10b. Pilot outcome and the decision before scaling (2026-11-28)
+
+The 100K pilot passed the frozen gate (RESULTS.md §0):
+- within-length AUROC 0.803 (app CI 0.761–0.844);
+- +0.292 over S_NB (CI 0.255–0.327);
+- 5 of 5 folds;
+- 0 oracle mismatches;
+- calibration stable.
+
+Two findings must be resolved before the larger run:
+
+1. **There is no "1M" under protocol v2.** The history days (Mon/Tue/Wed/Sat) hold 635,030 of the 1M ranked
+   W-40 rows. After removing each fold's held-out apps, at most **447,716–554,420** rows per fold are eligible. The
+   larger run is therefore "maximum eligible history" (≈ 0.45–0.55M), unless the W-40 sample is re-drawn
+   (the M2 sample keeps 1.4M rows; the population is 5.18M).
+2. **Batch thresholds calibrated on C1 did not hold on C2.** kNN reached 6.0% against PSI's 1.2%, with fold
+   variation from 2.4% to 14.0%. The cause is the discrete, tie-heavy d1: the share of C1 flows above their own
+   band τ sits below nominal. Any thresholded batch comparison at the larger size needs a **pre-specified** fix
+   first, for example calibrating batch thresholds on the pooled C1 ∪ C2 null with cross-day validation, or a
+   randomized tie-break at τ. The threshold-free paired batch AUROC is unaffected and remains the primary batch
+   result.
 
 ## 11. Limitations
 

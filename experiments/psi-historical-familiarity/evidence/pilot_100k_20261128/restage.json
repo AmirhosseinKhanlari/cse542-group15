@@ -1,0 +1,19 @@
+{
+ "rows": 70000,
+ "population_rows": 4821414,
+ "days": [
+  "D20211011",
+  "D20211012",
+  "D20211013",
+  "D20211014",
+  "D20211015",
+  "D20211016",
+  "D20211017"
+ ],
+ "seed": 20261128,
+ "hash": "prep.row_keys (as experiments.cesnet_tls22_prepare.sample queries)",
+ "files_sha256": {
+  "w41_features.parquet": "40b2bce0be21781259e7cdfd94acc1103f3ec6e2968ec4185ef56af1e18ae874",
+  "w41_labels.parquet": "8616029bc3344bd3c0b754ea4f9c03fcd0ea4e9f703ed595d3c26b76127eeca1"
+ }
+}
