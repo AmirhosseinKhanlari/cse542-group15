@@ -1,0 +1,21 @@
+[package]
+name = "exact_diagnostic"
+version = "0.1.0"
+edition = "2021"
+description = "Exact-retrieval diagnostics for the flow feature-bin metric; no approximate index"
+publish = false
+
+[dependencies]
+flow_index = { path = "../flow_index" }
+
+[features]
+profile-alloc = []
+
+[[bin]]
+name = "exact-bench"
+path = "src/bin/exact_bench.rs"
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "thin"
