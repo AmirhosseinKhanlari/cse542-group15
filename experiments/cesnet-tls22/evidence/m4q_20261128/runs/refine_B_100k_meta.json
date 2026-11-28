@@ -1,0 +1,158 @@
+{
+  "binary": "/Users/kalvinliang/data/cesnet-tls22/rust-target/release/native_bench",
+  "binary_sha256": "fe8a0d9bc6bd32a0599849d151323de43e8bae964745ff4c52c2f8ce2841d24b",
+  "fs": "B",
+  "size": 100000,
+  "reps": 3,
+  "arms": {
+    "B": "histogram",
+    "C": "bitmap-histogram",
+    "D": "color-bitmap-histogram",
+    "Ck": "bitmap-histogram-kstop",
+    "Dk": "color-bitmap-histogram-kstop"
+  },
+  "configs": [
+    {
+      "k": 1,
+      "r": 45,
+      "levels": [
+        "manual"
+      ]
+    },
+    {
+      "k": 1,
+      "r": 55,
+      "levels": [
+        "manual"
+      ]
+    },
+    {
+      "k": 1,
+      "r": 65,
+      "levels": [
+        "manual"
+      ]
+    },
+    {
+      "k": 1,
+      "r": 80,
+      "levels": [
+        "manual"
+      ]
+    },
+    {
+      "k": 1,
+      "r": 95,
+      "levels": [
+        "manual"
+      ]
+    },
+    {
+      "k": 10,
+      "r": 45,
+      "levels": [
+        "manual"
+      ]
+    },
+    {
+      "k": 10,
+      "r": 55,
+      "levels": [
+        "manual"
+      ]
+    },
+    {
+      "k": 10,
+      "r": 65,
+      "levels": [
+        "manual"
+      ]
+    },
+    {
+      "k": 10,
+      "r": 80,
+      "levels": [
+        "manual"
+      ]
+    },
+    {
+      "k": 10,
+      "r": 95,
+      "levels": [
+        "manual"
+      ]
+    },
+    {
+      "k": 100,
+      "r": 45,
+      "levels": [
+        "manual"
+      ]
+    },
+    {
+      "k": 100,
+      "r": 55,
+      "levels": [
+        "manual"
+      ]
+    },
+    {
+      "k": 100,
+      "r": 65,
+      "levels": [
+        "manual"
+      ]
+    },
+    {
+      "k": 100,
+      "r": 80,
+      "levels": [
+        "manual"
+      ]
+    },
+    {
+      "k": 100,
+      "r": 95,
+      "levels": [
+        "manual"
+      ]
+    }
+  ],
+  "stage": "/Users/kalvinliang/data/cesnet-tls22/m4q/stage_100k/B",
+  "queries": 1500,
+  "classes": 1,
+  "provenance": {
+    "head": "3dc623c965c9a7a14c2f752ff1ac29c9bd826959",
+    "branch": "experiment/cesnet-tls22-worktree (uncommitted changes)",
+    "ported_from": {
+      "bitmap_knn.rs": "identical to 91f35cd (k-stop: histogram_kstop, retrieve_many_kstop, check_configs)",
+      "native_bench.rs": "KnnArm dispatch, heap() and heap-phase fields from 91f35cd without the weighted (Bw) arm; plus FLOW_BENCH_CLASSES (default 2) and FLOW_BENCH_CELLS_OUT",
+      "tests/kstop.rs": "k-stop tests from tests/kstop_weighted.rs @ 60dc3ad without Bw, plus CESNET-width and cell tests"
+    },
+    "not_ported": [
+      "weighted_knn.rs (Bw)",
+      "flow_distributed/service.rs backends",
+      "rust_distributed_bench sweeps (CIC-specific: 57-feature radius, 2 classes, replicated staging)",
+      "factorial_report.py (input format; its crossover rule is reimplemented)",
+      "stage_real_reference.py",
+      "rust_heap_profile.py"
+    ],
+    "file_sha256": {
+      "rust/flow_index/src/bitmap_knn.rs": "2ef5aced1fe13049cafa347181973bd60e396619ba7699ccd7353725bd2eb64b",
+      "rust/flow_index/src/bin/native_bench.rs": "e8006a6fefc841f674f774760194b07ecf37072afc1d925ac8e0bd57378125e6",
+      "rust/flow_index/tests/kstop.rs": "da35ffa291deddfad3ec97c37f7fdbed0f51183087a0e586ac29f828f6ed192d",
+      "experiments/cesnet_tls22_knn_bench.py": "36e753aa789fee8bdfdcecfb462b5f34efc18bece7613fe96dfd9553ab6d564f"
+    },
+    "binaries": {
+      "native_bench": "fe8a0d9bc6bd32a0599849d151323de43e8bae964745ff4c52c2f8ce2841d24b",
+      "native_bench_profile_alloc": "b79802eabfce771fee2ced4ebd5236682d60560e1232666b7c5236d485d481fa"
+    },
+    "rustc": "1.100.0 (0ef1bc386 2026-11-09)",
+    "build": "cargo build --release --locked --offline [--features profile-alloc] --bin native_bench (no RUSTFLAGS)"
+  },
+  "environment": {
+    "cpu_count": 6,
+    "memory_total_bytes": 8306655232,
+    "threads": 1
+  }
+}

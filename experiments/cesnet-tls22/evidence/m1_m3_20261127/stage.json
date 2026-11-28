@@ -1,0 +1,963 @@
+{
+  "sample": "/Users/kalvinliang/data/cesnet-tls22/runs/m2_sample",
+  "edges": "/Users/kalvinliang/data/cesnet-tls22/runs/m2_edges",
+  "files": {
+    "B_reference": "B_reference.i8.npy",
+    "A_reference": "A_reference.i8.npy",
+    "ppi_len_reference": "ppi_len_reference.u8.npy",
+    "labels_reference": "labels_reference.i16.npy",
+    "raw_fp_reference": "raw_fp_reference.u64.npy",
+    "B_draw0": "B_draw0.i8.npy",
+    "A_draw0": "A_draw0.i8.npy",
+    "ppi_len_draw0": "ppi_len_draw0.u8.npy",
+    "labels_draw0": "labels_draw0.i16.npy",
+    "raw_fp_draw0": "raw_fp_draw0.u64.npy",
+    "B_draw1": "B_draw1.i8.npy",
+    "A_draw1": "A_draw1.i8.npy",
+    "ppi_len_draw1": "ppi_len_draw1.u8.npy",
+    "labels_draw1": "labels_draw1.i16.npy",
+    "raw_fp_draw1": "raw_fp_draw1.u64.npy",
+    "B_draw2": "B_draw2.i8.npy",
+    "A_draw2": "A_draw2.i8.npy",
+    "ppi_len_draw2": "ppi_len_draw2.u8.npy",
+    "labels_draw2": "labels_draw2.i16.npy",
+    "raw_fp_draw2": "raw_fp_draw2.u64.npy",
+    "B_queries": "B_queries.i8.npy",
+    "A_queries": "A_queries.i8.npy",
+    "ppi_len_queries": "ppi_len_queries.u8.npy",
+    "labels_queries": "labels_queries.i16.npy"
+  },
+  "feature_sets": {
+    "B": {
+      "features": [
+        {
+          "name": "BYTES",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "BYTES_REV",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "PACKETS",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "PACKETS_REV",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "DURATION",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "PPI_LEN",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "PPI_DURATION",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "PPI_ROUNDTRIPS",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "TCP_FLAGS",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "TCP_FLAGS_REV",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "FLAG_CWR",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "FLAG_CWR_REV",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "FLAG_ECE",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "FLAG_ECE_REV",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "FLAG_ACK_REV",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "FLAG_PSH_REV",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "FLAG_RST",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "FLAG_RST_REV",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "FLAG_SYN",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "FLAG_SYN_REV",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "FLAG_FIN",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "FLAG_FIN_REV",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "PPI_IPT_2",
+          "ppi_position": 1,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_3",
+          "ppi_position": 2,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_4",
+          "ppi_position": 3,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_5",
+          "ppi_position": 4,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_6",
+          "ppi_position": 5,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_7",
+          "ppi_position": 6,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_8",
+          "ppi_position": 7,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_9",
+          "ppi_position": 8,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_10",
+          "ppi_position": 9,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_11",
+          "ppi_position": 10,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_12",
+          "ppi_position": 11,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_13",
+          "ppi_position": 12,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_14",
+          "ppi_position": 13,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_15",
+          "ppi_position": 14,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_16",
+          "ppi_position": 15,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_17",
+          "ppi_position": 16,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_18",
+          "ppi_position": 17,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_19",
+          "ppi_position": 18,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_20",
+          "ppi_position": 19,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_21",
+          "ppi_position": 20,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_22",
+          "ppi_position": 21,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_23",
+          "ppi_position": 22,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_24",
+          "ppi_position": 23,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_25",
+          "ppi_position": 24,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_26",
+          "ppi_position": 25,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_27",
+          "ppi_position": 26,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_28",
+          "ppi_position": 27,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_29",
+          "ppi_position": 28,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_IPT_30",
+          "ppi_position": 29,
+          "ppi_channel": "IPT"
+        },
+        {
+          "name": "PPI_DIR_1",
+          "ppi_position": 0,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_2",
+          "ppi_position": 1,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_3",
+          "ppi_position": 2,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_4",
+          "ppi_position": 3,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_5",
+          "ppi_position": 4,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_6",
+          "ppi_position": 5,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_7",
+          "ppi_position": 6,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_8",
+          "ppi_position": 7,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_9",
+          "ppi_position": 8,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_10",
+          "ppi_position": 9,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_11",
+          "ppi_position": 10,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_12",
+          "ppi_position": 11,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_13",
+          "ppi_position": 12,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_14",
+          "ppi_position": 13,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_15",
+          "ppi_position": 14,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_16",
+          "ppi_position": 15,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_17",
+          "ppi_position": 16,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_18",
+          "ppi_position": 17,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_19",
+          "ppi_position": 18,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_20",
+          "ppi_position": 19,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_21",
+          "ppi_position": 20,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_22",
+          "ppi_position": 21,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_23",
+          "ppi_position": 22,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_24",
+          "ppi_position": 23,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_25",
+          "ppi_position": 24,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_26",
+          "ppi_position": 25,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_27",
+          "ppi_position": 26,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_28",
+          "ppi_position": 27,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_29",
+          "ppi_position": 28,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_DIR_30",
+          "ppi_position": 29,
+          "ppi_channel": "DIR"
+        },
+        {
+          "name": "PPI_SIZE_1",
+          "ppi_position": 0,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_2",
+          "ppi_position": 1,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_3",
+          "ppi_position": 2,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_4",
+          "ppi_position": 3,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_5",
+          "ppi_position": 4,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_6",
+          "ppi_position": 5,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_7",
+          "ppi_position": 6,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_8",
+          "ppi_position": 7,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_9",
+          "ppi_position": 8,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_10",
+          "ppi_position": 9,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_11",
+          "ppi_position": 10,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_12",
+          "ppi_position": 11,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_13",
+          "ppi_position": 12,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_14",
+          "ppi_position": 13,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_15",
+          "ppi_position": 14,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_16",
+          "ppi_position": 15,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_17",
+          "ppi_position": 16,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_18",
+          "ppi_position": 17,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_19",
+          "ppi_position": 18,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_20",
+          "ppi_position": 19,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_21",
+          "ppi_position": 20,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_22",
+          "ppi_position": 21,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_23",
+          "ppi_position": 22,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_24",
+          "ppi_position": 23,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_25",
+          "ppi_position": 24,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_26",
+          "ppi_position": 25,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_27",
+          "ppi_position": 26,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_28",
+          "ppi_position": 27,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_29",
+          "ppi_position": 28,
+          "ppi_channel": "SIZE"
+        },
+        {
+          "name": "PPI_SIZE_30",
+          "ppi_position": 29,
+          "ppi_channel": "SIZE"
+        }
+      ],
+      "bin_counts": [
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        5,
+        5,
+        4,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        3,
+        2,
+        2,
+        2,
+        3,
+        3,
+        9,
+        4,
+        4,
+        7,
+        8,
+        8,
+        7,
+        6,
+        6,
+        5,
+        5,
+        4,
+        4,
+        4,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        7,
+        9,
+        9,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        9,
+        8,
+        8,
+        7,
+        6,
+        6,
+        5,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ]
+    },
+    "A": {
+      "features": [
+        {
+          "name": "BYTES",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "BYTES_REV",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "PACKETS",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "PACKETS_REV",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "DURATION",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "PPI_LEN",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "PPI_DURATION",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "PPI_ROUNDTRIPS",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "TCP_FLAGS",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "TCP_FLAGS_REV",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "FLAG_CWR",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "FLAG_CWR_REV",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "FLAG_ECE",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "FLAG_ECE_REV",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "FLAG_ACK_REV",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "FLAG_PSH_REV",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "FLAG_RST",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "FLAG_RST_REV",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "FLAG_SYN",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "FLAG_SYN_REV",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "FLAG_FIN",
+          "ppi_position": null,
+          "ppi_channel": null
+        },
+        {
+          "name": "FLAG_FIN_REV",
+          "ppi_position": null,
+          "ppi_channel": null
+        }
+      ],
+      "bin_counts": [
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        5,
+        5,
+        4,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        3,
+        2,
+        2,
+        2,
+        3,
+        3
+      ]
+    }
+  },
+  "analyses": [
+    {
+      "matrix": "A_reference",
+      "feature_set": "A",
+      "population": "main",
+      "sizes": [
+        30000,
+        100000,
+        500000,
+        1000000
+      ],
+      "ppi_len": null,
+      "raw_fp": "raw_fp_reference"
+    },
+    {
+      "matrix": "A_draw0",
+      "feature_set": "A",
+      "population": "draw0",
+      "sizes": [
+        30000,
+        100000
+      ],
+      "ppi_len": null,
+      "raw_fp": "raw_fp_draw0"
+    },
+    {
+      "matrix": "A_draw1",
+      "feature_set": "A",
+      "population": "draw1",
+      "sizes": [
+        30000,
+        100000
+      ],
+      "ppi_len": null,
+      "raw_fp": "raw_fp_draw1"
+    },
+    {
+      "matrix": "A_draw2",
+      "feature_set": "A",
+      "population": "draw2",
+      "sizes": [
+        30000,
+        100000
+      ],
+      "ppi_len": null,
+      "raw_fp": "raw_fp_draw2"
+    },
+    {
+      "matrix": "B_reference",
+      "feature_set": "B",
+      "population": "main",
+      "sizes": [
+        30000,
+        100000,
+        500000,
+        1000000
+      ],
+      "ppi_len": "ppi_len_reference",
+      "raw_fp": "raw_fp_reference"
+    },
+    {
+      "matrix": "B_draw0",
+      "feature_set": "B",
+      "population": "draw0",
+      "sizes": [
+        30000,
+        100000
+      ],
+      "ppi_len": "ppi_len_draw0",
+      "raw_fp": "raw_fp_draw0"
+    },
+    {
+      "matrix": "B_draw1",
+      "feature_set": "B",
+      "population": "draw1",
+      "sizes": [
+        30000,
+        100000
+      ],
+      "ppi_len": "ppi_len_draw1",
+      "raw_fp": "raw_fp_draw1"
+    },
+    {
+      "matrix": "B_draw2",
+      "feature_set": "B",
+      "population": "draw2",
+      "sizes": [
+        30000,
+        100000
+      ],
+      "ppi_len": "ppi_len_draw2",
+      "raw_fp": "raw_fp_draw2"
+    }
+  ],
+  "row_order": "hash rank (row r has rank r within its part)",
+  "files_sha256": {
+    "A_draw0.i8.npy": "2d97867a6ba509a38ef6dbdabaa6c51e7696044dfee3f825c5ca9f475e94ede5",
+    "A_draw1.i8.npy": "a8b5da92a485bf4834b7141f5d30caaaaaed1e64c11640646defbc4ecf79c510",
+    "A_draw2.i8.npy": "c047fd5a11d598a06ddb1693c34e5c9636a6093c4059d3cdb9b847497c0b4fe2",
+    "A_queries.i8.npy": "4657b06adcc05384a8f66046ed8cb18fb6a5f3400c48f0e589f4a762584f568b",
+    "A_reference.i8.npy": "bbb8a378685a459035f718683e052e89cdac974dec4d601e38e3bb901350f816",
+    "B_draw0.i8.npy": "9573c86f213ea6bceebeda129185cdc968f630fc3d367e499d8fa2de0bcb1a6b",
+    "B_draw1.i8.npy": "db0d110be6ae11a046295987c8ef453d770150e511d0b1d0a8faf9f390de60ba",
+    "B_draw2.i8.npy": "7d1978747e72ba299b6dd62972d62722908cae94e0165a6f0c021c6ca8998d21",
+    "B_queries.i8.npy": "e2552ba15ff023a14d8c695236f0706acc1af6a4136a16385de765100ed022c7",
+    "B_reference.i8.npy": "5ec20a2c5e40c74fbc1cf6a1dcc86497a32a3097199c2e178631bbc2d39a6f20",
+    "labels_draw0.i16.npy": "1a056de10b9f10c2e9986838b501ecad55fd1e53bce8ac8e9f379c727bfdcb87",
+    "labels_draw1.i16.npy": "513579dbef5dc6d5a9d766e79f872a3b65a6360738b71165a3bb0faecaa7b3f1",
+    "labels_draw2.i16.npy": "3fc8f8dfe79d0791a47d0a23e8ced67d4f88e3d82ccc58f1aa2ecde949f52be1",
+    "labels_queries.i16.npy": "50e8e4207a6d57c50afbafb59dc6bc631d217b04c138adce1808fe422195cb2c",
+    "labels_reference.i16.npy": "921c45aa083bb79a6631045b871059a0e1a2bfeb17bf6f5dc67297a09371a13c",
+    "ppi_len_draw0.u8.npy": "d2e035032b963b31f8bbcbb7223a1c7e2979cda9d5e94792db70c813aeef024e",
+    "ppi_len_draw1.u8.npy": "5d01261e1cd39280954f6651b63dc9e3db0c5645950c505d145d48bca3c33467",
+    "ppi_len_draw2.u8.npy": "47a512afb3fe765d3a624b5db8c90193976557a16c49e4d0df44239e48a9fd8e",
+    "ppi_len_queries.u8.npy": "2c8f1f2c6ce022c8122ec37cf4268f84396d18742244c2a6e28de2acbbcd09c0",
+    "ppi_len_reference.u8.npy": "e6b7aa627feb41c5b29d22acd2821df2664cc9d07cc7565363b0b0c82858146e",
+    "raw_fp_draw0.u64.npy": "c39ed7cb705b28aa9f3698c8416a23466ef30e90c4b36908f10e0cdfef755b61",
+    "raw_fp_draw1.u64.npy": "2750006d61ef7bc82b6bc2e53b262a52f73ba8e39684628ad5398c8f9a147c4d",
+    "raw_fp_draw2.u64.npy": "f523bf02698dd1098fc72d35d9ead406f1d01771872eee264869a71cfb119eaa",
+    "raw_fp_reference.u64.npy": "374fb337fd823d8542128854f4f94a1f1bd4cd9d7e5cf503833fb629b9b09a95"
+  }
+}

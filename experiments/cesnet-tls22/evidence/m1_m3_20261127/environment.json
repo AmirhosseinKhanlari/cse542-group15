@@ -1,0 +1,10 @@
+{
+  "host": {"model": "Apple M2 MacBook Air (Mac14,2)", "cpus": 8, "memory_bytes": 17179869184, "os": "macOS 15.8.3"},
+  "linux_vm": {"kind": "existing Colima VM (profile default, docker runtime, aarch64, 6 CPUs, 8 GiB, swap 0, virtiofs home mount)", "uname_r|nproc|mem|thp|page": "6.8.0-117-generic|6|8306655232|always [madvise] never|4096|"},
+  "containers": {"python_image": "python:3.12-slim-bookworm sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64", "rust_image": "rust:1.100.0-bookworm sha256:75d26c23c24cc6ea1cdabf0714a6bff8fd7bf3248716043fd7ae86dac7f41b94",
+                 "per_stage_limits": "docker --memory 3g --memory-swap 3g; one fresh container per stage; numeric/blosc threads = 1"},
+  "python_env_freeze": "annotated-types==0.8.0 anyio==4.16.0 blosc2==4.17.0 certifi==2026.11.20 h11==0.16.0 h2==4.4.1 hpack==4.2.0 httpcore==1.0.9 httpx==0.29.0 hyperframe==6.1.0 idna==3.20 markdown-it-py==4.3.0 mdurl==0.1.2 msgpack==1.2.4 ndindex==1.10.1 numexpr==2.14.2 numpy==1.26.4 packaging==26.4 pandas==2.3.3 psutil==7.2.2 py-cpuinfo==9.0.0 pyarrow==23.0.1 pydantic==2.14.4 pydantic_core==2.50.5 Pygments==2.21.0 python-dateutil==4.0.0 pytz==2026.6 PyYAML==6.0.4 rich==15.0.0 scipy==1.15.2 tables==3.11.1 threadpoolctl==3.8.0 typing-inspection==0.4.5 typing_extensions==4.16.0 tzdata==2026.6 ",
+  "rust": {"rustc": "1.100.0 (0ef1bc386 2026-11-09)", "build": "cargo build --release --locked --offline --bin flow-index (no RUSTFLAGS)",
+           "flow_index_sha256": "745fe09eb5646cadcce3b9938cb94ac24a325d313fec1e82d5c784e69c2fac77"},
+  "repository_commit": "3dc623c965c9a7a14c2f752ff1ac29c9bd826959 plus uncommitted CESNET-TLS22 M1-M3 files"
+}

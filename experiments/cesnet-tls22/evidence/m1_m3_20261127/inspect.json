@@ -1,0 +1,2164 @@
+{
+  "file": "CESNET-TLS22-XS.h5",
+  "tables": [
+    {
+      "path": "/flows/D20211004",
+      "rows": 1074760,
+      "columns": {
+        "ID": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "BYTES": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "BYTES_REV": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "PACKETS": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "PACKETS_REV": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI": {
+          "dtype": "('<f4', (3, 30))",
+          "shape": [
+            3,
+            30
+          ]
+        },
+        "PPI_LEN": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "PPI_DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI_ROUNDTRIPS": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "APP": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "CATEGORY": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "TCP_FLAGS": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "TCP_FLAGS_REV": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "FLAG_CWR": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_CWR_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN_REV": {
+          "dtype": "bool",
+          "shape": []
+        }
+      },
+      "filters": "Filters(complevel=1, complib='blosc', shuffle=True, bitshuffle=False, fletcher32=False, least_significant_digit=None)",
+      "chunkshape": [
+        50
+      ]
+    },
+    {
+      "path": "/flows/D20211005",
+      "rows": 910273,
+      "columns": {
+        "ID": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "BYTES": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "BYTES_REV": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "PACKETS": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "PACKETS_REV": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI": {
+          "dtype": "('<f4', (3, 30))",
+          "shape": [
+            3,
+            30
+          ]
+        },
+        "PPI_LEN": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "PPI_DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI_ROUNDTRIPS": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "APP": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "CATEGORY": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "TCP_FLAGS": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "TCP_FLAGS_REV": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "FLAG_CWR": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_CWR_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN_REV": {
+          "dtype": "bool",
+          "shape": []
+        }
+      },
+      "filters": "Filters(complevel=1, complib='blosc', shuffle=True, bitshuffle=False, fletcher32=False, least_significant_digit=None)",
+      "chunkshape": [
+        50
+      ]
+    },
+    {
+      "path": "/flows/D20211006",
+      "rows": 849231,
+      "columns": {
+        "ID": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "BYTES": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "BYTES_REV": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "PACKETS": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "PACKETS_REV": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI": {
+          "dtype": "('<f4', (3, 30))",
+          "shape": [
+            3,
+            30
+          ]
+        },
+        "PPI_LEN": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "PPI_DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI_ROUNDTRIPS": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "APP": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "CATEGORY": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "TCP_FLAGS": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "TCP_FLAGS_REV": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "FLAG_CWR": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_CWR_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN_REV": {
+          "dtype": "bool",
+          "shape": []
+        }
+      },
+      "filters": "Filters(complevel=1, complib='blosc', shuffle=True, bitshuffle=False, fletcher32=False, least_significant_digit=None)",
+      "chunkshape": [
+        50
+      ]
+    },
+    {
+      "path": "/flows/D20211007",
+      "rows": 631238,
+      "columns": {
+        "ID": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "BYTES": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "BYTES_REV": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "PACKETS": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "PACKETS_REV": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI": {
+          "dtype": "('<f4', (3, 30))",
+          "shape": [
+            3,
+            30
+          ]
+        },
+        "PPI_LEN": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "PPI_DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI_ROUNDTRIPS": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "APP": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "CATEGORY": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "TCP_FLAGS": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "TCP_FLAGS_REV": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "FLAG_CWR": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_CWR_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN_REV": {
+          "dtype": "bool",
+          "shape": []
+        }
+      },
+      "filters": "Filters(complevel=1, complib='blosc', shuffle=True, bitshuffle=False, fletcher32=False, least_significant_digit=None)",
+      "chunkshape": [
+        50
+      ]
+    },
+    {
+      "path": "/flows/D20211008",
+      "rows": 782598,
+      "columns": {
+        "ID": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "BYTES": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "BYTES_REV": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "PACKETS": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "PACKETS_REV": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI": {
+          "dtype": "('<f4', (3, 30))",
+          "shape": [
+            3,
+            30
+          ]
+        },
+        "PPI_LEN": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "PPI_DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI_ROUNDTRIPS": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "APP": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "CATEGORY": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "TCP_FLAGS": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "TCP_FLAGS_REV": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "FLAG_CWR": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_CWR_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN_REV": {
+          "dtype": "bool",
+          "shape": []
+        }
+      },
+      "filters": "Filters(complevel=1, complib='blosc', shuffle=True, bitshuffle=False, fletcher32=False, least_significant_digit=None)",
+      "chunkshape": [
+        50
+      ]
+    },
+    {
+      "path": "/flows/D20211009",
+      "rows": 454604,
+      "columns": {
+        "ID": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "BYTES": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "BYTES_REV": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "PACKETS": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "PACKETS_REV": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI": {
+          "dtype": "('<f4', (3, 30))",
+          "shape": [
+            3,
+            30
+          ]
+        },
+        "PPI_LEN": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "PPI_DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI_ROUNDTRIPS": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "APP": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "CATEGORY": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "TCP_FLAGS": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "TCP_FLAGS_REV": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "FLAG_CWR": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_CWR_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN_REV": {
+          "dtype": "bool",
+          "shape": []
+        }
+      },
+      "filters": "Filters(complevel=1, complib='blosc', shuffle=True, bitshuffle=False, fletcher32=False, least_significant_digit=None)",
+      "chunkshape": [
+        50
+      ]
+    },
+    {
+      "path": "/flows/D20211010",
+      "rows": 475882,
+      "columns": {
+        "ID": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "BYTES": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "BYTES_REV": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "PACKETS": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "PACKETS_REV": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI": {
+          "dtype": "('<f4', (3, 30))",
+          "shape": [
+            3,
+            30
+          ]
+        },
+        "PPI_LEN": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "PPI_DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI_ROUNDTRIPS": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "APP": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "CATEGORY": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "TCP_FLAGS": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "TCP_FLAGS_REV": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "FLAG_CWR": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_CWR_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN_REV": {
+          "dtype": "bool",
+          "shape": []
+        }
+      },
+      "filters": "Filters(complevel=1, complib='blosc', shuffle=True, bitshuffle=False, fletcher32=False, least_significant_digit=None)",
+      "chunkshape": [
+        50
+      ]
+    },
+    {
+      "path": "/flows/D20211011",
+      "rows": 849772,
+      "columns": {
+        "ID": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "BYTES": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "BYTES_REV": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "PACKETS": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "PACKETS_REV": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI": {
+          "dtype": "('<f4', (3, 30))",
+          "shape": [
+            3,
+            30
+          ]
+        },
+        "PPI_LEN": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "PPI_DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI_ROUNDTRIPS": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "APP": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "CATEGORY": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "TCP_FLAGS": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "TCP_FLAGS_REV": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "FLAG_CWR": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_CWR_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN_REV": {
+          "dtype": "bool",
+          "shape": []
+        }
+      },
+      "filters": "Filters(complevel=1, complib='blosc', shuffle=True, bitshuffle=False, fletcher32=False, least_significant_digit=None)",
+      "chunkshape": [
+        50
+      ]
+    },
+    {
+      "path": "/flows/D20211012",
+      "rows": 925022,
+      "columns": {
+        "ID": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "BYTES": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "BYTES_REV": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "PACKETS": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "PACKETS_REV": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI": {
+          "dtype": "('<f4', (3, 30))",
+          "shape": [
+            3,
+            30
+          ]
+        },
+        "PPI_LEN": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "PPI_DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI_ROUNDTRIPS": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "APP": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "CATEGORY": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "TCP_FLAGS": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "TCP_FLAGS_REV": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "FLAG_CWR": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_CWR_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN_REV": {
+          "dtype": "bool",
+          "shape": []
+        }
+      },
+      "filters": "Filters(complevel=1, complib='blosc', shuffle=True, bitshuffle=False, fletcher32=False, least_significant_digit=None)",
+      "chunkshape": [
+        50
+      ]
+    },
+    {
+      "path": "/flows/D20211013",
+      "rows": 693286,
+      "columns": {
+        "ID": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "BYTES": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "BYTES_REV": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "PACKETS": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "PACKETS_REV": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI": {
+          "dtype": "('<f4', (3, 30))",
+          "shape": [
+            3,
+            30
+          ]
+        },
+        "PPI_LEN": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "PPI_DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI_ROUNDTRIPS": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "APP": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "CATEGORY": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "TCP_FLAGS": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "TCP_FLAGS_REV": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "FLAG_CWR": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_CWR_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN_REV": {
+          "dtype": "bool",
+          "shape": []
+        }
+      },
+      "filters": "Filters(complevel=1, complib='blosc', shuffle=True, bitshuffle=False, fletcher32=False, least_significant_digit=None)",
+      "chunkshape": [
+        50
+      ]
+    },
+    {
+      "path": "/flows/D20211014",
+      "rows": 848691,
+      "columns": {
+        "ID": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "BYTES": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "BYTES_REV": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "PACKETS": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "PACKETS_REV": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI": {
+          "dtype": "('<f4', (3, 30))",
+          "shape": [
+            3,
+            30
+          ]
+        },
+        "PPI_LEN": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "PPI_DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI_ROUNDTRIPS": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "APP": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "CATEGORY": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "TCP_FLAGS": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "TCP_FLAGS_REV": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "FLAG_CWR": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_CWR_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN_REV": {
+          "dtype": "bool",
+          "shape": []
+        }
+      },
+      "filters": "Filters(complevel=1, complib='blosc', shuffle=True, bitshuffle=False, fletcher32=False, least_significant_digit=None)",
+      "chunkshape": [
+        50
+      ]
+    },
+    {
+      "path": "/flows/D20211015",
+      "rows": 789456,
+      "columns": {
+        "ID": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "BYTES": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "BYTES_REV": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "PACKETS": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "PACKETS_REV": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI": {
+          "dtype": "('<f4', (3, 30))",
+          "shape": [
+            3,
+            30
+          ]
+        },
+        "PPI_LEN": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "PPI_DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI_ROUNDTRIPS": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "APP": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "CATEGORY": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "TCP_FLAGS": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "TCP_FLAGS_REV": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "FLAG_CWR": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_CWR_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN_REV": {
+          "dtype": "bool",
+          "shape": []
+        }
+      },
+      "filters": "Filters(complevel=1, complib='blosc', shuffle=True, bitshuffle=False, fletcher32=False, least_significant_digit=None)",
+      "chunkshape": [
+        50
+      ]
+    },
+    {
+      "path": "/flows/D20211016",
+      "rows": 342760,
+      "columns": {
+        "ID": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "BYTES": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "BYTES_REV": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "PACKETS": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "PACKETS_REV": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI": {
+          "dtype": "('<f4', (3, 30))",
+          "shape": [
+            3,
+            30
+          ]
+        },
+        "PPI_LEN": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "PPI_DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI_ROUNDTRIPS": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "APP": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "CATEGORY": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "TCP_FLAGS": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "TCP_FLAGS_REV": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "FLAG_CWR": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_CWR_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN_REV": {
+          "dtype": "bool",
+          "shape": []
+        }
+      },
+      "filters": "Filters(complevel=1, complib='blosc', shuffle=True, bitshuffle=False, fletcher32=False, least_significant_digit=None)",
+      "chunkshape": [
+        50
+      ]
+    },
+    {
+      "path": "/flows/D20211017",
+      "rows": 372427,
+      "columns": {
+        "ID": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "BYTES": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "BYTES_REV": {
+          "dtype": "uint64",
+          "shape": []
+        },
+        "PACKETS": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "PACKETS_REV": {
+          "dtype": "uint32",
+          "shape": []
+        },
+        "DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI": {
+          "dtype": "('<f4', (3, 30))",
+          "shape": [
+            3,
+            30
+          ]
+        },
+        "PPI_LEN": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "PPI_DURATION": {
+          "dtype": "float32",
+          "shape": []
+        },
+        "PPI_ROUNDTRIPS": {
+          "dtype": "uint16",
+          "shape": []
+        },
+        "APP": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "CATEGORY": {
+          "dtype": "int16",
+          "shape": []
+        },
+        "TCP_FLAGS": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "TCP_FLAGS_REV": {
+          "dtype": "uint8",
+          "shape": []
+        },
+        "FLAG_CWR": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_CWR_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ECE_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_URG_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_ACK_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_PSH_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_RST_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_SYN_REV": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN": {
+          "dtype": "bool",
+          "shape": []
+        },
+        "FLAG_FIN_REV": {
+          "dtype": "bool",
+          "shape": []
+        }
+      },
+      "filters": "Filters(complevel=1, complib='blosc', shuffle=True, bitshuffle=False, fletcher32=False, least_significant_digit=None)",
+      "chunkshape": [
+        50
+      ]
+    }
+  ],
+  "total_rows": 10000000,
+  "nonfinite_counts": {
+    "DURATION": 0,
+    "PPI": 0,
+    "PPI_DURATION": 0
+  },
+  "id": {
+    "min": 0,
+    "max": 141392193,
+    "duplicate_values_global": 0,
+    "equals_row_position_per_table": {
+      "/flows/D20211004": false,
+      "/flows/D20211005": false,
+      "/flows/D20211006": false,
+      "/flows/D20211007": false,
+      "/flows/D20211008": false,
+      "/flows/D20211009": false,
+      "/flows/D20211010": false,
+      "/flows/D20211011": false,
+      "/flows/D20211012": false,
+      "/flows/D20211013": false,
+      "/flows/D20211014": false,
+      "/flows/D20211015": false,
+      "/flows/D20211016": false,
+      "/flows/D20211017": false
+    }
+  },
+  "app_counts": {
+    "1": 84090,
+    "2": 36904,
+    "3": 12136,
+    "4": 31061,
+    "5": 12894,
+    "6": 35823,
+    "7": 5780,
+    "8": 19491,
+    "9": 67042,
+    "10": 16581,
+    "11": 16877,
+    "12": 6436,
+    "13": 147,
+    "14": 11483,
+    "15": 19416,
+    "16": 14987,
+    "17": 34978,
+    "18": 235067,
+    "19": 134120,
+    "20": 38589,
+    "21": 44844,
+    "22": 53984,
+    "23": 55233,
+    "24": 20397,
+    "25": 18822,
+    "26": 5736,
+    "27": 155067,
+    "28": 35041,
+    "29": 256386,
+    "30": 70712,
+    "31": 9162,
+    "32": 14955,
+    "33": 202433,
+    "34": 12698,
+    "36": 68059,
+    "37": 375,
+    "38": 34580,
+    "39": 71012,
+    "40": 9529,
+    "42": 14409,
+    "43": 107191,
+    "44": 290408,
+    "45": 348237,
+    "46": 234745,
+    "47": 17127,
+    "48": 301562,
+    "49": 94313,
+    "50": 154467,
+    "51": 330163,
+    "52": 262265,
+    "53": 6976,
+    "54": 206921,
+    "55": 227708,
+    "56": 107326,
+    "57": 224244,
+    "58": 128520,
+    "59": 74141,
+    "60": 174625,
+    "61": 34681,
+    "62": 99986,
+    "63": 152240,
+    "64": 331052,
+    "65": 118422,
+    "66": 17172,
+    "67": 50925,
+    "68": 159922,
+    "69": 19007,
+    "70": 18550,
+    "71": 26546,
+    "72": 9678,
+    "73": 22462,
+    "74": 16271,
+    "75": 17415,
+    "76": 9048,
+    "77": 10889,
+    "78": 1742,
+    "79": 8667,
+    "80": 7625,
+    "81": 9170,
+    "82": 10532,
+    "83": 9778,
+    "84": 10465,
+    "85": 7193,
+    "86": 17569,
+    "87": 20796,
+    "88": 13275,
+    "89": 14094,
+    "90": 9892,
+    "91": 78907,
+    "92": 6615,
+    "93": 137315,
+    "94": 13956,
+    "95": 19650,
+    "96": 14533,
+    "97": 25066,
+    "98": 8983,
+    "99": 13593,
+    "101": 184,
+    "102": 134716,
+    "103": 20878,
+    "104": 9353,
+    "105": 8671,
+    "106": 7105,
+    "107": 10443,
+    "108": 6087,
+    "109": 224143,
+    "110": 163767,
+    "111": 143364,
+    "112": 16162,
+    "113": 116723,
+    "114": 11899,
+    "115": 8559,
+    "116": 61144,
+    "117": 8984,
+    "118": 44910,
+    "119": 308116,
+    "120": 44031,
+    "121": 151646,
+    "122": 180692,
+    "123": 21005,
+    "124": 30739,
+    "125": 38772,
+    "126": 25435,
+    "127": 26192,
+    "128": 47731,
+    "129": 37972,
+    "130": 165761,
+    "131": 9570,
+    "132": 19151,
+    "133": 9571,
+    "134": 22934,
+    "135": 134,
+    "136": 23378,
+    "137": 62,
+    "138": 5832,
+    "139": 1590,
+    "140": 8184,
+    "142": 27855,
+    "143": 1565,
+    "144": 6437,
+    "145": 6567,
+    "146": 1151,
+    "147": 14536,
+    "148": 23593,
+    "149": 16826,
+    "150": 8029,
+    "151": 5193,
+    "152": 108,
+    "153": 104902,
+    "154": 71273,
+    "155": 32508,
+    "156": 8825,
+    "157": 49321,
+    "158": 7978,
+    "159": 7709,
+    "160": 7248,
+    "161": 4807,
+    "162": 73481,
+    "163": 5540,
+    "164": 115901,
+    "166": 32496,
+    "168": 7298,
+    "169": 18550,
+    "170": 20717,
+    "171": 16905,
+    "172": 22863,
+    "173": 11536,
+    "174": 13298,
+    "175": 6187,
+    "176": 22243,
+    "177": 4376,
+    "178": 5853,
+    "179": 26273,
+    "180": 23875,
+    "182": 643,
+    "183": 9020,
+    "184": 21584,
+    "185": 10664,
+    "186": 8108,
+    "187": 15258,
+    "188": 18458,
+    "189": 574,
+    "190": 5482,
+    "191": 2597,
+    "192": 11292,
+    "194": 1753,
+    "196": 10821,
+    "197": 7597,
+    "198": 4040,
+    "199": 8026,
+    "200": 2713
+  },
+  "category_counts": {
+    "1": 739682,
+    "2": 199368,
+    "3": 524425,
+    "4": 702653,
+    "5": 773124,
+    "6": 389567,
+    "7": 423307,
+    "8": 1132845,
+    "9": 1217717,
+    "10": 1023125,
+    "11": 415894,
+    "12": 503741,
+    "13": 17188,
+    "14": 377764,
+    "15": 2597,
+    "16": 175915,
+    "17": 208131,
+    "18": 796202,
+    "19": 206841,
+    "20": 134411,
+    "21": 35503
+  },
+  "ppi": {
+    "rows": 10000000,
+    "ppi_len_hist": [
+      0,
+      0,
+      0,
+      68654,
+      246234,
+      249653,
+      414338,
+      382723,
+      462670,
+      539389,
+      762450,
+      652712,
+      786279,
+      769102,
+      486778,
+      395025,
+      365122,
+      276192,
+      245032,
+      219196,
+      197839,
+      150305,
+      140282,
+      140293,
+      113401,
+      95800,
+      79774,
+      79220,
+      62733,
+      56569,
+      1562235
+    ],
+    "dir_zero_beyond_len": 144729207,
+    "dir_nonzero_beyond_len": 0,
+    "size_zero_beyond_len": 144729207,
+    "size_nonzero_beyond_len": 0,
+    "ipt_zero_beyond_len": 144729207,
+    "ipt_nonzero_beyond_len": 0,
+    "dir_zero_within_len": 0,
+    "size_zero_within_len": 0,
+    "ipt_zero_within_len": 80725411,
+    "ipt_zero_within_len_after_first": 70725411,
+    "cells_within_len": 155270793,
+    "cells_beyond_len": 144729207,
+    "dir_values": {
+      "-1.0": 95195655,
+      "0.0": 144729207,
+      "1.0": 60075138
+    },
+    "ppi_len_gt_packets_total": 0
+  }
+}

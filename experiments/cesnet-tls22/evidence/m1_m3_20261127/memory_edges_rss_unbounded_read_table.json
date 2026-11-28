@@ -1,0 +1,62 @@
+{
+  "stage": "edges",
+  "ok": true,
+  "error": null,
+  "mode": "rss",
+  "wall_seconds": 2.6886274899879936,
+  "cpu_seconds": 2.713087557,
+  "admission_available_bytes": 7626272768,
+  "rss": {
+    "baseline_bytes": 159182848,
+    "vmhwm_bytes": 973037568,
+    "vmhwm_at_entry_bytes": 159182848,
+    "ru_maxrss_bytes": 973037568,
+    "sampled_max_bytes": 973078528,
+    "final_bytes": 518320128,
+    "sample_interval_seconds": 0.01,
+    "stage_increment_bytes": 813854720
+  },
+  "cgroup": {
+    "memory_peak_bytes": 1126428672,
+    "memory_current_at_entry_bytes": 213864448,
+    "memory_stat_at_exit": {
+      "anon": 433086464,
+      "file": 231546880,
+      "kernel": 6017024,
+      "shmem": 0,
+      "file_mapped": 71856128
+    },
+    "note": "container-wide; includes page cache of files read (e.g. the HDF5 input)"
+  },
+  "heap": null,
+  "arrow_pool_final_bytes": 41400000,
+  "extra": {
+    "rows": 100000,
+    "kept": 111,
+    "dropped": [
+      "FLAG_URG",
+      "FLAG_URG_REV",
+      "FLAG_ACK",
+      "FLAG_PSH",
+      "PPI_IPT_1"
+    ]
+  },
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Linux-6.8.0-117-generic-aarch64-with-glibc2.36",
+    "machine": "aarch64",
+    "cpu_count": 6,
+    "total_memory_bytes": 8306655232,
+    "available_memory_bytes_at_start": 7335325696,
+    "page_size": 4096,
+    "thp": "always [madvise] never",
+    "cgroup_memory_max": "3221225472",
+    "thread_env": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "NUMEXPR_NUM_THREADS": "1",
+      "BLOSC_NTHREADS": "1"
+    }
+  }
+}

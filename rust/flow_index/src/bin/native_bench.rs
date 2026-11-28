@@ -27,7 +27,10 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering::Relaxed};
 use std::time::{Duration, Instant};
 
 use flow_index::npy::{self, Npy};
-use flow_index::{contiguous_shards, with_matrix, AnyIndex, ArrayRef, BitmapKnnIndex, Error, KnnIndex, Method, Params, Result, RetrievalStats};
+use flow_index::{
+    contiguous_shards, with_matrix, AnyIndex, ArrayRef, Bin, BitmapKnnIndex, Error, Histogram, KnnIndex, MatrixRef, Method, Params,
+    Result, RetrievalStats, Shard, Votes,
+};
 
 // ------------------------------------------------------------------------------- counting allocator
 
@@ -84,6 +87,103 @@ fn heap_mark() -> usize {
     let now = CURRENT.load(Relaxed);
     PEAK.store(now, Relaxed);
     now
+}
+
+/// A counted heap quantity, or -1 when the counting allocator is not compiled in (`--features profile-alloc`).
+/// (Ported from experiment/local-research-followups 91f35cd.)
+fn heap(bytes: usize) -> i64 {
+    if cfg!(feature = "profile-alloc") { bytes as i64 } else { -1 }
+}
+
+// ------------------------------------------------------------------------------------- kNN arms
+
+/// The native kNN arms by name. `*-kstop` are the opt-in k-aware bitmap extractions ported from
+/// experiment/local-research-followups 91f35cd (Ck / Dk); the weighted arm (Bw) is deliberately not ported.
+const KNN_METHODS: [&str; 6] = [
+    "histogram",
+    "partition",
+    "bitmap-histogram",
+    "color-bitmap-histogram",
+    "bitmap-histogram-kstop",
+    "color-bitmap-histogram-kstop",
+];
+
+enum KnnArm {
+    Packed(KnnIndex, Method),
+    /// The flag selects the k-aware extraction.
+    Bitmap(BitmapKnnIndex, bool),
+}
+
+impl KnnArm {
+    fn build<T: Bin>(method: &str, r: MatrixRef<'_, T>, counts: &[i64], labels: &[i64], classes: usize) -> Result<Self> {
+        Ok(match method {
+            "histogram" | "partition" => {
+                KnnArm::Packed(KnnIndex::new(r, counts, labels, Some(classes as u64), 32, 2048, 4096)?, Method::parse(method)?)
+            }
+            "bitmap-histogram" => KnnArm::Bitmap(BitmapKnnIndex::new(r, counts, labels, classes, false)?, false),
+            "color-bitmap-histogram" => KnnArm::Bitmap(BitmapKnnIndex::new(r, counts, labels, classes, true)?, false),
+            "bitmap-histogram-kstop" => KnnArm::Bitmap(BitmapKnnIndex::new(r, counts, labels, classes, false)?, true),
+            "color-bitmap-histogram-kstop" => KnnArm::Bitmap(BitmapKnnIndex::new(r, counts, labels, classes, true)?, true),
+            _ => return Err(Error(format!("unknown kNN method {method} (one of {})", KNN_METHODS.join(", ")))),
+        })
+    }
+
+    fn retrieve<T: Bin>(
+        &mut self,
+        q: MatrixRef<'_, T>,
+        configs: &[(i64, i64)],
+        shards: Option<&[Shard]>,
+        stats: &mut RetrievalStats,
+        levels: &mut u64,
+    ) -> Result<Votes> {
+        match self {
+            KnnArm::Packed(index, method) => index.retrieve_many(q, configs, *method, shards, stats),
+            KnnArm::Bitmap(index, false) => index.retrieve_many(q, configs),
+            KnnArm::Bitmap(index, true) => index.histogram_kstop(q, configs, Some(levels))?.votes(configs),
+        }
+    }
+
+    /// Untimed verification output: the class-by-distance cells each arm computes. For the k-stop arms
+    /// cells above each configuration's cutoff are zero by design (vote-sufficient, not a full histogram).
+    fn cells<T: Bin>(&mut self, q: MatrixRef<'_, T>, configs: &[(i64, i64)]) -> Result<Histogram> {
+        let radius = configs.iter().map(|&(_, r)| r).max().unwrap_or(0).max(0);
+        match self {
+            KnnArm::Packed(index, _) => index.histogram(q, Some(radius)),
+            KnnArm::Bitmap(index, false) => index.histogram(q, (radius as usize).min(q.cols())),
+            KnnArm::Bitmap(index, true) => index.histogram_kstop(q, configs, None),
+        }
+    }
+
+    fn rows(&self) -> usize {
+        match self {
+            KnnArm::Packed(i, _) => i.rows(),
+            KnnArm::Bitmap(i, _) => i.rows(),
+        }
+    }
+
+    /// Logical array payload (never a measured memory figure).
+    fn persistent_bytes(&self) -> usize {
+        match self {
+            KnnArm::Packed(i, _) => flow_index::resident_bytes(&i.arrays()) + i.label_bytes(),
+            KnnArm::Bitmap(i, _) => i.persistent_bytes(),
+        }
+    }
+
+    /// Bitmap posting groups (tokens or color classes); 0 for the packed arms.
+    fn posting_groups(&self) -> usize {
+        match self {
+            KnnArm::Packed(..) => 0,
+            KnnArm::Bitmap(i, _) => i.posting_groups(),
+        }
+    }
+
+    /// Query scratch the index retains between calls (the bitmap arms allocate per call).
+    fn scratch_bytes(&self) -> usize {
+        match self {
+            KnnArm::Packed(i, _) => i.scratch_bytes(),
+            KnnArm::Bitmap(..) => 0,
+        }
+    }
 }
 
 // ------------------------------------------------------------------------------- OS memory probes
@@ -276,6 +376,7 @@ fn worker(args: &[String]) -> Result<()> {
         m.put("affinity_applied", os::pin(mask));
     }
     let sampler = start_sampler(budget);
+    let before_load = heap_mark();
     let (suite, method, stage) = (args[0].as_str(), args[1].as_str(), Path::new(&args[2]));
     let size: usize = args[3].parse().map_err(|_| Error("bad size".into()))?;
     let file = |name: &str| stage.join(format!("{size}_{name}.npy"));
@@ -335,6 +436,9 @@ fn worker(args: &[String]) -> Result<()> {
             npy::write(&out, &Npy::from_array(&[scores.len()], ArrayRef::F64(&scores)))?;
         }
         "knn" => {
+            // Classes default to 2 (the existing certified stages); FLOW_BENCH_CLASSES overrides it.
+            let classes: usize = std::env::var("FLOW_BENCH_CLASSES").ok().map_or(Ok(2), |v| v.parse())
+                .map_err(|_| Error("bad FLOW_BENCH_CLASSES".into()))?;
             let labels = read_counts(&file("labels"))?;
             let queries = npy::read(file("knn_queries"))?.to_matrix()?;
             let configs: Vec<(i64, i64)> = args[4]
@@ -346,82 +450,71 @@ fn worker(args: &[String]) -> Result<()> {
                 .collect();
             let shard_count: usize = args[5].parse().map_err(|_| Error("bad shard count".into()))?;
             let out = PathBuf::from(&args[6]);
-            let bitmap = match method {
-                "bitmap-histogram" => Some(false),
-                "color-bitmap-histogram" => Some(true),
-                _ => None,
-            };
-            let packed_method = if bitmap.is_none() { Some(Method::parse(method)?) } else { None };
-            if bitmap.is_some() && shard_count != 0 {
-                return Err(Error("bitmap histogram benchmark does not support simulated shards".into()));
-            }
             let nq = with_matrix!(&queries, |q| q.rows());
-            let mut votes: Vec<i64> = vec![0; configs.len() * nq * 2];
+            // Input phase: decoded reference, counts, labels and queries (the npy decode transient is in
+            // load_heap_peak_bytes); the vote output is allocated after this mark.
+            m.put("input_heap_bytes", heap(CURRENT.load(Relaxed).saturating_sub(before_load)));
+            m.put("load_heap_peak_bytes", heap(PEAK.load(Relaxed).saturating_sub(before_load)));
+            let mut votes: Vec<i64> = vec![0; configs.len() * nq * classes];
+            m.put("output_bytes", votes.len() * 8);
+            m.put("classes", classes);
             phase_end(&mut m, "load");
             let before_build = heap_mark();
             PHASE.store(1, Relaxed);
             phase_marker("build");
             let start = Instant::now();
-            let mut packed = if bitmap.is_none() {
-                Some(with_matrix!(&reference, |r| KnnIndex::new(r, &counts, &labels, Some(2), 32, 2048, 4096))?)
-            } else { None };
-            let bitmap_index = if let Some(color) = bitmap {
-                Some(with_matrix!(&reference, |r| BitmapKnnIndex::new(r, &counts, &labels, 2, color))?)
-            } else { None };
+            let mut arm = with_matrix!(&reference, |r| KnnArm::build(method, r, &counts, &labels, classes))?;
             m.put("build_ns", start.elapsed().as_nanos());
-            m.put("build_heap_peak_bytes", PEAK.load(Relaxed) - before_build);
-            m.put("index_heap_bytes", CURRENT.load(Relaxed) - before_build);
-            m.put("persistent_bytes", if let Some(index) = &packed { flow_index::resident_bytes(&index.arrays()) + index.label_bytes() } else { bitmap_index.as_ref().unwrap().persistent_bytes() });
+            let (build_peak, index_heap) = (PEAK.load(Relaxed).saturating_sub(before_build), CURRENT.load(Relaxed).saturating_sub(before_build));
+            m.put("build_heap_peak_bytes", heap(build_peak));
+            m.put("index_heap_bytes", heap(index_heap));
+            m.put("build_temporary_peak_bytes", heap(build_peak.saturating_sub(index_heap)));
+            m.put("persistent_bytes", arm.persistent_bytes());
+            m.put("posting_groups", arm.posting_groups());
             phase_end(&mut m, "build");
-            let shards = (shard_count > 0).then(|| contiguous_shards(packed.as_ref().unwrap().rows(), shard_count)).transpose()?;
+            if shard_count != 0 && !matches!(arm, KnnArm::Packed(..)) {
+                return Err(Error("only the packed arms support simulated shards".into()));
+            }
+            let shards = (shard_count > 0).then(|| contiguous_shards(arm.rows(), shard_count)).transpose()?;
+            m.put("steady_heap_bytes", heap(CURRENT.load(Relaxed)));
             let before_query = heap_mark();
             PHASE.store(2, Relaxed);
             phase_marker("warmup");
             let singles = single_positions(nq);
             let mut stats = RetrievalStats::default();
+            let mut levels = 0u64;
             let mut ok = true;
             with_matrix!(&queries, |q| {
                 let mut warm = RetrievalStats::default();
-                if let Some(index) = &mut packed {
-                    index.retrieve_many(q.slice_rows(0, 200), &configs, packed_method.unwrap(), shards.as_deref(), &mut warm)?;
-                } else {
-                    bitmap_index.as_ref().unwrap().retrieve_many(q.slice_rows(0, 200), &configs)?;
-                }
+                arm.retrieve(q.slice_rows(0, 200.min(nq)), &configs, shards.as_deref(), &mut warm, &mut 0)?;
                 phase_marker("query");
                 for start in (0..nq).step_by(200) {
-                    let block = q.slice_rows(start, start + 200);
+                    let block = q.slice_rows(start, (start + 200).min(nq));
                     let t = Instant::now();
-                    let got = if let Some(index) = &mut packed {
-                        index.retrieve_many(block, &configs, packed_method.unwrap(), shards.as_deref(), &mut stats)?
-                    } else {
-                        bitmap_index.as_ref().unwrap().retrieve_many(block, &configs)?
-                    };
+                    let got = arm.retrieve(block, &configs, shards.as_deref(), &mut stats, &mut levels)?;
                     window_ns.push(t.elapsed().as_nanos() as u64);
                     for a in 0..configs.len() {
-                        for (i, row) in got.data[a * block.rows() * 2..(a + 1) * block.rows() * 2].chunks(2).enumerate() {
-                            let dst = (a * nq + start + i) * 2;
-                            votes[dst..dst + 2].copy_from_slice(row);
+                        let w = block.rows() * classes;
+                        for (i, row) in got.data[a * w..(a + 1) * w].chunks(classes).enumerate() {
+                            let dst = (a * nq + start + i) * classes;
+                            votes[dst..dst + classes].copy_from_slice(row);
                         }
                     }
                 }
                 for &pos in &singles {
                     let mut s = RetrievalStats::default();
                     let t = Instant::now();
-                    let got = if let Some(index) = &mut packed {
-                        index.retrieve_many(q.slice_rows(pos, pos + 1), &configs, packed_method.unwrap(), shards.as_deref(), &mut s)?
-                    } else {
-                        bitmap_index.as_ref().unwrap().retrieve_many(q.slice_rows(pos, pos + 1), &configs)?
-                    };
+                    let got = arm.retrieve(q.slice_rows(pos, pos + 1), &configs, shards.as_deref(), &mut s, &mut 0)?;
                     single_ns.push(t.elapsed().as_nanos() as u64);
                     for a in 0..configs.len() {
-                        ok &= got.data[a * 2..a * 2 + 2] == votes[(a * nq + pos) * 2..(a * nq + pos) * 2 + 2];
+                        ok &= got.data[a * classes..(a + 1) * classes] == votes[(a * nq + pos) * classes..(a * nq + pos + 1) * classes];
                     }
                 }
                 Ok::<(), Error>(())
             })?;
             phase_marker("postquery");
-            m.put("query_heap_peak_bytes", PEAK.load(Relaxed) - before_query);
-            m.put("retained_scratch_bytes", packed.as_ref().map_or(0, KnnIndex::scratch_bytes));
+            m.put("query_heap_peak_bytes", heap(PEAK.load(Relaxed).saturating_sub(before_query)));
+            m.put("retained_scratch_bytes", arm.scratch_bytes());
             phase_end(&mut m, "query");
             if !ok {
                 return Err(Error("a single-query answer differs from its window answer".into()));
@@ -436,12 +529,19 @@ fn worker(args: &[String]) -> Result<()> {
                 ("wire_bytes", stats.wire_bytes),
                 ("messages", stats.messages),
                 ("largest_message_bytes", stats.largest_message_bytes),
+                ("kstop_levels", levels),
             ] {
                 m.put(k, v);
             }
             m.put("queries", nq);
             m.put("configurations", configs.len());
-            npy::write(&out, &Npy::from_array(&[configs.len(), nq, 2], ArrayRef::I64(&votes)))?;
+            npy::write(&out, &Npy::from_array(&[configs.len(), nq, classes], ArrayRef::I64(&votes)))?;
+            // Opt-in, after all timing: the arm's own class-by-distance cells for an exact-count oracle check.
+            if let Some(path) = std::env::var_os("FLOW_BENCH_CELLS_OUT") {
+                let hist = with_matrix!(&queries, |q| arm.cells(q, &configs))?;
+                let cells: Vec<i64> = hist.counts.iter().map(|&c| c as i64).collect();
+                npy::write(PathBuf::from(path), &Npy::from_array(&[hist.queries, hist.classes, hist.max_distance + 1], ArrayRef::I64(&cells)))?;
+            }
         }
         other => return Err(Error(format!("unknown suite {other}"))),
     }

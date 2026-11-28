@@ -1,0 +1,280 @@
+{
+  "fs": "B",
+  "size": 100000,
+  "features": 111,
+  "calibration_queries": 500,
+  "k": {
+    "1": {
+      "dk_quantiles": {
+        "q0": 0,
+        "q10": 0,
+        "q25": 2,
+        "q50": 6,
+        "q75": 14,
+        "q90": 22,
+        "q100": 42
+      },
+      "dk_mean": 9.032,
+      "radii": {
+        "very_tight": 0,
+        "tight": 2,
+        "medium": 6,
+        "broad": 22,
+        "very_broad": 111
+      }
+    },
+    "5": {
+      "dk_quantiles": {
+        "q0": 0,
+        "q10": 1,
+        "q25": 4,
+        "q50": 10,
+        "q75": 19,
+        "q90": 27,
+        "q100": 45
+      },
+      "dk_mean": 12.312,
+      "radii": {
+        "very_tight": 1,
+        "tight": 4,
+        "medium": 10,
+        "broad": 27,
+        "very_broad": 111
+      }
+    },
+    "10": {
+      "dk_quantiles": {
+        "q0": 0,
+        "q10": 2,
+        "q25": 5,
+        "q50": 13,
+        "q75": 20,
+        "q90": 30,
+        "q100": 45
+      },
+      "dk_mean": 13.974,
+      "radii": {
+        "very_tight": 2,
+        "tight": 5,
+        "medium": 13,
+        "broad": 30,
+        "very_broad": 111
+      }
+    },
+    "50": {
+      "dk_quantiles": {
+        "q0": 0,
+        "q10": 4,
+        "q25": 8,
+        "q50": 17,
+        "q75": 25,
+        "q90": 35,
+        "q100": 49
+      },
+      "dk_mean": 17.998,
+      "radii": {
+        "very_tight": 4,
+        "tight": 8,
+        "medium": 17,
+        "broad": 35,
+        "very_broad": 111
+      }
+    },
+    "100": {
+      "dk_quantiles": {
+        "q0": 0,
+        "q10": 5,
+        "q25": 11,
+        "q50": 19,
+        "q75": 27,
+        "q90": 37,
+        "q100": 51
+      },
+      "dk_mean": 20.048,
+      "radii": {
+        "very_tight": 5,
+        "tight": 11,
+        "medium": 19,
+        "broad": 37,
+        "very_broad": 111
+      }
+    }
+  },
+  "configs": [
+    {
+      "k": 1,
+      "r": 0,
+      "levels": [
+        "very_tight"
+      ]
+    },
+    {
+      "k": 1,
+      "r": 2,
+      "levels": [
+        "tight"
+      ]
+    },
+    {
+      "k": 1,
+      "r": 6,
+      "levels": [
+        "medium"
+      ]
+    },
+    {
+      "k": 1,
+      "r": 22,
+      "levels": [
+        "broad"
+      ]
+    },
+    {
+      "k": 1,
+      "r": 111,
+      "levels": [
+        "very_broad"
+      ]
+    },
+    {
+      "k": 5,
+      "r": 1,
+      "levels": [
+        "very_tight"
+      ]
+    },
+    {
+      "k": 5,
+      "r": 4,
+      "levels": [
+        "tight"
+      ]
+    },
+    {
+      "k": 5,
+      "r": 10,
+      "levels": [
+        "medium"
+      ]
+    },
+    {
+      "k": 5,
+      "r": 27,
+      "levels": [
+        "broad"
+      ]
+    },
+    {
+      "k": 5,
+      "r": 111,
+      "levels": [
+        "very_broad"
+      ]
+    },
+    {
+      "k": 10,
+      "r": 2,
+      "levels": [
+        "very_tight"
+      ]
+    },
+    {
+      "k": 10,
+      "r": 5,
+      "levels": [
+        "tight"
+      ]
+    },
+    {
+      "k": 10,
+      "r": 13,
+      "levels": [
+        "medium"
+      ]
+    },
+    {
+      "k": 10,
+      "r": 30,
+      "levels": [
+        "broad"
+      ]
+    },
+    {
+      "k": 10,
+      "r": 111,
+      "levels": [
+        "very_broad"
+      ]
+    },
+    {
+      "k": 50,
+      "r": 4,
+      "levels": [
+        "very_tight"
+      ]
+    },
+    {
+      "k": 50,
+      "r": 8,
+      "levels": [
+        "tight"
+      ]
+    },
+    {
+      "k": 50,
+      "r": 17,
+      "levels": [
+        "medium"
+      ]
+    },
+    {
+      "k": 50,
+      "r": 35,
+      "levels": [
+        "broad"
+      ]
+    },
+    {
+      "k": 50,
+      "r": 111,
+      "levels": [
+        "very_broad"
+      ]
+    },
+    {
+      "k": 100,
+      "r": 5,
+      "levels": [
+        "very_tight"
+      ]
+    },
+    {
+      "k": 100,
+      "r": 11,
+      "levels": [
+        "tight"
+      ]
+    },
+    {
+      "k": 100,
+      "r": 19,
+      "levels": [
+        "medium"
+      ]
+    },
+    {
+      "k": 100,
+      "r": 37,
+      "levels": [
+        "broad"
+      ]
+    },
+    {
+      "k": 100,
+      "r": 111,
+      "levels": [
+        "very_broad"
+      ]
+    }
+  ]
+}
