@@ -6,7 +6,8 @@ This is the starting point for teammates. The current project studies **scalable
 
 | Guide | What it covers |
 | --- | --- |
-| [Research roadmap and evidence status](plans/research-roadmap.md) | **Authoritative entry point (2026-11-28):** research organization (A retrieval, B adaptive, C Android exploratory, D AWS), decisions with rationale, evidence status, prioritized experiments, claims to avoid |
+| [Research roadmap and evidence status](plans/research-roadmap.md) | **Authoritative project roadmap (2026-11-28):** research organization (A retrieval, B adaptive, C Android exploratory, D AWS), decisions with rationale, evidence status, priorities and claims to avoid |
+| [Consolidated research review handoff](research/REVIEW-START-HERE.md) | **Fable/groupmate review snapshot:** project history, actual architecture/status, contributions, evidence provenance, limitations and future experiments; not a production release or main-branch integration |
 | [Upstream integration plan](plans/upstream-integration-plan.md) | Proposed (not executed): canonical `upstream` remote, branch ancestry, fast-forward sync of `main`, stacked PR composition, review notes for merge `fdea671` |
 | [Workstreams and implementation prompts](plans/workstreams.md) | Proposed workstreams (AWS, adaptive, Android, retrieval), dependencies, owned files, acceptance criteria and implementation prompts |
 | [Scalable adaptive replay roadmap](plans/scalable-adaptive-replay.md) | Track-B (adaptive retraining) roadmap: research questions RQ1–RQ3, architecture, MVP, acceptance criteria, benchmarks and risks |
