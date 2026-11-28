@@ -193,6 +193,13 @@ The FS-B index at 100K is about 8 MB. Queries per fold: about 70K E + 40K C plus
 100K the cost is unmeasured and will be recorded. The diagnostics ran in 15 s with 0.56 GB peak RSS (30K
 reference × 1,000 queries × 3 metrics, NumPy). The 1M run happens only after PASS.
 
+**E-A1 evidence (Copilot, commit `b2bdc4a` on `experiment/e-a1-fixed-memory`; read-only here):** at 1M FS-B rows
+with batch 8, plain bitmaps are the fastest exact arm, at about 408 q/s in heap mode (≈ 76 MiB query VmHWM) and
+about 407 q/s with mmap. Bitmap mmap still completes under a 48 MiB cap (≈ 112 q/s). Class-grouped RRR is about
+12 q/s. This supports the plain-bitmap choice and keeps RRR out of the familiarity path. E-A1 timed k-stop vote
+queries, not appmax's full scan, so d1 throughput at 100K and 1M will be measured in the pilot. At about 400 q/s,
+the 1M follow-up (≈ 550K queries over 5 folds) would take about 25 minutes single-threaded.
+
 ## 10. External datasets (assessment only; nothing downloaded)
 
 - **MTA:** a malware probe against a CESNET reference. The paper reportedly uses about 29,800 flows from seven
