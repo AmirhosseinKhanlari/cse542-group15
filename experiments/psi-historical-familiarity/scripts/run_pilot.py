@@ -378,12 +378,15 @@ def summarize(det, batches):
 def cmd_batches(a):
     gate = json.loads(Path(a.gate).read_text())
     allowed = gate['decision'] == 'PASS' or gate['criteria']['beyond_length']
-    label = 'confirmatory (gate PASS)' if gate['decision'] == 'PASS' else (
+    label = 'stop gate PASS: threshold-free paired AUROC is the batch evidence' if gate['decision'] == 'PASS' else (
         'EXPLORATORY: beyond length but not beyond S_NB' if allowed else 'synthetic sanity only (gate did not allow)')
     root = _new(a.out)
     root.mkdir(parents=True)
     rng = np.random.default_rng(a.seed)
-    results = {'env': _env(), 'gate_decision': gate['decision'], 'label': label, 'batch_size': BATCH, 'folds': {}}
+    results = {'env': _env(), 'gate_decision': gate['decision'], 'label': label, 'batch_size': BATCH, 'folds': {},
+               'thresholded_detection_status': 'EXPLORATORY (PLAN 10c, decision 2): thresholds calibrated on C1 did not '
+                                               'hold on the independent C2 day in the 100K pilot; no threshold is changed '
+                                               'post hoc; alarm rates are reported, not claimed'}
     pooled = {}
     psi_times = []
     for f in _folds(a.prepared):
