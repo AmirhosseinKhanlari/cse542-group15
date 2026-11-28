@@ -57,6 +57,6 @@
 - [x] Pilot (10K outer queries) including the compressed-vs-uncompressed check, memory and runtime, and a full-OOF cost estimate (2026-11-28; `evidence/pilot_20261128/`).
 - [x] RESULTS.md report items 1–10.
 - [–] Full OOF over the same 579 apps: **not planned** (decided 2026-11-28).
-- [ ] Recording-session overlap analysis (`scripts/session_overlap.py`, metadata only).
+- [x] Recording-session overlap analysis (`scripts/session_overlap.py`, metadata only; [tables](../../experiments/android-historical-similarity/evidence/freeze_20261128/session_overlap.md)).
 - [ ] Training-only freeze (P18–P30) and freeze-manifest commit; owner review.
 - [ ] One detector-calibration external exploratory check. *(Earlier text:* Full OOF run: **not launched.** It waits for a team decision.*)* The pilot suggests adding independent adware apps rather than running a full OOF over the same 579 apps, and the analysis needs a memory-bounded rewrite first (RESULTS.md §10).

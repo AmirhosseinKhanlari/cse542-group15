@@ -47,3 +47,16 @@ python experiments/android-historical-similarity/scripts/systems.py --data $D --
 ```
 
 Use a new output directory for each run (`run_pilot.py` resumes in an existing one only when its settings match).
+
+### Training-only external-check freeze (Stage 1)
+
+```sh
+# Use the verified pilot's folds/ and the original BaselineClassifier, not a refit.
+E=experiments/android-historical-similarity
+F=$HOME/data/android-hsim/freeze_NEW
+python "$E/scripts/session_overlap.py" --out "$F/session"
+python "$E/scripts/freeze_external.py" --data "$D" --rust-bin "$B" \
+    --rf /path/to/results/app_disjoint.joblib --pilot "$HOME/data/android-hsim/pilot_20261128" --out "$F"
+```
+
+The freeze checks the original fold hashes and training membership, recomputes the nested pilot, then fits the existing combiners on the pooled outer rows. `artifacts/` contains the two plain bitmap indices and bounds, ordered training IDs/labels, quantizer, W=120 mask, models, shuffles and pilot summary. Paths in `freeze_manifest.json` are relative to the freeze directory. A partial run has no manifest; use a fresh directory for a retry. The separate external evaluation requires owner review and explicit approval.
