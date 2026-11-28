@@ -200,7 +200,7 @@ def prepare(sample_dir, w41_dir, stage_dir, orig_edges, out, h_rows, fold, folds
     stage = json.loads((stage_dir / 'stage.json').read_text())
     orig = json.loads(Path(orig_edges).read_text())['reference']
     stage_names = [f['name'] for f in stage['feature_sets']['B']['features']]
-    n_check = min(1000, h_rows)
+    n_check = min(1000, len(role_ranks['H']))
     orig_h = np.full((n_check, len(stage_names)), -1, dtype=np.int8)     # first H rows under the M2 edges
     for r, cols in _feature_batches(sample_dir / 'reference_features.parquet', raw_names):
         for k, role in enumerate(('H', 'C1', 'C2')):
