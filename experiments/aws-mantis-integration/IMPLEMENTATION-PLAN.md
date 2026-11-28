@@ -75,7 +75,28 @@ directories. From the repository root, `bash "$D/matrix.sh" A "$PKG" "$LOCK" "$E
 the same command with `B ... "$OUT_B"` exercise both measurement roles without IMDS. Run
 `python3 "$D/compare.py" --local-rehearsal "$OUT_A" "$OUT_B"`. Never pass that switch when admitting EC2 results.
 
-### 4. Run and collect
+### 4. Native Docker build, two-host gate and run
+
+Scripts are separated by execution environment:
+
+- `scripts/local/mantis-aws-orchestrate.sh` provisions, transfers, collects and terminates by exact ID.
+- `scripts/ec2/common/prepare-host.sh` is identical on both hosts: Ubuntu/Docker architecture and expiry checks.
+- `scripts/ec2/build/build-and-verify.sh` runs once on the native EC2 build host (B); it builds, saves and prints `linux/amd64` plus executable SHA-256 evidence.
+- `scripts/ec2/common/run-mantis-ab.sh` selects C/Ck or Mt through `configs/mantis-aws-ab.yaml`; it does not duplicate source trees.
+- `configs/mantis-aws-ab.yaml` is the backend and measurement inventory.
+
+Before benchmark startup all of these must pass:
+
+1. Both EC2 shells report Linux and `uname -m == x86_64`; Docker reports `Architecture == x86_64`.
+2. The Docker image reports `linux/amd64`; `file` and `readelf` report ELF 64-bit x86-64 for `flow_distributed`.
+3. The Docker tar, executable and source commit hashes match the manifest.
+4. Host A loads the same image ID and executable SHA-256 as host B.
+5. The private S3 checksum readback matches the image archive SHA-256.
+6. Both guest timers are active and `DisableApiTermination=false`; exact instance IDs are tagged and no extra host was launched.
+
+Any failure exits before a worker or coordinator starts. Build once on B, transfer the saved image only by private S3, load it on A, and verify both host and image metadata. Ck-vs-Mt is the primary comparison; C-vs-Mt is reported separately.
+
+### 5. Run and collect
 
 From the checkout on **each** assigned host, activate the environment, set `ROLE=A` or `ROLE=B` according to
 assignment, `REMOTE` to its local absolute staging path, `EXE_SHA` to the pinned Linux executable digest,

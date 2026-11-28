@@ -1,0 +1,39 @@
+run:
+  region: us-east-2
+  availability_zone: us-east-2a
+  instance_type: m7i-flex.large
+  ami: ami-09cdee81def788c75
+  subnet: subnet-071a93578f3ef03ae
+  security_group: sg-043ed1ba115c6fa1b
+  key_name: cse542-mantis-ab
+  root_volume_gib: 30
+  root_volume_type: gp3
+  root_volume_iops: 3000
+  root_volume_throughput_mib_s: 125
+  root_volume_encrypted: true
+  delete_on_termination: true
+  max_runtime_minutes: 120
+  max_cost_usd: 1.00
+  s3_bucket: cse542-g15
+  s3_prefix: results/rust_aws/aws-mantis-ab-20261128T232246Z/
+hosts:
+  A:
+    backend: C
+    description: existing bitmap histogram
+  B:
+    backend: Mt
+    description: Mantis plain-bitmap histogram
+benchmark:
+  primary: Ck-vs-Mt
+  also_report: C-vs-Mt
+  feature_sets: [A, B]
+  reference_rows: 447000
+  query_rows: 1024
+  k_values: [1, 10]
+  batches: [1, 200]
+  reps: 3
+  warmup_reps: 1
+  mantis_mode: heap
+  docker_platform: linux/amd64
+  required_architecture: x86_64
+  required_elf_machine: x86-64
