@@ -3,12 +3,12 @@
 //!     flow_distributed stage --reference R.npy --labels L.npy --counts C.npy [--queries Q.npy]
 //!                            --out DIR --workers N [--seed N] [--copies N] [--run-id N]
 //!     flow_distributed worker --manifest DIR/manifest.txt --shard-root DIR --shard-id N
-//!                             --backend A|B|C|D [--listen 127.0.0.1:0] [--port-file FILE]
+//!                             --backend A|B|C|D|Ck|Dk|Bw [--listen 127.0.0.1:0] [--port-file FILE]
 //!     flow_distributed coordinate --manifest DIR/manifest.txt [--shard-root DIR] [--queries Q.npy]
-//!                                 --endpoints ADDR,ADDR --backend A|B|C|D
+//!                                 --endpoints ADDR,ADDR --backend A|B|C|D|Ck|Dk|Bw
 //!                                 --configs 1:5,128:5 --out VOTES.npy [--metrics-out FILE]
 //!     flow_distributed direct --reference R.npy --labels L.npy --counts C.npy --queries Q.npy
-//!                             --backend A|B|C|D --configs 1:5,128:5 --out VOTES.npy [--classes N]
+//!                             --backend A|B|C|D|Ck|Dk|Bw --configs 1:5,128:5 --out VOTES.npy [--classes N]
 //!     flow_distributed compare --expected A.npy --actual B.npy
 //!
 //! Output files and staged directories must not exist. No command provisions AWS resources.
@@ -29,20 +29,21 @@ const USAGE: &str = "usage:
   flow_distributed stage --reference R.npy --labels L.npy --counts C.npy [--queries Q.npy]
                          --out DIR --workers N [--seed N] [--copies N] [--run-id N]
   flow_distributed worker --manifest DIR/manifest.txt --shard-root DIR --shard-id N
-                          --backend A|B|C|D [--listen 127.0.0.1:0] [--port-file FILE]
+                          --backend A|B|C|D|Ck|Dk|Bw [--listen 127.0.0.1:0] [--port-file FILE]
                           [--read-timeout-ms N] [--write-timeout-ms N]
   flow_distributed coordinate --manifest DIR/manifest.txt [--shard-root DIR] [--queries Q.npy]
-                              --endpoints ADDR,ADDR --backend A|B|C|D
+                              --endpoints ADDR,ADDR --backend A|B|C|D|Ck|Dk|Bw
                               --configs 1:5,128:5 --out VOTES.npy [--metrics-out FILE]
                               [--batch-size N] [--connect-timeout-ms N] [--read-timeout-ms N]
                               [--write-timeout-ms N]
   flow_distributed direct --reference R.npy --labels L.npy --counts C.npy --queries Q.npy
-                          --backend A|B|C|D --configs 1:5,128:5 --out VOTES.npy [--classes N]
+                          --backend A|B|C|D|Ck|Dk|Bw --configs 1:5,128:5 --out VOTES.npy [--classes N]
   flow_distributed compare --expected A.npy --actual B.npy
 
 Limits: --max-payload BYTES, --max-batch N and --max-frame BYTES are accepted by worker/coordinate.
 Backends: A packed partition (TOP1), B packed histogram (HST1), C bitmap histogram (HST1),
-D Mantis-inspired color bitmap histogram (HST1).";
+D Mantis-inspired color bitmap histogram (HST1). Experimental: Ck / Dk = C / D with k-aware
+extraction (vote-sufficient HST1), Bw = B over distinct vectors with per-class multiplicities (HST1).";
 
 fn options(command: &str, args: &[String]) -> Result<HashMap<String, String>> {
     let allowed = match command {

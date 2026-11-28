@@ -17,6 +17,7 @@ use crate::error::{err, Error, Result};
 use crate::knn::{Histogram, KnnIndex, Method, RetrievalStats, TopK, Votes};
 use crate::knn_wire::Frame;
 use crate::npy::{self, Npy};
+use crate::weighted_knn::WeightedKnnIndex;
 use crate::sha256;
 use crate::with_matrix;
 
@@ -32,6 +33,12 @@ pub enum Backend {
     PackedHistogram,
     BitmapHistogram,
     ColorBitmapHistogram,
+    /// Experimental: C with opt-in k-aware extraction (`BitmapKnnIndex::histogram_kstop`).
+    BitmapHistogramKstop,
+    /// Experimental: D with opt-in k-aware extraction.
+    ColorBitmapHistogramKstop,
+    /// Experimental: B over distinct vectors with per-class multiplicities (`WeightedKnnIndex`).
+    WeightedHistogram,
 }
 
 impl Backend {
@@ -41,7 +48,10 @@ impl Backend {
             "B" | "b" | "histogram" | "packed-histogram" => Ok(Backend::PackedHistogram),
             "C" | "c" | "bitmap" | "bitmap-histogram" => Ok(Backend::BitmapHistogram),
             "D" | "d" | "color" | "color-bitmap" | "color-bitmap-histogram" => Ok(Backend::ColorBitmapHistogram),
-            _ => err(format!("unknown backend {value} (expected A, B, C or D)")),
+            "Ck" | "ck" | "bitmap-kstop" | "bitmap-histogram-kstop" => Ok(Backend::BitmapHistogramKstop),
+            "Dk" | "dk" | "color-bitmap-kstop" | "color-bitmap-histogram-kstop" => Ok(Backend::ColorBitmapHistogramKstop),
+            "Bw" | "bw" | "weighted" | "weighted-histogram" => Ok(Backend::WeightedHistogram),
+            _ => err(format!("unknown backend {value} (expected A, B, C, D, Ck, Dk or Bw)")),
         }
     }
 
@@ -51,6 +61,9 @@ impl Backend {
             Backend::PackedHistogram => "B",
             Backend::BitmapHistogram => "C",
             Backend::ColorBitmapHistogram => "D",
+            Backend::BitmapHistogramKstop => "Ck",
+            Backend::ColorBitmapHistogramKstop => "Dk",
+            Backend::WeightedHistogram => "Bw",
         }
     }
 
@@ -59,7 +72,11 @@ impl Backend {
     }
 
     pub fn color(self) -> bool {
-        self == Backend::ColorBitmapHistogram
+        matches!(self, Backend::ColorBitmapHistogram | Backend::ColorBitmapHistogramKstop)
+    }
+
+    pub fn kstop(self) -> bool {
+        matches!(self, Backend::BitmapHistogramKstop | Backend::ColorBitmapHistogramKstop)
     }
 }
 
@@ -126,6 +143,8 @@ pub struct CoordinatorReport {
     pub worker_encode_ns: u64,
     pub worker_build_ns: Vec<u64>,
     pub worker_rows: Vec<usize>,
+    /// Query-time compute per shard, summed over batches (the stragglers behind `worker_compute_ns`).
+    pub worker_shard_compute_ns: Vec<u64>,
 }
 
 impl CoordinatorReport {
@@ -160,6 +179,9 @@ impl CoordinatorReport {
         }
         for (id, rows) in self.worker_rows.iter().enumerate() {
             writeln!(text, "worker.{id}.rows {rows}").unwrap();
+        }
+        for (id, ns) in self.worker_shard_compute_ns.iter().enumerate() {
+            writeln!(text, "worker.{id}.compute_ns {ns}").unwrap();
         }
         fs::File::create_new(path)?.write_all(text.as_bytes()).map_err(Error::from)
     }
@@ -232,7 +254,9 @@ fn hist_cells(hist: &Histogram, rows: usize) -> Result<Vec<u32>> {
 enum LocalIndex {
     Partition(KnnIndex),
     PackedHistogram(KnnIndex),
-    Bitmap(BitmapKnnIndex),
+    /// The flag selects the opt-in k-aware extraction.
+    Bitmap(BitmapKnnIndex, bool),
+    Weighted(WeightedKnnIndex),
 }
 
 impl LocalIndex {
@@ -242,7 +266,37 @@ impl LocalIndex {
                 let index = with_matrix!(&reference, |m| KnnIndex::new(m, &counts, &labels, Some(classes as u64), 32, 2048, 4096))?;
                 Ok(if backend.is_partition() { Self::Partition(index) } else { Self::PackedHistogram(index) })
             }
-            _ => Ok(Self::Bitmap(with_matrix!(&reference, |m| BitmapKnnIndex::new(m, &counts, &labels, classes, backend.color()))?)),
+            Backend::WeightedHistogram => {
+                Ok(Self::Weighted(with_matrix!(&reference, |m| WeightedKnnIndex::new(m, &counts, &labels, classes))?))
+            }
+            _ => Ok(Self::Bitmap(
+                with_matrix!(&reference, |m| BitmapKnnIndex::new(m, &counts, &labels, classes, backend.color()))?,
+                backend.kstop(),
+            )),
+        }
+    }
+
+    fn persistent_bytes(&self) -> usize {
+        match self {
+            LocalIndex::Partition(i) | LocalIndex::PackedHistogram(i) => i.persistent_bytes(),
+            LocalIndex::Bitmap(i, _) => i.persistent_bytes(),
+            LocalIndex::Weighted(i) => i.persistent_bytes(),
+        }
+    }
+
+    /// Bitmap posting groups (tokens or colors); 0 for the packed arms.
+    fn posting_groups(&self) -> usize {
+        match self {
+            LocalIndex::Bitmap(i, _) => i.posting_groups(),
+            _ => 0,
+        }
+    }
+
+    /// Distinct scanned rows for the weighted arm; 0 otherwise.
+    fn distinct_rows(&self) -> usize {
+        match self {
+            LocalIndex::Weighted(i) => i.distinct_rows(),
+            _ => 0,
         }
     }
 
@@ -290,7 +344,13 @@ impl LocalIndex {
                         encode_start = Instant::now();
                         part.pack_hist(&hist_cells(&hist, rows)?)?
                     }
-                    LocalIndex::Bitmap(index) => {
+                    LocalIndex::Bitmap(index, kstop) => {
+                        // A k-stop histogram is vote-sufficient: the coordinator's sum stays exact.
+                        let hist = if *kstop { index.histogram_kstop(block, configs, None)? } else { index.histogram(block, radius as usize)? };
+                        encode_start = Instant::now();
+                        part.pack_hist(&hist_cells(&hist, rows)?)?
+                    }
+                    LocalIndex::Weighted(index) => {
                         let hist = index.histogram(block, radius as usize)?;
                         encode_start = Instant::now();
                         part.pack_hist(&hist_cells(&hist, rows)?)?
@@ -321,6 +381,7 @@ struct LoadedShard {
     build_ns: u64,
     persistent_bytes: usize,
     posting_groups: usize,
+    distinct_rows: usize,
 }
 
 fn checked_input(path: &Path, hash: &str, shape: &[usize]) -> Result<Npy> {
@@ -351,12 +412,9 @@ fn load_shard(options: &WorkerOptions) -> Result<LoadedShard> {
     if class_counts != shard.class_counts { return err("shard class counts mismatch"); }
     let build_start = Instant::now();
     let index = LocalIndex::build(reference, counts, labels, manifest.classes, options.backend)?;
-    let (persistent_bytes, posting_groups) = match &index {
-        LocalIndex::Partition(index) | LocalIndex::PackedHistogram(index) => (index.persistent_bytes(), 0),
-        LocalIndex::Bitmap(index) => (index.persistent_bytes(), index.posting_groups()),
-    };
+    let (persistent_bytes, posting_groups, distinct_rows) = (index.persistent_bytes(), index.posting_groups(), index.distinct_rows());
     let build_ns = build_start.elapsed().as_nanos() as u64;
-    Ok(LoadedShard { manifest, shard, index, build_ns, persistent_bytes, posting_groups })
+    Ok(LoadedShard { manifest, shard, index, build_ns, persistent_bytes, posting_groups, distinct_rows })
 }
 
 fn configure_stream(stream: &TcpStream, read: Duration, write: Duration) -> Result<()> {
@@ -374,7 +432,7 @@ fn send_error(stream: &mut TcpStream, run_id: u64, shard_id: u32, workers: u32, 
 
 fn ready_text(loaded: &LoadedShard, backend: Backend) -> String {
     format!(
-        "backend {}\nrows {}\nfeatures {}\nclasses {}\ncounts_sha256 {}\nlabels_sha256 {}\nreference_sha256 {}\npositions_sha256 {}\npermutation_sha256 {}\npersistent_bytes {}\nposting_groups {}\nbuild_ns {}\npid {}\n",
+        "backend {}\nrows {}\nfeatures {}\nclasses {}\ncounts_sha256 {}\nlabels_sha256 {}\nreference_sha256 {}\npositions_sha256 {}\npermutation_sha256 {}\npersistent_bytes {}\nposting_groups {}\ndistinct_rows {}\nbuild_ns {}\npid {}\n",
         backend.name(),
         loaded.shard.rows,
         loaded.manifest.features,
@@ -386,6 +444,7 @@ fn ready_text(loaded: &LoadedShard, backend: Backend) -> String {
         loaded.manifest.permutation_sha256,
         loaded.persistent_bytes,
         loaded.posting_groups,
+        loaded.distinct_rows,
         loaded.build_ns,
         std::process::id(),
     )
@@ -769,6 +828,7 @@ pub fn run_coordinator(options: &CoordinatorOptions) -> Result<CoordinatorReport
         worker_encode_ns: 0,
         worker_build_ns: links.iter().map(|link| link.ready_build_ns).collect(),
         worker_rows: manifest.shards.iter().map(|shard| shard.rows).collect(),
+        worker_shard_compute_ns: vec![0; manifest.workers],
     };
     let end_to_end_start = Instant::now();
     let mut batch_id = 1u64;
@@ -812,7 +872,7 @@ pub fn run_coordinator(options: &CoordinatorOptions) -> Result<CoordinatorReport
                 .collect::<Result<Vec<_>>>()
         })?;
         let deserialize_start = Instant::now();
-        for reply in &responses {
+        for (shard_id, reply) in responses.iter().enumerate() {
             let summary = &reply.summary;
             report.request_bytes += (HEADER_SIZE + query.payload.len()) as u64;
             report.response_bytes += reply.bytes as u64;
@@ -823,7 +883,9 @@ pub fn run_coordinator(options: &CoordinatorOptions) -> Result<CoordinatorReport
                 || number::<i32>(&fields,"summary_radius")? != radius || number::<usize>(&fields,"frame_bytes")? != summary.frame.len() {
                 return err("inconsistent summary metadata");
             }
-            report.worker_compute_ns = report.worker_compute_ns.checked_add(number(&fields,"compute_ns")?).ok_or_else(|| Error("worker time overflow".into()))?;
+            let compute: u64 = number(&fields,"compute_ns")?;
+            report.worker_compute_ns = report.worker_compute_ns.checked_add(compute).ok_or_else(|| Error("worker time overflow".into()))?;
+            report.worker_shard_compute_ns[shard_id] = report.worker_shard_compute_ns[shard_id].checked_add(compute).ok_or_else(|| Error("worker time overflow".into()))?;
             report.worker_encode_ns = report.worker_encode_ns.checked_add(number(&fields,"encode_ns")?).ok_or_else(|| Error("worker time overflow".into()))?;
         }
         report.deserialize_ns += deserialize_start.elapsed().as_nanos() as u64;
@@ -892,10 +954,9 @@ pub fn run_direct(options: &DirectOptions) -> Result<()> {
     let mut index = LocalIndex::build(reference, counts, labels, classes, options.backend)?;
     let build_ns = build.elapsed().as_nanos();
     let ready_ns = load_start.elapsed().as_nanos();
-    let index_bytes = match &index {
-        LocalIndex::Partition(i) | LocalIndex::PackedHistogram(i) => i.persistent_bytes(),
-        LocalIndex::Bitmap(i) => i.persistent_bytes(),
-    };
+    let index_bytes = index.persistent_bytes();
+    let distinct_rows = index.distinct_rows();
+    let mut kstop_levels = 0u64;
     let queries = npy::read(&options.queries)?.to_matrix()?;
     let rows = with_matrix!(&queries, |q| q.rows());
     let len = options.configs.len().checked_mul(rows).and_then(|n| n.checked_mul(classes))
@@ -913,7 +974,14 @@ pub fn run_direct(options: &DirectOptions) -> Result<()> {
             let mut stats = RetrievalStats::default();
             with_matrix!(&queries, |q| index.retrieve_many(q.slice_rows(start,stop), &options.configs, method, None, &mut stats))?
         }
-        LocalIndex::Bitmap(index) => {
+        LocalIndex::Bitmap(index, false) => {
+            with_matrix!(&queries, |q| index.retrieve_many(q.slice_rows(start,stop), &options.configs))?
+        }
+        LocalIndex::Bitmap(index, true) => {
+            let hist = with_matrix!(&queries, |q| index.histogram_kstop(q.slice_rows(start,stop), &options.configs, Some(&mut kstop_levels)))?;
+            hist.votes(&options.configs)?
+        }
+        LocalIndex::Weighted(index) => {
             with_matrix!(&queries, |q| index.retrieve_many(q.slice_rows(start,stop), &options.configs))?
         }
         };
@@ -925,7 +993,7 @@ pub fn run_direct(options: &DirectOptions) -> Result<()> {
     }
     let end_to_end_ns = serving.elapsed().as_nanos();
     if let Some(path) = &options.metrics_out {
-        writeln!(fs::File::create_new(path)?, "end_to_end_ns {end_to_end_ns}\nbatch_ns {}\nworker.0.build_ns {build_ns}\nworker.0.index_bytes {index_bytes}\nready_ns {ready_ns}",durations.join(","))?;
+        writeln!(fs::File::create_new(path)?, "end_to_end_ns {end_to_end_ns}\nbatch_ns {}\nworker.0.build_ns {build_ns}\nworker.0.index_bytes {index_bytes}\nready_ns {ready_ns}\nworker.0.distinct_rows {distinct_rows}\nkstop_levels {kstop_levels}",durations.join(","))?;
     }
     write_votes(&options.out, &votes)
 }
