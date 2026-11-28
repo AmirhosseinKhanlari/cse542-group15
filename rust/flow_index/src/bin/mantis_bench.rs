@@ -9,6 +9,8 @@
 //!     mantis_bench appmax --index INDEX --mode heap|mmap --queries Q.npy --bounds B.npy [--batch B] --out MAX.npy --valid-out V.npy
 //!     mantis_bench baseline --method ck|b --reference R.npy [--labels L.npy] --counts C.npy --classes K
 //!                           --queries Q.npy --configs k:r --votes OUT [--cells OUT]
+//!     mantis_bench packed-build --reference R.npy [--labels L.npy] --counts C.npy --classes K --out INDEX
+//!     mantis_bench packed-query --index INDEX --queries Q.npy --configs k:r --votes OUT [--cells OUT]
 //!
 //! Every command is meant to run as its own process (optionally inside a cgroup memory cap). Output is
 //! `key value` lines. Heap figures come from a counting global allocator (requested bytes, always enabled
@@ -23,6 +25,7 @@ use std::time::Instant;
 
 use flow_index::mantis::{build, BuildSpec, Grouping, IndexFile, Layout, Mode, CHUNK_ROWS};
 use flow_index::npy::{self, Npy};
+use flow_index::packed_stream;
 use flow_index::stream::NpyRows;
 use flow_index::{with_matrix, ArrayRef, BitmapKnnIndex, Error, Histogram, KnnIndex, Matrix, MatrixRef, Method, Result, RetrievalStats, Votes};
 
@@ -94,6 +97,16 @@ fn status() -> HashMap<String, i64> {
     out
 }
 
+/// Linux `/proc/self/stat` fields 10 and 12 (minor and major faults).
+fn process_faults() -> (i64, i64) {
+    let Ok(stat) = std::fs::read_to_string("/proc/self/stat") else { return (-1, -1) };
+    let Some((_, tail)) = stat.rsplit_once(')') else { return (-1, -1) };
+    let fields: Vec<&str> = tail.split_whitespace().collect();
+    let minor = fields.get(7).and_then(|x| x.parse().ok()).unwrap_or(-1);
+    let major = fields.get(9).and_then(|x| x.parse().ok()).unwrap_or(-1);
+    (minor, major)
+}
+
 /// Reset the kernel high-water mark to the current RSS (Linux `clear_refs` value 5).
 fn reset_hwm() -> bool {
     std::fs::write("/proc/self/clear_refs", "5").is_ok()
@@ -114,11 +127,14 @@ impl Metrics {
         for key in ["VmHWM", "VmRSS", "RssAnon", "RssFile"] {
             self.put(format!("{phase}_{}_bytes", key.to_lowercase()), s.get(key).copied().unwrap_or(-1));
         }
+        let (minor, major) = process_faults();
+        self.put(format!("{phase}_minor_faults"), minor);
+        self.put(format!("{phase}_major_faults"), major);
         self.put(format!("{phase}_heap_current_bytes"), CURRENT.load(Relaxed));
         self.put(format!("{phase}_heap_peak_bytes"), PEAK.load(Relaxed));
     }
     fn cgroup(&mut self) {
-        for f in ["memory.peak", "memory.current", "memory.max", "memory.events"] {
+        for f in ["memory.peak", "memory.current", "memory.max", "memory.swap.max", "memory.events"] {
             self.put(format!("cgroup_{}", f.replace('.', "_")), cgroup(f));
         }
         // Anonymous vs file-backed (page cache) charge, and refault/major-fault evidence of memory pressure.
@@ -341,6 +357,63 @@ fn cmd_query(o: &HashMap<String, String>, m: &mut Metrics) -> Result<()> {
     write_outputs(o, &votes, cells)
 }
 
+fn cmd_packed_build(o: &HashMap<String, String>, m: &mut Metrics) -> Result<()> {
+    let counts = npy::read(req(o, "counts")?)?.to_i64()?;
+    let classes: usize = req(o, "classes")?.parse().map_err(|_| Error("bad classes".into()))?;
+    let chunk_rows: usize = o.get("chunk-rows").map_or(Ok(CHUNK_ROWS), |v| v.parse()).map_err(|_| Error("bad chunk rows".into()))?;
+    let reference = PathBuf::from(req(o, "reference")?);
+    let labels = o.get("labels").map(PathBuf::from);
+    let out = PathBuf::from(req(o, "out")?);
+    m.os("start");
+    reset_hwm();
+    let base = heap_mark();
+    let report = packed_stream::build(&reference, &counts, labels.as_deref(), classes, chunk_rows, &out)?;
+    m.put("build_ns", report.build_ns);
+    m.put("build_heap_peak_above_start_bytes", PEAK.load(Relaxed).saturating_sub(base));
+    m.put("rows", report.rows);
+    m.put("features", report.features);
+    m.put("chunks", report.chunks);
+    m.put("chunk_rows", report.chunk_rows);
+    m.put("temporary_bytes_peak", report.temporary_bytes_peak);
+    m.put("temporary_disk_peak_bytes", report.temporary_disk_peak_bytes);
+    m.put("index_bytes", report.index_bytes);
+    m.os("build");
+    Ok(())
+}
+
+fn cmd_packed_query(o: &HashMap<String, String>, m: &mut Metrics) -> Result<()> {
+    let cfg = configs(req(o, "configs")?)?;
+    m.os("start");
+    let q = read_queries(req(o, "queries")?)?;
+    reset_hwm();
+    let base = heap_mark();
+    let t = Instant::now();
+    let file = packed_stream::open(Path::new(req(o, "index")?))?;
+    let file_bytes = file.file_bytes;
+    let mut index = file.into_index(8, 2048)?;
+    m.put("load_ns", t.elapsed().as_nanos());
+    m.put("load_heap_bytes", CURRENT.load(Relaxed).saturating_sub(base));
+    m.put("file_bytes", file_bytes);
+    m.put("persistent_bytes", index.persistent_bytes());
+    m.put("batch", 8);
+    m.os("load");
+    reset_hwm();
+    let before = heap_mark();
+    let (p, qv) = (plan(o)?, limited(o, &q)?);
+    let votes = timed_queries(m, &p, qv, &cfg, |block, _levels| {
+        index.retrieve_many(block, &cfg, Method::Histogram, None, &mut RetrievalStats::default())
+    })?;
+    m.put("query_heap_peak_above_load_bytes", PEAK.load(Relaxed).saturating_sub(before));
+    m.os("query");
+    let cells = if o.contains_key("cells") {
+        let r = cfg.iter().map(|&(_, r)| r).max().unwrap_or(0).max(0);
+        Some(index.histogram(qv, Some(r))?)
+    } else {
+        None
+    };
+    write_outputs(o, &votes, cells)
+}
+
 fn cmd_decode(o: &HashMap<String, String>, m: &mut Metrics) -> Result<()> {
     let file = IndexFile::open(req(o, "index")?, mode_of(o)?)?;
     let view = file.view();
@@ -453,7 +526,7 @@ fn main() -> std::process::ExitCode {
     let mut m = Metrics(Vec::new());
     m.put("allocation_tracking_enabled", true);
     let result = match args.first().map(String::as_str) {
-        Some(cmd @ ("build" | "verify" | "query" | "decode" | "appmax" | "baseline")) => options(&args[1..]).and_then(|o| {
+        Some(cmd @ ("build" | "verify" | "query" | "decode" | "appmax" | "baseline" | "packed-build" | "packed-query")) => options(&args[1..]).and_then(|o| {
             m.put("command", cmd);
             match cmd {
                 "build" => cmd_build(&o, &mut m),
@@ -461,10 +534,12 @@ fn main() -> std::process::ExitCode {
                 "query" => cmd_query(&o, &mut m),
                 "decode" => cmd_decode(&o, &mut m),
                 "appmax" => cmd_appmax(&o, &mut m),
+                "packed-build" => cmd_packed_build(&o, &mut m),
+                "packed-query" => cmd_packed_query(&o, &mut m),
                 _ => cmd_baseline(&o, &mut m),
             }
         }),
-        _ => Err(Error("usage: mantis_bench build|verify|query|decode|appmax|baseline --key value ...".into())),
+        _ => Err(Error("usage: mantis_bench build|verify|query|decode|appmax|baseline|packed-build|packed-query --key value ...".into())),
     };
     m.os("end");
     m.cgroup();

@@ -1,0 +1,14 @@
+# Build inside the pinned, native ARM64 toolchain image; no x86-specific flags or dependencies.
+FROM rust:1.100.0-bookworm@sha256:75d26c23c24cc6ea1cdabf0714a6bff8fd7bf3248716043fd7ae86dac7f41b94
+
+ENV CARGO_NET_OFFLINE=true \
+    RUSTFLAGS="" \
+    LC_ALL=C \
+    LANG=C
+
+WORKDIR /workspace/flow_index
+COPY . /workspace/flow_index
+RUN rustc --version && cargo --version \
+ && cargo build --manifest-path /workspace/flow_index/Cargo.toml --release --locked --offline --bin mantis_bench
+
+ENTRYPOINT ["/workspace/flow_index/target/release/mantis_bench"]

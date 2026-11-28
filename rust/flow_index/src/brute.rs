@@ -368,6 +368,19 @@ pub struct BoundedBruteForce {
 }
 
 impl BoundedBruteForce {
+    /// Construct from the persisted `words x rows` representation produced by the streaming builder.
+    pub(crate) fn from_packed_parts(
+        bin_counts: Vec<u32>, rows: usize, data: Vec<u64>, query_block: usize, ref_chunk: usize,
+    ) -> Result<Self> {
+        if query_block == 0 || ref_chunk == 0 || bin_counts.is_empty()
+            || bin_counts.iter().any(|&count| count == 0 || count > 15)
+            || data.len() != words_for(bin_counts.len()).checked_mul(rows).unwrap_or(usize::MAX)
+        {
+            return err("invalid streamed packed index dimensions");
+        }
+        Ok(Self { bin_counts, rows, layout: Layout::Packed(data), query_block, ref_chunk, build_chunk: 0, buffers: None })
+    }
+
     /// Python's defaults are `query_block=32, ref_chunk=2048, build_chunk=4096`. `build_chunk` is
     /// validated and recorded; rows are packed directly, so it does not change allocations here.
     pub fn new<T: Bin>(
