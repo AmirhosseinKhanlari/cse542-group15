@@ -33,7 +33,7 @@ def run(name, **options):
 
 
 @contextmanager
-def workers(stage, arm, work, count, expect_ok=True):
+def workers(stage, arm, work, count, expect_ok=True, **worker_options):
     """Port files announce completed builds. Reap even a worker still in accept()."""
     procs = []
     with ExitStack() as stack:
@@ -42,7 +42,7 @@ def workers(stage, arm, work, count, expect_ok=True):
                 log = stack.enter_context((work / f'worker-{i}.log').open('x'))
                 procs.append(subprocess.Popen(command(
                     'worker', manifest=stage/'manifest.txt', shard_root=stage, shard_id=i,
-                    backend=arm, port_file=work/f'{i}.port'), stdout=log, stderr=log))
+                    backend=arm, port_file=work/f'{i}.port', **worker_options), stdout=log, stderr=log))
             endpoints = []
             deadline = time.monotonic() + 60
             for i, proc in enumerate(procs):

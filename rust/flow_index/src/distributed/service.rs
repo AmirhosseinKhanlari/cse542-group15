@@ -16,7 +16,9 @@ use crate::bitmap_knn::BitmapKnnIndex;
 use crate::error::{err, Error, Result};
 use crate::knn::{Histogram, KnnIndex, Method, RetrievalStats, TopK, Votes};
 use crate::knn_wire::Frame;
+use crate::mantis::{self, BuildSpec, Grouping, IndexFile, Layout, Mode, CHUNK_ROWS};
 use crate::npy::{self, Npy};
+use crate::stream::NpyRows;
 use crate::weighted_knn::WeightedKnnIndex;
 use crate::sha256;
 use crate::with_matrix;
@@ -39,7 +41,14 @@ pub enum Backend {
     ColorBitmapHistogramKstop,
     /// Experimental: B over distinct vectors with per-class multiplicities (`WeightedKnnIndex`).
     WeightedHistogram,
+    /// Experimental: Mantis plain-bitmap index file (`mantis::IndexFile`, `Layout::Plain`, `Grouping::Tokens`) built
+    /// by the worker from its staged shard and queried with `IndexView::histogram_kstop_batched`. Its k-stop cells
+    /// equal Ck's, so it travels as the same vote-sufficient HST1 frame and the coordinator merge is unchanged.
+    MantisBitmap,
 }
+
+/// Queries per `histogram_kstop_batched` call inside each 32-query summary block (E-A1 used batch 8).
+const MANTIS_BATCH: usize = 8;
 
 impl Backend {
     pub fn parse(value: &str) -> Result<Self> {
@@ -51,7 +60,8 @@ impl Backend {
             "Ck" | "ck" | "bitmap-kstop" | "bitmap-histogram-kstop" => Ok(Backend::BitmapHistogramKstop),
             "Dk" | "dk" | "color-bitmap-kstop" | "color-bitmap-histogram-kstop" => Ok(Backend::ColorBitmapHistogramKstop),
             "Bw" | "bw" | "weighted" | "weighted-histogram" => Ok(Backend::WeightedHistogram),
-            _ => err(format!("unknown backend {value} (expected A, B, C, D, Ck, Dk or Bw)")),
+            "Mt" | "mt" | "mantis-bitmap" => Ok(Backend::MantisBitmap),
+            _ => err(format!("unknown backend {value} (expected A, B, C, D, Ck, Dk, Bw or Mt)")),
         }
     }
 
@@ -64,6 +74,7 @@ impl Backend {
             Backend::BitmapHistogramKstop => "Ck",
             Backend::ColorBitmapHistogramKstop => "Dk",
             Backend::WeightedHistogram => "Bw",
+            Backend::MantisBitmap => "Mt",
         }
     }
 
@@ -91,6 +102,8 @@ pub struct WorkerOptions {
     pub limits: Limits,
     pub read_timeout: Duration,
     pub write_timeout: Duration,
+    /// Mantis backend only: heap (read the index file) or mmap (map it read-only).
+    pub mantis_mode: Mode,
 }
 
 #[derive(Debug, Clone)]
@@ -102,6 +115,9 @@ pub struct CoordinatorOptions {
     pub configs: Vec<(i64, i64)>,
     pub out: PathBuf,
     pub metrics_out: Option<PathBuf>,
+    /// HST1 backends only: also publish the merged class-by-distance cells, int64 `[queries, classes, radius + 1]`
+    /// (exact up to every sent configuration's cutoff; d1, tie counts and top-k distance multisets derive from it).
+    pub cells_out: Option<PathBuf>,
     pub batch_size: usize,
     pub limits: Limits,
     pub connect_timeout: Duration,
@@ -121,6 +137,8 @@ pub struct DirectOptions {
     pub classes: Option<usize>,
     pub configs: Vec<(i64, i64)>,
     pub out: PathBuf,
+    /// Mantis backend only.
+    pub mantis_mode: Mode,
 }
 
 #[derive(Debug, Clone)]
@@ -251,12 +269,80 @@ fn hist_cells(hist: &Histogram, rows: usize) -> Result<Vec<u32>> {
     Ok(out)
 }
 
+/// A worker-built Mantis plain-bitmap index file; the file is removed when the index is dropped.
+struct MantisIndex {
+    file: IndexFile,
+    _scratch: MantisScratch,
+}
+
+// Exclusively reserve the directory before calling the streaming writers (which can truncate files).
+// On a failed build or normal shutdown, remove only our own two files.
+struct MantisScratch(PathBuf);
+
+impl Drop for MantisScratch {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(self.0.join("labels.npy"));
+        let _ = fs::remove_file(self.0.join("plain-tokens.idx"));
+        let _ = fs::remove_dir(&self.0);
+    }
+}
+
+/// Stream-build a `Layout::Plain` / `Grouping::Tokens` Mantis index from a verified reference npy, then open it and
+/// check its header against the expected shape. Labels are written as an int64 scratch copy (staged labels keep their
+/// source dtype, e.g. uint8, but the Mantis streaming reader requires `<i8`). Scratch paths must not exist.
+fn build_mantis(
+    reference: &Path,
+    labels: &[i64],
+    counts: &[i64],
+    classes: usize,
+    rows: usize,
+    features: usize,
+    stem: &Path,
+    mode: Mode,
+) -> Result<MantisIndex> {
+    if labels.len() != rows {
+        return err("Mantis labels do not match the shard rows");
+    }
+    fs::create_dir(stem)?;
+    let scratch = MantisScratch(stem.to_owned());
+    let labels_path = stem.join("labels.npy");
+    let index_path = stem.join("plain-tokens.idx");
+    npy::write(&labels_path, &Npy::from_array(&[rows], ArrayRef::I64(labels)))?;
+    mantis::build(&BuildSpec {
+        reference,
+        labels: Some(&labels_path),
+        counts,
+        classes,
+        layout: Layout::Plain,
+        grouping: Grouping::Tokens,
+        chunk_rows: CHUNK_ROWS,
+        out: &index_path,
+    })?;
+    fs::remove_file(labels_path)?;
+    let file = IndexFile::open(&index_path, mode)?;
+    let index = MantisIndex { file, _scratch: scratch };
+    let f = &index.file;
+    if f.layout != Layout::Plain || f.grouping != Grouping::Tokens || f.rows != rows || f.features != features || f.classes != classes {
+        return err("Mantis index header does not match the shard");
+    }
+    Ok(index)
+}
+
+/// SHA-256 of a file without loading it, plus its npy shape from the header (the Mantis path streams the reference).
+fn checked_streamed(path: &Path, hash: &str, rows: usize, cols: usize) -> Result<()> {
+    if sha256::file(path)? != hash { return err(format!("{} SHA-256 mismatch", path.display())); }
+    let header = NpyRows::open(path)?;
+    if header.rows != rows || header.cols != cols { return err(format!("{} shape mismatch", path.display())); }
+    Ok(())
+}
+
 enum LocalIndex {
     Partition(KnnIndex),
     PackedHistogram(KnnIndex),
     /// The flag selects the opt-in k-aware extraction.
     Bitmap(BitmapKnnIndex, bool),
     Weighted(WeightedKnnIndex),
+    Mantis(MantisIndex),
 }
 
 impl LocalIndex {
@@ -269,6 +355,7 @@ impl LocalIndex {
             Backend::WeightedHistogram => {
                 Ok(Self::Weighted(with_matrix!(&reference, |m| WeightedKnnIndex::new(m, &counts, &labels, classes))?))
             }
+            Backend::MantisBitmap => err("the Mantis backend builds from the reference file, not a decoded matrix"),
             _ => Ok(Self::Bitmap(
                 with_matrix!(&reference, |m| BitmapKnnIndex::new(m, &counts, &labels, classes, backend.color()))?,
                 backend.kstop(),
@@ -281,6 +368,7 @@ impl LocalIndex {
             LocalIndex::Partition(i) | LocalIndex::PackedHistogram(i) => i.persistent_bytes(),
             LocalIndex::Bitmap(i, _) => i.persistent_bytes(),
             LocalIndex::Weighted(i) => i.persistent_bytes(),
+            LocalIndex::Mantis(i) => i.file.file_bytes,
         }
     }
 
@@ -288,6 +376,7 @@ impl LocalIndex {
     fn posting_groups(&self) -> usize {
         match self {
             LocalIndex::Bitmap(i, _) => i.posting_groups(),
+            LocalIndex::Mantis(i) => i.file.groups,
             _ => 0,
         }
     }
@@ -355,6 +444,12 @@ impl LocalIndex {
                         encode_start = Instant::now();
                         part.pack_hist(&hist_cells(&hist, rows)?)?
                     }
+                    LocalIndex::Mantis(index) => {
+                        // Equal to Ck's k-stop cells (tests/mantis.rs), so the same exact HST1 sum applies.
+                        let hist = index.file.view().histogram_kstop_batched(block, configs, None, MANTIS_BATCH)?;
+                        encode_start = Instant::now();
+                        part.pack_hist(&hist_cells(&hist, rows)?)?
+                    }
                 };
                 // The existing codecs encode each query independently after one fixed header.
                 let body = &bytes[crate::knn_wire::HEADER_SIZE..];
@@ -401,7 +496,12 @@ fn load_shard(options: &WorkerOptions) -> Result<LoadedShard> {
     let counts_path = dir.join("counts.npy");
     let positions_path = dir.join("positions.npy");
     checked_input(&positions_path, &shard.positions_sha256, &[shard.rows])?;
-    let reference = checked_input(&reference_path, &shard.reference_sha256, &[shard.rows, manifest.features])?.to_matrix()?;
+    let reference = if options.backend == Backend::MantisBitmap {
+        checked_streamed(&reference_path, &shard.reference_sha256, shard.rows, manifest.features)?;
+        None
+    } else {
+        Some(checked_input(&reference_path, &shard.reference_sha256, &[shard.rows, manifest.features])?.to_matrix()?)
+    };
     let labels = checked_input(&labels_path, &shard.labels_sha256, &[shard.rows])?.to_i64()?;
     let counts = checked_input(&counts_path, &manifest.counts_sha256, &[manifest.features])?.to_i64()?;
     if labels.iter().any(|&y| y < 0 || y as u64 >= manifest.classes as u64) {
@@ -411,7 +511,19 @@ fn load_shard(options: &WorkerOptions) -> Result<LoadedShard> {
     for &label in &labels { class_counts[label as usize] += 1; }
     if class_counts != shard.class_counts { return err("shard class counts mismatch"); }
     let build_start = Instant::now();
-    let index = LocalIndex::build(reference, counts, labels, manifest.classes, options.backend)?;
+    let index = match reference {
+        Some(reference) => LocalIndex::build(reference, counts, labels, manifest.classes, options.backend)?,
+        None => LocalIndex::Mantis(build_mantis(
+            &reference_path,
+            &labels,
+            &counts,
+            manifest.classes,
+            shard.rows,
+            manifest.features,
+            &dir.join(format!("mantis-{}", std::process::id())),
+            options.mantis_mode,
+        )?),
+    };
     let (persistent_bytes, posting_groups, distinct_rows) = (index.persistent_bytes(), index.posting_groups(), index.distinct_rows());
     let build_ns = build_start.elapsed().as_nanos() as u64;
     Ok(LoadedShard { manifest, shard, index, build_ns, persistent_bytes, posting_groups, distinct_rows })
@@ -690,7 +802,7 @@ fn reduce_histograms(
     k: u32,
     radius: i32,
     decode_ns: &mut u64,
-) -> Result<Votes> {
+) -> Result<(Votes, Histogram)> {
     let mut total: Option<Histogram> = None;
     for (shard_id, reply) in responses.iter().enumerate() {
         let frame = expected_frame(backend, batch_queries, manifest, manifest.shard(shard_id)?.rows, k, radius)?;
@@ -710,7 +822,7 @@ fn reduce_histograms(
         }
     }
     let total = total.ok_or_else(|| Error("no histogram responses".into()))?;
-    total.votes(configs)
+    Ok((total.votes(configs)?, total))
 }
 
 fn reduce_tops(
@@ -766,6 +878,14 @@ pub fn run_coordinator(options: &CoordinatorOptions) -> Result<CoordinatorReport
     super::staging::verify_coverage(&manifest)?;
     if options.out.exists() || options.metrics_out.as_ref().is_some_and(|p| p.exists() || p == &options.out) {
         return err("vote and metrics outputs must be distinct new files");
+    }
+    if let Some(cells) = &options.cells_out {
+        if options.backend.is_partition() {
+            return err("--cells-out needs an HST1 backend (not the TOP1 partition backend)");
+        }
+        if cells.exists() || cells == &options.out || options.metrics_out.as_ref() == Some(cells) {
+            return err("cells output must be a distinct new file");
+        }
     }
     if options.endpoints.len() != manifest.workers {
         return err(format!("expected {} endpoints, got {}", manifest.workers, options.endpoints.len()));
@@ -829,6 +949,12 @@ pub fn run_coordinator(options: &CoordinatorOptions) -> Result<CoordinatorReport
         worker_build_ns: links.iter().map(|link| link.ready_build_ns).collect(),
         worker_rows: manifest.shards.iter().map(|shard| shard.rows).collect(),
         worker_shard_compute_ns: vec![0; manifest.workers],
+    };
+    let width = radius as usize + 1;
+    let mut cells_out = match options.cells_out {
+        Some(_) => vec![0i64; query_rows.checked_mul(manifest.classes).and_then(|n| n.checked_mul(width))
+            .filter(|&n| n <= isize::MAX as usize / 8).ok_or_else(|| Error("cell output shape overflow".into()))?],
+        None => Vec::new(),
     };
     let end_to_end_start = Instant::now();
     let mut batch_id = 1u64;
@@ -894,7 +1020,15 @@ pub fn run_coordinator(options: &CoordinatorOptions) -> Result<CoordinatorReport
         let batch_votes = if options.backend.is_partition() {
             reduce_tops(options.backend, &responses, &manifest, &options.configs, stop - start, k, radius, &mut frame_decode_ns)?
         } else {
-            reduce_histograms(options.backend, &responses, &manifest, &options.configs, stop - start, k, radius, &mut frame_decode_ns)?
+            let (votes, merged) =
+                reduce_histograms(options.backend, &responses, &manifest, &options.configs, stop - start, k, radius, &mut frame_decode_ns)?;
+            if options.cells_out.is_some() {
+                let span = manifest.classes * width;
+                for (dst, &src) in cells_out[start * span..stop * span].iter_mut().zip(&merged.counts) {
+                    *dst = i64::try_from(src).map_err(|_| Error("merged cell exceeds int64".into()))?;
+                }
+            }
+            votes
         };
         for a in 0..options.configs.len() {
             for q in 0..(stop - start) {
@@ -921,21 +1055,26 @@ pub fn run_coordinator(options: &CoordinatorOptions) -> Result<CoordinatorReport
     if let Some(path) = &options.metrics_out {
         report.write(path)?;
     }
+    if let Some(path) = &options.cells_out {
+        write_npy_atomic(path, &Npy::from_array(&[query_rows, manifest.classes, width], ArrayRef::I64(&cells_out)))?;
+    }
     write_votes(&options.out, &out)?;
     Ok(report)
 }
 
-fn write_votes(path: &Path, votes: &Votes) -> Result<()> {
-    use std::io::Write;
-    // Publish atomically without replacing a concurrent run's output.
+fn write_npy_atomic(path: &Path, data: &Npy) -> Result<()> {
     let mut name = path.as_os_str().to_owned();
     name.push(format!(".{}.part", std::process::id()));
     let tmp = PathBuf::from(name);
     let mut f = fs::File::create_new(&tmp)?;
-    let data = Npy::from_array(&[votes.configs, votes.queries, votes.classes], ArrayRef::I64(&votes.data));
-    let result = f.write_all(&npy::to_bytes(&data)).and_then(|_| fs::hard_link(&tmp, path));
+    let result = f.write_all(&npy::to_bytes(data)).and_then(|_| fs::hard_link(&tmp, path));
     fs::remove_file(tmp)?;
     Ok(result?)
+}
+
+fn write_votes(path: &Path, votes: &Votes) -> Result<()> {
+    let data = Npy::from_array(&[votes.configs, votes.queries, votes.classes], ArrayRef::I64(&votes.data));
+    write_npy_atomic(path, &data)
 }
 
 pub fn run_direct(options: &DirectOptions) -> Result<()> {
@@ -944,14 +1083,23 @@ pub fn run_direct(options: &DirectOptions) -> Result<()> {
         return err(format!("{} already exists; refusing to overwrite", options.out.display()));
     }
     let load_start = Instant::now();
-    let reference = npy::read(&options.reference)?.to_matrix()?;
+    let reference = if options.backend == Backend::MantisBitmap { None } else { Some(npy::read(&options.reference)?.to_matrix()?) };
     let labels = npy::read(&options.labels)?.to_i64()?;
     let counts = npy::read(&options.counts)?.to_i64()?;
     if labels.iter().any(|&y| y < 0 || y >= u32::MAX as i64) { return err("invalid labels"); }
     let classes = options.classes.unwrap_or_else(|| labels.iter().max().map_or(1, |&m| m as usize + 1));
     validate_configs(&options.configs)?;
     let build = Instant::now();
-    let mut index = LocalIndex::build(reference, counts, labels, classes, options.backend)?;
+    let mut index = match reference {
+        Some(reference) => LocalIndex::build(reference, counts, labels, classes, options.backend)?,
+        None => {
+            let header = NpyRows::open(&options.reference)?;
+            let mut stem = options.out.as_os_str().to_owned();
+            stem.push(format!(".mantis-{}", std::process::id()));
+            LocalIndex::Mantis(build_mantis(&options.reference, &labels, &counts, classes, header.rows, header.cols,
+                &PathBuf::from(stem), options.mantis_mode)?)
+        }
+    };
     let build_ns = build.elapsed().as_nanos();
     let ready_ns = load_start.elapsed().as_nanos();
     let index_bytes = index.persistent_bytes();
@@ -983,6 +1131,12 @@ pub fn run_direct(options: &DirectOptions) -> Result<()> {
         }
         LocalIndex::Weighted(index) => {
             with_matrix!(&queries, |q| index.retrieve_many(q.slice_rows(start,stop), &options.configs))?
+        }
+        LocalIndex::Mantis(index) => {
+            let view = index.file.view();
+            let hist = with_matrix!(&queries, |q| view.histogram_kstop_batched(q.slice_rows(start,stop), &options.configs,
+                Some(&mut kstop_levels), MANTIS_BATCH))?;
+            hist.votes(&options.configs)?
         }
         };
         for a in 0..votes.configs {

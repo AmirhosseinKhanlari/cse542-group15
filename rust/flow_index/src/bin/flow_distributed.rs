@@ -3,12 +3,14 @@
 //!     flow_distributed stage --reference R.npy --labels L.npy --counts C.npy [--queries Q.npy]
 //!                            --out DIR --workers N [--seed N] [--copies N] [--run-id N]
 //!     flow_distributed worker --manifest DIR/manifest.txt --shard-root DIR --shard-id N
-//!                             --backend A|B|C|D|Ck|Dk|Bw [--listen 127.0.0.1:0] [--port-file FILE]
+//!                             --backend A|B|C|D|Ck|Dk|Bw|Mt [--listen 127.0.0.1:0] [--port-file FILE]
+//!                             [--mantis-mode heap|mmap]
 //!     flow_distributed coordinate --manifest DIR/manifest.txt [--shard-root DIR] [--queries Q.npy]
-//!                                 --endpoints ADDR,ADDR --backend A|B|C|D|Ck|Dk|Bw
-//!                                 --configs 1:5,128:5 --out VOTES.npy [--metrics-out FILE]
+//!                                 --endpoints ADDR,ADDR --backend A|B|C|D|Ck|Dk|Bw|Mt
+//!                                 --configs 1:5,128:5 --out VOTES.npy [--metrics-out FILE] [--cells-out CELLS.npy]
 //!     flow_distributed direct --reference R.npy --labels L.npy --counts C.npy --queries Q.npy
-//!                             --backend A|B|C|D|Ck|Dk|Bw --configs 1:5,128:5 --out VOTES.npy [--classes N]
+//!                             --backend A|B|C|D|Ck|Dk|Bw|Mt --configs 1:5,128:5 --out VOTES.npy [--classes N]
+//!                             [--mantis-mode heap|mmap]
 //!     flow_distributed compare --expected A.npy --actual B.npy
 //!
 //! Output files and staged directories must not exist. No command provisions AWS resources.
@@ -22,6 +24,7 @@ use flow_index::distributed::{
     run_coordinator, run_direct, run_worker, stage, Backend, CoordinatorOptions, DirectOptions, Limits, StageOptions,
     WorkerOptions,
 };
+use flow_index::mantis::Mode;
 use flow_index::npy;
 use flow_index::{Error, Result};
 
@@ -29,28 +32,32 @@ const USAGE: &str = "usage:
   flow_distributed stage --reference R.npy --labels L.npy --counts C.npy [--queries Q.npy]
                          --out DIR --workers N [--seed N] [--copies N] [--run-id N]
   flow_distributed worker --manifest DIR/manifest.txt --shard-root DIR --shard-id N
-                          --backend A|B|C|D|Ck|Dk|Bw [--listen 127.0.0.1:0] [--port-file FILE]
-                          [--read-timeout-ms N] [--write-timeout-ms N]
+                          --backend A|B|C|D|Ck|Dk|Bw|Mt [--listen 127.0.0.1:0] [--port-file FILE]
+                          [--read-timeout-ms N] [--write-timeout-ms N] [--mantis-mode heap|mmap]
   flow_distributed coordinate --manifest DIR/manifest.txt [--shard-root DIR] [--queries Q.npy]
-                              --endpoints ADDR,ADDR --backend A|B|C|D|Ck|Dk|Bw
-                              --configs 1:5,128:5 --out VOTES.npy [--metrics-out FILE]
+                              --endpoints ADDR,ADDR --backend A|B|C|D|Ck|Dk|Bw|Mt
+                              --configs 1:5,128:5 --out VOTES.npy [--metrics-out FILE] [--cells-out CELLS.npy]
                               [--batch-size N] [--connect-timeout-ms N] [--read-timeout-ms N]
                               [--write-timeout-ms N]
   flow_distributed direct --reference R.npy --labels L.npy --counts C.npy --queries Q.npy
-                          --backend A|B|C|D|Ck|Dk|Bw --configs 1:5,128:5 --out VOTES.npy [--classes N]
+                          --backend A|B|C|D|Ck|Dk|Bw|Mt --configs 1:5,128:5 --out VOTES.npy [--classes N]
+                          [--mantis-mode heap|mmap]
   flow_distributed compare --expected A.npy --actual B.npy
 
 Limits: --max-payload BYTES, --max-batch N and --max-frame BYTES are accepted by worker/coordinate.
 Backends: A packed partition (TOP1), B packed histogram (HST1), C bitmap histogram (HST1),
 D Mantis-inspired color bitmap histogram (HST1). Experimental: Ck / Dk = C / D with k-aware
-extraction (vote-sufficient HST1), Bw = B over distinct vectors with per-class multiplicities (HST1).";
+extraction (vote-sufficient HST1), Bw = B over distinct vectors with per-class multiplicities (HST1),
+Mt = Mantis plain-bitmap index file (mantis::IndexFile, Plain layout, token groups) built by the worker from its
+staged shard, k-stop cells sent as the same vote-sufficient HST1 frame as Ck.
+--cells-out (HST1 backends) also writes the merged class-by-distance cells, exact up to each sent configuration's cutoff.";
 
 fn options(command: &str, args: &[String]) -> Result<HashMap<String, String>> {
     let allowed = match command {
         "stage" => "reference labels counts queries out workers seed copies run-id",
-        "worker" => "manifest shard-root shard-id backend listen port-file read-timeout-ms write-timeout-ms max-payload max-batch max-frame",
-        "coordinate" => "manifest shard-root queries endpoints backend configs out metrics-out batch-size connect-timeout-ms read-timeout-ms write-timeout-ms max-payload max-batch max-frame",
-        "direct" => "reference labels counts queries backend configs out classes metrics-out batch-size",
+        "worker" => "manifest shard-root shard-id backend listen port-file read-timeout-ms write-timeout-ms max-payload max-batch max-frame mantis-mode",
+        "coordinate" => "manifest shard-root queries endpoints backend configs out metrics-out cells-out batch-size connect-timeout-ms read-timeout-ms write-timeout-ms max-payload max-batch max-frame",
+        "direct" => "reference labels counts queries backend configs out classes metrics-out batch-size mantis-mode",
         "compare" => "expected actual",
         _ => return Err(Error(USAGE.into())),
     };
@@ -106,6 +113,14 @@ fn limits(opts: &HashMap<String, String>) -> Result<Limits> {
 
 fn backend(opts: &HashMap<String, String>) -> Result<Backend> {
     Backend::parse(required(opts, "backend")?)
+}
+
+fn mantis_mode(opts: &HashMap<String, String>) -> Result<Mode> {
+    match opts.get("mantis-mode").map(String::as_str) {
+        None | Some("heap") => Ok(Mode::Heap),
+        Some("mmap") => Ok(Mode::Mmap),
+        Some(other) => Err(Error(format!("--mantis-mode must be heap or mmap, got {other}"))),
+    }
 }
 
 fn configs(opts: &HashMap<String, String>) -> Result<Vec<(i64, i64)>> {
@@ -173,6 +188,7 @@ fn worker_command(opts: &HashMap<String, String>) -> Result<()> {
         limits: limits(opts)?,
         read_timeout: duration(opts, "read-timeout-ms", 30_000)?,
         write_timeout: duration(opts, "write-timeout-ms", 30_000)?,
+        mantis_mode: mantis_mode(opts)?,
     };
     run_worker(&options)
 }
@@ -194,6 +210,7 @@ fn coordinate_command(opts: &HashMap<String, String>) -> Result<()> {
         configs: configs(opts)?,
         out: PathBuf::from(required(opts, "out")?),
         metrics_out: opts.get("metrics-out").map(PathBuf::from),
+        cells_out: opts.get("cells-out").map(PathBuf::from),
         batch_size: number(opts, "batch-size", 200usize)?,
         limits: limits(opts)?,
         connect_timeout: duration(opts, "connect-timeout-ms", 30_000)?,
@@ -225,6 +242,7 @@ fn direct_command(opts: &HashMap<String, String>) -> Result<()> {
         classes: opts.get("classes").map(|value| value.parse().map_err(|_| Error("--classes is invalid".into()))).transpose()?,
         configs: configs(opts)?,
         out: PathBuf::from(required(opts, "out")?),
+        mantis_mode: mantis_mode(opts)?,
     };
     run_direct(&options)?;
     println!("direct votes -> {}", options.out.display());

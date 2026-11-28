@@ -80,6 +80,13 @@ otherwise global class IDs are `0..=max(source_labels)`.
 
 ### Local verification
 
+The `Mt` / `mantis-bitmap` backend builds a temporary Plain/Tokens file per physical shard; workers and
+`direct` accept `--mantis-mode heap|mmap` (default heap). It transmits the same k-stop HST1 summaries as Ck.
+For an HST1 `coordinate` run, add `--cells-out NEW.npy` to export int64 `[query,class,distance]`; under k-stop
+only the prefix through each requested global cutoff is guaranteed complete. Use `(1,features)` for global
+d1 and nearest ties. See the [ownership and reduction proof](../../experiments/aws-mantis-integration/ARCHITECTURE.md)
+and the [A/B runbook](../../experiments/aws-mantis-integration/IMPLEMENTATION-PLAN.md).
+
 From the repo root, with Rust/Cargo and the project's Python dependencies
 (including `numpy` and `psutil`) installed:
 
@@ -88,6 +95,7 @@ cargo test --locked --manifest-path rust/flow_index/Cargo.toml
 cargo test --locked --release --manifest-path rust/flow_index/Cargo.toml
 cargo build --locked --release --manifest-path rust/flow_index/Cargo.toml
 python3 -m unittest discover -s tests -p test_rust_distributed.py
+python3 -m unittest discover -s tests -p test_rust_distributed_mantis.py
 python3 -m unittest discover -s tests
 python3 drift_detection/test_drift_psi.py
 ```
