@@ -10,7 +10,7 @@ The question is whether exact historical similarity to **other applications** ad
 - **Protocol** (frozen before any held-out label was examined): [docs/plans/offline-historical-similarity.md](../../docs/plans/offline-historical-similarity.md).
 - **Implementation details:** [IMPLEMENTATION.md](IMPLEMENTATION.md).
 - **Results:** [RESULTS.md](RESULTS.md).
-- **Next (approved once, not run):** [external exploratory check protocol (draft)](EXTERNAL-CHECK-PROTOCOL.md).
+- **Completed follow-up:** [recording-session overlap report](evidence/freeze_20261128/session_overlap.md). The [detector-calibration check](EXTERNAL-CHECK-PROTOCOL.md) is proposed future work.
 
 ## Layout
 
@@ -48,15 +48,19 @@ python experiments/android-historical-similarity/scripts/systems.py --data $D --
 
 Use a new output directory for each run (`run_pilot.py` resumes in an existing one only when its settings match).
 
-### Training-only external-check freeze (Stage 1)
+### Recording-session overlap (metadata only)
+
+The session clock file is in commit `f86f66c8228a59be8337b2eebae0e6d0836b95e4` on `origin/data-cleaning-v2`, outside this branch's ancestry. On a fresh clone, fetch the branch without changing the checked-out tree:
 
 ```sh
-# Use the verified pilot's folds/ and the original BaselineClassifier, not a refit.
-E=experiments/android-historical-similarity
-F=$HOME/data/android-hsim/freeze_NEW
-python "$E/scripts/session_overlap.py" --out "$F/session"
-python "$E/scripts/freeze_external.py" --data "$D" --rust-bin "$B" \
-    --rf /path/to/results/app_disjoint.joblib --pilot "$HOME/data/android-hsim/pilot_20261128" --out "$F"
+git fetch https://github.com/AmirhosseinKhanlari/cse542-group15.git refs/heads/data-cleaning-v2
+git show f86f66c8228a59be8337b2eebae0e6d0836b95e4:data-cleaning/output/per_app_summary.csv | shasum -a 256
+# 3b8d53098b95f8a493597e272c3c5b2c780b598442fb3600871211e5b5740f30
 ```
 
-The freeze checks the original fold hashes and training membership, recomputes the nested pilot, then fits the existing combiners on the pooled outer rows. `artifacts/` contains the two plain bitmap indices and bounds, ordered training IDs/labels, quantizer, W=120 mask, models, shuffles and pilot summary. Paths in `freeze_manifest.json` are relative to the freeze directory. A partial run has no manifest; use a fresh directory for a retry. The separate external evaluation requires owner review and explicit approval.
+```sh
+E=experiments/android-historical-similarity
+python "$E/scripts/session_overlap.py" --out "$HOME/data/android-hsim/session_NEW"
+```
+
+The session analysis needs only the timestamp summary, group metadata and original pilot fold assignments. It does not use the RF, flow parquet or pilot score arrays.

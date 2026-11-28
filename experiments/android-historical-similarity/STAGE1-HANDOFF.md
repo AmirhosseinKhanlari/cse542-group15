@@ -1,7 +1,6 @@
 # Stage 1 handoff (2026-11-28): training-only freeze for the external check
 
-Paste the prompt below into a fresh Claude Code session started in
-`/Users/kalvinliang/projects/cse542/cesnet-tls22-worktree`.
+**Archived; do not execute this prompt.** The owner deferred the external check. The completed follow-up is the [session-overlap report](evidence/freeze_20261128/session_overlap.md); the historical prompt below is superseded by the [current status](EXTERNAL-CHECK-PROTOCOL.md).
 
 ```text
 You are continuing Stage 1 of the Android historical-similarity external check. Work only in this worktree,

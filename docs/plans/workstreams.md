@@ -1,4 +1,4 @@
-# Workstreams and implementation prompts (proposed 2026-11-28; none started)
+# Workstreams and implementation prompts (2026-11-28)
 
 Priorities and rationale: [research-roadmap.md](research-roadmap.md). Git sequence: [upstream-integration-plan.md](upstream-integration-plan.md).
 
@@ -13,7 +13,7 @@ Priorities and rationale: [research-roadmap.md](research-roadmap.md). Git sequen
 W0 Git consolidation (sync → PR0 → PR1 → PR2 → PR3 docs)
  │   (repository housekeeping; every workstream branches from main once W0 lands,
  │    or from the listed SHA before that)
- ├─> WC Android external check   (needs M4-M mantis_bench: base 200163d)
+ ├─> WC Android external check   (deferred; session-overlap report complete)
  ├─> WR Retrieval measurement    (E-A1 head-to-head, E-A2 profiling: base 6a320ca)
  │     WC and WR share rust/flow_index/src/{mantis,rrr}.rs: WC must not edit Rust;
  │     WR must keep the on-disk format and app_max_batched unchanged
@@ -23,10 +23,10 @@ W0 Git consolidation (sync → PR0 → PR1 → PR2 → PR3 docs)
 
 **Shared data:**
 - WB, WC and WR all read training-group flows.
-- Detector-calibration labels: used by WB recalibration; read once by WC for its external check.
+- Detector-calibration labels: used by WB recalibration. WC has no approved external evaluation.
 - v3 replay: WB workload only.
 
-**Independence:** WA, WB, WC and WR can proceed in parallel in separate worktrees. WB's E-B2 waits for E-B1. WR's decoder work (H-B2) waits for E-A2.
+**Independence:** WA, WB and WR can proceed in parallel in separate worktrees. WB's E-B2 waits for E-B1. WR's decoder work (H-B2) waits for E-A2.
 
 | | WA AWS | WB Adaptive | WC Android | WR Retrieval |
 | --- | --- | --- | --- | --- |
@@ -39,7 +39,9 @@ W0 Git consolidation (sync → PR0 → PR1 → PR2 → PR3 docs)
 
 ---
 
-## Prompt WC: Android external exploratory check (local; approved once)
+## Archived prompt WC: Android external exploratory check (deferred)
+
+The [metadata-only session analysis](../../experiments/android-historical-similarity/evidence/freeze_20261128/session_overlap.md) is complete. The remaining prompt is a historical proposal, not authorization to freeze or run an evaluation.
 
 ```text
 Context: repository cse542 at upstream branch experiment/offline-historical-similarity (200163d). Create

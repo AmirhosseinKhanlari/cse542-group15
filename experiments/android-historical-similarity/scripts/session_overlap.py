@@ -23,7 +23,8 @@ PILOT = Path(__file__).resolve().parents[1] / 'evidence/pilot_20261128/manifest.
 
 
 def nearest_same_family(queries, refs, times):
-    """Per adware query: (same calendar day as a same-family ref?, hours to the nearest same-family ref)."""
+    """For queries with a same-family reference: same written date, minimum interval gap
+    under AM/PM placements, and minimum written start-to-start difference (both in hours)."""
     out = []
     for q, fam in queries:
         cand = [r for r, f in refs if f == fam]
@@ -99,18 +100,50 @@ def main():
             'pilot': window_table(train, lambda q: [r for r in train if fold[r] != fold[q]], labels, fams, times, W),
             'detector_calibration': window_table(detcal, lambda q: train, labels, fams, times, W)}
     (out / 'session_overlap.json').write_text(json.dumps(rep, indent=1))
-    lines = ['| Population | Adware with same-family ref | Same calendar day | Median h (nearest start) | Quartiles (linear) |', '|---|---:|---:|---:|---|']
+    report = render_report(rep)
+    (out / 'session_overlap.md').write_text(report)
+    print(report, end='')
+
+
+def render_report(rep):
+    """Render the saved aggregate tables; no capture records are needed at this step."""
+    lines = [
+        '# Recording-session overlap in the Android pilot',
+        '',
+        'The pilot compares each held-out capture with references in the other outer folds. '
+        'The detector-calibration and replay rows describe capture metadata relative to the training apps. '
+        'No flows or predictions enter these tables.',
+        '',
+        '## Recording dates and nearest starts',
+        '',
+        'Among adware captures with a same-family reference, the gap is the minimum absolute '
+        'difference between written start times (date plus time modulo 12 h). It is not elapsed time '
+        'between sessions. Replay is shown for context only.',
+        '',
+        '| Population | Adware with same-family ref | Same calendar day | Median h (nearest start) | Quartiles (linear) |',
+        '|---|---:|---:|---:|---|',
+    ]
     for k, v in rep['same_day'].items():
         lines.append(f"| {k} | {v['adware_with_same_family_ref']} | {v['same_calendar_day']} | {v['median_hours_nearest_start']:.2f} | "
                      + ' / '.join(f'{x:.2f}' for x in v['quartiles_hours_nearest_start_linear']) + ' |')
-    lines += ['', '| W | Population | Same-family left mean (min-max) | Zero left | Excl. per adware q (ad/ben) | Excl. per benign q (ad/ben) |', '|---|---|---|---:|---|---|']
+    lines += ['', '## Reference availability under time-window exclusion', '',
+              'W is measured between capture intervals: exclude a reference if **any** possible AM/PM '
+              'placement is within W minutes. `none` keeps all references; `0min` excludes overlapping '
+              'or touching intervals. The last two columns count excluded adware / benign references per query.',
+              '', '| W | Population | Same-family left mean (min-max) | Zero left | Excl. per adware q (ad/ben) | Excl. per benign q (ad/ben) |', '|---|---|---|---:|---|---|']
     for key, d in rep['windows'].items():
         for pop, v in d.items():
             lines.append(f"| {key} | {pop} | {v['same_family_left_mean']:.2f} ({v['same_family_left_min']}-{v['same_family_left_max']}) | "
                          f"{v['adware_queries_zero_left']}/{v['adware_queries']} | {v['adware_query_excluded_adware_mean']:.2f} / "
                          f"{v['adware_query_excluded_benign_mean']:.2f} | {v['benign_query_excluded_adware_mean']:.3f} / {v['benign_query_excluded_benign_mean']:.2f} |")
-    (out / 'session_overlap.md').write_text('\n'.join(lines) + '\n')
-    print('\n'.join(lines))
+    lines += ['', '## Interpretation', '',
+              'Same-family captures often share a recording date. A two-hour exclusion removes nearby '
+              'references, but captures from one recording stream can be farther apart. No device or '
+              'session ID establishes whether the remaining references are independent. The pilot therefore '
+              'cannot separate family behaviour from recording conditions. These counts do not measure a change '
+              'in predictive performance.', '',
+              f"Clock-corrected capture summary: `{rep['times_source']}`; SHA-256 `{rep['times_sha256']}`."]
+    return '\n'.join(lines) + '\n'
 
 
 if __name__ == '__main__':

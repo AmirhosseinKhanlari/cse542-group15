@@ -247,7 +247,7 @@ Maxima and valid counts are identical in both variants.
 - **What a full OOF would and wouldn't fix:** it removes flow-sampling noise, but the CIs above come from resampling **apps**, and a full OOF adds no apps. With 32 adware apps, the app-level uncertainty would stay about where it is.
 - **The pilot signal:** a statistically real but small calibration gain from lift (permutation p = 0.010, consistent across folds). It is not robust to the size-bias control, and its ranking gain is not significant. There is also a small ranking gain from global similarity.
 - **What would reduce the uncertainty:** more independent adware apps.
-- **Decided next step (2026-11-28):** one disclosed exploratory check on the detector-calibration group (450 captures, 25 adware, same 9 families), after a training-only freeze and owner review; no pooling into cross-fitting, and v3 replay is not used for this question. See [EXTERNAL-CHECK-PROTOCOL.md](EXTERNAL-CHECK-PROTOCOL.md). *(Earlier options, superseded: pooling the detector-calibration group into cross-fitting, or one supplementary v3-replay evaluation.)*
+- **Completed follow-up:** [recording-session overlap](evidence/freeze_20261128/session_overlap.md), measured from capture metadata. The analysis does not change the pilot's scores, cap or per-fold thresholds. The [proposed detector-calibration evaluation](EXTERNAL-CHECK-PROTOCOL.md) is deferred.
 - **Not justified by this evidence:** more retrieval engineering. Retrieval is already about 2% of the memory and minutes of time.
 
 ## What this does not show
