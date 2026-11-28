@@ -2,7 +2,9 @@
 //! scalar oracle: direct bin comparisons, a full sort of eligible distances and per-class counting.
 //! The oracle shares no code with any index.
 
-use flow_index::{BitmapKnnIndex, Histogram, KnnIndex, Matrix, Method, RetrievalStats, WeightedKnnIndex};
+use flow_index::{BitmapKnnIndex, Histogram, KnnIndex, Matrix, Method, RetrievalStats, WeightedKnnIndex, WeightedLayout};
+
+const LAYOUTS: [WeightedLayout; 2] = [WeightedLayout::Pairs, WeightedLayout::Vectors];
 
 struct Rng(u64);
 
@@ -119,10 +121,12 @@ fn kstop_and_weighted_votes_equal_the_scalar_oracle() {
                 assert_eq!(got, expected[a * block..(a + 1) * block], "kstop trial {trial} config {cfg:?}");
             }
         }
-        let weighted = WeightedKnnIndex::new(reference.view(), &case.counts, &case.labels, classes).unwrap();
-        assert_eq!(weighted.rows(), n);
-        assert!(weighted.distinct_rows() <= n && weighted.distinct_pairs() <= n);
-        assert_eq!(weighted.retrieve_many(queries.view(), &all).unwrap().data, expected, "weighted trial {trial}");
+        for layout in LAYOUTS {
+            let weighted = WeightedKnnIndex::with_layout(reference.view(), &case.counts, &case.labels, classes, layout).unwrap();
+            assert_eq!(weighted.rows(), n);
+            assert!(weighted.distinct_rows() <= n && weighted.distinct_pairs() <= n);
+            assert_eq!(weighted.retrieve_many(queries.view(), &all).unwrap().data, expected, "weighted {layout:?} trial {trial}");
+        }
     }
 }
 
@@ -137,15 +141,18 @@ fn weighted_cells_equal_unweighted_packed_cells() {
         let reference = Case::matrix(&case.reference, d);
         let queries = Case::matrix(&case.queries, d);
         let mut packed = KnnIndex::new(reference.view(), &case.counts, &case.labels, Some(classes as u64), 3, 64, 10).unwrap();
-        let weighted = WeightedKnnIndex::new(reference.view(), &case.counts, &case.labels, classes).unwrap();
-        for radius in [0usize, 1, d / 2, d] {
-            let expected = packed.histogram(queries.view(), Some(radius as i64)).unwrap();
-            assert_eq!(weighted.histogram(queries.view(), radius).unwrap(), expected, "trial {trial} radius {radius}");
-        }
         let distinct: std::collections::HashSet<&Vec<i16>> = case.reference.iter().collect();
         let pairs: std::collections::HashSet<(&Vec<i16>, i64)> = case.reference.iter().zip(case.labels.iter().copied()).collect();
-        assert_eq!(weighted.distinct_rows(), distinct.len());
-        assert_eq!(weighted.distinct_pairs(), pairs.len());
+        for layout in LAYOUTS {
+            let weighted = WeightedKnnIndex::with_layout(reference.view(), &case.counts, &case.labels, classes, layout).unwrap();
+            for radius in [0usize, 1, d / 2, d] {
+                let expected = packed.histogram(queries.view(), Some(radius as i64)).unwrap();
+                assert_eq!(weighted.histogram(queries.view(), radius).unwrap(), expected, "{layout:?} trial {trial} radius {radius}");
+            }
+            let scanned = if layout == WeightedLayout::Pairs { pairs.len() } else { distinct.len() };
+            assert_eq!(weighted.distinct_rows(), scanned);
+            assert_eq!(weighted.distinct_pairs(), pairs.len());
+        }
     }
 }
 
@@ -175,7 +182,8 @@ fn summed_shard_summaries_stay_exact() {
                 let part = reference.view().slice_rows(a, b);
                 let shard = BitmapKnnIndex::new(part, &case.counts, &case.labels[a..b], classes, color).unwrap();
                 kstop.add(&shard.histogram_kstop(queries.view(), &all, None).unwrap()).unwrap();
-                let shard = WeightedKnnIndex::new(part, &case.counts, &case.labels[a..b], classes).unwrap();
+                let layout = LAYOUTS[usize::from(color)];
+                let shard = WeightedKnnIndex::with_layout(part, &case.counts, &case.labels[a..b], classes, layout).unwrap();
                 weighted.add(&shard.histogram(queries.view(), radius).unwrap()).unwrap();
             }
             assert_eq!(kstop.votes(&all).unwrap().data, expected, "kstop shards trial {trial}");

@@ -29,7 +29,7 @@ use std::time::{Duration, Instant};
 use flow_index::npy::{self, Npy};
 use flow_index::{
     contiguous_shards, with_matrix, AnyIndex, ArrayRef, Bin, BitmapKnnIndex, Error, KnnIndex, MatrixRef, Method, Params, Result,
-    RetrievalStats, Shard, Votes, WeightedKnnIndex,
+    RetrievalStats, Shard, Votes, WeightedKnnIndex, WeightedLayout,
 };
 
 // ------------------------------------------------------------------------------- counting allocator
@@ -97,7 +97,7 @@ fn heap(bytes: usize) -> i64 {
 // ------------------------------------------------------------------------------------- kNN arms
 
 /// The native kNN arms by name. `*-kstop` and `weighted-histogram` are the opt-in experimental arms.
-const KNN_METHODS: [&str; 7] = [
+const KNN_METHODS: [&str; 8] = [
     "histogram",
     "partition",
     "bitmap-histogram",
@@ -105,6 +105,7 @@ const KNN_METHODS: [&str; 7] = [
     "bitmap-histogram-kstop",
     "color-bitmap-histogram-kstop",
     "weighted-histogram",
+    "weighted-histogram-vectors",
 ];
 
 enum KnnArm {
@@ -125,6 +126,9 @@ impl KnnArm {
             "bitmap-histogram-kstop" => KnnArm::Bitmap(BitmapKnnIndex::new(r, counts, labels, 2, false)?, true),
             "color-bitmap-histogram-kstop" => KnnArm::Bitmap(BitmapKnnIndex::new(r, counts, labels, 2, true)?, true),
             "weighted-histogram" => KnnArm::Weighted(WeightedKnnIndex::new(r, counts, labels, 2)?),
+            "weighted-histogram-vectors" => {
+                KnnArm::Weighted(WeightedKnnIndex::with_layout(r, counts, labels, 2, WeightedLayout::Vectors)?)
+            }
             _ => return Err(Error(format!("unknown kNN method {method} (one of {})", KNN_METHODS.join(", ")))),
         })
     }

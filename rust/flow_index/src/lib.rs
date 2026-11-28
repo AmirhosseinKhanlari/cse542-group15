@@ -38,7 +38,7 @@ pub use knn::{
 };
 pub use matrix::{Bin, Matrix, MatrixRef};
 pub use methods::{AnyIndex, Params, METHODS};
-pub use weighted_knn::WeightedKnnIndex;
+pub use weighted_knn::{Layout as WeightedLayout, WeightedKnnIndex};
 pub use partition::{
     canonical_summary, merge_summaries, refine_partition_direct, refine_partition_word, summarize_partition,
     PartitionSummary, Strategy,
