@@ -495,6 +495,16 @@ class DeploymentTest(TmpCase):
         self.assertEqual(jobs[b]['state'], p.FAILED)                # failures are not imported: rerun, recorded
         self.assertEqual(second.plan_terminal(entry2)['status'], 'completed')
         self.assertEqual(len(second.store.get_json(p.TERMINAL)['plans']), 2)
+        # Results measured on other hardware are never imported.
+        third = Deployment(self.tmp / 'r3', self.repo)
+        third.store.put_json(p.DEPLOYMENT, {**third.store.get_json(p.DEPLOYMENT),
+                                            'workers': [{'id': 'w1', 'instance_type': 'c7i.4xlarge'}]})
+        entry3, plan3 = third.submit(submission(self.tmp, [group('a', 'ok')], name='otherhw',
+                                                resume_from=[str(first.store.root)]))
+        third.run()
+        a3 = plan3['jobs'][0]['job_id']
+        self.assertEqual(third.plan_terminal(entry3)['jobs'][a3]['state'], p.VERIFIED)   # re-executed
+        self.assertTrue(third.store.list(f'attempts/{a3}/'))
         # A plan cannot carry deployment settings, so it cannot extend the deadline.
         with self.assertRaises(plan_mod.PlanError):
             submission_path = submission(self.tmp, [group('d', 'ok')], name='x', settings={'max_runtime_seconds': 1e9})
