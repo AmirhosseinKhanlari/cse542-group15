@@ -196,7 +196,10 @@ class S3Store(Store):
             Path(tmp).unlink(missing_ok=True)
 
     def list(self, prefix=''):
-        full = self._key(prefix) if prefix else (self.prefix + '/' if self.prefix else '')
+        if prefix and (prefix.startswith('/') or '..' in prefix.split('/')):
+            raise ValueError(f'unsafe list prefix {prefix!r}')
+        base = self.prefix + '/' if self.prefix else ''
+        full = base + prefix
         strip = len(self.prefix) + 1 if self.prefix else 0
         keys = []
         for page in self.client.get_paginator('list_objects_v2').paginate(Bucket=self.bucket, Prefix=full):

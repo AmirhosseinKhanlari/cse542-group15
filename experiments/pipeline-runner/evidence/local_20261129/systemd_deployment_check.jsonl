@@ -1,0 +1,5 @@
+{"cell": "good", "state": "verified", "backend": "systemd", "termination": "exited", "peak_mib": 10.9765625, "peak_source": "cgroup memory.peak (exact, job unit)", "cpuset": "0-5", "cpu_limit": "100000 100000"}
+{"cell": "big", "state": "oom", "backend": "systemd", "termination": "oom", "peak_mib": 200.0, "peak_source": "cgroup memory.peak (exact, job unit)", "cpuset": "0-5", "cpu_limit": "100000 100000"}
+{"cell": "slow", "state": "timeout", "backend": "systemd", "termination": "timeout", "peak_mib": 10.91796875, "peak_source": "cgroup memory.peak (exact, job unit)", "cpuset": "0-5", "cpu_limit": "100000 100000"}
+{"cell": "quota", "state": "verified", "backend": "systemd", "termination": "exited", "peak_mib": 60.85546875, "peak_source": "cgroup memory.peak (exact, job unit)", "cpuset": "0", "cpu_limit": "50000 100000"}
+{"terminal": "completed_with_failures", "byes": ["workers/w1/bye.json"], "dir": "/var/tmp/cse542-systemd-e2e-sjo2z3vf"}

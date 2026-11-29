@@ -1,0 +1,5 @@
+{"date": "2026-11-29", "store": "s3://cse542-g15/results/pipeline_runner/_rehearsal-20261129T204854Z",
+ "what": "toy deployment (coordinator + 1 worker on the Mac, command jobs) against real S3 through boto3: conditional writes (If-None-Match), checksummed uploads, listings, verification, collect --full",
+ "result": {"terminal": "completed_with_failures", "states": {"bad": "failed", "good": "verified", "slow": "timeout"}, "collect_ok": true, "objects": 50},
+ "found_and_fixed": "S3Store.list rejected prefixes ending in '/' (LocalStore did not validate prefixes); the first rehearsal (_rehearsal-20261129T204833Z, 2 objects) stopped on it",
+ "not_established": "EC2 bootstrap, instance profile credentials, systemd on EC2, expiry delivery, termination"}

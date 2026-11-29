@@ -163,6 +163,15 @@ class StoreTest(TmpCase):
             def __init__(self):
                 self.objects, self.calls = {}, []
 
+            def get_paginator(self, name):
+                fake = self
+
+                class Pages:
+                    def paginate(self, Bucket, Prefix):
+                        fake.calls.append({'list': Prefix})
+                        yield {'Contents': [{'Key': k} for k in sorted(fake.objects) if k.startswith(Prefix)]}
+                return Pages()
+
             def put_object(self, **kw):
                 self.calls.append(kw)
                 if kw.get('IfNoneMatch') == '*' and kw['Key'] in self.objects:
@@ -178,6 +187,11 @@ class StoreTest(TmpCase):
         import base64
         import hashlib
         self.assertEqual(fake.calls[0]['ChecksumSHA256'], base64.b64encode(hashlib.sha256(b'abc').digest()).decode())
+        store.put('queue/000001.json', b'{}')
+        self.assertEqual(store.list('queue/'), ['queue/000001.json'])          # prefixes end with '/'
+        self.assertEqual(store.list(''), ['queue/000001.json', 'x.json'])
+        with self.assertRaises(ValueError):
+            store.list('../other/')
 
 
 class PlanTest(TmpCase):

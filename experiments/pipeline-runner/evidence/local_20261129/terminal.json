@@ -1,0 +1,85 @@
+{
+ "counts": {
+  "oom": 1,
+  "refused": 2,
+  "verified": 7
+ },
+ "finalized_at": "2026-11-29T20:50:25.111566Z",
+ "jobs": {
+  "B0-4cf78b51629c.e1868d8028": {
+   "attempt": 1,
+   "expectation_met": true,
+   "imported_from": null,
+   "state": "verified",
+   "verdict_key": "verdicts/B0-4cf78b51629c.e1868d8028/1.json"
+  },
+  "B0-7ede70af618c.0f0515f025": {
+   "attempt": 1,
+   "expectation_met": true,
+   "imported_from": null,
+   "state": "oom",
+   "verdict_key": "verdicts/B0-7ede70af618c.0f0515f025/1.json"
+  },
+  "B0-7ede70af618c.b39759eef7": {
+   "attempt": 1,
+   "expectation_met": true,
+   "imported_from": null,
+   "state": "verified",
+   "verdict_key": "verdicts/B0-7ede70af618c.b39759eef7/1.json"
+  },
+  "B1-159378810f7c.f36a36abf5": {
+   "attempt": 1,
+   "expectation_met": true,
+   "imported_from": null,
+   "state": "verified",
+   "verdict_key": "verdicts/B1-159378810f7c.f36a36abf5/1.json"
+  },
+  "B1-c4ba56c4bbd4.af6f111a6f": {
+   "attempt": 1,
+   "expectation_met": true,
+   "imported_from": null,
+   "state": "verified",
+   "verdict_key": "verdicts/B1-c4ba56c4bbd4.af6f111a6f/1.json"
+  },
+  "B1k-416ace8c7f62.b5aba0b636": {
+   "attempt": 1,
+   "expectation_met": true,
+   "imported_from": null,
+   "state": "refused",
+   "verdict_key": "verdicts/B1k-416ace8c7f62.b5aba0b636/1.json"
+  },
+  "B1k-f40cea515e0e.a9328ec2be": {
+   "attempt": 1,
+   "expectation_met": true,
+   "imported_from": null,
+   "state": "refused",
+   "verdict_key": "verdicts/B1k-f40cea515e0e.a9328ec2be/1.json"
+  },
+  "B2r-e05431e6b2bf.ab79606bfb": {
+   "attempt": 1,
+   "expectation_met": true,
+   "imported_from": null,
+   "state": "verified",
+   "verdict_key": "verdicts/B2r-e05431e6b2bf.ab79606bfb/1.json"
+  },
+  "B3-9b337484351c.64b9019c1c": {
+   "attempt": 1,
+   "expectation_met": true,
+   "imported_from": null,
+   "state": "verified",
+   "verdict_key": "verdicts/B3-9b337484351c.64b9019c1c/1.json"
+  },
+  "B4-4fcb901577b8.187b29c16c": {
+   "attempt": 1,
+   "expectation_met": true,
+   "imported_from": null,
+   "state": "verified",
+   "verdict_key": "verdicts/B4-4fcb901577b8.187b29c16c/1.json"
+  }
+ },
+ "manifest_sha256": "ea6f5ee0037368fc3e3ec31bbba73c96d2186f61546aed21a1e4391916bad92d",
+ "plan_sha256": "c7f842598d984371033f39365a0d6413b0500869df2d48cd0b4dad54698d4050",
+ "reason": "all jobs terminal",
+ "schema": "cse542.runner/1",
+ "status": "completed"
+}

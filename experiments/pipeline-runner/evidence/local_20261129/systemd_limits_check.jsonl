@@ -1,0 +1,6 @@
+{"check": "known allocation 200 MiB: exact cgroup peak", "ok": true, "peak_mib": 210.1484375, "source": "cgroup memory.peak (exact, job unit)", "anon_end": 6623232}
+{"check": "busy loop ~2 s CPU, idle ~0", "ok": true, "busy_cpu": 1.981119, "idle_cpu": 0.016904, "user_usec": 1975154}
+{"check": "CPUQuota 25% throttles a busy loop", "ok": true, "throttled_usec": 1555380, "nr_throttled": 21, "cpu": 0.51723}
+{"check": "OOM of a child is recorded; the job is classified oom; wrapper survives", "ok": true, "oom_kills": 1, "events": {"high": 0, "low": 0, "max": 50, "oom": 1, "oom_group_kill": 0, "oom_kill": 1}, "exit_code": 0, "peak_mib": 256.0}
+{"check": "RuntimeMaxSec gives timeout", "ok": true, "wall": 2.2146750789979706, "result": "timeout"}
+{"check": "cgroup io.stat sees fsync-ed writes", "ok": true, "wbytes": 67108864, "host_steal": 0.0}
