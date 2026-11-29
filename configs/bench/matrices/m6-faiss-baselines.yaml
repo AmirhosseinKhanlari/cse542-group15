@@ -1,0 +1,20 @@
+# Baseline of m6-faiss (same session, results root): R0 = retrieval removed (the B1 component set).
+schema_version: 1
+name: m6-faiss-baselines
+family: retrieval_backend
+base: configs/bench/b0-category-100k.yaml
+arms: [R0]
+set:
+  purpose: engineering
+  artifacts: {root: results/bench/artifacts-linux}
+  retrieval: {configs: [[1, null], [10, null]], exactness_queries: 64}
+  execution:
+    executor: container
+    cpus: 5
+    python: ~/data/pipeline-ablation/env/linux-py312/bin/python
+    container: {image: python:3.12-slim-bookworm}
+axes:
+  workload.spec: [configs/workloads/cesnet-s0-100k.yaml, configs/workloads/cesnet-s0-400k-b500.yaml,
+                  configs/workloads/cesnet-s0-400k-b5000.yaml]
+  run.repeat: [0, 1, 2]
+results: results/bench/m6-faiss

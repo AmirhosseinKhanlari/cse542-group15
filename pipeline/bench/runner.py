@@ -374,7 +374,12 @@ def assemble(cell, phases, state, executor, error=None, workload_dir=None):
                         'cgroup_note': 'container-wide, includes page cache of files read (e.g. the raw HDF5); '
                                        'not process memory'}
                        if online else rec.unavailable('online phase did not complete')),
-            'retrieval': na_b0,
+            'retrieval': (({'persistent_bytes': online['retrieval']['backend'].get('persistent_bytes'),
+                            'definition': 'logical bytes of the backend index (FAISS codes + labels); in the online '
+                                          'process, so included in its peak; never added to it'})
+                          if online and online.get('retrieval') else
+                          (na_b0 if not cell['components']['retrieval']['enabled']
+                           else rec.unavailable('online phase did not complete'))),
             'retraining': (({k: online['adaptation']['summary'][k] for k in ('peak_update_rss_bytes',
                                                                              'max_training_matrix_bytes')}
                             | {'candidate_model_pickle_bytes_max': max(
@@ -409,7 +414,9 @@ def assemble(cell, phases, state, executor, error=None, workload_dir=None):
                                             rec.unavailable('evaluation did not complete')),
                        'update_opportunities': na_b0, 'updates_accepted': na_b0,
                        'updates_rejected': na_b0, 'retraining_seconds': na_b0, 'validation_seconds': na_b0},
-        'retrieval': na_b0,
+        'retrieval': ((online.get('retrieval') or na_b0) if online else
+                      (na_b0 if not cell['components']['retrieval']['enabled']
+                       else rec.unavailable('online phase did not complete'))),
         'cost': {'executor': executor.kind if executor else None,
                  **{k: rec.na('local execution: no infrastructure billing') for k in
                     ('instance_type', 'price_usd_per_hour', 'price_source', 'billed_seconds', 'usd_total',
@@ -469,7 +476,7 @@ def run_cell(cell, results_root, *, executor_override=None, config_path=None):
             for name in PHASE_ORDER:
                 if name == 'calibrate' and not cell['components']['drift']['enabled']:
                     continue                         # disabled components run no process and allocate nothing
-                if name == 'prepare' and not (cell.get('psi_aggregation_mode') == 'mergeable'
+                if name == 'prepare' and not (cell.get('psi_aggregation_mode') in ('mergeable', 'distributed')
                                               and cell['psi_aggregation']['source'] in ('store', 'bins')):
                     continue
                 cell_file = work / f'cell-{name}.json'

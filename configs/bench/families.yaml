@@ -42,10 +42,16 @@ arms:
   # implementation is the arm (drift.aggregation); the worker count is a separate setting (psi_aggregation.workers).
   B1m:  {status: implemented, description: 'B1 with mergeable histogram PSI: int64 counts per row partition, summed before the detector smoothing and PSI (never averaged PSI); psi_aggregation.workers = 1, 2, 4',
          components: {inference: true, drift: {enabled: true, mode: passive, aggregation: mergeable}}}
-  B1d:  {status: planned, description: 'B1 with distributed count aggregation on Spark (spark/psi_dev.py) over the exported store; AWS experiment prepared, never provisioned here',
+  B1d:  {status: implemented, description: 'B1 with Spark aggregation (psi_dev count_shard / reduce_window over the exported store; psi_aggregation.spark.topology local = Spark local mode, standalone = a cluster named by SPARK_MASTER_URL, run by the AWS scheduler as a gang)',
          components: {inference: true, drift: {enabled: true, mode: passive, aggregation: distributed}}}
-  R0:   {status: planned, description: retrieval removed (functional control; pairs with B1k/B5),
+  R0:   {status: implemented, description: retrieval removed (the B1 component set; the control for Rk),
          components: {inference: true, drift: {enabled: true, mode: passive}}}
+  Rk:   {status: implemented, description: 'B1 + passive kNN familiarity recording through the configured retrieval backend (retrieval.backend); d1 per flow recorded, never in the alarm rule (familiarity calibration not passed)',
+         components: {inference: true, drift: {enabled: true, mode: passive, knn: record},
+                      retrieval: {enabled: true, role: monitor}}}
+  # R1-R4 name the original per-backend plan. The configurable form is arm Rk with retrieval.backend (faiss,
+  # exact_scan implemented here; ck, ck_stream, packed, mantis_plain, mantis_rrr refused until the retrieval workstream's
+  # adapters exist). They stay registered so older matrices still resolve.
   R1:   {status: planned, description: exact unindexed scan (same language and transport as R2-R4),
          components: {inference: true, drift: {enabled: true, mode: passive, knn: true},
                       retrieval: {enabled: true, role: monitor, backend: exact_scan}}}
@@ -99,9 +105,10 @@ families:
     arms: [B1, B1k, B4, B5]
     controls: [admitted only after the pre-registered batch-calibration check passes on HOLD-null]
   retrieval_backend:
-    status: planned
+    status: implemented
     question: systems cost of exact retrieval representations; quality is identical by exactness
-    arms: [R0, R1, R1p, R2, R2o, R3, R4]
+    arms: [R0, Rk, R1, R1p, R2, R2o, R3, R4]
+    axes: [retrieval.*, workload.*, run.*, execution.*, drift.*, psi_aggregation.*, model.*]
     controls: [identical event-trace digest across R1-R4; same language and transport; common memory budgets]
   dataset_size_scaling:
     status: implemented

@@ -155,6 +155,22 @@ class MergeablePsiTests(unittest.TestCase):
             dev.reduce_window(new, stale, json.loads(ref_bytes), self.thresholds)
         engine.close()
 
+    # ------------------------------------------------------------------ B1d: Spark local mode
+
+    @unittest.skipUnless(importlib.util.find_spec('pyspark') and shutil.which('java'), 'pyspark and Java needed')
+    def test_spark_local_mode_equals_sequential_b1(self):
+        b1d = {'drift': {'enabled': True, 'mode': 'passive', 'aggregation': 'distributed'}}
+        out, record = self.online('b1d-local', b1d, agg(mode='sequential', executor='spark', source='store',
+                                                         spark={'topology': 'local', 'cores': 2}))
+        self.assert_same_as_b1(out, record)
+        a = record['drift']['aggregation']
+        self.assertEqual((a['mode'], a['executor'], a['spark']['topology']), ('distributed', 'spark', 'local'))
+        self.assertGreater(a['startup_seconds'], 0)
+        self.assertIsNotNone(a['spark']['teardown_seconds'])
+        self.assertIn('stage_totals', a['spark']['metrics'])
+        self.assertTrue(any((out / 'spark-events').iterdir()))         # Spark event log kept with the run
+        self.assertEqual(a['spark']['resolved_conf']['spark.master'], 'local[2]')
+
     # ------------------------------------------------------------------ retraining arms
 
     def test_retraining_arm_with_mergeable_aggregation_equals_sequential(self):
@@ -182,9 +198,14 @@ class AggregationRegistryTests(unittest.TestCase):
         self.assertTrue(m1['disposition']['runnable'])
         self.assertNotEqual(m1['cell_id'], m4['cell_id'])
         self.assertEqual(m1['psi_aggregation_mode'], 'mergeable')
-        d = resolve({**base, 'arm': 'B1d'}, reg, {})
-        self.assertFalse(d['disposition']['runnable'])
-        self.assertTrue(any('Spark' in r for r in d['disposition']['reasons']))
+        with self.assertRaises(ConfigError):                               # B1d needs Spark over the store
+            resolve({**base, 'arm': 'B1d'}, reg, {})
+        local = resolve({**base, 'arm': 'B1d', 'psi_aggregation': {'executor': 'spark', 'source': 'store',
+                                                                   'spark': {'topology': 'local', 'cores': 2}}}, reg, {})
+        cluster = resolve({**base, 'arm': 'B1d', 'psi_aggregation': {
+            'executor': 'spark', 'source': 'store', 'spark': {'topology': 'standalone', 'workers': 3}}}, reg, {})
+        self.assertTrue(local['disposition']['runnable'] and cluster['disposition']['runnable'])
+        self.assertNotEqual(local['cell_id'], cluster['cell_id'])
         with self.assertRaises(ConfigError):                               # arm and setting disagree
             resolve({**base, 'arm': 'B1m', 'psi_aggregation': {'mode': 'distributed'}}, reg, {})
         with self.assertRaises(ConfigError):                               # no monitor to aggregate
@@ -212,13 +233,12 @@ class AggregationRunnerTests(unittest.TestCase):
                     'artifacts': {'root': str(d / 'artifacts')}}
             (d / 'base.yaml').write_text(yaml.safe_dump(base))
             (d / 'm.yaml').write_text(yaml.safe_dump({'schema_version': 1, 'name': 'agg', 'family': 'psi_aggregation',
-                                                       'base': str(d / 'base.yaml'), 'arms': ['B1', 'B1m', 'B1d']}))
+                                                       'base': str(d / 'base.yaml'), 'arms': ['B1', 'B1m']}))
             _, cells = expand(d / 'm.yaml', conditions={})
             run_matrix(cells, d / 'results', log=lambda *_: None)
             runs = {c['arm']: (d / 'results' / c['cell_id']) for c in cells}
             rec = {k: json.loads((v / 'run.json').read_text()) for k, v in runs.items()}
             self.assertTrue(rec['B1']['status']['verified'] and rec['B1m']['status']['verified'])
-            self.assertEqual(rec['B1d']['status']['state'], 'refused')
             self.assertIn('prepare', rec['B1m']['status']['phases'])
             self.assertNotIn('prepare', rec['B1']['status']['phases'])
             self.assertEqual((runs['B1'] / 'psi.npy').read_bytes(), (runs['B1m'] / 'psi.npy').read_bytes())

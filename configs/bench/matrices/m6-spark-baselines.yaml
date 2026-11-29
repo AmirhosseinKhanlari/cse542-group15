@@ -1,0 +1,18 @@
+# Baselines of m6-spark in the same session and image: B0 and B1 (same results root).
+schema_version: 1
+name: m6-spark-baselines
+family: psi_aggregation
+base: configs/bench/b0-category-100k.yaml
+arms: [B0, B1]
+set:
+  purpose: engineering
+  artifacts: {root: results/bench/artifacts-linux}
+  execution:
+    executor: container
+    cpus: 5
+    python: ~/data/pipeline-ablation/env/linux-py312/bin/python
+    container: {image: cse542/pipeline-jre:py312-jre17}
+axes:
+  workload.spec: [configs/workloads/cesnet-s0-400k-b500.yaml, configs/workloads/cesnet-s0-400k-b5000.yaml]
+  run.repeat: [0, 1, 2]
+results: results/bench/m6-spark
