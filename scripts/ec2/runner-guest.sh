@@ -3,6 +3,7 @@
 # Builds the pinned environment, runs the role under a restart supervisor, uploads logs and powers off
 # (instance-initiated shutdown = terminate; the root volume is deleted on termination).
 set -uxo pipefail
+export HOME="${HOME:-/root}"          # git/pip need it; cloud-init provides none
 : "${ROLE:?}" "${STORE:?}" "${RUN_ID:?}" "${MAX_RESTARTS:?}"
 BASE=/opt/cse542-runner
 LOG=/var/log/cse542-runner.log

@@ -3,6 +3,9 @@
 # the @@...@@ values. Reviewed and versioned; contains no credentials (the instance profile provides S3 access).
 set -euxo pipefail
 umask 022
+# cloud-init runs user data without HOME; `git config --global` (and pip's cache) need it. First EC2 smoke
+# (runner-smoke-202611292254) failed closed here with "fatal: $HOME not set".
+export HOME=/root
 
 ROLE=@@ROLE@@
 WORKER_ID=@@WORKER_ID@@

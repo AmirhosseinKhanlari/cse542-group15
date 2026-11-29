@@ -126,6 +126,19 @@ class AwsLauncherTest(unittest.TestCase):
         self.assertNotIn(f'{run_id}-expiry-exec', state['roles'])
         self.assertEqual(state['volumes'], [])
 
+    def test_user_data_sets_home_before_git(self):
+        # first EC2 smoke (runner-smoke-202611292254): cloud-init has no HOME and `git config --global` failed
+        cfg = yaml.safe_load((ROOT / 'configs/runner/aws-smoke.yaml').read_text())
+        infra = {'key': 'code/x.tar.gz', 'sha256': '0' * 64, 'commit': 'c' * 40}
+        deadlines = {'deadline_epoch': 2e9, 'guest_deadline_epoch': 2e9 + 60}
+        path = aws.user_data(cfg, 'runner-test-1', 'worker', 'w1', infra, deadlines, self.tmp / 'ud.sh')
+        lines = Path(path).read_text().splitlines()
+        home = next(i for i, line in enumerate(lines) if line.startswith('export HOME='))
+        first_git = next(i for i, line in enumerate(lines) if line.lstrip().startswith('git '))
+        self.assertLess(home, first_git)
+        guest = (ROOT / 'scripts/ec2/runner-guest.sh').read_text()
+        self.assertIn('export HOME="${HOME:-/root}"', guest)
+
     def test_estimate_and_budget_refusal(self):
         code, out = self.cli('estimate')
         self.assertEqual(code, 0)
