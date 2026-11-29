@@ -327,9 +327,12 @@ class LimitsTest(TmpCase):
         cmd = limits.systemd_command(['x'], unit='u', cwd='/r', env={'A': '1'}, log_path='/l', sidecar_path='/s',
                                      limits={'memory_mib': 256, 'cpus': 2, 'runtime_seconds': 60,
                                              'allowed_cpus': '0-1'}, python='py')
-        for prop in ('MemoryMax=256M', 'MemorySwapMax=0', 'OOMPolicy=continue', 'CPUQuota=200%', 'RuntimeMaxSec=60',
-                     'AllowedCPUs=0-1'):
+        for prop in ('OOMPolicy=continue', 'RuntimeMaxSec=60', '--slice=u.slice'):
             self.assertIn(prop, cmd)
+        envelope = limits.slice_file({'memory_mib': 256, 'cpus': 2, 'runtime_seconds': 60, 'allowed_cpus': '0-1'})
+        for prop in ('MemoryMax=256M', 'MemorySwapMax=0', 'CPUQuota=200%', 'AllowedCPUs=0-1'):
+            self.assertIn(prop, envelope)
+        self.assertEqual(limits.slice_for('cse542-job-ab12'), 'cse542jobab12.slice')
 
     def test_classify(self):
         out = {'termination': 'exited'}

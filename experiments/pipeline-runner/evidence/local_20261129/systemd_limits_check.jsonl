@@ -1,6 +1,9 @@
-{"check": "known allocation 200 MiB: exact cgroup peak", "ok": true, "peak_mib": 210.1484375, "source": "cgroup memory.peak (exact, job unit)", "anon_end": 6623232}
-{"check": "busy loop ~2 s CPU, idle ~0", "ok": true, "busy_cpu": 1.981119, "idle_cpu": 0.016904, "user_usec": 1975154}
-{"check": "CPUQuota 25% throttles a busy loop", "ok": true, "throttled_usec": 1555380, "nr_throttled": 21, "cpu": 0.51723}
-{"check": "OOM of a child is recorded; the job is classified oom; wrapper survives", "ok": true, "oom_kills": 1, "events": {"high": 0, "low": 0, "max": 50, "oom": 1, "oom_group_kill": 0, "oom_kill": 1}, "exit_code": 0, "peak_mib": 256.0}
-{"check": "RuntimeMaxSec gives timeout", "ok": true, "wall": 2.2146750789979706, "result": "timeout"}
+{"check": "known allocation 200 MiB: exact cgroup peak", "ok": true, "peak_mib": 210.17578125, "source": "cgroup memory.peak (exact, job slice)", "anon_end": 6615040}
+{"check": "busy loop ~2 s CPU, idle ~0", "ok": true, "busy_cpu": 2.005672, "idle_cpu": 0.017278, "user_usec": 2003477}
+{"check": "CPUQuota 25% throttles a busy loop", "ok": true, "throttled_usec": 1500742, "nr_throttled": 20, "cpu": 0.513354}
+{"check": "OOM of a child is recorded; the job is classified oom; wrapper survives", "ok": true, "oom_kills": 1, "events": {"high": 0, "low": 0, "max": 39, "oom": 1, "oom_group_kill": 0, "oom_kill": 1}, "exit_code": 0, "peak_mib": 256.0}
+{"check": "RuntimeMaxSec gives timeout", "ok": true, "wall": 2.1585919539938914, "result": "timeout"}
 {"check": "cgroup io.stat sees fsync-ed writes", "ok": true, "wbytes": 67108864, "host_steal": 0.0}
+{"check": "memory of a nested systemd-run --scope phase counts in the job peak (slice)", "ok": true, "peak_mib": 315.0390625, "slice": "cse542checknested.slice"}
+{"check": "OOM inside a nested scope is classified oom", "ok": true, "oom_kills": 1, "events": {"high": 0, "low": 0, "max": 36, "oom": 1, "oom_group_kill": 0, "oom_kill": 1}}
+{"check": "a daemon the job left behind in its slice is killed at the end", "ok": true, "leftover": [201619], "still_alive": []}

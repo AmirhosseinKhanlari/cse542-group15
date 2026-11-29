@@ -110,10 +110,15 @@ submission and commit → same SHA-256). Submission format: docstring of `schedu
 Every attempt keeps its evidence (`attempts/<job>/<k>/`), including partial cell directories. `expect`ed
 outcomes (probes, expected refusals) are recorded as met or unmet.
 
-**Envelopes** (`scheduler/limits.py`): on EC2, a transient systemd unit per job: `MemoryMax`, `MemorySwapMax=0`,
-`CPUQuota`, optional `AllowedCPUs`, `RuntimeMaxSec`, `OOMPolicy=continue` (the kernel kills the offending phase
-process; the bench runner survives and writes a failed `run.json`; `memory.events oom_kill` marks the job `oom`).
-The unit's cgroup contains every descendant (Python, JVM, native children), and stopping it kills them all. On
+**Envelopes** (`scheduler/limits.py`): on EC2, a transient systemd **slice** per job carries the limits
+(`MemoryMax`, `MemorySwapMax=0`, `CPUQuota`, optional `AllowedCPUs`); the job runs as a service inside it with
+`RuntimeMaxSec` and `OOMPolicy=continue` (the kernel kills the offending process; the bench runner survives and
+writes a failed `run.json`; the slice's `memory.events oom_kill` marks the job `oom`). The slice contains every
+descendant (Python, JVM, native children) **and** any `systemd-run --scope --slice={slice}` phase the job starts
+(the retrieval harness's per-arm caps), so accounting, limits and cleanup cover them; at the end the slice is
+stopped, which kills anything left behind (recorded as `leftover_pids_killed_at_end`). Which process the kernel
+kills on OOM depends on sizes: if it is the bench runner itself, the attempt keeps logs and envelope records but no
+`run.json` (seen in the local smoke probe). On
 macOS/tests: a watchdog (sampled tree RSS, process-group timeout), recorded as `hard: false`.
 
 **Recovery.** The coordinator derives every decision from S3 each loop; a restarted coordinator continues exactly

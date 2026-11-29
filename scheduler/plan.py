@@ -30,7 +30,8 @@ Submission (YAML)::
         repeats: 3                                  # intentional repetitions: native-a-r0 .. -r2
         nodes: 3, member_command: [...]             # gang of 3 workers (see scheduler/coordinator.py)
     Command placeholders: {python} {results} {scratch} {repeat} ({scratch}: per-attempt directory for large
-    intermediates, never uploaded, deleted after the attempt); gang jobs also {primary_host} {rank} {worker_id}
+    intermediates, never uploaded, deleted after the attempt), {slice} (systemd backend: the job's envelope slice;
+    nested `systemd-run --scope --slice={slice}` phases stay inside the job's limits and accounting); gang jobs also {primary_host} {rank} {worker_id}
     {node_count} {nodes_csv} (private IPs, rank order); the same values are in CSE542_RUNNER_* variables.
     probes:                                         # deliberate failures (evidence that failures are isolated)
       - {label: oom-probe, group: ablation, arm: B0, index: 0, limits: {memory_mib: 128}, expect: oom}
