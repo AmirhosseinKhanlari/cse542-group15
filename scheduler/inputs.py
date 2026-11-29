@@ -44,9 +44,12 @@ def validate(name, spec):
     return spec
 
 
+_STORES = {}
+
+
 def _fetch(uri, local):
     bucket, key = split_s3(uri)
-    store = open_store(f's3://{bucket}')
+    store = _STORES.setdefault(bucket, open_store(f's3://{bucket}'))     # one client per bucket
     if not store.get_file(key, local):
         raise StagingError(f'missing object {uri}')
 
