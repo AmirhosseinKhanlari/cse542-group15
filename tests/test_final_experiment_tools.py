@@ -1,0 +1,97 @@
+"""Launch-package tools (configs/final-experiments/tools): the retrieval inventory -> scheduler submission converter and
+the strict retrieval verify step. No AWS, no binaries: commands are checked through the scheduler's own substitution."""
+import importlib.util
+import json
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from scheduler.worker import substitute  # noqa: E402
+
+TOOLS = ROOT / 'configs' / 'final-experiments' / 'tools'
+EVIDENCE = ROOT / 'experiments' / 'cesnet-tls22' / 'evidence' / 'scal_local_20261129'
+VALUES = dict(python='PY', results='RES', scratch='SCR', primary_host='h', rank=0, worker_id='w1', node_count=1,
+              nodes_csv='h')
+ARMS = 'ck,ck-stream,packed,plain,rrr'
+
+
+def load(name):
+    spec = importlib.util.spec_from_file_location(name, TOOLS / f'{name}.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class RetrievalSubmissionTests(unittest.TestCase):
+    def setUp(self):
+        self.conv = load('retrieval_submission')
+        self.inv = json.loads(self.conv.INVENTORY.read_text())
+        self.binary = {'uri': 's3://b/mantis_bench', 'sha256': '0' * 64}
+
+    def test_inventory_has_the_final_44_jobs(self):
+        blocks = {}
+        for job in self.inv['jobs']:
+            blocks[job['block']] = blocks.get(job['block'], 0) + 1
+        self.assertEqual(blocks, {'R1/R2': 24, 'R3': 10, 'R4': 8, 'R7': 2})
+
+    def test_every_command_and_verify_substitutes_and_keeps_harness_placeholders(self):
+        for job in self.inv['jobs']:
+            group, inputs = self.conv.convert(job, self.binary)
+            argv = substitute(group['command'], slice='job-x.slice', **VALUES)
+            verify = substitute(group['verify'], **VALUES)
+            self.assertEqual((argv[0], verify[0]), ('PY', 'PY'), job['id'])
+            self.assertIn('RES/out', argv)
+            self.assertIn('SCR/work', argv)
+            self.assertEqual(verify[1:5], ['configs/final-experiments/tools/verify_retrieval_cell.py', 'RES/out',
+                                           '--arms', ','.join(job['arms'])])
+            self.assertEqual('--capped' in verify, job['block'] == 'R3', job['id'])
+            self.assertEqual(group['limits']['cpus'], 2)
+            self.assertEqual(inputs['mantis_bench']['sha256'], '0' * 64)
+            if job['block'] == 'R7' and 'perf' in job['id']:
+                wrap = argv[argv.index('--wrap') + 1]
+                self.assertIn('{arm_dir}/perf-stat.csv', wrap)          # left for the harness to expand
+            if job['block'] == 'R3':
+                wrap = argv[argv.index('--wrap') + 1]
+                self.assertIn('--slice=job-x.slice', wrap)
+                self.assertIn(f"MemoryMax={job['limits']['per_phase_memory_cap_mib']}M", wrap)
+
+
+@unittest.skipUnless((EVIDENCE / 'local-cap-5M-B-256').is_dir(), 'local retrieval evidence not present')
+class VerifyRetrievalCellTests(unittest.TestCase):
+    def setUp(self):
+        self.verify = load('verify_retrieval_cell')
+        self.tmp = Path(tempfile.mkdtemp(prefix='verify-cell-'))
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def copy(self, name):
+        dest = self.tmp / name
+        shutil.copytree(EVIDENCE / name, dest)
+        return dest
+
+    def test_exact_uncapped_run_verifies(self):
+        self.assertEqual(self.verify.main([str(self.copy('local-5M-B')), '--arms', ARMS]), 0)
+
+    def test_killed_arms_verify_only_as_capped_outcomes(self):
+        run = self.copy('local-cap-5M-B-256')
+        self.assertEqual(self.verify.main([str(run), '--arms', ARMS]), 1)
+        self.assertEqual(self.verify.main([str(run), '--arms', ARMS, '--capped']), 0)
+
+    def test_missing_record_and_inexact_arm_fail(self):
+        run = self.copy('local-5M-B')
+        shutil.rmtree(run / 'rrr')
+        self.assertEqual(self.verify.main([str(run), '--arms', ARMS]), 1)
+        run = self.copy('local-1M-B')
+        rec = json.loads((run / 'plain' / 'record.json').read_text())
+        rec['exactness'] = {'exact': False, 'reason': 'injected'}
+        (run / 'plain' / 'record.json').write_text(json.dumps(rec))
+        self.assertEqual(self.verify.main([str(run), '--arms', ARMS, '--capped']), 1)
+
+
+if __name__ == '__main__':
+    unittest.main()
