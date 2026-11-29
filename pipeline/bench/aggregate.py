@@ -80,6 +80,23 @@ METRICS = [
     ('vs_frozen_accuracy', 'adaptation.quality.vs_frozen.accuracy_difference'),
     ('vs_frozen_macro_f1', 'adaptation.quality.vs_frozen.macro_f1_difference'),
     ('drift_admission_passed', 'adaptation.drift_admission.passed'),
+    # M5 PSI aggregation (B1m; sequential B1 reports mode only)
+    ('psi_mode', 'adaptation.drift.aggregation.mode'),
+    ('psi_source', 'adaptation.drift.aggregation.source'),
+    ('psi_workers', 'adaptation.drift.aggregation.workers'),
+    ('psi_map_wall_s_p50', 'adaptation.drift.aggregation.per_batch_seconds.map_wall.p50'),
+    ('psi_worker_compute_max_s_p50', 'adaptation.drift.aggregation.per_batch_seconds.worker_compute_max.p50'),
+    ('psi_reduce_s_p50', 'adaptation.drift.aggregation.per_batch_seconds.reduce.p50'),
+    ('psi_comm_sync_s_mean', 'adaptation.drift.aggregation.communication_and_sync_seconds.mean'),
+    ('psi_task_payload_bytes_mean', 'adaptation.drift.aggregation.task_payload_bytes.mean'),
+    ('psi_task_pickle_s_mean', 'adaptation.drift.aggregation.task_pickle_seconds.mean'),
+    ('psi_worker_startup_s', 'adaptation.drift.aggregation.startup_seconds'),
+    ('psi_worker_cpu_s', 'adaptation.drift.aggregation.worker_cpu_seconds'),
+    ('steady_cpu_s', 'online.steady.cpu_seconds'),
+    ('steady_wall_s', 'online.steady.wall_seconds'),
+    ('psi_prepare_s', 'offline.psi_preparation.seconds'),
+    ('psi_prepare_bytes', 'offline.psi_preparation.bytes'),
+    ('online_sampled_peak_mib', 'memory.online.sampled_peak_rss_bytes'),
 ]
 COMPONENTS = ('read', 'infer', 'sink', 'monitor', 'labels', 'update', 'other')
 MIB = 2**20

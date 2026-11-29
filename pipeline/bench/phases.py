@@ -43,13 +43,23 @@ def _calibrate(cell):
     return monitor.calibrate(w, forest, record, cell['drift'], cell['paths']['artifacts'])
 
 
+def _prepare(cell):
+    from pipeline.kernel import aggregation, training
+    from pipeline.workload.reader import Workload
+    w = Workload(cell['paths']['workload'])
+    _, record = training.load(cell['paths']['model'], w)
+    return aggregation.prepare(w, w.feature_columns(record['settings']['feature_set']), cell['paths']['monitor'],
+                               cell['psi_aggregation'], cell['paths']['artifacts'])
+
+
 def _online(cell):
     from pipeline.kernel import frozen
     return frozen.online(cell['paths']['workload'], cell['paths']['model'], Path(cell['paths']['work']), cell['run'],
                          source=cell['paths'].get('source'), components=cell['components'], labels_cfg=cell['labels'],
                          monitor_dir=cell['paths'].get('monitor'), drift_cfg=cell['drift'],
                          retraining_cfg=cell.get('retraining'), validation_cfg=cell.get('validation'),
-                         runtime=cell.get('runtime'))
+                         runtime=cell.get('runtime'), aggregation_cfg=cell.get('psi_aggregation'),
+                         prepared_dir=cell['paths'].get('prepared'))
 
 
 def _evaluate(cell):
@@ -59,7 +69,8 @@ def _evaluate(cell):
                            adaptive=cell['components']['retraining']['enabled'])
 
 
-PHASES = {'workload': _workload, 'train': _train, 'calibrate': _calibrate, 'online': _online, 'evaluate': _evaluate}
+PHASES = {'workload': _workload, 'train': _train, 'calibrate': _calibrate, 'prepare': _prepare, 'online': _online,
+          'evaluate': _evaluate}
 
 
 def remap(obj, pairs):

@@ -1,0 +1,20 @@
+# M5 PSI aggregation benchmark, baselines: PSI disabled (B0) and sequential PSI (B1) at 500 and 5,000 flows per
+# batch, 5 CPUs allotted to every cell (identical allocation across the comparison). Same results root as the
+# mergeable matrices.
+schema_version: 1
+name: m5-psi-baselines
+family: psi_aggregation
+base: configs/bench/b0-category-100k.yaml
+arms: [B0, B1]
+set:
+  purpose: engineering
+  artifacts: {root: results/bench/artifacts-linux}
+  execution:
+    executor: container
+    cpus: 5
+    python: ~/data/pipeline-ablation/env/linux-py312/bin/python
+    container: {image: python:3.12-slim-bookworm}
+axes:
+  workload.spec: [configs/workloads/cesnet-s0-400k-b500.yaml, configs/workloads/cesnet-s0-400k-b5000.yaml]
+  run.repeat: [0, 1, 2]
+results: results/bench/m5-psi

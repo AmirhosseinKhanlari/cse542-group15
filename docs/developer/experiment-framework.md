@@ -40,7 +40,7 @@ python -m pipeline.bench verify results/bench/<matrix>/<cell>         # record s
 | `retrieval_backend` | planned | R0–R4 |
 | `worker_scaling` | planned | B0, B1 |
 | `label_policy` | implemented (M4), requires retraining | B2, B3, B4 |
-| `psi_aggregation` | planned (M5; [plan](../plans/psi-aggregation-integration.md)) | B0, B1, B1m, B1d |
+| `psi_aggregation` | implemented (M5; B1d prepared, refused locally; [plan](../plans/psi-aggregation-integration.md)) | B0, B1, B1m, B1d |
 
 An axis a family does not allow is an error. For example, label budgets are meaningless for B0.
 
@@ -65,7 +65,7 @@ Conditional arms (B1k, B5) run only after `configs/bench/preregistration.yaml` m
 | `artifacts.root` | Where shared workloads and models live |
 | `purpose` | `engineering` (default) or `final`. A final run of a retraining arm is refused until the pre-registration is frozen; alarm-triggered final runs also need an admitted drift calibration |
 | `retraining`, `validation` | M4 settings ([retraining guide](retraining.md)); part of the cell identity only for arms that enable them |
-| `psi_aggregation` | Planned (M5): `workers`, `executor`, `partition` for mergeable PSI; part of the identity only for non-sequential aggregation |
+| `psi_aggregation` | M5: `mode` (sequential, mergeable, distributed; B1m / B1d set it through the arm), `executor` (inline, process), `workers`, `source` (memory, store, bins), `partitions`; part of the identity only when the effective mode is not sequential. Store and bins sources add an offline `prepare` phase (P4) |
 
 **Matrix:** a base configuration, a list of arms, `set` overrides and `axes` (dotted keys → values). Expansion is the deterministic Cartesian product.
 - The cell id is `<arm>-<sha256 of the resolved configuration>[:12]`.

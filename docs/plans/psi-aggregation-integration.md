@@ -1,6 +1,9 @@
 # Mergeable and parallel PSI aggregation: audit and integration plan
 
-**Status: audit and plan (2026-11-29), written during M4. Nothing here is implemented in the coordinator yet.**
+**Status: M5 implemented (2026-11-29): B1m (mergeable PSI, local inline or process workers, rows from memory, the
+exported store or offline bins) runs on the coordinator; B1d is prepared (CESNET store export consumed unchanged by
+`spark/psi_dev.py`) and refused locally. Implementation, tests and measurements: §6–§8. Sections 1–5 are the audit and
+plan written during M4.**
 - It is a **separate milestone after M4** (M5 in the [architecture plan](pipeline-ablation-architecture.md#9-staged-implementation-and-migration-plan)).
 - The B1 sequential monitor (M3) stays unchanged as the **baseline**.
 - The comparison is registered as the planned family `psi_aggregation`, with arms B0 (PSI disabled), B1 (sequential PSI), B1m (mergeable PSI, `psi_aggregation.workers` 1, 2, 4) and B1d (distributed aggregation, AWS, export only). Its matrices are `configs/bench/matrices/psi-aggregation-{baselines,planned}.yaml`; their B1m and B1d cells are refused until implemented.

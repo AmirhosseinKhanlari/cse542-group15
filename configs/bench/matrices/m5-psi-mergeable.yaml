@@ -1,0 +1,23 @@
+# M5 PSI aggregation benchmark: mergeable PSI (B1m) on a spawn process pool of 1, 2 or 4 workers, 4 partitions per
+# batch (fixed across worker counts), rows from memory (pickled to workers), the exported psi_dev store, or offline
+# int8 bins. 5 CPUs allotted to every cell.
+schema_version: 1
+name: m5-psi-mergeable
+family: psi_aggregation
+base: configs/bench/b0-category-100k.yaml
+arms: [B1m]
+set:
+  purpose: engineering
+  artifacts: {root: results/bench/artifacts-linux}
+  execution:
+    executor: container
+    cpus: 5
+    python: ~/data/pipeline-ablation/env/linux-py312/bin/python
+    container: {image: python:3.12-slim-bookworm}
+  psi_aggregation: {executor: process, partitions: 4}
+axes:
+  workload.spec: [configs/workloads/cesnet-s0-400k-b500.yaml, configs/workloads/cesnet-s0-400k-b5000.yaml]
+  psi_aggregation.workers: [1, 2, 4]
+  psi_aggregation.source: [memory, store, bins]
+  run.repeat: [0, 1, 2]
+results: results/bench/m5-psi

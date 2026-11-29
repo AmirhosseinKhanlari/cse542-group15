@@ -43,7 +43,8 @@ def _percentiles(values_ms, min_for_p99=1000):
 
 
 def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=None, labels_cfg=None, monitor_dir=None,
-           drift_cfg=None, retraining_cfg=None, validation_cfg=None, runtime=None):
+           drift_cfg=None, retraining_cfg=None, validation_cfg=None, runtime=None, aggregation_cfg=None,
+           prepared_dir=None):
     """Replay the STREAM with the frozen model on the shared coordinator. Writes predictions.npy,
     max_probability.npy, row_uid.npy and events.jsonl into out_dir; returns the online record.
 
@@ -84,7 +85,30 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
             if calibration['provenance']['model_sha256'] != record['sha256'] or \
                     calibration['provenance']['content_id'] != w.manifest['content_id']:
                 raise ValueError('monitor calibration belongs to another model or workload')
-            if retraining:
+            mode = 'sequential'
+            if aggregation_cfg:
+                from pipeline.kernel.aggregation import effective_mode
+                mode = effective_mode(components, aggregation_cfg)
+            if mode == 'distributed':
+                raise ValueError('distributed PSI aggregation (B1d) runs on a Spark cluster (spark/psi_dev.py); '
+                                 'this repository only prepares and exports it')
+            if mode == 'mergeable':
+                from pipeline.kernel import aggregation           # imported only for mergeable aggregation (M5)
+                from pipeline.kernel.recalibrate import AdaptivePsiMonitor, Recalibrator
+                if retraining:
+                    psi = aggregation.AdaptiveMergeablePsiMonitor(
+                        reference, thresholds, columns, drift_cfg['confidence'],
+                        Recalibrator(w, columns, reference, thresholds, drift_cfg,
+                                     holdout_check=drift_cfg.get('recalibration_holdout_check', True)),
+                        psi_file=out_dir / 'psi.npy', batches=batches)
+                else:
+                    psi = aggregation.MergeablePsiMonitor(reference, thresholds, columns, drift_cfg['confidence'],
+                                                          psi_file=out_dir / 'psi.npy', batches=batches)
+                psi.attach(aggregation.MergeableEngine(aggregation_cfg, columns,
+                                                       (Path(monitor_dir) / 'reference.json').read_bytes(), thresholds,
+                                                       prepared=prepared_dir, workload=w, batches=batches,
+                                                       run_id=out_dir.name))
+            elif retraining:
                 from pipeline.kernel.recalibrate import AdaptivePsiMonitor, Recalibrator
                 psi = AdaptivePsiMonitor(reference, thresholds, columns, drift_cfg['confidence'],
                                          Recalibrator(w, columns, reference, thresholds, drift_cfg,
@@ -131,7 +155,11 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
                  'calibration': {k: calibration[k] for k in ('monitor_key', 'reference_sha256', 'thresholds_sha256',
                                                              'thresholds_summary', 'provenance')},
                  'signals': 'psi (>= m features over T_f) or uncertainty (share of max probability < confidence); '
-                            'flag rate held at 0 (no multi-class meaning)'}
+                            'flag rate held at 0 (no multi-class meaning)',
+                 'aggregation': psi.engine.describe(steady_from=warmup) if hasattr(psi, 'engine') else
+                 {'mode': 'sequential', 'implementation': 'drift_psi.bin_indices + psi_from_bins (B1, M3)'}}
+        if hasattr(psi, 'engine'):
+            drift['aggregation']['mode'] = 'mergeable'
     critical['other'] = max(0.0, wall - sum(spans['P7_online'].values()))
     read_seconds = spans['P6_warmup']['read'] + spans['P7_online']['read']
     latency_ms = [v * 1000 for v in result['batch_seconds'][warmup:]]
