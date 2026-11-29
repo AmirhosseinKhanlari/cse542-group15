@@ -2,6 +2,9 @@
 
     check_dataset.py DATASET [--json OUT]
 
+DATASET is a prepared directory or a fetched copy of the *largest* recipe (it lists every shard; smaller recipes hold
+only their prefix and are verified by `assemble.py` instead).
+
 Checks (fail closed): manifest file hashes; shard coverage is contiguous from 0 and every advertised size is a
 shard boundary (nesting); shapes and dtypes; bins inside the schema counts and complete; FS-A equals the
 schema-selected FS-B columns; globally unique row identities, in their source namespace; every reference row from
@@ -32,7 +35,7 @@ def check(root):
     bad = [n for n, d in m['files'].items() if sha(root / n) != d]
     assert not bad, f'hash mismatch: {bad}'
     listed = set(m['files']) | {'manifest.json'}
-    present = {p.name for p in root.iterdir() if p.is_file()}
+    present = {p.name for p in root.iterdir() if p.is_file()} - {'repository-recipe.json'}   # fetch sidecar
     assert listed == present, f'unlisted or missing files: {sorted(listed ^ present)}'
     report['files_verified'] = len(m['files'])
     shards = sorted(m['shards'], key=lambda s: s['start'])

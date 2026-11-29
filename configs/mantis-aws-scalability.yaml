@@ -62,7 +62,7 @@ benchmark:
     sizes: [2000000, 5000000]
     feature_sets: [B]
     arms: [ck, ck-stream, packed, plain, rrr]
-    caps_mib: [128, 256, 512, 1024]
+    caps_mib: [128, 256, 512, 1024, 2048]
     query: {window: 32, warmup: 0, singles: 8, limit: 64, rrr_limit: 16}
   # R4: batch (window) size at fixed k in {1, 10}; true single calls are the window-1 cells and `singles`.
   batch_sweep:

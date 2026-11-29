@@ -1,0 +1,36 @@
+{
+ "arm": "ck",
+ "cap": "128MiB",
+ "exactness": {
+  "exact": null,
+  "reason": "no answer: query killed (SIGKILL: OOM or cap)"
+ },
+ "features": 110,
+ "fs": "B",
+ "index_file_bytes": null,
+ "ks": [
+  1,
+  10
+ ],
+ "phases": {
+  "query": {
+   "cpu_s": 0.03356,
+   "exit_code": 137,
+   "involuntary_switches": 818,
+   "major_faults": 478,
+   "max_rss_bytes": 26968064,
+   "metrics": {},
+   "minor_faults": 1518,
+   "status": "killed (SIGKILL: OOM or cap)",
+   "system_s": 0.017048,
+   "threads": 1,
+   "user_s": 0.016512,
+   "voluntary_switches": 12,
+   "wall_s": 0.6796340420260094
+  }
+ },
+ "queries": 32,
+ "rows": 2000000,
+ "window": 32,
+ "wrap": "docker run --rm --platform linux/arm64 --memory 128m --memory-swap 128m --cpus 1 --network none -v /Users/kalvinliang/data/cesnet-tls22/shared-w40:/Users/kalvinliang/data/cesnet-tls22/shared-w40:ro -v /Users/kalvinliang/data/cesnet-tls22/scal:/Users/kalvinliang/data/cesnet-tls22/scal python:3.12-slim-bookworm"
+}

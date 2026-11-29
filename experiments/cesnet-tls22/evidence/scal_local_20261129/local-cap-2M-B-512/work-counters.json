@@ -1,0 +1,51 @@
+{
+ "rows": 2000000,
+ "features": 110,
+ "queries": 32,
+ "definition": "Data-derived work and result summaries for the query set, computed outside every timed region.\n\n    Exact properties of (reference, queries), not runtime counters: posting entries are the set bits a token-posting\n    scan reads (rows sharing each valid query value); bitmap words are V x ceil(N/64) per query for the posting pass\n    of C/Ck/Mt Plain (RRR decodes the same logical words from compressed blocks); packed words are\n    N x ceil(4F/64) per query for a full packed scan. Levels are the distance levels a tie-inclusive k-stop\n    extraction must examine (cutoff + 1); 'full' backends examine F + 1. Logical words are not measured DRAM traffic.",
+ "valid_features_mean": 110.0,
+ "posting_entries_per_query": {
+  "mean": 116211260.5625,
+  "p50": 126954483.5,
+  "max": 134023923
+ },
+ "posting_density_mean": 0.5282330025568182,
+ "bitmap_words_per_query": 3437500.0,
+ "packed_words_per_query": 14000000.0,
+ "d1": {
+  "p50": 3.0,
+  "p95": 19.249999999999996,
+  "max": 24,
+  "exact_twin_fraction": 0.21875
+ },
+ "by_k": {
+  "1": {
+   "kth_distance": {
+    "p50": 3.0,
+    "p95": 19.249999999999996,
+    "max": 24
+   },
+   "levels_mean": 6.46875,
+   "full_levels": 111,
+   "tie_inclusive_votes": {
+    "p50": 1.0,
+    "max": 74,
+    "mean": 6.625
+   }
+  },
+  "10": {
+   "kth_distance": {
+    "p50": 6.5,
+    "p95": 26.45,
+    "max": 32
+   },
+   "levels_mean": 10.25,
+   "full_levels": 111,
+   "tie_inclusive_votes": {
+    "p50": 16.0,
+    "max": 538,
+    "mean": 37.9375
+   }
+  }
+ }
+}

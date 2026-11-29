@@ -88,6 +88,44 @@ The assembler verifies the recipe, manifest and every listed object before writi
 - `oracle-{A,B}-<start>.npy`: additive per-shard int64 `[1024, F+1]` distance histograms (`oracle.py shards`). A size's oracle is the sum over its shards. `manifest.oracles.*.sum_c_order_int64_sha256` pins each sum, and `assemble.py` checks it.
 - `w40-provenance.json` records the CSV member SHA-256s (each checked against the fetch manifest before use), the per-day inventory, the APP/CATEGORY mappings, timings and the preparation script hashes.
 
+### Published recipes (2026-11-29; verified by a fresh fetch, assembly and oracle-sum check of every size)
+
+| Rows | Recipe | Recipe SHA-256 | Files | Bytes fetched |
+|---:|---|---|---:|---:|
+| 447,000 | `s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/447000/recipe.json` | `a647a00a76e81f6b1e5e77fa6da2bed8ec32230233ff5bc76d40c3cc11e62768` | 27 | 88,261,148 |
+| 1,000,000 | `…/w40full-r1/1000000/recipe.json` | `c7fac4cae40732b09dce04ed5c5967190d52fcc09ee3369ad4bfdfd261c68d5f` | 33 | 175,627,708 |
+| 2,000,000 | `…/w40full-r1/2000000/recipe.json` | `082f38bdb03f6cbbe401db494deb1e75fe4ba715730ee73ca51fcd4221a6fbf8` | 39 | 332,726,268 |
+| 5,000,000 | `…/w40full-r1/5000000/recipe.json` | `7331a3b277d9a6496d4e640803f5912c967e846eeba4a9ddb4fffc31adc8945e` | 57 | 804,021,948 |
+
+**What each recipe holds.**
+- Each recipe lists the shards of its prefix plus the shared files: schema, counts, queries, fixed roles, oracle partials of its shards, `w40-provenance.json` and the dataset `manifest.json`.
+- It also carries a `preparation` block: the commands, and `scripts_commit` `0677124bbbaf98c680c1f8a212ef84bef6d24e08`, whose `prepare_w40.py`, `w40csv.py` and `prepare.py` bytes were verified against the hashes recorded during preparation before publishing.
+
+**Storage and sharing.**
+- Content objects are shared across sizes. The release added 103 objects / 856 MB under `v1`, against 1.40 GB if each size were stored separately.
+- The 447K A/B base and query arrays reuse the verified objects of the earlier AWS run (`results/rust_aws/mantis-single/mantis-full-20261129T045124Z/inputs/`). Keep those objects while these recipes are in use.
+
+**Costs.**
+- S3 Standard storage is about $0.020 per month (0.86 GB × $0.023/GB-month).
+- Same-region S3 → EC2 transfer is free. Downloading the 5M recipe to a laptop is about 0.80 GB of internet egress, roughly $0.07.
+
+**Safety.**
+- Nothing existing was overwritten: uploads use `If-None-Match: *` and a full-object SHA-256 checksum.
+- The bucket stays private, and IAM, ACL and public-access settings were not changed.
+- No raw CSV or HDF5 was uploaded. Downloads from this host ran at about 0.6 MB/s; one transient connection error was resumed by rerunning `fetch`, which keeps verified files.
+
+**Consumers:**
+
+```bash
+S=experiments/cesnet-tls22/shared; export AWS_PROFILE=cse542 AWS_REGION=us-east-2
+python $S/repository.py fetch familiarity/fold0/w40full-r1/5000000 \
+  7331a3b277d9a6496d4e640803f5912c967e846eeba4a9ddb4fffc31adc8945e DL-5M
+python $S/assemble.py DL-5M 5000000 STAGE-5M      # reference-{A,B}.npy, oracle-{A,B}.npy, queries, keys, labels, roles
+python $S/check_dataset.py DL-5M                  # optional, largest recipe only: independent integrity checks
+```
+
+The experiment scheduler stages the same recipes as `kind: recipe` inputs; see `experiments/cesnet-tls22/shared/experiment-inventory.json`.
+
 **Independent checks.** `check_dataset.py` shares no code with the preparation. It checks hashes and closed file set, contiguous nested shards, schema range and completeness, FS-A = FS-B[:, A_columns], 5,000,000 unique identities, H days only, no held-out APP, role days and disjointness, and queries = E[:1024]. All checks pass. The base partial oracles equal the independently computed archived 447K oracles.
 
 **Rebuild** (raw CSV members are fetched once with `fetch_w40.py`, never uploaded):

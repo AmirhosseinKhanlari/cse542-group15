@@ -1,0 +1,29 @@
+{"D20211004": {"csv_rows": 15200442, "xs_rows": 1074760, "xs_unique": 1074172, "prior_excluded": 304493, "csv_matching_xs_day": 1088933, "spooled": 14895949, "ids_strictly_increasing": true, "xs_rows_not_found": 0, "seconds": 378.1073920726776, "peak_rss_bytes": 1328742400}}
+{"D20211005": {"csv_rows": 12877157, "xs_rows": 910273, "xs_unique": 910051, "prior_excluded": 254674, "csv_matching_xs_day": 915841, "spooled": 12622483, "ids_strictly_increasing": true, "xs_rows_not_found": 0, "seconds": 350.2703580856323, "peak_rss_bytes": 1328742400}}
+{"D20211006": {"csv_rows": 11994945, "xs_rows": 849231, "xs_unique": 849050, "prior_excluded": 236729, "csv_matching_xs_day": 853712, "spooled": 11758216, "ids_strictly_increasing": true, "xs_rows_not_found": 0, "seconds": 332.7453579902649, "peak_rss_bytes": 1328742400}}
+{"D20211009": {"csv_rows": 6434469, "xs_rows": 454604, "xs_unique": 454538, "prior_excluded": 125864, "csv_matching_xs_day": 456066, "spooled": 6308605, "ids_strictly_increasing": true, "xs_rows_not_found": 0, "seconds": 145.28699493408203, "peak_rss_bytes": 1328742400}}
+Traceback (most recent call last):
+  File "/Users/kalvinliang/projects/cse542/cse542-aws-mantis-bitmap-integration/experiments/cesnet-tls22/shared/prepare_w40.py", line 600, in <module>
+    prepare(a.data, a.package_a, a.package_b, a.raw_csv, a.out, a.limit_rows, a.targets, a.shard_stops)
+  File "/Users/kalvinliang/projects/cse542/cse542-aws-mantis-bitmap-integration/experiments/cesnet-tls22/shared/prepare_w40.py", line 442, in prepare
+    raise ValueError(f'CSV names without an XS code: APP {unmapped_apps} CATEGORY {unmapped_cats}')
+ValueError: CSV names without an XS code: APP ['apple-siri', 'ksrzis', 'wikimedia-commons', 'xiaomi-account'] CATEGORY []
+     1225.86 real      1090.03 user        64.05 sys
+          1328742400  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             8391664  page reclaims
+                5202  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+               44373  voluntary context switches
+              926957  involuntary context switches
+       6335437306290  instructions retired
+       2111010550590  cycles elapsed
+          1059083712  peak memory footprint
+exit 1

@@ -1,0 +1,41 @@
+{
+ "args": {
+  "arms": [
+   "ck",
+   "ck-stream",
+   "packed",
+   "plain",
+   "rrr"
+  ],
+  "bench": "/Users/kalvinliang/data/cesnet-tls22/scal/bin/mantis_bench-linux-arm64",
+  "cap_label": "128MiB",
+  "chunk_rows": 64512,
+  "cmd": "run",
+  "fs": "B",
+  "keep": false,
+  "ks": [
+   1,
+   10
+  ],
+  "limit": 32,
+  "mantis_batch": 8,
+  "out": "/Users/kalvinliang/data/cesnet-tls22/scal/runs/local-cap-2M-B-128",
+  "rrr_limit": 8,
+  "singles": 4,
+  "stage": "/Users/kalvinliang/data/cesnet-tls22/shared-w40/fetch-r1/stage-2000000",
+  "timeout": 7200,
+  "warmup": 0,
+  "window": 32,
+  "wrap": "docker run --rm --platform linux/arm64 --memory 128m --memory-swap 128m --cpus 1 --network none -v /Users/kalvinliang/data/cesnet-tls22/shared-w40:/Users/kalvinliang/data/cesnet-tls22/shared-w40:ro -v /Users/kalvinliang/data/cesnet-tls22/scal:/Users/kalvinliang/data/cesnet-tls22/scal python:3.12-slim-bookworm"
+ },
+ "bench": "/Users/kalvinliang/data/cesnet-tls22/scal/bin/mantis_bench-linux-arm64",
+ "bench_sha256": "53a1ae2364f01e2d1eb9fb10fc9c7f07c615f619a1f4c2907812484bce3b8ff8",
+ "cgroup_memory_max": null,
+ "cpus": 8,
+ "dataset_manifest_sha256": "202aa9f89d8dbe981407c23425e2e9a1952fb67656aab4a4b6fdc0e5f83bed2d",
+ "host": "macOS-15.8.3-arm64-arm-64bit",
+ "machine": "arm64",
+ "python": "3.12.0",
+ "repository_recipe_sha256": "082f38bdb03f6cbbe401db494deb1e75fe4ba715730ee73ca51fcd4221a6fbf8",
+ "staging_rows": 2000000
+}

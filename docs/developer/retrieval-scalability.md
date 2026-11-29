@@ -82,7 +82,91 @@ Logical words are **not** measured DRAM traffic. RRR decodes the same logical wo
 
 ## 5. Local verification (correctness and memory feasibility only)
 
-See section 7 for the results table; the commands are in section 8.
+**Environment.**
+- Native **arm64** Linux containers in Colima on an Apple M2, one CPU each, with a hard 3 GiB cgroup cap (no swap).
+- `mantis_bench` built from the committed source with no `RUSTFLAGS` (`53a1ae23…`).
+- Inputs were **fetched back from S3 into fresh directories** and assembled, which re-verifies every object and the oracle sums.
+- 64 fixed queries per arm (RRR: 16), window 32, 16 single calls, k ∈ {1, 10}.
+- Exactness is checked after each answering process exits.
+
+**Use of these numbers.** Memory structure (postings, file size, peaks) is a property of the algorithms and data and largely transfers across platforms. **Timings do not**: they are not the target platform, and the final comparison runs on native x86-64 EC2.
+
+All 40 arm × size × feature-set cells are exact. Evidence: `experiments/cesnet-tls22/evidence/scal_local_20261129/` (`summary-main.json`, `summary-caps.json`, per-arm `record.json`, `work-counters.json`, `environment.json`).
+
+| FS | Rows | Arm | Exact (queries) | Build s | Peak MiB | Ready RSS MiB | Postings / file MiB | Q/s (window 32) | Single p50 ms |
+|---|---:|---|---|---:|---:|---:|---:|---:|---:|
+| A | 447,000 | ck | yes (64) | 0.057 | 20.6 | 17.0 | 5.5 | 2931.9 | 0.31 |
+| A | 447,000 | ck-stream | yes (64) | 0.312 | 8.8 | 7.6 | 5.5 | 4277.4 | 0.22 |
+| A | 447,000 | packed | yes (64) | 0.071 | 9.2 | 9.2 | 7.2 | 837.2 | 1.23 |
+| A | 447,000 | plain | yes (64) | 0.088 | 9.7 | 7.5 | 5.5 | 2167.3 | 0.38 |
+| A | 447,000 | rrr | yes (16) | 0.135 | 7.8 | 5.1 | 3.2 | 56.5 | 39.00 |
+| A | 1,000,000 | ck | yes (64) | 0.077 | 43.8 | 35.4 | 12.3 | 2310.6 | 0.44 |
+| A | 1,000,000 | ck-stream | yes (64) | 0.497 | 15.6 | 14.4 | 12.3 | 2300.2 | 0.43 |
+| A | 1,000,000 | packed | yes (64) | 0.151 | 18.2 | 18.2 | 16.2 | 370.0 | 2.81 |
+| A | 1,000,000 | plain | yes (64) | 0.156 | 19.6 | 14.7 | 12.7 | 1459.3 | 0.64 |
+| A | 1,000,000 | rrr | yes (16) | 0.204 | 14.5 | 9.1 | 7.1 | 31.0 | 75.73 |
+| A | 2,000,000 | ck | yes (64) | 0.159 | 85.8 | 26.6 | 24.6 | 1186.7 | 0.74 |
+| A | 2,000,000 | ck-stream | yes (64) | 1.001 | 27.9 | 26.7 | 24.6 | 1193.7 | 0.74 |
+| A | 2,000,000 | packed | yes (64) | 0.282 | 34.4 | 34.4 | 32.4 | 185.2 | 5.68 |
+| A | 2,000,000 | plain | yes (64) | 0.331 | 37.2 | 27.4 | 25.3 | 748.3 | 1.24 |
+| A | 2,000,000 | rrr | yes (16) | 0.396 | 26.6 | 16.2 | 14.2 | 15.6 | 152.02 |
+| A | 5,000,000 | ck | yes (64) | 0.398 | 211.7 | 63.4 | 61.4 | 476.6 | 1.88 |
+| A | 5,000,000 | ck-stream | yes (64) | 2.452 | 66.4 | 63.5 | 61.4 | 471.4 | 1.92 |
+| A | 5,000,000 | packed | yes (64) | 0.646 | 83.1 | 83.1 | 81.1 | 74.9 | 13.74 |
+| A | 5,000,000 | plain | yes (64) | 0.928 | 87.8 | 63.8 | 61.8 | 318.6 | 2.87 |
+| A | 5,000,000 | rrr | yes (16) | 1.317 | 61.8 | 37.2 | 35.2 | 6.0 | 370.70 |
+| B | 447,000 | ck | yes (64) | 0.193 | 95.6 | 28.1 | 26.0 | 677.3 | 1.26 |
+| B | 447,000 | ck-stream | yes (64) | 1.457 | 34.9 | 28.2 | 26.0 | 594.4 | 1.61 |
+| B | 447,000 | packed | yes (64) | 0.305 | 26.5 | 26.4 | 24.3 | 258.5 | 3.87 |
+| B | 447,000 | plain | yes (64) | 0.487 | 31.4 | 28.4 | 26.3 | 438.1 | 3.98 |
+| B | 447,000 | rrr | yes (16) | 1.01 | 23.5 | 17.9 | 15.8 | 8.8 | 226.80 |
+| B | 1,000,000 | ck | yes (64) | 0.401 | 211.7 | 60.3 | 58.2 | 369.8 | 2.22 |
+| B | 1,000,000 | ck-stream | yes (64) | 2.519 | 67.0 | 60.4 | 58.2 | 343.0 | 2.22 |
+| B | 1,000,000 | packed | yes (64) | 0.504 | 56.6 | 56.5 | 54.4 | 158.9 | 6.47 |
+| B | 1,000,000 | plain | yes (64) | 0.861 | 69.1 | 62.2 | 60.0 | 236.5 | 3.69 |
+| B | 1,000,000 | rrr | yes (16) | 1.026 | 47.0 | 37.5 | 35.4 | 6.0 | 505.54 |
+| B | 2,000,000 | ck | yes (64) | 0.806 | 421.5 | 118.5 | 116.4 | 181.2 | 5.03 |
+| B | 2,000,000 | ck-stream | yes (64) | 5.312 | 125.2 | 118.6 | 116.4 | 183.4 | 4.27 |
+| B | 2,000,000 | packed | yes (64) | 1.017 | 110.9 | 110.8 | 108.7 | 78.7 | 13.87 |
+| B | 2,000,000 | plain | yes (64) | 1.627 | 136.0 | 122.2 | 120.1 | 132.4 | 7.18 |
+| B | 2,000,000 | rrr | yes (16) | 2.084 | 89.4 | 73.0 | 70.8 | 3.0 | 988.99 |
+| B | 5,000,000 | ck | yes (64) | 2.318 | 1050.9 | 293.0 | 290.9 | 72.2 | 12.80 |
+| B | 5,000,000 | ck-stream | yes (64) | 13.287 | 299.8 | 293.1 | 290.9 | 44.6 | 14.94 |
+| B | 5,000,000 | packed | yes (64) | 3.043 | 274.0 | 273.9 | 271.8 | 31.4 | 33.34 |
+| B | 5,000,000 | plain | yes (64) | 4.874 | 332.5 | 294.9 | 292.7 | 43.2 | 24.22 |
+| B | 5,000,000 | rrr | yes (16) | 6.077 | 216.9 | 178.3 | 176.2 | 1.2 | 2516.63 |
+
+Local observations. These are hypotheses for EC2, except the memory structure:
+- **Q1, peak memory:**
+  - Streaming Ck removes Ck's construction peak. At 5M/FS-B it drops from 1,051 MiB to 300 MiB; the materialized peak is about 2× the decoded input matrix.
+  - Streamed Ck then peaks *below* Mantis Plain (333 MiB) on equal-size postings (291 vs 293 MiB).
+  - **Mantis Plain has no peak-memory advantage over a streamed conventional bitmap.** The earlier 447K Mt advantage was a construction-path effect.
+  - Streaming costs construction time: 13.3 s vs 2.3 s at 5M/FS-B locally.
+- **Q3, RRR:** RRR is 40% smaller on disk and 39% smaller at ready-idle than Plain (176 vs 293 MiB file, 178 vs 295 MiB RSS), with a 28% lower peak than streamed Ck. Its local answer rate is 30–50× lower.
+- **Q4, packed:** packed has the smallest uncompressed index (272 MiB at 5M/FS-B), but it computes full histograms (different work).
+- **Q2, scaling:** every arm's postings, file size and per-query time grow close to linearly in N, as expected for exact scans over all rows.
+
+**Enforced caps.** Each arm phase ran alone in its own Docker cgroup (`--wrap`), with 16–32 queries (RRR 4–8). "OOM" means the kernel killed the phase (SIGKILL); it is a recorded outcome, not a harness error.
+
+| Rows (FS-B) | Cap | ck | ck-stream | packed | plain | rrr |
+|---:|---|---|---|---|---|---|
+| 2,000,000 | 128MiB | OOM build/query | exact | exact | OOM query | exact |
+| 2,000,000 | 256MiB | OOM build/query | exact | exact | exact | exact |
+| 2,000,000 | 512MiB | exact | exact | exact | exact | exact |
+| 5,000,000 | 256MiB | OOM build/query | OOM build/query | OOM query | OOM query | exact |
+| 5,000,000 | 512MiB | OOM build/query | exact | exact | exact | exact |
+| 5,000,000 | 1024MiB | OOM build/query | exact | exact | exact | exact |
+
+- At 5M/FS-B, **RRR is the only arm that completes at 256 MiB**.
+- Materialized Ck is killed even at 1 GiB. The EC2 sweep therefore adds 2 GiB rather than assume its feasibility point.
+- Mantis Plain builds at 128 MiB (2M) but its query process does not fit there. Build feasibility and query feasibility differ.
+
+**Other checks.**
+- **x86-64 compatibility:** the pinned `linux/amd64` x86-64-v3 executable (`eca94058…`, built by `docker build -f Dockerfile.mantis-bench-amd64` from commit 0677124's Rust source) answered **exactly on all five arms** for FS-A and FS-B on a 600K reference under a standalone QEMU emulator. This is correctness only; its timings are meaningless.
+- **Copilot's prior AMD64 run:** that container's debug suites (`streaming_tests`, `sha256::tests`, `kstop` 5/5, `port` 9/9) passed under AMD64 emulation. Its in-container release build then **hung** in cargo under QEMU (0% CPU, no `rustc`, over 2 h), so the planned 16-query release CLI comparison never ran there. The x86-64 check above replaces it.
+- **Guest runner rehearsal:** `scal_guest.py --local-rehearsal` completed main and cap cells with rotated arm orders, all exact. Caps are labels only in that rehearsal; on EC2 `systemd-run --scope` enforces them, and the first EC2 cells will show it.
+- **Harness, planning and configuration tests:** `tests.test_retrieval_scalability` (8) and the existing `tests.test_mantis_orchestration` and `tests.test_aws_contract` (20) pass.
+- **Read-only launcher `preflight`:** it passes against AWS (identity, bucket, every recipe hash).
 
 ## 6. EC2 plan (one dedicated instance, sequential, unattended)
 
@@ -97,14 +181,14 @@ The only additions are a `kind: scalability` config, recipe-pinned inputs (`inpu
 | Block | Cells | Settings |
 |---|---|---|
 | R1/R2 backends × size | 4 sizes × {A, B} × 3 reps × 5 arms | window 200, warmup 64, 128 single calls, 1,024 queries (RRR: first 128); arm order rotated per rep |
-| R3 memory feasibility | {2M, 5M} × B × caps {128, 256, 512, 1024} MiB × 5 arms | 64 queries (RRR 16). OOM, timeout and exit are kept as outcomes; no frontier is claimed beyond the tested caps |
+| R3 memory feasibility | {2M, 5M} × B × caps {128, 256, 512, 1024, 2048} MiB × 5 arms | 64 queries (RRR 16). OOM, timeout and exit are kept as outcomes; no frontier is claimed beyond the tested caps |
 | R4 batch size | 2M × {A, B} × windows {1, 8, 32, 200} × 5 arms | 512 queries (RRR 64), k ∈ {1, 10} |
 | R5 mechanism isolation | contained in R1/R2 (`ck`/`ck-stream`, `plain`/`rrr`, `packed`/k-stop) | — |
 | R7 diagnostics | 2M × B × {perf, reduced} × 5 arms | 256 queries (RRR 32) |
 
 **Runtime and cost estimate.**
 - **Method:** the estimate scales the verified EC2 447K rates (Ck FS-B ≈ 1.15 ms per query) linearly in N. It uses the conservative local cost ratios packed ≈ 2.2× Ck and RRR ≈ 77× Ck per query, and counts the uncounted exactness-cells pass.
-- **Per block:** R1/R2 ≈ 65 min (B ≈ 50, A ≈ 13), R3 ≈ 8 min, R4 ≈ 8 min, R7 ≈ 2 min, and bootstrap, staging and work counters ≈ 12 min.
+- **Per block:** R1/R2 ≈ 65 min (B ≈ 50, A ≈ 13), R3 ≈ 10 min, R4 ≈ 8 min, R7 ≈ 2 min, and bootstrap, staging and work counters ≈ 12 min.
 - **Total:** an expected **≈ 1.6 h**, under a hard **5 h** guest/cloud deadline.
 - **Cost:**
   - Expected ≈ $0.18 compute + IPv4 + EBS, plus the $0.15 ancillary allowance.
@@ -133,9 +217,9 @@ ID=mantis-scal-$(date -u +%Y%m%dT%H%M%SZ)
 
 `collect` downloads `output/`, verifies `terminal.json` and every `SHA256SUMS` entry, checks the run identity against the launch ledger, and writes `<collected>-summary.json` with one row per arm and cell. The local guest rehearsal (`scal_guest.py --local-rehearsal --dataset-root …`) exercises the same runner without S3 or systemd.
 
-## 7. Results
+## 7. EC2 results
 
-Section 7 holds the local verification results; EC2 results will be added after an approved run.
+None yet. Add them here after an approved run: the collected summary, the cap grid and the counters probe.
 
 ## 8. Commands
 
