@@ -62,6 +62,16 @@ The smoke profile uses the first 16 FS-A archived queries and oracle rows. A loc
 
 ### Compatibility with the redesigned retrieval workload
 
+For the subsequent authorized AWS smoke, see the [live result](#live-smoke-2026-11-29-utc) below.
+
 The `refactor/pipeline-ablation` design at `f72cc59`, `docs/plans/pipeline-ablation-architecture.md` §11, requires exact query-valid categorical mismatch counts, uncensored nearest distance `(1,F)`, tie-inclusive cutoffs, a neutral class and an immutable reference. The 447K fold and HST1 runner exercise these semantics; nearest distance is the first occupied distance cell. FS-A/B use 22/110 features. `freeze.py` stages `H_bins`, zero labels and the `E_bins` prefix; the independent oracle verifies the cells. This makes the package suitable for **backend conformance and load testing**.
 
 It is not a replay of a redesigned pipeline run. The redesigned S0/S1 100K manifests contain separate TRAIN/CAL/HOLD/STREAM roles, row identities, feature schema and label-release constraints. Their committed `crosscheck_m2_*.json` verifies 40K train rows against staged values with M2 bin edges and the S1 holdout-fold rule. It does not bind this 447K package's train/query identities, bin schema or stream order to those manifests. The package also lacks the proposed adapter's `contract_version` and `schema_id`. End-to-end selection requires freezing the intended TRAIN reference and timed STREAM query batches against the redesigned manifest, then checking its oracle subset and trace digest. No classification or adapter changes were made.
+
+### Live smoke (2026-11-29 UTC)
+
+`mantis-smoke-20261129T044213Z` ran detached in `us-east-2` from `f110f64b5c4553533f924c1fa3341a7b7f35b712` with executable SHA-256 `7f8b0b96ea282dbfd40bc83506d22496bdcc01f7a7745296be03f7e23859ef30`. Collection verified the terminal marker, manifest, launch pins and all six epochs (three warm-ups, three measured). The benchmark took 22.12 s; the benchmark cgroup peaked at 83,689,472 bytes. One measured rotation is insufficient for backend selection.
+
+The reviewed Lambda version `mantis-smoke-20261129T044213Z-expiry:1` passed a non-destructive invocation before launch. Its execution role can terminate only instances matching the project, exact run ID and role tags. Scheduler confirmed an enabled one-shot `mantis-2f341f1dc98cfba1581259b21943d56a` with automatic deletion, targeting that version at 05:26 UTC. The guest enabled its own deadline timer, uploaded results and shut down before expiry. No forced termination was needed. At 04:45 UTC instance `i-0bb4fe252c9b3d186` was terminated, and volume `vol-08f642a73eaecaca8` was absent.
+
+Evidence: `s3://cse542-g15/results/rust_aws/mantis-single/mantis-smoke-20261129T044213Z/` (`output/`, `logs/guest.log`, `controller/`). The run-specific roles are not authority for a second run. No full run was authorized.

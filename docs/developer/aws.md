@@ -15,7 +15,7 @@ The [Mantis backend runbook](../../experiments/aws-mantis-integration/IMPLEMENTA
 
 ## How a run flows
 
-For Mantis, use the [detached smoke launch and later collection commands](../../experiments/aws-mantis-integration/IMPLEMENTATION-PLAN.md#detached-smoke-launch-and-later-collection). The expiry Lambda and invocation role were missing during the `us-east-2` readiness check.
+For Mantis, see the [detached launch and collection commands](../../experiments/aws-mantis-integration/IMPLEMENTATION-PLAN.md#detached-smoke-launch-and-later-collection) and the [verified native smoke result](../../experiments/aws-mantis-integration/VERIFICATION.md#live-smoke-2026-11-29-utc). The expiry roles used for that run are scoped to its run ID.
 
 ```
 your machine                      S3 (s3://cse542-g15)                  EC2 (one instance per job)
