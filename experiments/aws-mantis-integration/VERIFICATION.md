@@ -1,8 +1,6 @@
-# Final verification — 2026-11-28
+# Verification record — 2026-11-28 to 2026-11-29
 
-**Decision: exact on the local acceptance workloads; single-instance cloud verification pending.**
-No instance was launched, existing resource terminated, dataset uploaded, IAM or security group modified.
-The EC2 comparison and the later multi-host scaling run have no measurements yet.
+**Status:** local acceptance, native single-instance smoke and full AWS comparison passed. The first sections record the local acceptance work before AWS launch. The [full findings](FINDINGS.md) supersede that stage for single-instance performance; multi-host scaling remains unmeasured.
 
 ## Tests executed
 
@@ -75,3 +73,7 @@ It is not a replay of a redesigned pipeline run. The redesigned S0/S1 100K manif
 The reviewed Lambda version `mantis-smoke-20261129T044213Z-expiry:1` passed a non-destructive invocation before launch. Its execution role can terminate only instances matching the project, exact run ID and role tags. Scheduler confirmed an enabled one-shot `mantis-2f341f1dc98cfba1581259b21943d56a` with automatic deletion, targeting that version at 05:26 UTC. The guest enabled its own deadline timer, uploaded results and shut down before expiry. No forced termination was needed. At 04:45 UTC instance `i-0bb4fe252c9b3d186` was terminated, and volume `vol-08f642a73eaecaca8` was absent.
 
 Evidence: `s3://cse542-g15/results/rust_aws/mantis-single/mantis-smoke-20261129T044213Z/` (`output/`, `logs/guest.log`, `controller/`). The run-specific roles are not authority for a second run. No full run was authorized.
+
+### Subsequent full run
+
+The separately authorized `mantis-full-20261129T045124Z` completed 96/96 verified epochs on native AMD64. The independent review reproduced both oracles from the frozen reference and all vote/cell digests. See [FINDINGS.md](FINDINGS.md) for the evidence, teardown, cost and conditional backend recommendations.
