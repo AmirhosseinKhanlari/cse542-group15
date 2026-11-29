@@ -49,7 +49,7 @@ Parallel independent jobs are throughput, not distributed computation, and never
 **Gangs (multi-node experiments).** A `command` group with `nodes: N` reserves N idle workers at once for the
 whole attempt: rank 0 runs the job command, ranks 1..N-1 run `member_command` (e.g. a Spark worker or a Rust shard
 server) in their own envelopes and are released when the primary reports. Commands get `{primary_host}`, `{rank}`,
-`{worker_id}`, `{node_count}`, `{nodes_csv}` (private IPs) and `CSE542_RUNNER_*` variables. The existing
+`{worker_id}`, `{node_count}`, `{nodes_csv}` (private IPs) and `CSE542_RUNNER_*` variables; every job also gets `{scratch}` (large intermediates, never uploaded, deleted after the attempt). The existing
 `cse542-spark` security group allows all traffic between members. Each node's resources are recorded separately;
 the primary waits until every member published `ready.json`. `pipeline.bench` itself has no multi-node contract yet
 (B1d is refused by the pipeline), so pipeline matrices are single-node; a distributed experiment is a `command`

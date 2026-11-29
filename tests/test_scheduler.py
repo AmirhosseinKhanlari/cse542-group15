@@ -34,6 +34,9 @@ os.makedirs(out, exist_ok=True)
 if mode == 'ok':
     open(os.path.join(out, 'result.json'), 'w').write(json.dumps({'nodes': json.loads(os.environ['CSE542_RUNNER_NODES']),
                                                                  'args': sys.argv[3:]}))
+elif mode == 'scratch':
+    open(os.path.join(sys.argv[3], 'big.bin'), 'wb').write(b'x' * 1000)
+    open(os.path.join(out, 'result.json'), 'w').write('{}')
 elif mode == 'fail':
     sys.exit(3)
 elif mode == 'sleep':
@@ -353,14 +356,17 @@ class DeploymentTest(TmpCase):
     def test_success_failure_timeout_oom_and_retry_isolation(self):
         dep = Deployment(self.tmp, self.repo)
         entry, plan = dep.submit(submission(self.tmp, [
-            group('good', 'ok'), group('bad', 'fail'),
+            group('good', 'ok'), group('bad', 'fail'), group('scr', 'scratch', '{scratch}'),
             group('slow', 'sleep', '30', limits={'runtime_seconds': 1}),
             group('big', 'alloc', '600', limits={'memory_mib': 200})]))
         terminal = dep.run()
         self.assertEqual(terminal['status'], 'completed_with_failures')
         states = dep.plan_terminal(entry)['jobs']
         by_cell = {j['cell_id']: states[j['job_id']]['state'] for j in plan['jobs']}
-        self.assertEqual(by_cell, {'good': p.VERIFIED, 'bad': p.FAILED, 'slow': p.TIMEOUT, 'big': p.OOM})
+        self.assertEqual(by_cell, {'good': p.VERIFIED, 'bad': p.FAILED, 'slow': p.TIMEOUT, 'big': p.OOM,
+                                   'scr': p.VERIFIED})
+        scr = next(j for j in plan['jobs'] if j['cell_id'] == 'scr')
+        self.assertFalse([k for k in dep.store.list(p.attempt_prefix(scr['job_id'], 1)) if 'scratch' in k])
         for job in plan['jobs']:                     # deterministic failures are not retried by default
             self.assertEqual(len(dep.verdicts(job['job_id'])), 1)
         bad = next(j for j in plan['jobs'] if j['cell_id'] == 'bad')

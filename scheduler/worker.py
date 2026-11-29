@@ -287,6 +287,7 @@ class Worker:
             shutil.rmtree(adir)                       # never reported (checked above): stale local leftovers
         (adir / 'logs').mkdir(parents=True)
         (adir / 'results').mkdir()
+        (adir / 'scratch').mkdir()                   # large intermediates: never uploaded, deleted afterwards
         (adir / 'STARTED').write_text(json.dumps({'seq': seq, 'incarnation': self.incarnation}))
         timings = {'assigned_at': assignment['assigned_at'], 'assigned_epoch': assignment['assigned_epoch'],
                    'picked_up_at': p.utc_iso(), 'picked_up_epoch': time.time(), 'picked_up_monotonic': time.monotonic()}
@@ -371,7 +372,8 @@ class Worker:
         job = assignment['job']
         python, results = context['python'], adir / 'results'
         self.state['state'] = 'running'
-        argv = substitute(job['command'], python=python, results=results, **node_values(assignment))
+        argv = substitute(job['command'], python=python, results=results, scratch=adir / 'scratch',
+                          **node_values(assignment))
         timings['execution_started_at'] = p.utc_iso()
         outcome = self._run(assignment, adir, context, argv, 'job')
         timings['execution_seconds'] = outcome['wall_seconds']
@@ -389,7 +391,7 @@ class Worker:
             return outcome, None, None, p.TIMEOUT if outcome['termination'] == 'timeout' else p.OOM
         if outcome['exit_code'] != 0:
             return outcome, None, None, p.FAILED
-        verify = self._verify_cmd(job, context, results=results, **node_values(assignment))
+        verify = self._verify_cmd(job, context, results=results, scratch=adir / 'scratch', **node_values(assignment))
         return outcome, None, verify, p.COMPLETE if verify['exit_code'] == 0 else p.FAILED
 
     def _verify_cmd(self, job, context, **values):
@@ -422,7 +424,7 @@ class Worker:
             holder = {}
             if job.get('member_command'):
                 argv = substitute(job['member_command'], python=context['python'], results=adir / 'results',
-                                  **node_values(assignment))
+                                  scratch=adir / 'scratch', **node_values(assignment))
                 thread = threading.Thread(target=lambda: holder.update(
                     outcome=self._run(assignment, adir, context, argv, 'member', stop_event=release)), daemon=True)
                 thread.start()
@@ -443,7 +445,8 @@ class Worker:
         else:
             self.store.put_json(prefix + 'failed.json', {'worker_id': self.id, 'at': p.utc_iso(), 'error': error})
         files = {path.relative_to(adir).as_posix(): path for path in sorted(adir.rglob('*'))
-                 if path.is_file() and path.name not in ('STARTED', 'hydrated.json')}
+                 if path.is_file() and path.name not in ('STARTED', 'hydrated.json')
+                 and not path.relative_to(adir).as_posix().startswith('scratch/')}
         sums = {}
         for rel, path in files.items():
             sums[rel] = p.sha256_file(path)
@@ -468,7 +471,7 @@ class Worker:
         files = {}
         for path in sorted(adir.rglob('*')):
             rel = path.relative_to(adir).as_posix()
-            if not path.is_file() or rel in ('STARTED', 'hydrated.json'):
+            if not path.is_file() or rel in ('STARTED', 'hydrated.json') or rel.startswith('scratch/'):
                 continue
             if rel.startswith('results/') and rel.split('/')[1] in hydrated_names:
                 continue                              # dependency inputs are evidence of another job
@@ -503,4 +506,5 @@ class Worker:
                                'bytes': sum(path.stat().st_size for path in files.values())}}
         if not self.store.put_json(p.report_key(job['job_id'], attempt), report, create_only=True):
             self.log(f"report for {job['job_id']}#{attempt} already exists; kept the first")
+        shutil.rmtree(adir / 'scratch', ignore_errors=True)
         self.log(f"{job['job_id']} attempt {attempt}: {status}" + (f' ({error})' if error else ''))
