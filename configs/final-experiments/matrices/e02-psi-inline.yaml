@@ -1,0 +1,35 @@
+# E02 (P0): M5 PSI aggregation (B1m inline), from configs/bench/matrices/m5-psi-inline.yaml (Claude #1) with the published
+# 400K workloads by path and the local executor; 5 CPUs per job for every cell (scheduler CPUQuota), as in M5.
+# Worker counts here are processes inside ONE job (computational workers), not scheduler workers.
+schema_version: 1
+name: e02-psi-inline
+family: psi_aggregation
+base: configs/bench/b0-category-100k.yaml
+arms:
+- B1m
+set:
+  purpose: engineering
+  artifacts:
+    root: results/bench/artifacts-aws
+  execution:
+    executor: local
+    cpus: 5
+  workload:
+    spec: null
+    source: null
+  psi_aggregation:
+    executor: inline
+    workers: 1
+    partitions: 4
+axes:
+  workload.path:
+  - results/runner-inputs/workloads/5fefe5a71600198b854d94e166132a7c50f42b3e76ed99308ed65ffa836509cd
+  - results/runner-inputs/workloads/023aa7152a669aa0c07c8cd0802cea0aa755c59937fb7978eb2241dc09d40eb6
+  psi_aggregation.source:
+  - memory
+  - bins
+  run.repeat:
+  - 0
+  - 1
+  - 2
+results: results/bench/e02-psi-inline

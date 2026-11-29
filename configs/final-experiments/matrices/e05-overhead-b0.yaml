@@ -1,0 +1,25 @@
+# E05 (P0 control): B0 on S0 100K, 5 repeats; the submission runs it under scheduler instrumentation L0, L1 and L2.
+schema_version: 1
+name: e05-overhead-b0
+family: component_ablation
+base: configs/bench/b0-category-100k.yaml
+arms:
+- B0
+set:
+  purpose: engineering
+  artifacts:
+    root: results/bench/artifacts-aws
+  execution:
+    executor: local
+  workload:
+    spec: null
+    source: null
+    path: results/runner-inputs/workloads/165ae9a97ebaeebc82f7f8d8acef6edc9d7fa6aa8b537717322673b492056438
+axes:
+  run.repeat:
+  - 0
+  - 1
+  - 2
+  - 3
+  - 4
+results: results/bench/e05-overhead-b0

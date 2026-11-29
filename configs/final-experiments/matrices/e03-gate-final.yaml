@@ -1,0 +1,33 @@
+# E03 (P0): validation gate, B4u (no gate) vs B4 (gate).
+# FINAL: refused by the pipeline until configs/bench/preregistration.yaml is frozen (fail closed).
+schema_version: 1
+name: e03-gate-final
+family: validation_gate
+base: configs/bench/b0-category-100k.yaml
+arms:
+- B4u
+- B4
+set:
+  purpose: final
+  artifacts:
+    root: results/bench/artifacts-aws
+  model:
+    max_model_bytes: 67108864
+  labels:
+    delay_days: 0.25
+  retraining:
+    cooldown_days: 0.5
+    cooldown_after: attempt
+    admission:
+      holdout_null_max_factor: 1.5
+      on_recalibration_failure: suspend
+  execution:
+    executor: local
+  workload:
+    spec: null
+    source: null
+axes:
+  workload.path:
+  - results/runner-inputs/workloads/165ae9a97ebaeebc82f7f8d8acef6edc9d7fa6aa8b537717322673b492056438
+  - results/runner-inputs/workloads/ca30e7914b4e8c6a59192f9e0a79353195ee19bb521e076a7e8f51358e22113c
+results: results/bench/e03-gate-final

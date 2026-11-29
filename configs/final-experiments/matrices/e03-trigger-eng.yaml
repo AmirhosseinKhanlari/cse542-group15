@@ -1,0 +1,35 @@
+# E03 (P0): retraining triggers B2 (scheduled), B3 (alarm), B-orc (oracle; refused on natural drift), B2r (matched random; needs B3).
+# ENGINEERING: correctness and cost with the PROPOSED settings (docs/plans/m4-experimental-settings.md); not effectiveness evidence.
+schema_version: 1
+name: e03-trigger-eng
+family: retraining_trigger
+base: configs/bench/b0-category-100k.yaml
+arms:
+- B2
+- B3
+- B-orc
+- B2r
+set:
+  purpose: engineering
+  artifacts:
+    root: results/bench/artifacts-aws
+  model:
+    max_model_bytes: 67108864
+  labels:
+    delay_days: 0.25
+  retraining:
+    cooldown_days: 0.5
+    cooldown_after: attempt
+    admission:
+      holdout_null_max_factor: 1.5
+      on_recalibration_failure: suspend
+  execution:
+    executor: local
+  workload:
+    spec: null
+    source: null
+axes:
+  workload.path:
+  - results/runner-inputs/workloads/165ae9a97ebaeebc82f7f8d8acef6edc9d7fa6aa8b537717322673b492056438
+  - results/runner-inputs/workloads/ca30e7914b4e8c6a59192f9e0a79353195ee19bb521e076a7e8f51358e22113c
+results: results/bench/e03-trigger-eng

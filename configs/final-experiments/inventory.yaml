@@ -1,0 +1,174 @@
+# Consolidated experiment inventory for the final evaluation (integration candidate integration/final-candidate).
+# Readiness values:
+#   ready-after-smoke     verified locally / inputs published; waits only for the approved AWS smoke test
+#   needs-preregistration the pipeline refuses the cells until configs/bench/preregistration.yaml is frozen
+#   needs-build           inputs exist; an artifact must be built/uploaded first (exact command given)
+#   blocked-admission     a scientific admission criterion has not passed (the pipeline refuses)
+#   blocked-implementation / blocked-data   missing implementation or input
+# Times: measured local cell walls (Apple M2, Colima/macOS; docs/developer/experiment-framework.md M3-M5) plus
+# ~5 s scheduler overhead per job; EC2 times are estimates until the smoke test. Costs: scheduler/aws.py estimate
+# (maximum = full timebox); "expected" = expected wall x hourly cluster price.
+schema: 1
+candidate: {branch: integration/final-candidate, scheduler_branch: infra/aws-pipeline-runner,
+            pipeline: refactor/pipeline-ablation@ef152d9, retrieval: experiment/aws-mantis-bitmap-integration@5a4f87a}
+s3:
+  inputs_pipeline: s3://cse542-g15/datasets/cesnet-tls22/v1/pipeline/<workload_id>/recipe.json
+  inputs_retrieval: s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/<rows>/recipe.json
+  results: s3://cse542-g15/results/pipeline_runner/<run id>/   # output/plans/<plan sha>/..., attempts/, verdicts/
+deployments:
+  smoke:        {config: configs/runner/aws-smoke.yaml, topology: 't3.small + 1 x m7i-flex.large', timebox_min: 60,
+                 max_usd: 0.29, expected_usd: 0.05, expected_min: 15}
+  p0-pipeline:  {config: configs/final-experiments/aws/p0-pipeline.yaml, topology: 't3.small + 3 x c7i.2xlarge',
+                 timebox_min: 180, max_usd: 3.98, expected_usd: 1.2, expected_min: 60}
+  p0-retrieval: {config: configs/final-experiments/aws/p0-retrieval.yaml, topology: 't3.small + 1 x m7i-flex.large',
+                 timebox_min: 300, max_usd: 0.94, expected_usd: 0.25, expected_min: 100,
+                 alternative: 'configs/mantis-aws-scalability.yaml with scripts/local/mantis-aws-orchestrate.sh (retrieval workstream launcher, max $0.67)'}
+  p1-psi-c7i4x: {config: configs/final-experiments/aws/p1-psi-c7i4x.yaml, topology: 't3.small + 1 x c7i.4xlarge',
+                 timebox_min: 150, max_usd: 2.19, expected_usd: 0.8, expected_min: 60}
+
+experiments:
+  # ------------------------------------------------------------------------------------------------ P0
+  - id: S0
+    priority: P0
+    family: 'infrastructure smoke'
+    comparison: 'scheduler end to end on EC2 (repeats, refusal, B3->B2r dependency, OOM probe, coordinator restart)'
+    config: 'configs/runner/smoke-plan.yaml'
+    commit: 'candidate HEAD (any commit containing scheduler/)'
+    inputs: [s0-10k recipe 9d7edfd1...]
+    topology: 'smoke'
+    limits: {cpus: 1, memory_mib: 3072, runtime_s: 900, oom_probe_memory_mib: 256}
+    repetitions: '2 (B0/B1, run.repeat 0/1)'
+    jobs: 10
+    depends_on: []
+    expected_min: 15
+    outputs: [output/plans/<sha>/report.md, jobs.csv, aggregate/, terminal.json]
+    readiness: 'ready-for-approval'
+    note: 'verified locally (10/10 expectations, evidence experiments/pipeline-runner/evidence/local_20261129); never run on EC2'
+  - id: E01
+    priority: P0
+    family: 'frozen_baseline / component_ablation'
+    comparison: 'frozen classification (B0) vs passive PSI monitoring (B1), natural vs injected drift'
+    config: 'configs/final-experiments/matrices/e01-baselines-100k.yaml (submission p0-pipeline.yaml group e01-baselines)'
+    inputs: [s0-100k d649c1e6..., s1-100k c7d2b0a5...]
+    topology: 'p0-pipeline, pinned w2'
+    limits: {cpus: 1, memory_mib: 4096, runtime_s: 1800}
+    repetitions: '3'
+    jobs: 12
+    expected_min: 4
+    readiness: 'ready-after-smoke'
+    caveat: 'B1 drift settings are the M3 defaults; the frozen pre-registration may change drift_alpha / q_feat / confidence'
+  - id: E02
+    priority: P0
+    family: 'psi_aggregation (M5)'
+    comparison: 'sequential PSI (B1) vs mergeable PSI (B1m inline; process pool 1/2/4 computational workers; sources memory/store/bins), B0 reference, batches of 500 and 5,000'
+    config: 'configs/final-experiments/matrices/e02-psi-{baselines,inline,mergeable}.yaml'
+    inputs: [s0-400k-b500 4511d1ba... (published 2026-11-29), s0-400k-b5000 0218f03d... (published 2026-11-29)]
+    topology: 'p0-pipeline, pinned w1 (matched hardware); 5 CPUs per job for every cell'
+    limits: {cpus: 5, memory_mib: 8192, runtime_s: 1800}
+    repetitions: '3'
+    jobs: 78
+    expected_min: 45
+    readiness: 'ready-after-smoke'
+    caveat: 'c7i.2xlarge has 4 physical cores; 4 workers + coordinator share SMT siblings (P1 replica on c7i.4xlarge)'
+  - id: E02d
+    priority: P0
+    family: 'psi_aggregation B1d (Spark)'
+    comparison: 'distributed PSI aggregation on a Spark cluster'
+    readiness: 'blocked-implementation'
+    blocking: 'the pipeline refuses B1d (registry: prepared, never provisioned here); the Spark run contract (faiss-cpu 1.12.0, pyspark 4.0.1, OpenJDK 17, {primary_host}) is being prepared by the pipeline workstream and is not committed'
+    scheduler_support: 'gang jobs (nodes N, member_command, {primary_host}/{rank}/{nodes_csv}), Debian system_packages (openjdk-17-jre-headless), pinned pip packages, intra-group traffic allowed by sg-043ed1ba115c6fa1b, per-node slices; locally tested with a 3-node gang, not with Spark'
+    fallback: 'E02 (sequential and mergeable on one instance) is the reliable single-instance comparison'
+  - id: E03
+    priority: P0
+    family: 'retraining_trigger / validation_gate (M4)'
+    comparison: 'scheduled (B2) vs alarm-triggered (B3) vs matched random (B2r) vs oracle (B-orc) retraining; ungated (B4u) vs gated (B4)'
+    config: 'configs/final-experiments/matrices/e03-{trigger,gate}-eng.yaml (engineering, proposed settings) and -final.yaml'
+    inputs: [s0-100k, s1-100k]
+    topology: 'p0-pipeline, pinned w3'
+    limits: {cpus: 1, memory_mib: 4096, runtime_s: 1800}
+    repetitions: '1 per workload (deterministic arms; B2r seeds per the pre-registration)'
+    jobs: 12 engineering + 12 final
+    depends_on: [B2r after B3 (waves)]
+    expected_min: 10
+    readiness: {engineering: ready-after-smoke, final: needs-preregistration}
+    caveat: 'S1 initial calibration fails the proposed HOLD-null admission (15% > 7.5%); final alarm-triggered S1 cells will be refused by the drift admission rule (blocked-admission) unless the pre-registration changes the calibration rule'
+  - id: E05
+    priority: P0
+    family: 'instrumentation-overhead control'
+    comparison: 'B0 throughput/latency/memory under scheduler instrumentation L0 (boundaries) vs L1 (1 s) vs L2 (0.1 s + PSS)'
+    config: 'configs/final-experiments/matrices/e05-overhead-b0.yaml (three submission groups)'
+    inputs: [s0-100k]
+    topology: 'p0-pipeline, pinned w3, seeded interleaving'
+    limits: {cpus: 1, memory_mib: 4096, runtime_s: 1800}
+    repetitions: '5 per level'
+    jobs: 15
+    expected_min: 4
+    readiness: 'ready-after-smoke'
+  - id: R12
+    priority: P0
+    family: 'retrieval scalability (R1/R2)'
+    comparison: 'five exact backends (Ck, Ck-stream, packed, Mantis Plain/Tokens, RRR/Tokens) at 447K/1M/2M/5M history, FS-A and FS-B, k 1 and 10'
+    config: 'experiments/cesnet-tls22/shared/experiment-inventory.json -> submissions/p0-retrieval.yaml (generated)'
+    inputs: [w40full-r1 recipes a647a00a... / c7fac4ca... / 082f38bd... / 7331a3b2..., mantis_bench AMD64 binary (to build)]
+    topology: 'p0-retrieval (single dedicated m7i-flex.large; arms sequential, single-threaded)'
+    limits: {cpus: 1, memory_mib: 7168, runtime_s: 7200}
+    repetitions: '3 (arm order rotated by the harness)'
+    jobs: 24
+    expected_min: 70
+    readiness: 'needs-build'
+    blocking: 'build mantis_bench with the retrieval build script and upload it; then generate the submission (README step 5b)'
+  - id: R3
+    priority: P0
+    family: 'retrieval memory feasibility'
+    comparison: 'every arm under per-phase caps 128/256/512/1024 MiB at 2M and 5M (FS-B); OOM/timeout outcomes recorded'
+    config: 'inventory block R3 (8 jobs; per-arm systemd scopes placed in the job slice)'
+    topology: 'p0-retrieval'
+    jobs: 8
+    readiness: 'needs-build'
+  # ------------------------------------------------------------------------------------------------ P1
+  - id: R4
+    priority: P1
+    family: 'retrieval batch size'
+    comparison: 'windows 1/8/32/200 at 2M, FS-A/B'
+    jobs: 8
+    readiness: 'needs-build (in the same generated submission; drop with --blocks R1/R2,R3 to keep P0 only)'
+  - id: P1-PSI
+    priority: P1
+    family: 'psi_aggregation replica'
+    comparison: 'E02 on c7i.4xlarge (8 cores): worker-count conclusions without SMT sharing'
+    config: 'configs/final-experiments/submissions/p1-psi-replica.yaml'
+    topology: 'p1-psi-c7i4x'
+    jobs: 78
+    expected_min: 45
+    readiness: 'ready-after-smoke'
+  - id: P1-RETRAIN-SCALE
+    priority: P1
+    family: 'validation_gate (M5 retraining pilot)'
+    comparison: 'retraining memory/time vs TRAIN size 40K/160K/400K (configs/bench/matrices/m5-retraining-pilot.yaml)'
+    readiness: 'blocked-data'
+    blocking: 'workloads cesnet-s0-train160k (8b070f1e...) and -train400k (a9959484...) are not built or published; build locally from the raw XS file with the pipeline (workload phase) and publish with experiments/cesnet-tls22/shared/repository.py publish pipeline DIR, then add path-based variants like E02'
+  - id: P1-MEMCAP
+    priority: P1
+    family: 'memory_budget (online-phase caps, M2-M4 semantics)'
+    readiness: 'blocked-implementation'
+    blocking: "the online-phase cap uses the pipeline's container executor; workers provide only local (plans with container cells fail at submission). Whole-job caps are available (scheduler limits) but are a different measurement"
+  - id: P1-REPEATS
+    priority: P1
+    comparison: 'more repeats of E01/E02 (run.repeat 3-5) if the P0 variance is large'
+    readiness: 'ready-after-smoke (edit run.repeat in the e01/e02 matrices; new cells, verified ones are skipped with --resume-from)'
+  # ------------------------------------------------------------------------------------------------ P2
+  - id: R7
+    priority: P2
+    family: 'retrieval diagnostics'
+    comparison: 'hardware counters (if the probe finds them) and an instrumentation-overhead control'
+    jobs: 2
+    readiness: 'needs-build (hardware counters may be unavailable on m7i-flex)'
+  - id: P2-PERF
+    priority: P2
+    comparison: 'perf hardware counters for pipeline jobs'
+    readiness: 'blocked-implementation (no perf integration in the scheduler or pipeline)'
+  - id: P2-RETRIEVAL-PIPELINE
+    priority: P2
+    family: 'retrieval_integration (B1k, B5)'
+    readiness: 'blocked-admission'
+    blocking: 'condition retrieval_calibration has not passed (configs/bench/preregistration.yaml); the adapter is on integration/retrieval-backends (not merged here)'
