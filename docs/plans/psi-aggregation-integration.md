@@ -203,3 +203,27 @@ Conclusions below hold in both runs. Absolute values differ between sessions on 
 4. **Communication** stays below 2 ms per batch with bins (2 KiB tasks). With features sent in memory it reaches 7 ms at 5,000 rows (2 MiB per batch).
 
 These are engineering measurements on one laptop. The headline comparison (E3) reruns them on dedicated hosts with 5 repeats.
+
+## 9. B1d: Spark local mode (engineering check, 2026-11-29)
+
+`aggregation.SparkEngine` uses the same tasks, `psi_dev.count_shard` over the exported store and `psi_dev.reduce_window` as B1m. Spark is the transport: one job per batch, one task per partition (8). Local mode means one JVM with `local[2]` and PySpark Python workers, in the `cse542/pipeline-jre` image (Python 3.12 plus OpenJDK 17) with 5 CPUs allotted. Evidence: `m6_engineering_summary.json`.
+
+The run was deliberately bounded to one repeat per batch size: AWS will produce the final numbers. A planned 30-cell local sweep was stopped once correctness was established; its single interrupted cell was moved aside.
+
+| | Batch 500 | Batch 5,000 |
+| --- | --- | --- |
+| PSI, drift events, signals, predictions vs B1 | byte-identical | byte-identical |
+| Throughput (B1) | 999 (36,486) flows/s | 7,675 (96,811) flows/s |
+| Monitor per batch (B1) | 489 (7.6) ms | 577 (22) ms |
+| Map wall / slowest partition compute / reduce | 456 / 8.3 / 4.7 ms | 508 / 13.4 / 5.6 ms |
+| Spark start-up / teardown | 7.4 / 0.6 s | 6.9 / 0.1 s |
+| Container CPU, steady (B1) | 834 (11) s | 104 (3.9) s |
+| Container peak (B1) | 1,294 (473) MiB | 1,267 (395) MiB |
+| Spark: jobs, tasks, executor run time, GC | 804, 6,425, 725 s, 3.7 s | 86, 681, 92 s, 0.2 s |
+| Driver JVM heap / JVM RSS / Python workers RSS (peak) | 96 / 459 / 384 MiB | 255 / 558 / 404 MiB |
+
+**Reading.**
+- Spark's per-job framework cost is about 0.45–0.55 s per batch. That covers scheduling, task serialization and the Python worker round trip; the counting itself takes 8–13 ms.
+- At pipeline batch sizes it dominates by 25–65× and costs 26–75× the CPU and about 0.8 GiB more memory.
+- **This is a measured negative result for per-batch Spark at these batch sizes.** Spark's earlier EC2 advantage (D4, 2.2× with 4 workers) came from large offline windows.
+- Local mode cannot show a distributed benefit. The static-cluster configuration (1+1, 1+3 workers) is prepared for AWS (E3, scheduler handoff) and was never run on EC2. No distributed claim is made from local mode.
