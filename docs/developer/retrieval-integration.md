@@ -1,5 +1,7 @@
 # Retrieval backend integration boundary (for the backend workstream)
 
+> **Integration branch update (2026-11-29):** adapters for packed, Ck, Mantis Plain and Mantis RRR now exist on `integration/retrieval-backends`; see [retrieval backend adapter](retrieval-backends.md). The arms below remain refused.
+
 **Status (M2, 2026-11-28):**
 - **Implemented:** the boundary only. That is the `retrieval` slot of the coordinator, the `RetrievalBackend` interface in `pipeline/kernel/retrieval.py`, and an exactness check.
 - **Not implemented:** any backend. No retrieval algorithm was added or changed.

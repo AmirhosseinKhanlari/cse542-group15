@@ -1,0 +1,35 @@
+# Retrieval backend selection for the pipeline's retrieval slot (pipeline/kernel/retrieval_backends.py).
+# Selecting a backend never changes the coordinator; arms that use retrieval stay refused by the registry until the
+# pre-registered `retrieval_calibration` condition passes (configs/bench/preregistration.yaml). Nothing here enables
+# retrieval-triggered retraining.
+schema: 1
+contract_version: 0.1-draft            # must equal pipeline.kernel.retrieval.CONTRACT_VERSION (checked; no fallback)
+transport: cli                         # mantis_bench per call over .npy files; HST1 is not an adapter transport
+executable:
+  name: mantis_bench
+  source: experiment/aws-mantis-bitmap-integration rust/flow_index (bin mantis_bench, no dependencies, single-threaded)
+  # Pin the reviewed build here (build-and-verify.sh writes build.json with executable_sha256).
+  linux_amd64_sha256: null
+  rustflags: -Ctarget-cpu=x86-64-v3
+reference:
+  rows: TRAIN ranks < manifest.roles.TRAIN.subroles.REF.rows, rank order (HistoricalReference.reference())
+  binning: drift_psi.bin_indices with the workload schema edges (retrieval_backends.stage_reference)
+  artifacts: <artifacts>/indexes/<backend>/<schema_id>/<reference sha256>/
+oracle_check: {queries: 64, configs: [[1, null], [10, null]]}   # fail-closed gate at open (verify_against_oracle)
+all_missing: reject                    # Rust: empty cells (d1 = -1); pipeline oracle: distance 0. Never chosen silently.
+arm_backends:                          # configs/bench/families.yaml retrieval_backend arms
+  R0: none                             # retrieval removed (functional control)
+  R1: unavailable                      # exact unindexed scan in the same transport: no CLI arm exists (refused)
+  R1p: packed                          # E-A1 4-bit packed file; full histogram (different work from k-stop)
+  R2: bitmap_kstop                     # Ck; rebuilt from the reference on every CLI call (no index file format)
+  R2o: bitmap_kstop
+  R3: mantis_plain                     # Mantis Plain/Tokens index file, heap mode
+  R4: rrr_classes                      # Mantis RRR, class grouping (one neutral class); 30-140x slower queries
+backends:
+  none: {enabled: false}
+  packed: {enabled: true, backend: packed, transport: cli}
+  bitmap_kstop: {enabled: true, backend: bitmap_kstop, transport: cli}
+  mantis_plain: {enabled: true, backend: mantis_plain, transport: cli, mantis_mode: heap}
+  mantis_rrr: {enabled: true, backend: mantis_rrr, transport: cli, mantis_mode: heap}
+  rrr_classes: {enabled: true, backend: rrr_classes, transport: cli, mantis_mode: heap}
+  faiss_exact: {enabled: false, note: owned by the FAISS integration workstream; not provided by this adapter}
