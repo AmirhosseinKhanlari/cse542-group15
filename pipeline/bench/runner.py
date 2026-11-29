@@ -30,7 +30,7 @@ from pipeline.workload import spec as spec_mod
 
 THREAD_ENV = {k: '1' for k in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS', 'NUMEXPR_NUM_THREADS',
                                'VECLIB_MAXIMUM_THREADS', 'BLOSC_NTHREADS')}
-PHASE_ORDER = ('workload', 'train', 'online', 'evaluate')
+PHASE_ORDER = ('workload', 'train', 'calibrate', 'online', 'evaluate')   # calibrate: drift arms only
 _SHA_CACHE = {}
 
 
@@ -177,6 +177,7 @@ def _p(phases, name):
 def assemble(cell, phases, state, executor, error=None, workload_dir=None):
     workload = _p(phases, 'workload')
     model = _p(phases, 'train')
+    calibration = _p(phases, 'calibrate')
     online = _p(phases, 'online')
     evaluation = _p(phases, 'evaluate')
     manifest = mf.load(workload_dir) if workload_dir and (Path(workload_dir) / mf.MANIFEST).exists() else None
@@ -250,6 +251,14 @@ def assemble(cell, phases, state, executor, error=None, workload_dir=None):
                             'fit_seconds': model['fit_seconds'], 'wall_seconds': train_phase['wall_seconds'],
                             'train_rows': model['train_rows']} if model else rec.unavailable('train phase did not complete'),
             'index_build': na_b0,
+            'monitor_calibration': ({k: calibration.get(k) for k in ('reused', 'monitor_key', 'seconds', 'null_windows',
+                                                                      'window_size', 'reference_rows', 'calibration_rows',
+                                                                      'thresholds_summary', 'holdout_null_check',
+                                                                      'reference_sha256', 'thresholds_sha256')}
+                                    | {'peak_rss_bytes': calibration['phase']['rss']['sampled_peak_bytes'],
+                                       'vmhwm_bytes': calibration['phase']['rss']['vmhwm_bytes']}
+                                    if calibration else (na_b0 if not cell['components']['drift']['enabled']
+                                                         else rec.unavailable('calibrate phase did not complete'))),
         },
         'ingestion': online['ingestion'] if online else rec.unavailable('online phase did not complete'),
         'online': ({**online['online'], 'verify_seconds': online['verify_seconds'],
@@ -292,14 +301,19 @@ def assemble(cell, phases, state, executor, error=None, workload_dir=None):
             'note': 'Linux (VmHWM, cgroup) values are authoritative; macOS records process RSS only',
         },
         'quality': evaluation['quality'] if evaluation else rec.unavailable('evaluation did not complete'),
-        'adaptation': {'labels_consumed': 0 if cell['arm'] in ('B0', 'B0L') else rec.unavailable('not implemented'),
+        'adaptation': {'labels_consumed': 0 if cell['arm'] in ('B0', 'B0L', 'B1') else rec.unavailable('not implemented'),
                        'labels_consumed_note': 'B0 and B0L consume no labels; the label plan exists in the workload for '
                                                'every arm (B0L releases it into the store, B0 never opens it)',
                        'labels_released': ((online['coordinator']['label_store'] or {}).get('rows',
                                             rec.na('labels not enabled')) if online else rec.unavailable('no online')),
                        'model_versions': online['coordinator']['model_versions'] if online else rec.unavailable('no online'),
                        'update_log': online['coordinator']['updates'] if online else rec.unavailable('no online'),
-                       'drift_alarms': na_b0, 'update_opportunities': na_b0, 'updates_accepted': na_b0,
+                       'drift_alarms': ((online['drift']['alarms']['any'] if online.get('drift') else na_b0)
+                                        if online else rec.unavailable('no online')),
+                       'drift': ((online.get('drift') or na_b0) if online else rec.unavailable('no online')),
+                       'drift_evaluation': ((evaluation.get('drift') or na_b0) if evaluation else
+                                            rec.unavailable('evaluation did not complete')),
+                       'update_opportunities': na_b0, 'updates_accepted': na_b0,
                        'updates_rejected': na_b0, 'retraining_seconds': na_b0, 'validation_seconds': na_b0},
         'retrieval': na_b0,
         'cost': {'executor': executor.kind if executor else None,
@@ -354,11 +368,13 @@ def run_cell(cell, results_root, *, executor_override=None, config_path=None):
             executor = make_executor(cell, artifacts, results_root, executor_override)
             workload_dir, wid, spec_path = workload_location(cell, artifacts)
             paths = {'work': str(work), 'artifacts': str(artifacts.resolve()), 'workload': str(workload_dir),
-                     'workload_id': wid, 'model': None, 'spec': str(spec_path) if spec_path else None,
+                     'workload_id': wid, 'model': None, 'monitor': None, 'spec': str(spec_path) if spec_path else None,
                      'source': f"h5:{_source_path(cell['workload']['source'])}" if cell['workload'].get('source') else None}
             (work / 'logs').mkdir()
             path_map = executor.path_map() if hasattr(executor, 'path_map') else []
             for name in PHASE_ORDER:
+                if name == 'calibrate' and not cell['components']['drift']['enabled']:
+                    continue                         # disabled components run no process and allocate nothing
                 cell_file = work / f'cell-{name}.json'
                 cell_file.write_text(dumps({**cell, 'paths': paths, 'path_map': path_map}) + '\n')
                 out_file = work / f'phase-{name}.json'
@@ -373,6 +389,8 @@ def run_cell(cell, results_root, *, executor_override=None, config_path=None):
                     break
                 if name == 'train':
                     paths['model'] = result['result']['path']
+                if name == 'calibrate':
+                    paths['monitor'] = result['result']['path']
     except Exception as exc:                 # runner-level failure is recorded, never lost
         state, error = 'failed', repr(exc)
     record = assemble(cell, phases, state, executor, error, workload_dir)

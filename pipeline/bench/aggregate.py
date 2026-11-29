@@ -57,10 +57,14 @@ METRICS = [
     ('rss_growth_bytes_per_batch', 'online.memory_growth.slope_bytes_per_batch'),
     ('coordinator_state_bytes', 'online.memory_growth.coordinator_retained_bytes'),
     ('drift_alarms', 'adaptation.drift_alarms'),
+    ('monitor_ms_per_batch', 'adaptation.drift.monitor_ms_per_batch'),
+    ('monitor_share', 'adaptation.drift.monitor_share_of_steady_wall'),
+    ('alarm_rate', 'adaptation.drift_evaluation.alarm_rate'),
+    ('null_check_rate', 'offline.monitor_calibration.holdout_null_check.rate'),
     ('updates_accepted', 'adaptation.updates_accepted'),
     ('retraining_s', 'adaptation.retraining_seconds'),
 ]
-COMPONENTS = ('read', 'infer', 'sink', 'other')
+COMPONENTS = ('read', 'infer', 'sink', 'monitor', 'labels', 'other')
 MIB = 2**20
 
 
@@ -178,7 +182,8 @@ def aggregate(roots, out):
     quality = ['accuracy', 'macro_f1', 'macro_precision', 'macro_recall', 'known_macro_f1', 'novel_share']
     systems = ['throughput_fps', 'latency_p50_ms', 'latency_p95_ms', 'latency_p99_ms', 'cpu_utilization',
                'online_steady_rss_mib', 'pipeline_peak_mib', 'classifier_mib', 'training_peak_mib', 'train_fit_s',
-               'workload_build_s', 'retrieval_mib', 'labels_consumed', 'drift_alarms']
+               'workload_build_s', 'retrieval_mib', 'labels_consumed', 'drift_alarms', 'monitor_ms_per_batch',
+               'alarm_rate', 'null_check_rate']
     by_config, by_config_data = _summary(_group(complete, {'run.repeat'}), names)
     across, across_data = _summary(_group(complete, {'run.repeat', 'seed'}), names)
     report = ['# Aggregate report', '',

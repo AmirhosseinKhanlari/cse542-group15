@@ -1,0 +1,63 @@
+[
+ {
+  "budget_mib": 128,
+  "state": "failed",
+  "oom_killed": true
+ },
+ {
+  "budget_mib": 144,
+  "state": "complete",
+  "oom_killed": false,
+  "rss_anon_peak_mib": 138.984375,
+  "rss_file_peak_mib": 14.71484375,
+  "vmhwm_mib": 153.42578125,
+  "memory_max_events": 1094300,
+  "oom_kill_events": 0,
+  "file_refaults_in_P7": 56206417,
+  "major_faults_in_P7": 2063729,
+  "throughput": 227.25283532933798,
+  "online_process_wall_s": 173.5829222080065
+ },
+ {
+  "budget_mib": 160,
+  "state": "complete",
+  "oom_killed": false,
+  "rss_anon_peak_mib": 138.6171875,
+  "rss_file_peak_mib": 25.97265625,
+  "vmhwm_mib": 167.81640625,
+  "memory_max_events": 973,
+  "oom_kill_events": 0,
+  "file_refaults_in_P7": 249,
+  "major_faults_in_P7": 0,
+  "throughput": 61958.88363849316,
+  "online_process_wall_s": 2.2707459590164945
+ },
+ {
+  "budget_mib": 192,
+  "state": "complete",
+  "oom_killed": false,
+  "rss_anon_peak_mib": 138.62109375,
+  "rss_file_peak_mib": 48.30859375,
+  "vmhwm_mib": 186.94921875,
+  "memory_max_events": 701,
+  "oom_kill_events": 0,
+  "file_refaults_in_P7": 0,
+  "major_faults_in_P7": 0,
+  "throughput": 64039.82127938142,
+  "online_process_wall_s": 2.2138943749596365
+ },
+ {
+  "budget_mib": 256,
+  "state": "complete",
+  "oom_killed": false,
+  "rss_anon_peak_mib": 138.76171875,
+  "rss_file_peak_mib": 88.76171875,
+  "vmhwm_mib": 227.51953125,
+  "memory_max_events": 384,
+  "oom_kill_events": 0,
+  "file_refaults_in_P7": 0,
+  "major_faults_in_P7": 0,
+  "throughput": 63977.20236062623,
+  "online_process_wall_s": 2.148071291972883
+ }
+]

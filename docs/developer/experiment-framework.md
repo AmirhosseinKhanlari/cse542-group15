@@ -33,7 +33,7 @@ python -m pipeline.bench verify results/bench/<matrix>/<cell>         # record s
 | `memory_budget` | implemented | B0 |
 | `drift_scenario` | implemented | B0 |
 | `ingestion` | implemented | B0 |
-| `component_ablation` | planned | B0, B1, B1k |
+| `component_ablation` | implemented (B0, B1; B1k refused) | B0, B1, B1k |
 | `retraining_trigger` | planned | B2, B2r, B3, B-orc |
 | `validation_gate` | planned | B3, B4u, B4 |
 | `retrieval_integration` | planned, conditional on `retrieval_calibration` | B1, B1k, B4, B5 |
@@ -74,7 +74,8 @@ Each cell runs four **phases**, each as its own process, so memory high-water ma
 | Phase | What it does | Kind |
 | --- | --- | --- |
 | `workload` | Build or verify the workload | Offline; shared |
-| `train` | Train or reuse the model artifact (`<artifacts>/models/<model_key>`) and check the model budget | Offline; shared |
+| `train` | Train, reuse or adopt the model artifact (`<artifacts>/models/<model_key>`) and check the model budget | Offline; shared |
+| `calibrate` | Drift arms only (B1): PSI reference and thresholds, plus the HOLD-null check (`<artifacts>/monitors/<monitor_key>`) | Offline; shared |
 | `online` | P5 load, P6 warm-up and P7 steady-state replay; never opens labels | Online |
 | `evaluate` | Post-hoc label join | Post-hoc |
 
@@ -176,6 +177,10 @@ workload (unchanged generator). These are not EC2 numbers.
 | Memory caps (online phase, hard cgroup limit, no swap) | 64 / 96 / 128 MiB: OOM-killed. 160 / 192 / 256 / 1024 MiB: complete, identical predictions, ~148–150K flows/s. RssAnon peak 138 MiB at every cap; file-backed RSS (mapped libraries, memory-mapped outputs, page cache) 90 MiB uncapped, 47 MiB at 192, 26 MiB at 160; `memory.max` reclaim events 0 / 390 / 701 / 960 at 1024 / 256 / 192 / 160 MiB, no OOM event (`memory_cap_sweep.json`) |
 | 228 MiB peak vs a 192 MiB cap | VmHWM counts file-backed pages that the kernel reclaims under the cap; the anonymous working set is 138 MiB, so the pipeline needs between 128 and 160 MiB. The cgroup peak (334 MiB uncapped) adds page cache of files read |
 
+## M3 measurements
+
+B0 versus B1 on the same workloads and model artifacts: see [the B1 guide](drift-monitor.md#m3-measurements-linux-container-one-thread-same-workload-and-model-artifact-for-b0-and-b1). Evidence: `experiments/pipeline-ablation/evidence/m3_20261129/`.
+
 ## Tests
 
 | File | Covers |
@@ -186,6 +191,7 @@ workload (unchanged generator). These are not EC2 numbers.
 | `tests/test_coordinator_cesnet.py` | B0 / B0L on the coordinator: reference-loop equality, no label access, backends, unretained events |
 | `tests/test_label_store.py` | Delay, leakage, partitions, consumption, disk spill boundaries, bounded pending buffer |
 | `tests/test_retrieval_boundary.py` | No backend substitution, the exactness gate against the oracle, retrieval lifecycle |
+| `tests/test_psi_monitor.py` | B1 against the standalone `drift_psi` detector (reference, thresholds, per-batch PSI and alarms), label isolation, the disabled monitor never imported, B0 and B1 through the runner |
 | `tests/test_workload_*.py` | Generator differential tests against M2, readers and ingestion equivalence |
 
 No test asserts a timing.

@@ -37,7 +37,7 @@ Invalid combinations are refused at construction (a policy without an updater, a
 | model | `predict(batch) -> Output`, `state()`, `version_info()`, `digest(output)` | `FrozenForest`, `StrategyModel` | retrainable multi-class model (M4) |
 | sink | `write(batch, output)`, `close()` | `PredictionFiles` (bounded `.npy`), `MemorySink` | — |
 | labels | `LabelFlow(source, LabelStore)` | `WorkloadLabelSource`, `ReplayPlanLabelSource` | — |
-| monitor | `start(model)`, `observe(batch, output, coordinator)`, `model_changed(model)` | `DetectorMonitorAdapter` (existing Android detector) | **M3**: CESNET multi-class PSI monitor |
+| monitor | `start(model)`, `observe(batch, output, coordinator)`, `model_changed(model)` | `DetectorMonitorAdapter` (existing Android detector); **M3:** `PsiMonitor` (B1, [guide](drift-monitor.md)) | recalibration after updates (M4) |
 | policy | `name`, `opportunity(t, signals)`, `done(t, performed)` | existing `ScheduledPolicy`, `AlarmPolicy` (unchanged) | random-matched and oracle-onset triggers (M4) |
 | updater | `update(UpdateContext) -> info` | `StrategyUpdater` (existing strategies) | CESNET full retrain and multi-class gate (M4) |
 | retrieval | `RetrievalBackend` (open / query / close / describe) | none: boundary only ([integration](retrieval-integration.md)) | M6, after calibration |
@@ -83,6 +83,8 @@ In both, views materialize the requested rows at update time, as the existing ru
 | B0 | source, model, sink | Frozen inference (unchanged from M1; now on the coordinator) |
 | B0L | B0 + labels | Label collection into the store with no consumer. Measures the label-store cost; predictions must equal B0's |
 
+| B1 | B0 + monitor (passive PSI; M3) | Monitoring cost and drift record; predictions must equal B0's |
+
 All other arms are registered and refused until their components exist.
 
 ## Correctness
@@ -99,7 +101,9 @@ All other arms are registered and refused until their components exist.
 
 See the section of the same name in [the experiment framework](experiment-framework.md#m2-measurements).
 
-## How M3 plugs in (no coordinator change)
+## How M3 plugged in (no coordinator change)
+
+Done in M3 as described below, without changing the coordinator: see [the B1 guide](drift-monitor.md).
 
 The B1 monitor is a component with `start` / `observe` / `model_changed`:
 - `start` calibrates on CAL with `drift_psi.calibrate`.

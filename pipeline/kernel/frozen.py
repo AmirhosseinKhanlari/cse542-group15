@@ -42,7 +42,8 @@ def _percentiles(values_ms, min_for_p99=1000):
             'max': float(a.max()), 'mean': float(a.mean()), 'batches': int(len(a))}
 
 
-def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=None, labels_cfg=None):
+def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=None, labels_cfg=None, monitor_dir=None,
+           drift_cfg=None):
     """Replay the STREAM with the frozen model on the shared coordinator. Writes predictions.npy,
     max_probability.npy, row_uid.npy and events.jsonl into out_dir; returns the online record.
 
@@ -72,8 +73,18 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
                                backend=labels_cfg.get('backend', 'memory'), directory=store_dir,
                                chunk_rows=labels_cfg.get('chunk_rows', 8192))
             flow = LabelFlow(WorkloadLabelSource(LabelOracle(w, record['settings']['task']), w), store)
+        psi = None
+        if (components.get('drift') or {}).get('enabled'):
+            from pipeline.kernel import monitor as psi_monitor       # imported only when the monitor is enabled
+            reference, thresholds, calibration = psi_monitor.load(monitor_dir)
+            if calibration['provenance']['model_sha256'] != record['sha256'] or \
+                    calibration['provenance']['content_id'] != w.manifest['content_id']:
+                raise ValueError('monitor calibration belongs to another model or workload')
+            psi = psi_monitor.PsiMonitor(reference, thresholds, columns, drift_cfg['confidence'],
+                                         psi_file=out_dir / 'psi.npy', batches=batches)
         coordinator = Coordinator(WorkloadSource(stream), FrozenForest(model, record, columns),
-                                  sink=PredictionFiles(out_dir, rows), labels=flow, events=out_dir / 'events.jsonl',
+                                  sink=PredictionFiles(out_dir, rows), labels=flow, monitor=psi,
+                                  events=out_dir / 'events.jsonl',
                                   batch_memory=run_cfg.get('batch_memory', True), retain_events=False)
     warmup = min(run_cfg.get('warmup_batches', 0), batches)
     result = coordinator.run(segments=[('P6_warmup', warmup), ('P7_online', batches - warmup)])
@@ -82,7 +93,23 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
     phases = result['phases']
     steady, spans = phases['P7_online'], result['spans']
     wall = steady['wall_seconds']
-    critical = {k: spans['P7_online'][k] for k in ('read', 'infer', 'sink', 'labels')}
+    critical = {k: spans['P7_online'][k] for k in ('read', 'infer', 'sink', 'monitor', 'labels')}
+    drift = None
+    if psi is not None:
+        psi.close()
+        with (out_dir / 'drift_events.jsonl').open('x') as f:
+            for event in psi.alarms:
+                f.write(json.dumps(event) + '\n')
+        steady_monitor = spans['P7_online']['monitor']
+        drift = {'alarms': psi.alarm_count, 'alarm_batches': [e['t'] for e in psi.alarms],
+                 'events_file': 'drift_events.jsonl', 'psi_file': 'psi.npy', 'psi_sha256': psi.digest(),
+                 'features': len(columns), 'monitor_seconds_steady': steady_monitor,
+                 'monitor_ms_per_batch': steady_monitor / max(steady['batches'], 1) * 1000,
+                 'monitor_share_of_steady_wall': steady_monitor / wall if wall > 0 else unavailable('zero wall'),
+                 'calibration': {k: calibration[k] for k in ('monitor_key', 'reference_sha256', 'thresholds_sha256',
+                                                             'thresholds_summary', 'provenance')},
+                 'signals': 'psi (>= m features over T_f) or uncertainty (share of max probability < confidence); '
+                            'flag rate held at 0 (no multi-class meaning)'}
     critical['other'] = max(0.0, wall - sum(spans['P7_online'].values()))
     read_seconds = spans['P6_warmup']['read'] + spans['P7_online']['read']
     latency_ms = [v * 1000 for v in result['batch_seconds'][warmup:]]
@@ -120,6 +147,7 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
         },
         'coordinator': {'components': result['components'], 'model_versions': result['model_versions'],
                         'updates': result['updates'], 'label_store': store_stats},
+        'drift': drift,
     }
 
 
@@ -154,7 +182,38 @@ def _metrics(y, pred, labels=None):
             'macro_recall': float(r), 'macro_f1': float(f), 'classes_in_truth': int(len(labels))}
 
 
-def evaluate(workload_path, run_dir, model_dir):
+def drift_summary(workload, run_dir):
+    """Post-hoc alarm statistics from events.jsonl and workload metadata (no labels): alarms per day, per signal, and
+    for injected drift (S1) the alarms before onset and the first alarm at or after onset. Within-day order is
+    synthetic, so delays are in batches of the synthetic replay, not real time."""
+    from drift_detection.drift_psi import cp_upper
+    events = [json.loads(line) for line in (Path(run_dir) / 'events.jsonl').read_text().splitlines()]
+    alarm = np.array([bool(e['signals']['alarm']) for e in events])
+    days = np.array([e['segment'] for e in events], dtype=object)
+    out = {'batches': len(events), 'alarms': int(alarm.sum()), 'alarm_rate': float(alarm.mean()) if len(alarm) else None,
+           'by_day': {d: {'batches': int((days == d).sum()), 'alarms': int(alarm[days == d].sum())}
+                      for d in workload.days('STREAM')},
+           'by_signal': {s: int(sum(bool(e['signals'][f'alarm_{s}']) for e in events)) for s in ('psi', 'flag', 'uncertain')},
+           'psi_k_max': int(max(e['signals']['psi_k'] for e in events)) if events else None}
+    scenario = workload.manifest['scenario']
+    if scenario['kind'] == 'app_holdout':
+        onset = np.array([d >= scenario['onset_day'] for d in days])
+        pre, post = alarm[~onset], alarm[onset]
+        first = int(np.flatnonzero(onset & alarm)[0]) if (onset & alarm).any() else None
+        out['injected'] = {'onset_day': scenario['onset_day'], 'batches_before_onset': int((~onset).sum()),
+                           'alarms_before_onset': int(pre.sum()), 'alarm_rate_before_onset': float(pre.mean()) if len(pre) else None,
+                           'cp_upper_95_before_onset': cp_upper(int(pre.sum()), int(len(pre))) if len(pre) else None,
+                           'alarm_rate_after_onset': float(post.mean()) if len(post) else None,
+                           'first_alarm_batch_at_or_after_onset': first,
+                           'delay_batches': first - int(np.flatnonzero(onset)[0]) if first is not None else None,
+                           'note': 'artificial unseen-app arrival; delays count synthetic-order batches'}
+    else:
+        out['note'] = ('natural day-to-day change: alarms are not false alarms by definition; the calibrated null '
+                       'check is offline.monitor_calibration.holdout_null_check')
+    return out
+
+
+def evaluate(workload_path, run_dir, model_dir, drift=False):
     """Post-hoc quality. Returns the quality record (never computed in the online process)."""
     run_dir = Path(run_dir)
     w = Workload(workload_path, verify=False)            # verified by the online phase of this run
@@ -194,4 +253,4 @@ def evaluate(workload_path, run_dir, model_dir):
                 quality['reference_hold_sel'] = na('HOLD-sel is empty')
         else:
             quality['reference_hold_sel'] = na('workload has no HOLD role')
-    return {'quality': quality, 'phase': phase.record}
+    return {'quality': quality, 'phase': phase.record, 'drift': drift_summary(w, run_dir) if drift else None}

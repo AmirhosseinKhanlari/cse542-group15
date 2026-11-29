@@ -1,0 +1,18 @@
+# M3: B0 versus B1 under INJECTED unseen-app arrival (S1 fold 0, onset Wed 13 Oct; artificial) and the natural
+# S0 workload side by side. Each workload has its own Linux-trained model. Alarm statistics are descriptive; the
+# thresholds come from CAL only and are not tuned on these results.
+schema_version: 1
+name: m3-b1-s1-100k
+family: component_ablation
+base: configs/bench/b0-category-100k.yaml
+arms: [B0, B1]
+set:
+  artifacts: {root: results/bench/artifacts-linux}
+  execution:
+    executor: container
+    python: ~/data/pipeline-ablation/env/linux-py312/bin/python
+    container: {image: python:3.12-slim-bookworm}
+axes:
+  workload.spec: [configs/workloads/cesnet-s1f0-100k.yaml]
+  run.repeat: [0, 1]
+results: results/bench/m3-b1-s1-100k

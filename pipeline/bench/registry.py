@@ -19,7 +19,7 @@ from pipeline.workload.spec import canonical, sha256_json
 
 FAMILIES = REPO / 'configs' / 'bench' / 'families.yaml'
 PREREGISTRATION = REPO / 'configs' / 'bench' / 'preregistration.yaml'
-IMPLEMENTED_COMPONENTS = {'inference', 'labels'}
+IMPLEMENTED_COMPONENTS = {'inference', 'labels', 'drift'}
 SCHEMA_VERSION = 1
 
 DEFAULT_RUN = {
@@ -30,6 +30,8 @@ DEFAULT_RUN = {
               'n_jobs': 1, 'params': {'max_leaf_nodes': 2048}, 'max_model_bytes': 512 * 2**20,
               'artifact': None, 'artifact_sha256': None},
     'labels': {'backend': 'memory', 'chunk_rows': 8192, 'validation_fraction': 0.3},
+    # B1 PSI monitor (drift_psi defaults as deployed; placeholders in configs/bench/preregistration.yaml)
+    'drift': {'alpha': 0.05, 'q_feat': 0.99, 'confidence': 0.8, 'calibration': {'windows': 200, 'seed': 0}},
     'run': {'warmup_batches': 5, 'max_batches': None, 'repeat': 0, 'ingestion': {'strategy': 'materialized_stream'}},
     'execution': {'executor': 'local', 'python': None, 'memory_budget_mib': None, 'budget_phases': ['online'],
                   'cpus': None,
@@ -153,6 +155,13 @@ def resolve(config, reg=None, conditions=None):
         raise ConfigError('memory budgets are enforced only by the container executor (cgroup v2)')
     if bool(cfg['model']['artifact']) != bool(cfg['model']['artifact_sha256']):
         raise ConfigError('model.artifact and model.artifact_sha256 go together (adopt a verified artifact)')
+    d = cfg['drift']
+    if not 0 < d['alpha'] < 1 or not 0 < d['q_feat'] < 1 or not 0 < d['confidence'] <= 1:
+        raise ConfigError('drift.alpha and drift.q_feat must be in (0, 1); drift.confidence in (0, 1]')
+    if not isinstance(d['calibration']['windows'], int) or d['calibration']['windows'] < 20:
+        raise ConfigError('drift.calibration.windows must be an integer >= 20')
+    if components['drift']['enabled'] and components['drift']['mode'] == 'active' and not components['retraining']['enabled']:
+        raise ConfigError('an active drift monitor needs a retraining trigger; use mode passive (B1)')
     if cfg['labels']['backend'] not in ('memory', 'disk'):
         raise ConfigError("labels.backend must be 'memory' or 'disk'")
     if not 0 < cfg['labels']['validation_fraction'] < 1:

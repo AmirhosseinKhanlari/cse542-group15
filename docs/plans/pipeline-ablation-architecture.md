@@ -1,8 +1,10 @@
 # Pipeline architecture for controlled baselines, ablations and scalability on CESNET-TLS22
 
-**Status (2026-11-28): direction approved with modifications; milestones M1 and M2 implemented; M2 is the review
+**Status (2026-11-29): direction approved with modifications; milestones M1, M2 and M3 implemented; M3 is the review
 checkpoint.**
 - Branch `refactor/pipeline-ablation`, based on `13ed5f2`. The [research roadmap](research-roadmap.md) stays authoritative for track priorities.
+- **M3 delivered:** B1, the passive PSI drift monitor, built from the unchanged `drift_psi` and verified against the
+  standalone detector on real data ([guide](../developer/drift-monitor.md)).
 - **M2 delivered:** the shared coordinator and label store ([guide](../developer/coordinator.md)), arm B0L (label
   collection with no consumer) and the retrieval integration boundary for the backend workstream
   ([contract](../developer/retrieval-integration.md)). B0 runs on the coordinator.
@@ -791,8 +793,9 @@ Timing keys are added to `snapshots.VOLATILE`, so `snapshots compare` checks res
 
 Results: [coordinator guide](../developer/coordinator.md) and [M2 measurements](../developer/experiment-framework.md#m2-measurements).
 
+**Update after M3 (2026-11-29).** B1 runs on the coordinator as a monitor without a policy (`pipeline/kernel/monitor.py`, calibrate phase). It is equal to the standalone detector on real data (PSI difference 0.0; 209/209 batch decisions). It costs 4.6 ms per 500-flow batch (throughput 152K to 63K flows/s) and +0.3 MiB of anonymous memory. The S1 HOLD-null check shows the uncertainty threshold does not transfer across days for that model. Results: [B1 guide](../developer/drift-monitor.md).
+
 Remaining milestones, in order, each with its framework slice:
-- **M3:** the multi-class monitor (B1). Fills `adaptation.drift_alarms`; the `component_ablation` family.
 - **M4:** retraining and the gate (B2, B2r, B3, B4u, B4, B-orc). `retraining_trigger`, `validation_gate` and `label_policy`.
 - **M6:** retrieval adapters. `retrieval_backend`; `retrieval_integration` only after the pre-registered calibration.
 - **M7:** parallel map stage. `worker_scaling`.

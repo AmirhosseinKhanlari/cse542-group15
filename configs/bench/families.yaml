@@ -10,7 +10,7 @@ arms:
          components: {inference: true}}
   B0L:  {status: implemented, description: frozen inference + delayed label collection into the label store (no consumer; cost control for B2-B5; predictions identical to B0),
          components: {inference: true, labels: true}}
-  B1:   {status: planned, description: frozen + passive PSI/uncertainty/prediction-drift monitor,
+  B1:   {status: implemented, description: frozen + passive PSI and uncertainty monitor (drift_psi; flag rate neutral),
          components: {inference: true, drift: {enabled: true, mode: passive}}}
   B1k:  {status: planned, conditional: retrieval_calibration, description: B1 + passive kNN familiarity,
          components: {inference: true, drift: {enabled: true, mode: passive, knn: true},
@@ -67,9 +67,10 @@ families:
     axes: [model.*, workload.*, run.*, execution.*, labels.*]
     controls: [identical workload and initial model across repeats; evaluation-only rows]
   component_ablation:
-    status: planned
+    status: implemented
     question: what monitoring (and conditional retrieval monitoring) costs and detects, without adaptation
     arms: [B0, B1, B1k]
+    axes: [model.*, workload.*, run.*, execution.*, drift.*]
     controls: [same workload and model; matched false-alarm rate for B1 vs B1k]
   retraining_trigger:
     status: planned
@@ -106,7 +107,7 @@ families:
   memory_budget:
     status: implemented
     question: model capacity and cgroup budget sensitivity (Linux container executor for budgets)
-    arms: [B0, B0L]
+    arms: [B0, B0L, B1]
     axes: [model.params.*, model.n_estimators, model.max_model_bytes, execution.memory_budget_mib, labels.*, run.repeat]
     controls: [memory claims from Linux cgroup measurements only]
   drift_scenario:

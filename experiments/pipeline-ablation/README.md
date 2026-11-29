@@ -20,6 +20,9 @@ Supporting material for [the architecture](../../docs/plans/pipeline-ablation-ar
 | `evidence/m2_20261129/memory_cap_sweep.json`, `memory_growth_*.json` | M2: online-phase cgroup caps 64–1024 MiB with anon/file split and reclaim counters; 30-pass growth diagnostic (`experiments/coordinator_memory_growth.py`) |
 | `evidence/m2_20261129/aggregate_*` | Aggregate over the M2 matrices (`m2-b0-100k`, `m2-b0l-100k`, `m2-b0-10k`, `m2-b0l-10k`, `m2-memory-cap`) |
 
+| `evidence/m3_20261129/psi_crosscheck_*.json` | M3: B1 runs against the standalone detector (reference, per-batch PSI, decisions; `experiments/psi_monitor_crosscheck.py`) |
+| `evidence/m3_20261129/memory_cap_sweep_b1.json`, `aggregate_*` | M3: B1 under online-phase caps 128–256 MiB; aggregate over `m3-b1-100k`, `m3-b1-10k`, `m3-b1-s1-100k`, `m3-b1-memory-cap` |
+
 Reproduce the M1 runs (local executor on the host, container executor in a Linux VM; see the framework guide for the
 container environment):
 

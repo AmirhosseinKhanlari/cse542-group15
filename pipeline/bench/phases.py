@@ -35,18 +35,28 @@ def _train(cell):
     return frozen.train(cell['paths']['workload'], cell['model'], cell['paths']['artifacts'])
 
 
+def _calibrate(cell):
+    from pipeline.kernel import monitor, training
+    from pipeline.workload.reader import Workload
+    w = Workload(cell['paths']['workload'])
+    forest, record = training.load(cell['paths']['model'], w)
+    return monitor.calibrate(w, forest, record, cell['drift'], cell['paths']['artifacts'])
+
+
 def _online(cell):
     from pipeline.kernel import frozen
     return frozen.online(cell['paths']['workload'], cell['paths']['model'], Path(cell['paths']['work']), cell['run'],
-                         source=cell['paths'].get('source'), components=cell['components'], labels_cfg=cell['labels'])
+                         source=cell['paths'].get('source'), components=cell['components'], labels_cfg=cell['labels'],
+                         monitor_dir=cell['paths'].get('monitor'), drift_cfg=cell['drift'])
 
 
 def _evaluate(cell):
     from pipeline.kernel import frozen
-    return frozen.evaluate(cell['paths']['workload'], Path(cell['paths']['work']), cell['paths']['model'])
+    return frozen.evaluate(cell['paths']['workload'], Path(cell['paths']['work']), cell['paths']['model'],
+                           drift=cell['components']['drift']['enabled'])
 
 
-PHASES = {'workload': _workload, 'train': _train, 'online': _online, 'evaluate': _evaluate}
+PHASES = {'workload': _workload, 'train': _train, 'calibrate': _calibrate, 'online': _online, 'evaluate': _evaluate}
 
 
 def remap(obj, pairs):
