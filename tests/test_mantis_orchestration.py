@@ -37,6 +37,12 @@ class MantisLifecycleTest(unittest.TestCase):
             self.assertEqual(sorted(e['order_position'] for e in cell), [0, 1, 2])
         smoke = lib.load_config(aws.ROOT / 'configs/mantis-aws-smoke.yaml')
         self.assertEqual(len(lib.expected_epochs(smoke)), 6)
+        for selection in (['C'], ['Ck'], ['Mt'], ['Mt', 'Ck']):
+            smoke['benchmark']['backends'] = selection
+            lib.validate_config(smoke)
+            epochs = lib.expected_epochs(smoke)
+            self.assertEqual(len(epochs), 2 * len(selection))
+            self.assertEqual({e['arm'] for e in epochs}, set(selection))
         self.assertTrue(all(lib.estimate_cost(cfg)['within_budget'] for cfg in (smoke, self.config)))
         duplicate = self.root / 'bad.yaml'
         duplicate.write_text('schema: 1\nschema: 2\n')
@@ -110,7 +116,7 @@ class MantisLifecycleTest(unittest.TestCase):
                       'Handler': 'deadline_lambda.handler', 'State': 'Active'}
             with patch.object(aws, '_aws', side_effect=[Mock(stdout=json.dumps(config)), Mock(), Mock(stdout='{"State":"DISABLED"}')]), \
                  self.assertRaisesRegex(RuntimeError, 'confirm cloud deadline'):
-                aws.arm_cloud_deadline(self.record, self.config)
+                aws.arm_cloud_deadline(self.record, self.config, aws.expiry_target(self.record))
 
     def test_cleanup_never_disarms_on_failure(self):
         args = Namespace(run_id='review', instance_id=None, wait_timeout=0, config=aws.DEFAULT_CONFIG)
@@ -225,6 +231,7 @@ class MantisLifecycleTest(unittest.TestCase):
             mock('_ledger', return_value=ledger)
             mock('_aws', side_effect=[Mock(stdout='{"KeyCount":0}'), Mock(), Mock(), Mock(stdout='[]')])
             mock('upload_inputs', side_effect=checkpoint('publish'))
+            mock('expiry_target', return_value=('version', 'role'))
             mock('arm_cloud_deadline', side_effect=checkpoint('cloud expiry', 'schedule'))
             mock('_start_watchdog', side_effect=checkpoint('local expiry', Mock(pid=1)))
             mock('launch_once', side_effect=checkpoint('launch', {'Instances': [self.instance]}))

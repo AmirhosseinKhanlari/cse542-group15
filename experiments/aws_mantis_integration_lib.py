@@ -118,8 +118,8 @@ def validate_config(config: dict[str, Any]) -> None:
         values = benchmark[key]
         if not values or any(not isinstance(value, int) or value <= 0 for value in values):
             raise ConfigError(f'benchmark.{key} must contain positive integers')
-    if sorted(backends) != sorted(SUPPORTED_BACKENDS):
-        raise ConfigError('each backend must appear once')
+    if len(set(backends)) != len(backends):
+        raise ConfigError('each selected backend must appear once')
     if any(len(set(benchmark[k])) != len(benchmark[k]) for k in ('feature_sets', 'k_values', 'batches')):
         raise ConfigError('duplicate matrix setting')
     if run['root_volume_type'] != 'gp3' or not run['delete_on_termination'] or not run['root_volume_encrypted']:

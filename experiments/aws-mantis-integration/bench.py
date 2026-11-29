@@ -151,7 +151,16 @@ def _sync(out: Path, s3_uri: str | None) -> None:
     last = None
     for attempt in range(3):
         result = subprocess.run(['aws', 's3', 'sync', str(out), s3_uri, '--only-show-errors',
-                                 '--exclude', 'SHA256SUMS'], capture_output=True, text=True)
+                                 '--exclude', 'SHA256SUMS', '--exclude', 'run.json', '--exclude', 'heartbeat.json'],
+                                capture_output=True, text=True)
+        if result.returncode == 0:
+            # sync's size/time heuristic can miss same-size updates within a second.
+            for name in ('run.json', 'heartbeat.json'):
+                if (out / name).is_file():
+                    result = subprocess.run(['aws', 's3', 'cp', str(out / name), f'{s3_uri}/{name}',
+                                             '--only-show-errors'], capture_output=True, text=True)
+                    if result.returncode:
+                        break
         if result.returncode == 0:
             checksums = out / 'SHA256SUMS'
             lines = []
@@ -166,9 +175,10 @@ def _sync(out: Path, s3_uri: str | None) -> None:
                 if record['status'] != 'running':
                     marker = {'run_id': record['run_id'], 'status': record['status'],
                               'manifest_sha256': sha256_file(checksums)}
-                    subprocess.run(['aws', 's3', 'cp', '-', f'{s3_uri}/terminal.json'],
-                                   input=json.dumps(marker), text=True, check=True)
-                return
+                    uploaded = subprocess.run(['aws', 's3', 'cp', '-', f'{s3_uri}/terminal.json'],
+                                              input=json.dumps(marker), text=True, capture_output=True)
+                if uploaded.returncode == 0:
+                    return
             last = uploaded.stderr
         else:
             last = result.stderr

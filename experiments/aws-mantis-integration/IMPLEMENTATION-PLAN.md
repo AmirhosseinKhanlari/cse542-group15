@@ -40,6 +40,19 @@ Record the reviewed binary hash separately before authorizing either launch. Nor
 
 ## Commands after independent review and explicit authorization only
 
+### Detached smoke launch and later collection
+
+From the repository root, after the owner provides both ARNs above, set `ID` to a new run ID and `SMOKE_CONFIG` to the approved smoke YAML. Keep `ID` and the local `results/aws-mantis-single-$ID/` ledger. For the prepared Mac checkout (`results/mantis-dev`), the two independent commands are:
+
+```bash
+PYTHON=results/mantis-dev/venv/bin/python scripts/local/mantis-aws-orchestrate.sh --profile cse542 --run-id "$ID" --config "$SMOKE_CONFIG" --package-dir A=results/mantis-dev/smoke-A --build-manifest results/mantis-dev/smoke-ready-build/build.json --expected-binary-sha 7f8b0b96ea282dbfd40bc83506d22496bdcc01f7a7745296be03f7e23859ef30 launch --authorized-run-id "$ID" --no-wait
+PYTHON=results/mantis-dev/venv/bin/python scripts/local/mantis-aws-orchestrate.sh --config configs/mantis-aws-smoke.yaml --run-id "$ID" collect
+```
+
+Collection uses the profile, S3 URI and pins saved at launch. Wait for the launch command to report the running instance before disconnecting. EC2 user data owns execution; the Mac is not in the upload or shutdown path. The guest checkpoints each verified epoch, publishes checksums and a terminal marker before normal shutdown, and attempts a final log upload. A hard deadline or outage can interrupt publication: collection then reports incomplete evidence. Use `status` and the cleanup command below to check termination and volume removal. `benchmark.backends` can select any nonempty subset of C, Ck and Mt; the default includes all three.
+
+### Other approved runs
+
 Use an approved **copy** of the appropriate config with only `run.launch_enabled: true` changed. Keep the committed files disabled. Replace the config argument in the arrays above for the authorized profile, e.g. `SMOKE[1]="$R/approved-smoke.yaml"`. The owner must supply the approved copy, credentials, role ARNs and reviewed SHA. Specify the same profile/config and run ID throughout. Neither estimate nor preflight grants authorization.
 
 ```bash

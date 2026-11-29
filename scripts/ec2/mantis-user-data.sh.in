@@ -5,6 +5,7 @@ set -euxo pipefail
 umask 077
 
 RUN_ID=@@RUN_ID@@
+export AWS_REGION=@@AWS_REGION@@
 S3_URI=@@S3_URI@@
 CODE_URI=@@CODE_URI@@
 COMMIT=@@COMMIT@@

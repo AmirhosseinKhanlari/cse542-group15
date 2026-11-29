@@ -244,6 +244,7 @@ def _write_user_data(preflight_record: dict, config: dict, path: Path) -> None:
     template = USER_DATA_TEMPLATE.read_text()
     values = {
         'RUN_ID': preflight_record['run_id'],
+        'AWS_REGION': config['run']['region'],
         'S3_URI': preflight_record['s3_uri'],
         'CODE_URI': f"{preflight_record['s3_uri']}/code/repo.tar.gz",
         'COMMIT': preflight_record['source_commit'],
@@ -373,7 +374,7 @@ def launch_once(command, record, project, attempts=8):
     raise RuntimeError(f'launch unresolved; do not relaunch; cloud expiry remains armed: {cause}')
 
 
-def arm_cloud_deadline(record, config):
+def expiry_target(record):
     region, profile = record['region'], record['profile']
     arn = os.environ.get('MANTIS_EXPIRY_LAMBDA', '')
     account = record['caller_identity']['Account']
@@ -386,6 +387,12 @@ def arm_cloud_deadline(record, config):
     if (function.get('CodeSha256') != expected_sha or function.get('Handler') != 'deadline_lambda.handler'
             or function.get('State') != 'Active'):
         raise RuntimeError('cloud expiry function does not match reviewed handler')
+    return arn, role
+
+
+def arm_cloud_deadline(record, config, target_arns):
+    region, profile = record['region'], record['profile']
+    arn, role = target_arns
     deadline = int(record['deadlines']['watchdog_deadline_epoch'])
     name = _client_token(record['run_id'])
     target = {'Arn': arn, 'RoleArn': role, 'Input': json.dumps({'run_id': record['run_id'],
@@ -555,6 +562,7 @@ def cmd_launch(args, config):
         raise ConfigError('launch requires clean source, AWS identity, build manifest and reviewed binary digest')
     if sha256_file(args.build_manifest.parent / 'flow_distributed') != args.expected_binary_sha:
         raise ConfigError('deployment binary digest mismatch')
+    target_arns = expiry_target(record)
     ledger = _ledger(record['run_id'])
     ledger.mkdir(parents=True, exist_ok=True)
     (ledger / 'launch-intent').touch(exist_ok=False)
@@ -565,7 +573,7 @@ def cmd_launch(args, config):
     user_data = ledger / 'user-data.sh'
     prefix = config['run']['s3_prefix'].strip('/') + '/' + record['run_id'] + '/'
     bucket = config['run']['s3_bucket']
-    existing = _aws(['s3api', 'list-objects-v2', '--bucket', bucket, '--prefix', prefix, '--max-keys', '1'],
+    existing = _aws(['s3api', 'list-objects-v2', '--bucket', bucket, '--prefix', prefix, '--max-keys', '1', '--no-paginate'],
                     region=record['region'], profile=record['profile'], check=True)
     if json.loads(existing.stdout)['KeyCount']:
         raise ConfigError('run prefix already contains objects')
@@ -577,7 +585,7 @@ def cmd_launch(args, config):
         upload_inputs(record, config, packages, Path(args.config).resolve(), args.build_manifest)
         del record['_tmp']
     record['deadlines'] = _deadlines(config)
-    record['schedule_arn'] = arm_cloud_deadline(record, config)
+    record['schedule_arn'] = arm_cloud_deadline(record, config, target_arns)
     _write_user_data(record, config, user_data)
     write_json_atomic(ledger / 'run.json', {k:v for k,v in record.items() if not k.startswith('_')})
     watchdog = _start_watchdog(record, config, ledger)

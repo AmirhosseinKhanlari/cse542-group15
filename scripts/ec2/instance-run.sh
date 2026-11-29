@@ -73,6 +73,7 @@ python3 -m venv "$INPUT_DIR/venv"
 "$INPUT_DIR/venv/bin/pip" install -r "$ROOT/experiments/aws-mantis-integration/requirements.txt"
 mem=$("$INPUT_DIR/venv/bin/python" -c 'import yaml,sys; print(int(yaml.safe_load(open(sys.argv[1]))["benchmark"]["memory_max_mib"]))' "$INPUT_DIR/config.yaml")
 systemd-run --wait --pipe --collect --working-directory="$ROOT" \
+  --setenv="AWS_REGION=$AWS_REGION" \
   -p MemoryAccounting=yes -p "MemoryMax=${mem}M" -p MemorySwapMax=0 \
   "$INPUT_DIR/venv/bin/python" "$ROOT/experiments/aws-mantis-integration/bench.py" \
   --config "$INPUT_DIR/config.yaml" \
