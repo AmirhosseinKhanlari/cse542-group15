@@ -106,6 +106,20 @@ def assemble(root, rows, out, chunk_rows=65_536):
         raise ValueError('reference row identity is not unique')
     shutil.copyfile(root / manifest['query_keys'], out / 'query-keys.npy')
     shutil.copyfile(root / 'schema.json', out / 'schema.json')
+    # Fixed calibration/evaluation roles and provenance travel unchanged (labels stay in separate files).
+    for name in manifest.get('auxiliary', []):
+        if name in repo['files']:
+            shutil.copyfile(root / name, out / name)
+    # Oracle of this nested size = sum of the additive per-shard partials; checked against the manifest digest.
+    for fs, spec in manifest.get('oracles', {}).items():
+        total = None
+        for shard in selected:
+            part = np.load(root / spec['partials'][str(shard['start'])], allow_pickle=False)
+            total = part if total is None else total + part
+        total = np.ascontiguousarray(total, '<i8')
+        if hashlib.sha256(total.tobytes()).hexdigest() != spec['sum_c_order_int64_sha256'][str(rows)]:
+            raise ValueError(f'oracle-{fs}: summed partials differ from the manifest digest')
+        np.save(out / f'oracle-{fs}.npy', total)
     receipt = dict(rows=rows, feature_sets={fs: dict(columns=schema['feature_sets'][fs], counts=schema['counts'][fs]) for fs in ('A','B')},
                    dataset_manifest_sha256=sha(root / 'manifest.json'), repository_recipe_sha256=sha(root / 'repository-recipe.json'),
                    files={p.name: {'bytes': p.stat().st_size, 'sha256': sha(p)} for p in sorted(out.iterdir()) if p.is_file()})

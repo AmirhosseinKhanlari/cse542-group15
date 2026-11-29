@@ -1,6 +1,6 @@
 # Shared CESNET-TLS22 datasets
 
-The private `s3://cse542-g15/datasets/cesnet-tls22/v1/` repository is designed for two consumer contracts. **Checkpoint status:** the pipeline workload recipes are published and round-trip verified; retrieval recipes await final dataset verification/publication. No EC2 resources were launched.
+The private `s3://cse542-g15/datasets/cesnet-tls22/v1/` repository is designed for two consumer contracts. **Status (2026-11-29):** the pipeline workload recipes are published and round-trip verified. The retrieval release `w40full-r1` (nested 447K / 1M / 2M / 5M references from the complete W40 archive) is described [below](#full-w40-retrieval-release-w40full-r1). The XS-only candidate described in the next paragraph was superseded by it and was never published. No EC2 resources were launched.
 
 * **Retrieval (planned):** `familiarity/fold0/{447000,1000000,2000000}/recipe.json` will resolve a fixed query set and the shards needed up to that size. The first 447K rows have the physical order of the prior native AWS benchmark. Suffix shards contain actual eligible historical flows in hash order. All sizes use the *same* 1,024 evaluation flows. `schema.json` supplies FS-B feature order, bin edges and counts, and the FS-A column indices. The identity arrays contain source `ID` (`row_uid`), day and row position; these are not features. The currently verified local XS-only candidate has 2,229,793 eligible historical rows total; it cannot reach 5M. Those retrieval arrays are neutral-label and contain no APP/CATEGORY training sidecar. The existing pipeline recipes are self-contained but are not joined to the retrieval prefixes. Any future classifier join must preserve its own role/label-release manifest and store labels separately from features.
 * **Classification:** `pipeline/<workload_id>/recipe.json` restores the existing `manifest.json`, `schema.json`, feature Parquet, label sidecars, release plan and stream schedule at their original relative paths. Use `pipeline.workload.reader.Workload` and `StreamReader` in the pipeline checkout. `manifest.files[*].sha256` pins file bytes; `content_id` pins decoded content. The existing 100K scenarios each have 40K TRAIN, 10K CAL, 10K HOLD and 40K STREAM. Only the coordinator may consume delayed labels. Their schema IDs are distinct from familiarity's 22/110-column retrieval schemas (and from their post-constant-drop 21/109-column classifier sets). The familiarity shards are **not** additional TRAIN rows for those manifests. A new workload using more TRAIN history requires the pipeline's role/holdout policy, its own edge fit, hashes and new IDs.
@@ -49,3 +49,54 @@ python experiments/cesnet-tls22/shared/assemble.py \
 ```
 
 The assembler verifies the recipe, manifest and every listed object before writing contiguous `reference-A/B.npy`, fixed `queries-A/B.npy`, `counts-A/B.npy`, row identities and (when present) separate reference label metadata. Record each recipe digest from the successful publication receipt; do not guess it.
+
+## Full-W40 retrieval release `w40full-r1`
+
+**What it is.** Nested references for familiarity fold 0: 447,000 / 1,000,000 / 2,000,000 / 5,000,000 rows, plus the unchanged 1,024 fixed queries, the C1/C2 calibration roles, the 70K evaluation role and per-shard oracle histograms. Every row is a real flow; nothing is duplicated. Features (22 FS-A, 110 FS-B), bin edges and counts are the **frozen** fold-0 schema for every size (`schema.json` is byte-identical to the XS-only preparation). No refit edges are used.
+
+**Eligible history.** The complete W40 `flows-*.csv.gz` members of the fold's H days (D04/D05/D06/D09) hold 46,507,013 flows. Of these, 12,099,280 belong to the 47 held-out APPs and 921,760 match a prior XS sample row by content and are excluded, leaving **33,485,973 new eligible flows**. With the 447K base, **33,932,973 eligible historical rows** are available, so 5M is reached (10M or more would also be possible; it was not requested).
+
+| Day | CSV flows | XS rows (all found) | Prior-sample content matches excluded | Held-out APP | Eligible new |
+|---|---:|---:|---:|---:|---:|
+| D20211004 | 15,200,442 | 1,074,760 | 304,493 | 4,030,587 | 10,865,362 |
+| D20211005 | 12,877,157 | 910,273 | 254,674 | 3,172,558 | 9,449,925 |
+| D20211006 | 11,994,945 | 849,231 | 236,729 | 3,086,403 | 8,671,813 |
+| D20211009 | 6,434,469 | 454,604 | 125,864 | 1,809,732 | 4,498,873 |
+
+**Construction (`prepare_w40.py`, `w40csv.py`).**
+- **Base:** rows 0..446,999 are the archived 447K base, byte-identical to the S3 objects of the prior AWS run, in archived physical order.
+- **Suffix:** eligible full-W40 rows in ascending `mix64(CSV ID ^ mix64(day index ^ mix64(20261129)))` order. Sizes are prefixes, so every smaller set is contained in every larger one.
+- **Join:** the CSV `ID` is not the XS `ID`, so CSV and XS rows are joined by a 128-bit fingerprint over every raw field except `ID`/APP/CATEGORY, using XS dtypes.
+
+**Partition rules (fail closed).**
+- Only H days are read. C1/C2 days and W41 are never read.
+- Held-out APPs are excluded. CSV names are mapped to XS codes through content-joined rows; the mapping must be a bijection, and all 47 held-out codes must be mapped.
+- Any CSV row whose content equals a row of the prior XS W40 sample (global ranks 0..1,399,999, all days: M2 sample, base, edge fit, C1/C2 draws) is excluded, including content twins.
+- Every XS row of each H day must be found in its day's CSV with identical frozen bins. 3,288,868 XS rows were checked, with 0 missing and 0 bin mismatches.
+
+**Edge cases and resources.**
+- **Unmapped APP names:** four CSV APP names (`apple-siri`, `ksrzis`, `wikimedia-commons`, `xiaomi-account`; 53 eligible rows in total) occur in no XS code. Because the mapping is a bijection that covers every held-out code, they are provably not held out. Their label sidecar value is APP = −1, and the names are kept in `w40-provenance.json`. The 5M prefix contains 2 such rows.
+- **Day mix:** every prefix has the eligible pool's day mix to within 0.1 percentage points.
+- **Cost:** 939 s wall, 1.13 GB peak RSS, about 6.3 GB of temporary on-disk spool (deleted). The output is 761 MB for 5M (A+B, keys, labels, fixed roles).
+- **Fail-closed rerun:** a first run failed closed because those four names were unmapped (log kept as `shared-w40/r1-failclosed-apps.log`). The mapping evidence was then widened to every unambiguous content group, and the gate was changed to require every held-out code to be mapped.
+
+**Files.**
+- `ref-{A,B}-<start>.npy` (int8), `keys-<start>.npy` (`row_uid` i8, `day` i4, `source_position` i8) and `labels-<start>.npy` (APP, CATEGORY i2) per shard. Shards are [0, 447K), [447K, 1M), [1M, 2M), then 1M-row shards to 5M.
+- **Identity namespaces:** `row_uid >> 32` is 0 for XS rows (XS `ID`, XS row) and 1 for full-CSV rows (CSV `ID`, CSV data line).
+- `queries-{A,B}.npy` and `query-keys.npy` hold the fixed 1,024 W41 queries, which equal `eval-E-*[:1024]`.
+- `cal-C1-*`, `cal-C2-*` and `eval-E-*` hold the bins, keys and **separate** label sidecars of the calibration and evaluation roles. `eval-E-known.npy` is the known/unknown APP flag. Labels are evaluation metadata and never retrieval features.
+- `oracle-{A,B}-<start>.npy`: additive per-shard int64 `[1024, F+1]` distance histograms (`oracle.py shards`). A size's oracle is the sum over its shards. `manifest.oracles.*.sum_c_order_int64_sha256` pins each sum, and `assemble.py` checks it.
+- `w40-provenance.json` records the CSV member SHA-256s (each checked against the fetch manifest before use), the per-day inventory, the APP/CATEGORY mappings, timings and the preparation script hashes.
+
+**Independent checks.** `check_dataset.py` shares no code with the preparation. It checks hashes and closed file set, contiguous nested shards, schema range and completeness, FS-A = FS-B[:, A_columns], 5,000,000 unique identities, H days only, no held-out APP, role days and disjointness, and queries = E[:1024]. All checks pass. The base partial oracles equal the independently computed archived 447K oracles.
+
+**Rebuild** (raw CSV members are fetched once with `fetch_w40.py`, never uploaded):
+
+```bash
+S=experiments/cesnet-tls22/shared; P=results/aws-mantis-local-TY1vEwgM
+python $S/prepare_w40.py ~/data/cesnet-tls22 $P/aws-pkg-A $P/aws-pkg-B \
+  ~/data/cesnet-tls22/raw/full/W-2021-40 OUT
+python $S/check_dataset.py OUT
+python $S/oracle.py shards OUT A ORACLES && python $S/oracle.py shards OUT B ORACLES
+python $S/oracle.py register OUT ORACLES
+```

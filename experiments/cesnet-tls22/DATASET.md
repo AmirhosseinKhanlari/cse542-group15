@@ -33,7 +33,7 @@ Neither CESNET nor datazoo publishes a checksum for the HDF5 files; datazoo itse
 | Rows | **10,000,000** in total: W-2021-40 (4–10 Oct) **5,178,586**; W-2021-41 (11–17 Oct) **4,821,414** |
 | Columns | `ID` u4; `BYTES`, `BYTES_REV` u8; `PACKETS`, `PACKETS_REV` u4; `DURATION` f4; `PPI` f4 (3, 30) = [IPT ms, DIR ±1, payload SIZE]; `PPI_LEN` u2; `PPI_DURATION` f4; `PPI_ROUNDTRIPS` u2; `APP`, `CATEGORY` i2; `TCP_FLAGS`, `TCP_FLAGS_REV` u1; 16 boolean `FLAG_*` / `FLAG_*_REV` |
 | `FLAG_*` | Boolean bits of `TCP_FLAGS` (CWR=128 … FIN=1): derived features by construction |
-| `ID` | Globally unique; range 0–141,392,193 (ORIG has 141,392,195 rows). XS is therefore a subset of ORIG keyed by the ORIG row ID. `ID` ≠ row position |
+| `ID` | Globally unique; range 0–141,392,193 (ORIG has 141,392,195 rows). `ID` ≠ row position. **Correction (2026-11-29):** the `ID` column of the Zenodo `flows-*.csv.gz` members is a *different* numbering: for the same flow (identical raw content) the CSV `ID` differs from the XS `ID` (median offset +89 in a D09 probe). XS is a subset of the full CSV by **content** (every XS W40 H-day row is found, see the full-W40 release in [cesnet-shared](../../docs/developer/cesnet-shared.md)), not by `ID`; never join the two on `ID` |
 | Non-finite values | 0 (DURATION, PPI, PPI_DURATION) |
 | Labels | 191 `APP` values (62–348,237 rows each in XS); 21 `CATEGORY` values |
 | `PPI_LEN` | Minimum 3. 15.6% of flows have 30 packets in PPI; 84.4% fewer than 30 (matches the paper) |

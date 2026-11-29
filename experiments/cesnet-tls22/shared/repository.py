@@ -56,7 +56,7 @@ def put(s3, key, stream, digest, size):
     check_object(s3, key, digest, size)
 
 
-def publish(s3, source, kind):
+def publish(s3, source, kind, release=None, preparation=None):
     blocks = s3.get_public_access_block(Bucket=BUCKET)['PublicAccessBlockConfiguration']
     if not all(blocks.values()) or len(blocks) != 4:
         raise ValueError('bucket public access blocks must all be enabled')
@@ -69,10 +69,14 @@ def publish(s3, source, kind):
     else:
         files = m['files'].copy()
         names = []
+        prefix = f'familiarity/fold0/{release}' if release else 'familiarity/fold0'
         for size in m['rows']:
             shards = [s for s in m['shards'] if s['stop'] <= size]
-            names.append((f'familiarity/fold0/{size}', set(m['queries'].values())
+            oracles = {o for fs in m.get('oracles', {}).values() for o in fs.get('partials', {}).values()
+                       if int(Path(o).stem.rsplit('-', 1)[1]) < size}
+            names.append((f'{prefix}/{size}', set(m['queries'].values())
                           | set(m['counts'].values()) | {m['query_keys'], 'schema.json'}
+                          | set(m.get('auxiliary', [])) | oracles
                           | {s[k] for s in shards for k in ('bins_A', 'bins_B', 'keys', 'labels') if k in s}))
     files['manifest.json'] = sha(source / 'manifest.json')
     objects = {}
@@ -90,14 +94,30 @@ def publish(s3, source, kind):
                 put(s3, key, stream, digest, size)
         objects[name] = dict(key=key, sha256=digest, bytes=size)
     for name, nameset in names:
-        recipe = dict(version=1, kind=kind, **LICENSE,
-                      dataset={'rows': int(name.rsplit('/', 1)[1])} if kind == 'retrieval' else None,
+        dataset = None
+        if kind == 'retrieval':
+            dataset = {'rows': int(name.rsplit('/', 1)[1])}
+            if release:
+                dataset.update(release=release, name=m.get('name'), manifest_sha256=files['manifest.json'])
+        recipe = dict(version=1, kind=kind, **LICENSE, dataset=dataset,
                       files={n: objects[n] for n in nameset | {'manifest.json'}})
+        if preparation:
+            recipe['preparation'] = preparation
         key = f'{ROOT}/{name}/recipe.json'
         data = canonical(recipe)
         digest = hashlib.sha256(data).hexdigest()
         put(s3, key, io.BytesIO(data), digest, len(data))
         print(digest, key, flush=True)
+
+
+def verify_preparation(source, record):
+    """The committed scripts named in the record must hash to the bytes recorded at preparation time."""
+    import subprocess
+    provenance = json.loads((source / 'w40-provenance.json').read_text())
+    for name, digest in provenance['preparation_files'].items():
+        blob = subprocess.check_output(['git', 'show', f"{record['scripts_commit']}:{record['scripts_dir']}/{name}"])
+        if hashlib.sha256(blob).hexdigest() != digest:
+            raise ValueError(f'{name} at {record["scripts_commit"]} differs from the script used for preparation')
 
 
 def fetch(s3, recipe, digest, dest):
@@ -139,13 +159,22 @@ if __name__ == '__main__':
     pub = sub.add_parser('publish')
     pub.add_argument('kind', choices=['retrieval', 'pipeline'])
     pub.add_argument('source', type=Path)
+    pub.add_argument('--release', help='retrieval: recipe prefix familiarity/fold0/<release>/<rows>')
+    pub.add_argument('--preparation', type=Path, help='JSON preparation record (command, commit) embedded in recipes')
+    pub.add_argument('--root', default=ROOT, help='repository prefix (use a fresh test prefix for rehearsals)')
     get = sub.add_parser('fetch')
     get.add_argument('recipe')
     get.add_argument('digest')
     get.add_argument('dest', type=Path)
+    get.add_argument('--root', default=ROOT)
     a = p.parse_args()
+    ROOT = a.root
     s3 = boto3.client('s3', region_name='us-east-2')
     if a.cmd == 'publish':
-        publish(s3, a.source, a.kind)
+        prep_record = None
+        if a.preparation:
+            prep_record = json.loads(a.preparation.read_text())
+            verify_preparation(a.source, prep_record)
+        publish(s3, a.source, a.kind, a.release, prep_record)
     else:
         fetch(s3, a.recipe, a.digest, a.dest)
