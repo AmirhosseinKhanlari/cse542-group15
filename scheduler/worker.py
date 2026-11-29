@@ -337,7 +337,9 @@ class Worker:
                 'CSE542_RUNNER_RANK': str(assignment.get('rank', 0)),
                 'CSE542_RUNNER_NODES': json.dumps(assignment.get('nodes') or []),
                 'CSE542_RUNNER_PRIMARY_HOST': str(node_values(assignment)['primary_host']),
-                'CSE542_RUNNER_SAMPLE_SECONDS': str(self.settings.get('sample_seconds', 1.0))}
+                'CSE542_RUNNER_SAMPLE_SECONDS': str(plan_mod.INSTRUMENTATION[job.get('instrumentation', 'L1')]
+                                                    ['sample_seconds']),
+                'CSE542_RUNNER_PSS_EVERY': str(plan_mod.INSTRUMENTATION[job.get('instrumentation', 'L1')]['pss_every'])}
 
     def _live(self, assignment, adir, stop):
         """Unverified progress copies (logs, resource samples) while a long job runs; the verified record is the

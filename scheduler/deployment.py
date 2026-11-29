@@ -23,7 +23,7 @@ SETTINGS = {
     'idle_shutdown_seconds': 0,           # after the queue drains, wait this long for new submissions, then stop
     'log_upload_seconds': 60,
     'checkpoint_seconds': 60,             # live (unverified) upload of logs and samples while a job runs
-    'sample_seconds': 1.0,                # resource sampling interval inside each job envelope
+    'sample_seconds': 1.0,                # unused: sampling is per job (plan group `instrumentation`, L0/L1/L2)
     'max_runtime_seconds': 3600,          # deadline when the launcher gives none (local runs)
 }
 

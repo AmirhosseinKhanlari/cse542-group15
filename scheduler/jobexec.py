@@ -323,7 +323,7 @@ def main(argv=None):
     parser.add_argument('--cgroup', action='store_true')
     parser.add_argument('--protect', action='store_true')
     parser.add_argument('--interval', type=float, default=float(os.environ.get('CSE542_RUNNER_SAMPLE_SECONDS', 1.0)))
-    parser.add_argument('--pss-every', type=int, default=10)
+    parser.add_argument('--pss-every', type=int, default=int(os.environ.get('CSE542_RUNNER_PSS_EVERY', 10)))
     parser.add_argument('command', nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
     command = args.command[1:] if args.command[:1] == ['--'] else args.command
@@ -357,6 +357,8 @@ def main(argv=None):
     signal.signal(signal.SIGTERM, terminate)
 
     def sample():
+        if args.interval <= 0:                      # L0: boundary snapshots only
+            return
         try:
             import psutil
         except ImportError:                           # cgroup figures do not need it; tree RSS becomes unavailable
@@ -394,7 +396,7 @@ def main(argv=None):
                     line.update(host_steal=host.get('cpu_jiffies', {}).get('steal'),
                                 net_rx=sum(v['rx_bytes'] for v in host['net'].values()),
                                 net_tx=sum(v['tx_bytes'] for v in host['net'].values()))
-                if args.pss_every and record['samples'] % args.pss_every == 0 and sys.platform.startswith('linux'):
+                if args.pss_every and record['samples'] % max(args.pss_every, 1) == 0 and sys.platform.startswith('linux'):
                     line['pss_kib'] = sum((process_snapshot(pid, pss=True) or {}).get('pss_kib') or 0
                                           for pid in _pids(cg, child.pid))
                 out.write(json.dumps(line) + '\n')
