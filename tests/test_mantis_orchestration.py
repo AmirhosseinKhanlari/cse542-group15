@@ -21,7 +21,7 @@ class MantisLifecycleTest(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         self.config = lib.load_config(aws.DEFAULT_CONFIG)
-        self.record = {'run_id': 'review', 'profile': None, 'region': 'us-east-2',
+        self.record = {'run_id': 'review', 'profile': None, 'region': 'us-east-2', 'project_tag': 'test',
                        'config_sha256': 'config', 'source_commit': 'source', 'packages': {},
                        'expected_binary_sha256': 'binary', '_ledger': str(self.root),
                        's3_uri': 's3://test/review'}
@@ -113,14 +113,16 @@ class MantisLifecycleTest(unittest.TestCase):
                 aws.arm_cloud_deadline(self.record, self.config)
 
     def test_cleanup_never_disarms_on_failure(self):
-        args = Namespace(run_id='review', instance_id=None, wait_timeout=0)
+        args = Namespace(run_id='review', instance_id=None, wait_timeout=0, config=aws.DEFAULT_CONFIG)
+        self.record['config_sha256'] = lib.sha256_file(args.config)
+        self.record['project_tag'] = 'other-project'
         with patch.object(aws, 'saved_record', return_value=self.record), \
              patch.object(aws, '_ledger', return_value=self.root), \
              patch.object(aws, '_describe_run', return_value=[self.instance]), \
              patch.object(aws, '_aws') as call, self.assertRaisesRegex(RuntimeError, 'refusing'):
             aws.cmd_cleanup(args, self.config)
         call.assert_not_called()
-        self.config['run']['project_tag'] = 'test'
+        self.record['project_tag'] = 'test'
         with patch.object(aws, 'saved_record', return_value=self.record), \
              patch.object(aws, '_ledger', return_value=self.root), \
              patch.object(aws, '_describe_run', return_value=[self.instance]), \
@@ -202,7 +204,8 @@ class MantisLifecycleTest(unittest.TestCase):
         self.config['run'].update(launch_enabled=True, project_tag='test')
         binary = self.root / 'flow_distributed'
         binary.write_bytes(b'test')
-        record = {**self.record, 'expected_binary_sha256': lib.sha256_file(binary),
+        record = {**self.record, 'config_sha256': lib.sha256_file(aws.DEFAULT_CONFIG),
+                  'expected_binary_sha256': lib.sha256_file(binary),
                   'deadlines': aws._deadlines(self.config)}
         args = Namespace(run_id='review', authorized_run_id='review', build_manifest=self.root/'build.json',
                          expected_binary_sha=record['expected_binary_sha256'], skip_aws=False,

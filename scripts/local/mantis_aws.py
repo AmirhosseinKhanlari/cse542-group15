@@ -173,6 +173,7 @@ def preflight(args, config: dict) -> dict:
         'estimate': cost,
         'deadlines': _deadlines(config),
         'region': config['run']['region'],
+        'project_tag': config['run']['project_tag'],
         'profile': _profile(args),
         'checked_at_utc': utc_iso(),
     }
@@ -664,7 +665,7 @@ def cmd_cleanup(args, config):
     if args.instance_id:
         instances = [item for item in instances if item.get('InstanceId') == args.instance_id]
     for instance in instances:
-        _validate_instance(instance, record, config['run']['project_tag'])
+        _validate_instance(instance, record, record['project_tag'])
     ids = [item['InstanceId'] for item in instances]
     if ids:
         print(f'Terminating tagged instances: {ids}')

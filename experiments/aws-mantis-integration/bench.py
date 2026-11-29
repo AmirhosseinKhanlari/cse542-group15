@@ -121,6 +121,7 @@ def collect_host(out: Path, config: dict, local_rehearsal: bool) -> dict:
         _write_text(host / 'instance.json', json.dumps(instance, indent=2, sort_keys=True) + '\n')
         facts['instance'] = instance
         expected = {
+            'architecture': 'x86_64',
             'instanceType': config['run']['instance_type'],
             'imageId': config['run']['ami'],
             'availabilityZone': config['run']['availability_zone'],

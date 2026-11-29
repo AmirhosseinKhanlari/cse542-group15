@@ -67,7 +67,7 @@ mkdir -m 700 /home/ubuntu/mantis-$RUN_ID
 cd /home/ubuntu/mantis-$RUN_ID
 aws s3 cp "$CODE_URI" repo.tar.gz --only-show-errors
 echo "$CODE_SHA  repo.tar.gz" | sha256sum -c -
-tar -xzf repo.tar.gz
+tar --no-same-owner -xzf repo.tar.gz
 cd repo
 test "$(git rev-parse HEAD)" = "$COMMIT"
 test -z "$(git status --porcelain)"
