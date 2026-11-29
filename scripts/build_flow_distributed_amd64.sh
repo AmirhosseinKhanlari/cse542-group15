@@ -1,31 +1,18 @@
 #!/usr/bin/env bash
-# Native AMD64 build or explicit fail. This script does not assume Apple M2 can emit Linux x86.
+# This script intentionally refuses ARM Macs. Build the production image on native EC2 x86-64 instead.
 set -euo pipefail
+if [[ $(uname -s) != Linux || $(uname -m) != x86_64 ]]; then
+  echo 'Refusing cross-architecture build: run scripts/ec2/build/build-and-verify.sh on EC2 B (native x86-64).' >&2
+  exit 70
+fi
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT=${1:-"$ROOT/artifacts/flow_distributed-linux-amd64"}
-
-if [[ $(uname -m) == x86_64 ]] && [[ $(uname -s) == Linux ]]; then
-  test "$(rustc --version | cut -d' ' -f2)" = 1.100.0
-  mkdir -p "$(dirname "$OUT")"
-  RUSTFLAGS="-C target-cpu=x86-64-v3" cargo build --locked --release \
-    --manifest-path rust/flow_index/Cargo.toml --bin flow_distributed
-  cp rust/flow_index/target/release/flow_distributed "$OUT"
-else
-  docker pull --platform linux/amd64 rust:1.100.0-bookworm >/dev/null
-  docker run --rm --platform linux/amd64 -v "$ROOT:/src:rw" -w /src \
-    rust:1.100.0-bookworm bash -ec '
-      test "$(uname -m)" = x86_64
-      test "$(rustc --version)" = "rustc 1.100.0 (0ef1bc386 2026-11-09)"
-      RUSTFLAGS="-C target-cpu=x86-64-v3" cargo build --locked --release \
-        --manifest-path rust/flow_index/Cargo.toml --bin flow_distributed
-      cp rust/flow_index/target/release/flow_distributed /src/.flow_distributed-amd64
-    '
-  mkdir -p "$(dirname "$OUT")"
-  cp "$ROOT/.flow_distributed-amd64" "$OUT"
-  rm -f "$ROOT/.flow_distributed-amd64"
-fi
+mkdir -p "$(dirname "$OUT")"
+test "$(rustc --version)" = 'rustc 1.100.0 (0ef1bc386 2026-11-09)'
+RUSTFLAGS='-C target-cpu=x86-64-v3' cargo build --locked --release \
+  --manifest-path "$ROOT/rust/flow_index/Cargo.toml" --bin flow_distributed
+cp "$ROOT/rust/flow_index/target/release/flow_distributed" "$OUT"
 chmod 755 "$OUT"
 file "$OUT"
-readelf -h "$OUT" | grep -E "Class:|Data:|Machine:"
-readelf -h "$OUT" | grep -q 'Machine:.*Advanced Micro Devices X86-64'
+readelf -h "$OUT" | grep 'Machine:.*X86-64'
 sha256sum "$OUT"

@@ -79,11 +79,13 @@ the same command with `B ... "$OUT_B"` exercise both measurement roles without I
 
 Scripts are separated by execution environment:
 
-- `scripts/local/mantis-aws-orchestrate.sh` provisions, transfers, collects and terminates by exact ID.
+- `scripts/local/mantis-aws-orchestrate.sh` provides the local provisioning and exact-ID cleanup entry point.
+- `scripts/ec2/common/run-mantis-ab.sh --single C|Ck|Mt ...` selects one currently implemented backend; `--ab-role A|B ...` selects the two-host C/Ck versus Mt arm lists from configuration. `Mr` is explicitly reserved and rejected (RRR is not implemented).
+- `configs/mantis-aws-ab.yaml` holds supported selectors and reserved future worker counts; the current `epoch.py` benchmark harness only admits one worker. Multi-worker execution needs a separate harness extension before it is runnable.
 - `scripts/ec2/common/prepare-host.sh` is identical on both hosts: Ubuntu/Docker architecture and expiry checks.
 - `scripts/ec2/build/build-and-verify.sh` runs once on the native EC2 build host (B); it builds, saves and prints `linux/amd64` plus executable SHA-256 evidence.
-- `scripts/ec2/common/run-mantis-ab.sh` selects C/Ck or Mt through `configs/mantis-aws-ab.yaml`; it does not duplicate source trees.
-- `configs/mantis-aws-ab.yaml` is the backend and measurement inventory.
+- `scripts/ec2/common/run-mantis-ab.sh --single C|Ck|Mt ...` selects one implemented backend; `--ab-role A|B ...` selects the two-host backend lists through `configs/mantis-aws-ab.yaml`. It verifies the frozen FS-A/FS-B package pins before launching a worker and does not duplicate source trees.
+- `configs/mantis-aws-ab.yaml` is the backend and measurement inventory. `Mr` is listed as future-only; it is not accepted by the CLI and no RRR implementation is present.
 
 Before benchmark startup all of these must pass:
 
@@ -95,6 +97,21 @@ Before benchmark startup all of these must pass:
 6. Both guest timers are active and `DisableApiTermination=false`; exact instance IDs are tagged and no extra host was launched.
 
 Any failure exits before a worker or coordinator starts. Build once on B, transfer the saved image only by private S3, load it on A, and verify both host and image metadata. Ck-vs-Mt is the primary comparison; C-vs-Mt is reported separately.
+
+Backend selection examples after transfer/setup:
+
+```bash
+# One retrieval arm on one host (feature set A, default k/batch matrix):
+scripts/ec2/common/run-mantis-ab.sh --single Ck "$IMAGE_ID" "$PAYLOAD" "$OUT"
+scripts/ec2/common/run-mantis-ab.sh --single Mt "$IMAGE_ID" "$PAYLOAD" "$OUT"
+# Initial two-host roles; launch both SSH commands concurrently from the local orchestrator:
+scripts/ec2/common/run-mantis-ab.sh --ab-role A "$IMAGE_ID" "$PAYLOAD" "$OUT_A"
+scripts/ec2/common/run-mantis-ab.sh --ab-role B "$IMAGE_ID" "$PAYLOAD" "$OUT_B"
+```
+
+The `future_worker_counts` field records the proposed 2/4-worker follow-up; the existing `epoch.py` runner is
+single-worker only. Do not select W>1 until a coordinator/worker multi-host runner is implemented and separately
+verified. `Mr` is documented only, not a selectable backend.
 
 ### 5. Run and collect
 

@@ -2,13 +2,15 @@
 set -euo pipefail
 PROFILE=${AWS_PROFILE:-cse542}
 REGION=us-east-2
-RUN=aws-mantis-ab-20261128T232246Z
+RUN=${RUN_ID:-aws-mantis-ab-$(date -u +%Y%m%dT%H%M%SZ)}
 AMI=ami-09cdee81def788c75
 SUBNET=subnet-071a93578f3ef03ae
 SG=sg-043ed1ba115c6fa1b
 KEY=cse542-mantis-ab
 MODE=${1:---dry-run}
 case "$MODE" in --dry-run) args=(--dry-run);; --launch) args=();; *) exit 2;; esac
+LEDGER=${RUN_LEDGER:-results/aws-mantis-live-$RUN}
+mkdir -p "$LEDGER"
 [ -r "$HOME/.ssh/id_ed25519.pub" ]
 python3 - <<'PY' >/tmp/mantis-user-data
 import json, os
@@ -40,4 +42,14 @@ aws --profile "$PROFILE" --region "$REGION" ec2 run-instances "${args[@]}" \
   --block-device-mappings 'DeviceName=/dev/sda1,Ebs={VolumeSize=30,VolumeType=gp3,Iops=3000,Throughput=125,Encrypted=true,DeleteOnTermination=true}' \
   --tag-specifications "ResourceType=instance,Tags=[{Key=RunId,Value=$RUN},{Key=Project,Value=cse542-mantis-ab}]" \
   --tag-specifications "ResourceType=volume,Tags=[{Key=RunId,Value=$RUN},{Key=Project,Value=cse542-mantis-ab}]" \
-  --user-data file:///tmp/mantis-user-data --output json
+  --user-data file:///tmp/mantis-user-data --output json > "$LEDGER/launch.json"
+if [[ $MODE == --launch ]]; then
+  python3 - "$LEDGER/launch.json" "$LEDGER/instance-ids.txt" <<'PY'
+import json,sys
+items=json.load(open(sys.argv[1]))['Instances']
+ids=[i['InstanceId'] for i in items]
+if len(ids)!=2 or len(set(ids))!=2: raise SystemExit(f'Expected two new instances, got {ids}')
+open(sys.argv[2],'w').write('\n'.join(ids)+'\n')
+print('Recorded launch IDs:',*ids)
+PY
+fi

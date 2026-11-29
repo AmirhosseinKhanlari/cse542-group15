@@ -16,17 +16,24 @@ run:
   max_cost_usd: 1.00
   s3_bucket: cse542-g15
   s3_prefix: results/rust_aws/aws-mantis-ab-20261128T232246Z/
-hosts:
-  A:
-    backend: C
-    description: existing bitmap histogram
-  B:
-    backend: Mt
-    description: Mantis plain-bitmap histogram
+packages:
+  A_sha256: 09370bf398a4c1183d03cdaee0db7797752abfe29b5cb884c2c91415f5eeb6f3
+  B_sha256: 41e36bfcbb7aa782d281fcc2c38d2b3ee49484a78f4f1c44b54338e50760ea3d
+selection:
+  supported_backends: [C, Ck, Mt]
+  future_backends: [Mr]
+  single_backend: Mt
+  mode: ab
+  host_a_backends: [C, Ck]
+  host_b_backends: [Mt]
+  future_worker_counts: [1, 2, 4]
+  initial_worker_count: 1
 benchmark:
   primary: Ck-vs-Mt
   also_report: C-vs-Mt
   feature_sets: [A, B]
+  initial_worker_count: 1
+  future_worker_counts: [2, 4]
   reference_rows: 447000
   query_rows: 1024
   k_values: [1, 10]
