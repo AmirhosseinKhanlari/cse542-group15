@@ -1,0 +1,9 @@
+# R6 (retrieval through the unified pipeline): the retrieval_backend family on the 100K natural-drift workload.
+# Every R arm is registered as planned and conditional; the runner refuses them (nothing is substituted) until the
+# kNN familiarity monitor (M6) exists and `retrieval_calibration` passes. Backend settings: configs/retrieval/backends.yaml.
+schema_version: 1
+name: r-retrieval-backend-100k
+family: retrieval_backend
+base: configs/bench/b0-category-100k.yaml
+arms: [R0, R1p, R2, R3, R4]
+results: results/bench/r-retrieval-backend-100k
