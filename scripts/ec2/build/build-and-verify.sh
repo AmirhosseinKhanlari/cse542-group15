@@ -100,7 +100,10 @@ test "$(docker run --rm --platform "$PLATFORM" --entrypoint printenv "$IMAGE" RU
   echo "FAIL: image rustc '$RUSTC' != configured '$TOOLCHAIN'" >&2
   exit 72
 }
-docker run --rm --platform "$PLATFORM" --entrypoint sh "$IMAGE" -ec '
+# BIN is passed into the container: the script is single-quoted, so $BIN expands there (it was empty before, which
+# checked the directory instead of the executable when build.binary is mantis_bench).
+docker run --rm --platform "$PLATFORM" -e BIN="$BIN" --entrypoint sh "$IMAGE" -ec '
+  test -n "$BIN"
   test "$(uname -m)" = x86_64
   file /src/rust/flow_index/target/release/$BIN
   readelf -h /src/rust/flow_index/target/release/$BIN | grep "Machine:.*X86-64"
