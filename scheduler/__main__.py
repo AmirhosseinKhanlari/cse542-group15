@@ -35,7 +35,8 @@ def _settings(path):
 
 
 def cmd_plan(args):
-    plan = plan_mod.build(args.submission, python=args.python, allow_dirty=args.allow_dirty)
+    plan = plan_mod.build(args.submission, python=args.python, allow_dirty=args.allow_dirty,
+                          resume_from=args.resume_from or ())
     sha = plan_mod.write(plan, args.out)
     counts = {}
     for job in plan['jobs']:
@@ -217,6 +218,7 @@ def main(argv=None):
     s = sub.add_parser('plan')
     s.add_argument('submission'), s.add_argument('--out', required=True), s.add_argument('--python')
     s.add_argument('--allow-dirty', action='store_true')
+    s.add_argument('--resume-from', action='append', help='earlier run store URI: import its verified jobs')
     s = sub.add_parser('deploy')
     s.add_argument('--store', required=True), s.add_argument('--run-id', required=True)
     s.add_argument('--workers', required=True), s.add_argument('--settings'), s.add_argument('--pricing')

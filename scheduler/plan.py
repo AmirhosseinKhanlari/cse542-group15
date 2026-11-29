@@ -169,7 +169,7 @@ def _order(jobs, spec):
     return out
 
 
-def build(submission_path, *, repo=REPO, python=None, allow_dirty=False):
+def build(submission_path, *, repo=REPO, python=None, allow_dirty=False, resume_from=()):
     python = python or sys.executable
     repo = Path(repo)
     submission_path = Path(submission_path)
@@ -213,7 +213,9 @@ def build(submission_path, *, repo=REPO, python=None, allow_dirty=False):
                             'system_packages': system_packages,
                             'key': envs.env_key(packages, env_python, system_packages)},
             'supported_executors': supported, 'inputs': plan_inputs, 'order': sub.get('order') or {'mode': 'plan'},
-            'resume_from': list(sub.get('resume_from') or []), 'test_faults': sub.get('test_faults') or {}}
+            'resume_from': list(sub.get('resume_from') or []) + [u for u in resume_from
+                                                                  if u not in (sub.get('resume_from') or [])],
+            'test_faults': sub.get('test_faults') or {}}
     if set(plan['test_faults']) - {'coordinator_exit_after_verified', 'worker_exit_after_jobs'}:
         raise PlanError(f"test_faults: unknown keys {sorted(plan['test_faults'])}")
     jobs, by_group = [], {}

@@ -154,7 +154,7 @@ def git(*args):
 def build_plans(cfg, python):
     plans = []
     for path in cfg.get('submissions') or []:
-        plan = plan_mod.build(REPO / path, python=python)
+        plan = plan_mod.build(REPO / path, python=python, resume_from=cfg.get('_resume_from') or ())
         data = p.dumps(plan)
         plans.append({'submission': path, 'sha256': p.sha256_bytes(data), 'jobs': len(plan['jobs']),
                       'commit': plan['pipeline']['commit'], 'environment': plan['environment']['key'],
@@ -498,7 +498,7 @@ def cmd_submit(args, cfg):
     dep = deployment.load(store)
     if store.exists(p.TERMINAL) or store.exists(p.STOP):
         raise ConfigError('the deployment has finished; launch a new run')
-    plan = plan_mod.build(REPO / args.submission, python=args.python)
+    plan = plan_mod.build(REPO / args.submission, python=args.python, resume_from=args.resume_from or ())
     left = dep['deadline_epoch'] - time.time()
     longest = max(j['limits']['runtime_seconds'] for j in plan['jobs'])
     if longest + dep['settings']['attempt_allowance_seconds'] > left:
@@ -609,6 +609,8 @@ def main(argv=None):
     parser.add_argument('--profile', default=os.environ.get('AWS_PROFILE'))
     parser.add_argument('--python', help='interpreter with the pipeline dependencies, for plan export')
     parser.add_argument('--skip-aws', action='store_true')
+    parser.add_argument('--resume-from', action='append',
+                        help='earlier run (s3://.../<run id>): its verified jobs are imported, not re-executed')
     sub = parser.add_subparsers(dest='command', required=True)
     sub.add_parser('estimate')
     sub.add_parser('preflight')
@@ -629,6 +631,7 @@ def main(argv=None):
     try:
         cfg = load_config(args.config)
         cfg['_profile'] = args.profile
+        cfg['_resume_from'] = args.resume_from or []
         if args.command == 'estimate':
             print(json.dumps(estimate(cfg), indent=1))
             return 0
