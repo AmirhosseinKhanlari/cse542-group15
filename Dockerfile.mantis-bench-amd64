@@ -1,0 +1,11 @@
+FROM --platform=linux/amd64 rust:1.100.0-bookworm@sha256:30a9c647e188457aac6e0bd3f9d73ae725dc3f36e57a2808ba3dde653c7c6db8
+WORKDIR /src
+RUN apt-get update -qq && apt-get install -y --no-install-recommends file binutils && rm -rf /var/lib/apt/lists/*
+COPY rust/flow_index /src/rust/flow_index
+ENV RUSTFLAGS=-Ctarget-cpu=x86-64-v3
+RUN test "$(uname -m)" = x86_64 \
+ && test "$(rustc --version)" = "rustc 1.100.0 (0ef1bc386 2026-11-09)" \
+ && cargo build --locked --release --manifest-path rust/flow_index/Cargo.toml --bin mantis_bench
+RUN test "$(uname -m)" = x86_64 \
+ && file rust/flow_index/target/release/mantis_bench \
+ && readelf -h rust/flow_index/target/release/mantis_bench | grep -q 'Machine:.*X86-64'

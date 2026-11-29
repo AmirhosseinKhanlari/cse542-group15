@@ -133,15 +133,23 @@ def preflight(args, config: dict) -> dict:
     if dirty and not args.allow_dirty:
         raise ConfigError('source tree is dirty; commit the reviewed implementation first')
     packages = _parse_packages(args.package_dir)
-    if set(packages) != set(config['benchmark']['feature_sets']):
-        raise ConfigError('supply exactly the configured feature sets')
-    pins = {}
-    for feature_set, package in sorted(packages.items()):
-        checked = verify_package(package, config['packages'][f'{feature_set}_sha256'], feature_set, config)
-        pins[feature_set] = checked['package_sha256']
-    for feature_set in config['benchmark']['feature_sets']:
-        if feature_set not in pins:
-            raise ConfigError(f'--package-dir {feature_set}=PATH is required')
+    if _scalability(config):
+        # Inputs are already-published dataset recipes; the guest fetches and SHA-checks them from S3.
+        if packages:
+            raise ConfigError('a scalability run takes dataset recipes from the config, not --package-dir')
+        pins = {str(size): digest for size, digest in sorted(config['benchmark']['dataset']['recipes'].items())}
+        if not args.skip_aws:
+            verify_recipes(config, _profile(args))
+    else:
+        if set(packages) != set(config['benchmark']['feature_sets']):
+            raise ConfigError('supply exactly the configured feature sets')
+        pins = {}
+        for feature_set, package in sorted(packages.items()):
+            checked = verify_package(package, config['packages'][f'{feature_set}_sha256'], feature_set, config)
+            pins[feature_set] = checked['package_sha256']
+        for feature_set in config['benchmark']['feature_sets']:
+            if feature_set not in pins:
+                raise ConfigError(f'--package-dir {feature_set}=PATH is required')
     build = None
     if args.build_manifest:
         build = verify_build_manifest(args.build_manifest, expected_commit=commit,
@@ -152,6 +160,8 @@ def preflight(args, config: dict) -> dict:
                                 ('dockerfile_sha256', sha256_file(ROOT / settings['dockerfile']))]:
             if build.get(field) != expected:
                 raise ConfigError(f'build manifest {field} differs from approved build settings')
+        if build.get('executable', 'flow_distributed') != _binary(config):
+            raise ConfigError(f'build manifest executable is not {_binary(config)}')
     cost = estimate_cost(config, float(config['run']['max_runtime_minutes']) +
                          float(config['run'].get('termination_grace_minutes', 2)))
     if not cost['within_budget']:
@@ -184,6 +194,25 @@ def preflight(args, config: dict) -> dict:
         _aws(['s3', 'ls', f"s3://{config['run']['s3_bucket']}/"], region=config['run']['region'],
              profile=_profile(args), check=True)
     return record
+
+
+def _scalability(config: dict) -> bool:
+    return config['benchmark'].get('kind') == 'scalability'
+
+
+def _binary(config: dict) -> str:
+    return config['build'].get('binary', 'flow_distributed')
+
+
+def verify_recipes(config: dict, profile: str | None) -> None:
+    """Every pinned recipe must exist under the dataset root and hash to its pin (the guest re-checks all files)."""
+    dataset = config['benchmark']['dataset']
+    for size, digest in sorted(dataset['recipes'].items()):
+        key = f"s3://{config['run']['s3_bucket']}/{dataset['root']}/familiarity/fold0/{dataset['release']}/{size}/recipe.json"
+        body = _aws(['s3', 'cp', key, '-', '--only-show-errors'], region=config['run']['region'], profile=profile,
+                    check=True).stdout
+        if hashlib.sha256(body.encode()).hexdigest() != digest:
+            raise ConfigError(f'recipe {key} does not match its pinned SHA-256')
 
 
 def _block_device_mappings(config: dict) -> str:
@@ -289,12 +318,20 @@ def upload_inputs(preflight_record: dict, config: dict, packages: dict[str, Path
     preflight_record['code_sha256'] = sha256_file(bundle)
     for path, key in [(bundle, 'code/repo.tar.gz'), (config_path, 'config.yaml'),
                       (build_manifest, 'artifact/build.json'),
-                      (build_manifest.parent / 'flow_distributed', 'artifact/flow_distributed')]:
+                      (build_manifest.parent / _binary(config), f'artifact/{_binary(config)}')]:
         _aws(['s3', 'cp', str(path), f'{uri}/{key}', '--only-show-errors', '--checksum-algorithm', 'SHA256'],
              region=region, profile=profile, check=True, timeout=600)
     # Packages: upload files, then the checksum manifest last.
     checksum_path = Path(preflight_record['_tmp']) / 'SHA256SUMS'
     lines = []
+    if _scalability(config):
+        # The recipes themselves stay in the dataset repository; the run pins their digests.
+        pins_path = Path(preflight_record['_tmp']) / 'dataset-recipes.json'
+        pins_path.write_text(json.dumps(preflight_record['packages'], indent=2, sort_keys=True) + '\n')
+        packages = {}
+        lines.append(f'{sha256_file(pins_path)}  dataset-recipes.json')
+        _aws(['s3', 'cp', str(pins_path), f'{uri}/inputs/dataset-recipes.json', '--only-show-errors'],
+             region=region, profile=profile, check=True)
     for feature_set, package in sorted(packages.items()):
         for path in sorted(package.rglob('*')):
             if path.is_file():
@@ -515,8 +552,12 @@ def collect(preflight_record: dict, config: dict, *, allow_incomplete: bool = Fa
     if run.get('status') != 'completed' and not allow_incomplete:
         raise RuntimeError(f"run status is {run.get('status')!r}; pass --allow-incomplete to audit partial evidence")
     if not no_compare and run['status'] == 'completed':
-        result = _run([sys.executable, str(ROOT / 'experiments/aws-mantis-integration/compare.py'), str(target)],
-                      timeout=120)
+        comparator = (['experiments/cesnet-tls22/shared/scalability.py', 'summarize', str(target / 'cells')]
+                      if _scalability(config) else ['experiments/aws-mantis-integration/compare.py', str(target)])
+        if _scalability(config):
+            comparator[-1:] = sorted({str(p.parent.parent) for p in (target / 'cells').rglob('record.json')})
+            comparator += ['--json', str(target.parent / f'{target.name}-summary.json')]
+        result = _run([sys.executable, str(ROOT / comparator[0]), *comparator[1:]], timeout=600)
         print(result.stdout, end='')
         if result.returncode:
             raise RuntimeError(f'comparator failed: {result.stderr.strip()}')

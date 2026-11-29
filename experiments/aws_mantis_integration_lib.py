@@ -62,7 +62,83 @@ def _require(mapping: dict[str, Any], keys: Iterable[str], where: str) -> None:
         raise ConfigError(f'{where}: missing {", ".join(missing)}')
 
 
+SCALABILITY_ARMS = ('ck', 'ck-stream', 'packed', 'plain', 'rrr')
+
+
+def _validate_run(run: dict[str, Any]) -> None:
+    _require(run, ('region', 'availability_zone', 'instance_type', 'ami', 'subnet', 'security_group',
+                   'root_volume_gib', 'root_volume_type', 'root_volume_iops',
+                   'root_volume_throughput_mib_s', 'root_volume_encrypted', 'delete_on_termination',
+                   'max_runtime_minutes', 'max_cost_usd', 'hourly_price_usd', 's3_bucket', 's3_prefix',
+                   'launch_enabled', 'project_tag', 'termination_grace_minutes'), 'run')
+    if any(not math.isfinite(run[k]) or run[k] <= 0 for k in ('max_runtime_minutes', 'max_cost_usd', 'hourly_price_usd')):
+        raise ConfigError('run time, cost and price limits must be positive')
+    allowance = run.get('ancillary_allowance_usd', 0.0)
+    if not math.isfinite(allowance) or allowance < 0:
+        raise ConfigError('ancillary allowance must be finite and nonnegative')
+    if not math.isfinite(run['termination_grace_minutes']) or run['termination_grace_minutes'] < 0:
+        raise ConfigError('run.termination_grace_minutes must be >= 0')
+    if run['root_volume_type'] != 'gp3' or not run['delete_on_termination'] or not run['root_volume_encrypted']:
+        raise ConfigError('requires encrypted delete-on-termination gp3')
+    if type(run['launch_enabled']) is not bool:
+        raise ConfigError('invalid launch gate')
+    if not run['s3_bucket'] or not run['s3_prefix']:
+        raise ConfigError('run.s3_bucket and run.s3_prefix must be set')
+
+
+def validate_scalability_config(config: dict[str, Any]) -> None:
+    """Retrieval scalability benchmark (experiments/cesnet-tls22/shared/scal_guest.py): dataset recipes, not packages."""
+    run, bench = config.get('run'), config.get('benchmark')
+    if not isinstance(run, dict) or not isinstance(bench, dict):
+        raise ConfigError('run and benchmark must be mappings')
+    _validate_run(run)
+    _require(bench, ('dataset', 'sizes', 'feature_sets', 'arms', 'ks', 'reps', 'query', 'chunk_rows', 'mantis_batch',
+                     'arm_memory_max_mib', 'phase_timeout_seconds'), 'benchmark')
+    dataset = bench['dataset']
+    _require(dataset, ('root', 'release', 'recipes'), 'benchmark.dataset')
+    sizes = bench['sizes']
+    if not sizes or sizes != sorted(set(sizes)) or any(not isinstance(n, int) or n <= 0 for n in sizes):
+        raise ConfigError('benchmark.sizes must be ascending unique positive integers')
+    extra = {k: bench[k] for k in ('cap_sweep', 'batch_sweep', 'diagnostics') if bench.get(k)}
+    needed = set(sizes)
+    for name, sec in extra.items():
+        _require(sec, ('feature_sets', 'arms', 'query'), f'benchmark.{name}')
+        sec_sizes = sec.get('sizes') or [sec.get('size')]
+        if any(not isinstance(n, int) for n in sec_sizes):
+            raise ConfigError(f'benchmark.{name} needs size or sizes')
+        needed |= set(sec_sizes)
+        if set(sec['arms']) - set(SCALABILITY_ARMS) or set(sec['feature_sets']) - set(SUPPORTED_FEATURE_SETS):
+            raise ConfigError(f'benchmark.{name} arms or feature sets are invalid')
+        _require(sec['query'], ('warmup', 'singles') + (() if name == 'batch_sweep' else ('window',)),
+                 f'benchmark.{name}.query')
+    if 'cap_sweep' in extra and (not extra['cap_sweep'].get('caps_mib')
+                                 or any(not isinstance(c, int) or c <= 0 for c in extra['cap_sweep']['caps_mib'])):
+        raise ConfigError('benchmark.cap_sweep.caps_mib must be positive integers')
+    if 'batch_sweep' in extra and (not extra['batch_sweep'].get('windows')
+                                   or any(not isinstance(w, int) or w <= 0 for w in extra['batch_sweep']['windows'])):
+        raise ConfigError('benchmark.batch_sweep.windows must be positive integers')
+    for size in needed:
+        digest = dataset['recipes'].get(size)
+        if not isinstance(digest, str) or len(digest) != 64 or any(c not in '0123456789abcdef' for c in digest):
+            raise ConfigError(f'benchmark.dataset.recipes[{size}] must be the published recipe SHA-256')
+    if not bench['arms'] or set(bench['arms']) - set(SCALABILITY_ARMS) or len(set(bench['arms'])) != len(bench['arms']):
+        raise ConfigError(f'benchmark.arms must be distinct members of {SCALABILITY_ARMS}')
+    if not bench['feature_sets'] or set(bench['feature_sets']) - set(SUPPORTED_FEATURE_SETS):
+        raise ConfigError('benchmark.feature_sets must be a subset of A, B')
+    if not isinstance(bench['reps'], int) or bench['reps'] < 1:
+        raise ConfigError('benchmark.reps must be >= 1')
+    for key in ('arm_memory_max_mib', 'phase_timeout_seconds', 'chunk_rows', 'mantis_batch'):
+        if not isinstance(bench[key], int) or bench[key] <= 0:
+            raise ConfigError(f'benchmark.{key} must be a positive integer')
+    _require(bench['query'], ('window', 'warmup', 'singles'), 'benchmark.query')
+
+
 def validate_config(config: dict[str, Any]) -> None:
+    if config.get('schema') != SCHEMA_VERSION:
+        raise ConfigError(f'schema must be {SCHEMA_VERSION}')
+    if isinstance(config.get('benchmark'), dict) and config['benchmark'].get('kind') == 'scalability':
+        validate_scalability_config(config)
+        return
     if config.get('schema') != SCHEMA_VERSION:
         raise ConfigError(f'schema must be {SCHEMA_VERSION}')
     run = config.get('run')
