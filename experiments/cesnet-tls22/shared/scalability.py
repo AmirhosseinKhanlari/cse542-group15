@@ -304,7 +304,9 @@ if __name__ == '__main__':
     if a.cmd == 'cell':
         stage = a.work / f'stage-{a.rows}'
         receipt = stage / 'staging-manifest.json'
-        recipe_sha = __import__('hashlib').sha256((a.recipe_dir / 'repository-recipe.json').read_bytes()).hexdigest()
+        sys.path.insert(0, str(Path(__file__).parent))
+        from assemble import recipe_path
+        recipe_sha = __import__('hashlib').sha256(recipe_path(a.recipe_dir).read_bytes()).hexdigest()
         if not (receipt.exists() and json.loads(receipt.read_text())['repository_recipe_sha256'] == recipe_sha):
             if stage.exists():
                 raise SystemExit(f'{stage} exists but was not assembled from this recipe')
