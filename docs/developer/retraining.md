@@ -127,6 +127,27 @@ Retraining is **synchronous**: no flow is classified while a candidate is fitted
 | Label store | `memory.label_store` |
 | Lowest successful memory cap | `m4-memory-cap` matrix (OOM cells are kept and reported) |
 
+## Engineering-run results (S0 / S1 100K, S0 10K; details in [the experiment framework](experiment-framework.md#m4-measurements))
+
+- **Correctness on real data:**
+  - B0 and B1 are byte-identical to M3;
+  - decisions, PSI and predictions are deterministic across repeats and memory caps;
+  - all arms share one workload and one artifact;
+  - B2r matched B3's count;
+  - the in-update leakage and validation-isolation checks never fired.
+- **Cost per update** (100K): materialization 0.07 s, fit 2.2 s, publication 0.06 s, recalibration 0.57 s (first) or 0.06 s (later), gate validation 9 ms.
+- **Stalls:** updates are synchronous and take 92% of steady-state wall time (batch latency maximum 3.4 s). Outside updates, throughput equals B1's.
+- **Memory:**
+  - process peak 381 MiB, against B1's 229 MiB; anonymous peak about 286 MiB;
+  - lowest successful cap 288 MiB, against B1's 160 MiB;
+  - no growth with the number of updates once the allocator plateaus (12-cycle diagnostic).
+- **B4 refits at almost every later alarm:** 18 fits for 1 deployment on S0, 28 for 1 on S1, because rejections do not restart the cooldown. See `cooldown_after`.
+- **Gate evidence:** at 10K the gate never had evidence.
+- **Admission:**
+  - S0 passes (4.5%) and S1 fails (15%);
+  - recalibrated thresholds fail the HOLD-null check after some updates (S0 B4: 13%; S1: up to 23.5%).
+- **Scale limit:** at 100K, B2r's positions nearly coincide with B3's (only 12 slack batches), so the timing control needs the full-scale stream.
+
 ## Configuration
 
 ```yaml

@@ -23,6 +23,14 @@ Supporting material for [the architecture](../../docs/plans/pipeline-ablation-ar
 | `evidence/m3_20261129/psi_crosscheck_*.json` | M3: B1 runs against the standalone detector (reference, per-batch PSI, decisions; `experiments/psi_monitor_crosscheck.py`) |
 | `evidence/m3_20261129/memory_cap_sweep_b1.json`, `aggregate_*` | M3: B1 under online-phase caps 128–256 MiB; aggregate over `m3-b1-100k`, `m3-b1-10k`, `m3-b1-s1-100k`, `m3-b1-memory-cap` |
 
+| `evidence/m4_20261129/m4_engineering_summary.json` | M4 engineering runs (46 cells, commit `4ca8d28`): verification states, determinism across repeats, shared inputs, B2r matching, B0 / B1 byte equality with M3, per-arm costs, memory and admission (`experiments/m4_engineering_summary.py`) |
+| `evidence/m4_20261129/aggregate_*`, `runs.log` | Aggregate over `m4-b0b1-regression`, `m4-trigger-s0-100k`, `m4-gate-s0-100k`, `m4-trigger-s1-100k`, `m4-gate-s1-100k`, `m4-trigger-s0-10k`, `m4-memory-cap` (two intentional OOM cells at 256 MiB) |
+| `evidence/m4_20261129/retraining_memory_growth.json` | 12 refit-and-deploy cycles with tracemalloc: no retained forests, allocator plateau (`experiments/retraining_memory_growth.py`) |
+| `evidence/m4_20261129/psi_aggregation_probe.json` | Read-only audit probe: sequential versus merged-count PSI cost by batch size and partition count; bitwise PSI equality (`probes/psi_aggregation_probe.py`) |
+
+M4 smoke runs (code changed during them; superseded by the clean-commit runs above) are kept locally under
+`results/bench/_superseded-20261129-m4smoke/`.
+
 Reproduce the M1 runs (local executor on the host, container executor in a Linux VM; see the framework guide for the
 container environment):
 

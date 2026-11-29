@@ -331,6 +331,10 @@ class RetrainingRunnerTests(unittest.TestCase):
             ids = {(r['reproducibility']['workload']['workload_id'], r['reproducibility']['model']['sha256'])
                    for r in runs.values()}
             self.assertEqual(len(ids), 1)
+            # aggregation: frozen and retraining arms each give one trace per adaptation identity
+            from pipeline.bench.aggregate import aggregate
+            summary = aggregate([d / 'results'], d / 'agg')
+            self.assertTrue(summary['trace_consistent'])
             # a final run waits for a frozen pre-registration
             final = resolve({**base, 'arm': 'B4', 'family': 'validation_gate', 'purpose': 'final'}, conditions={})
             self.assertFalse(final['disposition']['runnable'])

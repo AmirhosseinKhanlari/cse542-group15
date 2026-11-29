@@ -5,7 +5,9 @@ a new directory: `runs.csv` (one row per run, every key metric, missing markers 
 summaries by configuration and across seeds, a per-component overhead breakdown, throughput/memory/accuracy
 trade-offs, scaling tables for numeric axes, a failures report, and `aggregate.json` with the source record
 hashes. Correctness is reported separately from performance: within a group that shares a workload and a model, the
-prediction trace digest must be identical across repeats (a correctness property); timings may differ.
+prediction trace digest must be identical across repeats (a correctness property); timings may differ. Retraining
+arms (M4) change their predictions by design, so their traces are grouped additionally by the adaptation identity
+(arm components and the retraining, validation, label and drift settings).
 """
 import csv
 import json
@@ -96,6 +98,18 @@ def _get(record, dotted):
     return value
 
 
+def _adaptation_key(record):
+    """None for arms whose model never changes (B0, B0L, B1: one trace per workload and model); otherwise a digest of
+    what determines the adaptive trace."""
+    components = (record.get('cell') or {}).get('components') or {}
+    if not (components.get('retraining') or {}).get('enabled'):
+        return None
+    config = (record.get('reproducibility') or {}).get('config') or {}
+    import hashlib
+    key = {'components': components, **{k: config.get(k) for k in ('retraining', 'validation', 'labels', 'drift')}}
+    return hashlib.sha256(json.dumps(key, sort_keys=True, default=str).encode()).hexdigest()
+
+
 def flatten(path, record):
     cell, status = record.get('cell', {}), record.get('status', {})
     row = {'run': str(path.parent), 'matrix': cell.get('matrix'), 'cell_id': cell.get('cell_id'),
@@ -104,6 +118,7 @@ def flatten(path, record):
            'workload_id': (record.get('reproducibility', {}).get('workload') or {}).get('workload_id'),
            'model_sha256': (record.get('reproducibility', {}).get('model') or {}).get('sha256'),
            'trace_digest': ((record.get('correctness') or {}).get('trace') or {}).get('prediction_digest'),
+           'adaptation_key': _adaptation_key(record),
            'host': ((record.get('reproducibility', {}).get('host') or {}).get('platform')),
            'executor': (record.get('reproducibility', {}).get('executor') or {}).get('kind')}
     for k, v in sorted(cell.get('axes', {}).items()):
@@ -251,13 +266,15 @@ def aggregate(roots, out):
                       ingest)]
     traces = defaultdict(lambda: defaultdict(list))
     for r in complete:
-        traces[(r['workload_id'], r['model_sha256'])][r['trace_digest']].append(r['cell_id'])
-    trace_lines = [[(w or '')[:12], (m or '')[:12], len(d), '; '.join(f"{k[:12]}: {len(v)} runs" for k, v in d.items())]
-                   for (w, m), d in sorted(traces.items(), key=lambda kv: str(kv[0]))]
-    report += ['', '## Correctness: prediction traces by workload and model', '',
-               'Runs sharing a workload and a model must produce one trace digest, whatever the repeat, ingestion '
-               'strategy or executor (more than one digest is a correctness failure).', '',
-               _table(['workload', 'model', 'distinct digests', 'digests'], trace_lines)]
+        traces[(r['workload_id'], r['model_sha256'], r.get('adaptation_key'))][r['trace_digest']].append(r['cell_id'])
+    trace_lines = [[(w or '')[:12], (m or '')[:12], (a or 'frozen')[:12], len(d),
+                    '; '.join(f"{k[:12]}: {len(v)} runs" for k, v in d.items())]
+                   for (w, m, a), d in sorted(traces.items(), key=lambda kv: str(kv[0]))]
+    report += ['', '## Correctness: prediction traces by workload, model and adaptation', '',
+               'Runs sharing a workload, a model and an adaptation identity (frozen for B0 / B0L / B1) must produce '
+               'one trace digest, whatever the repeat, ingestion strategy, memory cap or executor (more than one '
+               'digest is a correctness failure).', '',
+               _table(['workload', 'model', 'adaptation', 'distinct digests', 'digests'], trace_lines)]
     (out / 'report.md').write_text('\n'.join(report) + '\n')
     fail_lines = [[f.get('cell_id') or f['run'], f['state'], f.get('verified'), (f.get('error') or '')[:160]]
                   for f in failures]
@@ -267,8 +284,8 @@ def aggregate(roots, out):
     (out / 'aggregate.json').write_text(json.dumps({
         'sources': sources, 'summary_by_configuration': by_config_data, 'summary_across_seeds': across_data,
         'failures': failures, 'runs': len(rows), 'complete_verified': len(complete),
-        'trace_groups': [{'workload_id': w, 'model_sha256': m, 'digests': {k: v for k, v in d.items()}}
-                         for (w, m), d in traces.items()],
+        'trace_groups': [{'workload_id': w, 'model_sha256': m, 'adaptation_key': a, 'digests': {k: v for k, v in d.items()}}
+                         for (w, m, a), d in traces.items()],
         'trace_consistent': all(len(d) == 1 for d in traces.values())},
         indent=1, default=str, allow_nan=False) + '\n')
     return {'runs': len(rows), 'complete_verified': len(complete), 'failures': len(failures),

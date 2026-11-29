@@ -1,0 +1,59 @@
+commit 4ca8d284952abb2f3260b83474f52fe9b6ac8267 dirty=       0
+== m4-b0b1-regression 10:38:11
+B0-45599ec292d6: complete verified in 11.5s
+B1-9baf9901487c: complete verified in 13.0s
+== m4-trigger-s0-100k 10:38:37
+B0-e17b7a920b7a: complete verified in 10.9s
+B0-865a24bff172: complete verified in 9.9s
+B0-e44b8003e198: complete verified in 9.8s
+B1-75460e1725af: complete verified in 13.5s
+B1-ba879a0b00d3: complete verified in 12.9s
+B1-4d519f5cd634: complete verified in 12.9s
+B3-aa0a2ef81f48: complete verified in 26.1s
+B3-a82fa96b4234: complete verified in 26.3s
+B3-fb5beb8ef8b0: complete verified in 25.6s
+B2r-457e6e959098: complete verified in 25.5s
+B2r-26bc3f67b607: complete verified in 26.0s
+B2r-fae81166ef4f: complete verified in 25.9s
+B2-e04937af9196: complete verified in 31.7s
+B2-19ba9e8c52fc: complete verified in 31.7s
+B2-1798d179e18e: complete verified in 32.2s
+== m4-gate-s0-100k 10:44:00
+B3-789d030de581: complete verified in 27.2s
+B4u-425227ce15b5: complete verified in 29.1s
+B4-1c8397834c52: complete verified in 63.0s
+== m4-trigger-s1-100k 10:46:01
+B0-ffe973d9a9c4: complete verified in 12.3s
+B1-f56c76d829ac: complete verified in 13.9s
+B3-306d91206008: complete verified in 27.3s
+B2r-a96acc2e6d91: complete verified in 28.3s
+B2-17e6e0ba615b: complete verified in 33.8s
+B-orc-c9d39507d466: complete verified in 13.2s
+== m4-gate-s1-100k 10:48:12
+B3-2b504a23e1a2: complete verified in 28.5s
+B4u-487867700889: complete verified in 39.5s
+B4-ac44f5a57bda: complete verified in 85.9s
+== m4-trigger-s0-10k 10:50:48
+B0-a744af500467: complete verified in 11.5s
+B1-65b281827156: complete verified in 14.9s
+B3-1f64369bf4f9: complete verified in 19.7s
+B4u-2231df23e349: complete verified in 22.9s
+B4-701f2027840b: complete verified in 22.0s
+== m4-memory-cap 10:52:22
+B3-714775429c4f: failed in 41.0s — phase process exited 137 without a result (OOM-killed)
+B3-6dee08a42f99: complete verified in 57.4s
+B3-0322758f6d68: complete verified in 39.2s
+B3-203dcafe0301: complete verified in 48.8s
+B3-b13dd39e5a36: complete verified in 36.8s
+B3-2df1e8860c16: complete verified in 32.3s
+B4-20519f233597: failed in 19.8s — phase process exited 137 without a result (OOM-killed)
+B4-769f7f861515: complete verified in 70.9s
+B4-ba55cc01035b: complete verified in 62.1s
+B4-00e55fae0ee0: complete verified in 56.8s
+B4-a543cb971458: complete verified in 57.0s
+B4-dbd779c9270b: complete verified in 56.8s
+== diag growth 11:02:08
+exit 0
+== diag psi probe 11:02:40
+exit 1
+== done 11:02:41

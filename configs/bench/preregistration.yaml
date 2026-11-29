@@ -26,7 +26,7 @@ values:
   drift_admission: {value: null, proposed: 'HOLD-null alarm rate <= 1.5 x alpha, checked at calibration and after every recalibration', note: 'enforced for alarm-triggered final runs (M4 runner)'}
   random_matched: {value: null, proposed: "B3's realized attempted updates, uniform positions with gap >= cooldown, 3 seeds", note: B2r}
   evaluation_partitions: {value: null, note: role days, caps and the STREAM eligible / evaluation-only split}
-  classifier_budget: {value: null, proposed: 'max_model_bytes 64 MiB per model version; process cap = lowest successful m4-memory-cap + 25%', note: model.max_model_bytes and capacity parameters chosen on HOLD-sel}
+  classifier_budget: {value: null, proposed: 'max_model_bytes 64 MiB per model version; process cap = lowest successful m4-memory-cap + 25% (100K engineering: 288 MiB -> 360 MiB; re-measure at final scale)', note: model.max_model_bytes and capacity parameters chosen on HOLD-sel}
   quality_margins: {value: null, note: non-inferiority margins for selective-updating claims}
 
 # Conditions that admit conditional arms. Only `status: passed` (with evidence) admits them.

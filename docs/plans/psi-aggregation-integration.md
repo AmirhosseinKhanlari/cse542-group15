@@ -25,14 +25,34 @@
 
 ### 2.1 Probe results
 
-(Filled in from the probe; see the evidence file for every batch size.)
+Linux container, one thread, S0 100K STREAM (111 features), up to 200 batches per size, best of 3. The *k* parts run **in one process**, so the table measures the per-part fixed cost; it is not a parallel run. All times are ms per batch.
+
+| Batch rows | Sequential B1 path | of which `bin_indices` | of which `psi_from_bins` | Merged, k = 1 | k = 2 | k = 4 | Map per part (k = 4) | Reduce + PSI | PSI bitwise equal | Features pickled per part (k = 1) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 100 | 5.7 | 4.0 | 1.7 | 6.0 | 10.1 | 18.1 | 4.1 | 1.6 | yes (all batches, all k) | 44 KB |
+| 500 | 7.0 | 4.9 | 2.0 | 7.6 | 11.9 | 19.5 | 4.5 | 1.6 | yes | 218 KB |
+| 2,000 | 11.8 | 8.6 | 3.3 | 13.4 | 17.3 | 25.5 | 6.0 | 1.6 | yes | 872 KB |
+| 5,000 | 21.1 | 15.7 | 5.6 | 24.7 | 29.0 | 37.2 | 8.9 | 1.6 | yes | 2.2 MB |
+
+- The sequential path costs 7.0 ms at 500 rows here, against 4.6 ms for the monitor span measured inside the M3 runs. Host load differs between sessions; compare only within one session.
+- Result payloads are 6.9 KB per part (int64 counts) at every size.
 
 ### 2.2 Interpretation
 
-- The cost of `bin_indices` is mostly **per feature call**: a pandas conversion and a `searchsorted` per feature, 111 features. Splitting a 500-row batch into *k* row parts repeats that fixed cost *k* times. Row-parallel mergeable histograms therefore help only when batches are large enough for the per-row work to dominate, or when whole batches are pipelined across workers.
-- Process workers also pay serialization: about 220 KB of float32 features per 500-row batch, unless workers read their rows from the materialized shards themselves (as `parallel_replay` does).
-- **Reducing the 4.6 ms at small batches is a sequential optimization question** (vectorized binning without pandas, or pre-binned int8 shards written offline with the schema edges), not an aggregation question. Both preserve the semantics, and both are separate, measured variants.
-- Mergeability matters for **scale**: windows larger than a batch, many workers, many hosts. It is what makes parallel and distributed monitoring exact.
+- **The cost is mostly fixed per call, not per row.**
+  - Binning costs about 3.8 ms per call for 111 features (a pandas conversion and a `searchsorted` per feature), plus about 2.4 µs per row.
+  - Reduce + PSI costs a constant 1.6 ms per batch: 111 Python-level `_smooth` + `psi` calls.
+- **Splitting a batch repeats the fixed cost.**
+  - Even with perfect parallelism and free communication, the best case is the per-part map time plus the reduce.
+  - 500-row batch with 4 workers: 4.5 + 1.6 = 6.1 ms, against 7.0 ms sequential, so at most about 13% faster.
+  - 100 rows: no gain.
+  - 5,000 rows: 8.9 + 1.6 = 10.5 ms, against 21.1 ms, so about 2× at best.
+- **Process workers add serialization and transfer:** 218 KB of features per 500-row batch, unless workers read their own row ranges from the materialized shards, as `parallel_replay` does. That transfer is not measured here.
+- **Conclusion: the 4.6 ms at 500-row batches cannot be reduced meaningfully by row-parallel aggregation.** It can be reduced by semantics-preserving *sequential* changes, measured as separate variants under the same bitwise gates:
+  - vectorized binning without the per-feature pandas conversion;
+  - a vectorized reduce over the 111 features;
+  - pre-binned int8 shards written offline with the schema edges.
+- Mergeability matters for **scale and placement**: windows of several thousand flows, pipelining whole batches across workers (batch-parallel rather than row-parallel), and multiple hosts. It is what keeps parallel and distributed monitoring exact. The `psi_aggregation` comparison must therefore include larger batch sizes, not only 100 and 500.
 
 ## 3. Integration into the shared coordinator
 
@@ -88,4 +108,5 @@ The architecture already splits the monitor into `map` (per partition, integer c
 - **Host memory and cores.** The Android parallel runs hit memory admission at two real-model workers (1.7 GiB per process). CESNET models are about 19 MB and a monitor-only map loads no model, so this risk is small for B1m. Colima's VM core count bounds the worker axis: record it, and do not oversubscribe.
 - **Teammate code** (`drift_psi.py`) stays unchanged. `parallel_replay.py` and `bounded_replay.merged_psi` are reused by import or adaptation without changing their behaviour. Their tests must keep passing.
 - **AWS (B1d)** belongs to the AWS workstream (Spark `psi_dev`). This repository only exports jobs; no provisioning.
-- **Expected result.** Splitting a 500-row batch across workers likely costs more than it saves (§2.2). Report that honestly. The headline comparison is at larger batches or windows, and alongside the sequential optimizations (vectorized binning, pre-binned shards), which are measured as separate variants with the same correctness gates.
+- **Expected result** (from §2.1). Splitting a 500-row batch across workers saves at most about 13% before communication costs, so it probably loses. Report that honestly. The headline comparison is at 2,000–5,000-row batches and with batch-parallel pipelining, alongside the sequential optimizations (vectorized binning, vectorized reduce, pre-binned shards), which are measured as separate variants under the same correctness gates.
+- **Batch-size workloads.** Specs with 2,000 and 5,000 flows per batch are needed (same days and caps, new workload ids). The label plan scales with the batch, so these workloads also change label granularity. Use them for the monitoring-cost comparison only.

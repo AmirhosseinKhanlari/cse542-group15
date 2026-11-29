@@ -185,6 +185,77 @@ workload (unchanged generator). These are not EC2 numbers.
 
 B0 versus B1 on the same workloads and model artifacts: see [the B1 guide](drift-monitor.md#m3-measurements-linux-container-one-thread-same-workload-and-model-artifact-for-b0-and-b1). Evidence: `experiments/pipeline-ablation/evidence/m3_20261129/`.
 
+## M4 measurements
+
+**Engineering runs only:** placeholder settings, 100K-row workloads. They establish correctness and cost, not effectiveness. Quality differences between arms are not interpreted.
+
+**Setup.**
+- Linux container, one thread, commit `4ca8d28`, run on a clean tree.
+- 46 cells: 44 complete and verified; 2 intentional OOM cells.
+- One adopted initial artifact per workload, shared by every arm.
+- Evidence: `experiments/pipeline-ablation/evidence/m4_20261129/` (`m4_engineering_summary.json`, `aggregate_*`, `retraining_memory_growth.json`, `psi_aggregation_probe.json`, `runs.log`).
+- Absolute throughput varies between sessions on this host (this session: B0 88.7K flows/s; M3's session: 152K). **Compare arms within one session only.**
+
+| Check | Result |
+| --- | --- |
+| B0 and B1 unchanged | All 8 B0 / B1 cells equal the M3 cells byte for byte: predictions, max probabilities, row IDs, `psi.npy`, drift events, and the full event trace with signals |
+| Determinism | Repeats of B0, B1, B2, B2r and B3 have identical decisions, PSI and predictions. B3 gives one trace in 9 runs across 3 matrices and 5 memory caps (`aggregate_report.md`: one digest per workload, model and adaptation identity) |
+| Shared inputs | One workload and one initial model per matrix (all arms) |
+| B2r matching | Count = B3's attempted updates (4) in all 4 B2r cells |
+| Leakage and validation isolation | Checked inside every update: no label originating after *t* − delay; no validation row in B4u / B4 training. A breach would fail the cell; none did |
+| B-orc | S1: one update at batch 35 (onset batch 25 + delay 10), recorded as not deployable. Refused on natural drift (test) |
+
+**Costs (S0 100K, B3; medians of 3 repeats).**
+
+| | Value |
+| --- | --- |
+| Updates | 4 (attempted = fitted = deployed) |
+| Per update: materialization of base + released labels (40K + ≤ 1,700 rows; 17.4 MiB) | 0.07 s |
+| Per update: candidate fit (20 trees, ≤ 2,048 leaves, one thread) | 2.2 s |
+| Per update: publication (save + SHA-256, 18.1 MB model) | 0.06 s; swap < 1 ms |
+| Recalibration after each deployment | 0.57 s the first time (null PSI of 200 CAL windows computed once), then 0.06 s |
+| Gate validation (B4) | 9 ms per decision (both models on ≤ 564 validation flows + 1,000-replicate bootstrap) |
+| Synchronous stall | The update span is 92% of steady-state wall. Batch latency: p50 13 ms, p95 313 ms, max 3.4 s. No flow is classified during an update |
+| Throughput | 2.8K flows/s including stalls; **35.8K excluding update stalls**, against B1's 36.4K in the same session. Outside updates, retraining arms cost what B1 costs |
+| Label store | 1,850 released labels (564 validation), 829 KB, memory backend |
+
+**B4 refits repeatedly.** A rejected candidate does not restart the cooldown (the existing semantics), so B4 refitted at almost every later alarm:
+
+| Workload | Attempts | Fits | Deployed | Fit time | B4u for comparison |
+| --- | --- | --- | --- | --- | --- |
+| S0 | 25 | 18 | 1 | 42 s | 4 fits, 10 s |
+| S1 | 49 | 28 | 1 | 66 s | — |
+
+`retraining.cooldown_after: attempt` removes this confound (a proposed setting).
+
+At 10K the gate never had evidence (51 validation labels against a minimum of 200), so B4 equals B0 bitwise there. **The gate is evidence-starved below full scale.**
+
+**Memory.**
+
+| | Value |
+| --- | --- |
+| Process peak (VmHWM) | B3 381 MiB, against 229 MiB for B1 |
+| Anonymous peak during updates | ~280–290 MiB, against 138 MiB for B1 |
+| One refit's transient (tracemalloc peak) | 71–75 MiB (training matrix 17.4 MiB, its copy inside `fit_batches`, the candidate 18.1 MB, the pickle for the budget check), plus sklearn's untracked tree buffers |
+| Growth over 12 refit-and-deploy cycles | **No leak.** Live forests stay at 2 (the script's reference to the initial model plus the active model). Tracked allocations grow only with the label store (~78 KB per cycle). RssAnon oscillates 193–282 MiB and plateaus at 282 MiB: allocator retention, not retained objects |
+| Lowest successful cap (online phase, hard limit, no swap) | **288 MiB** for B3 and B4. OOM-killed at 256 MiB, and at every cap from 160 to 256 MiB in the smoke run. B1 runs at full speed from 160 MiB |
+| Throughput under caps (B3) | 1.5K flows/s at 288 MiB, 2.2K at 448 MiB (reclaim during updates); decisions and predictions identical at every cap |
+
+**Calibration admission** (proposed rule: HOLD-null rate ≤ 1.5 × α = 7.5%; recorded, not enforced, in engineering runs):
+
+| | HOLD-null rate | Verdict |
+| --- | --- | --- |
+| S0 initial | 4.5% | passes |
+| S1 initial | 15% | fails (the M3 negative result) |
+| S0, after recalibration (B3) | 5–7% | passes |
+| S0, after recalibration (B4) | 13% | fails |
+| S0, after recalibration (B4u) | up to 13% | fails |
+| S1, after recalibration | 5.5–23.5% | fails at most versions |
+
+Admission after an update is therefore a real decision for the team ([settings](../plans/m4-experimental-settings.md)).
+
+**Scale caveat.** With 80 batches, a cooldown of 20 and 4 updates, B2r's random positions have only 12 slack batches. B2r (14, 36, 56, 78) nearly coincides with B3 (14, 36, 57, 77): at 100K the timing control cannot separate timing from count. It becomes informative only at full scale (about 9,640 batches).
+
 ## Tests
 
 | File | Covers |

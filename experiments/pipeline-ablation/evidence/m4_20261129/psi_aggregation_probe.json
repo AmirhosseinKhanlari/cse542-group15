@@ -1,0 +1,163 @@
+{
+ "workload": "165ae9a97ebaeebc82f7f8d8acef6edc9d7fa6aa8b537717322673b492056438",
+ "features": 109,
+ "rows": 40000,
+ "results": [
+  {
+   "batch_rows": 100,
+   "batches": 200,
+   "sequential_ms": 5.740818644990213,
+   "sequential_bin_indices_ms": 3.991832214960595,
+   "sequential_psi_from_bins_ms": 1.68522418505745,
+   "merged": {
+    "1": {
+     "total_ms": 6.009953399843653,
+     "map_ms_all_parts": 4.392359364792355,
+     "map_ms_per_part": 4.392359364792355,
+     "reduce_and_psi_ms": 1.6175940350512974,
+     "psi_bitwise_equal_to_sequential": true,
+     "task_payload_bytes_per_part": 43728,
+     "task_pickle_ms_per_part": 0.04904100205749273,
+     "result_payload_bytes_per_part": 6910
+    },
+    "2": {
+     "total_ms": 10.062959303759271,
+     "map_ms_all_parts": 8.457162584309117,
+     "map_ms_per_part": 4.2285812921545585,
+     "reduce_and_psi_ms": 1.6057967194501543,
+     "psi_bitwise_equal_to_sequential": true,
+     "task_payload_bytes_per_part": 21928,
+     "task_pickle_ms_per_part": 0.048125002649612725,
+     "result_payload_bytes_per_part": 6910
+    },
+    "4": {
+     "total_ms": 18.076018085412215,
+     "map_ms_all_parts": 16.46498493530089,
+     "map_ms_per_part": 4.116246233825223,
+     "reduce_and_psi_ms": 1.611033150111325,
+     "psi_bitwise_equal_to_sequential": true,
+     "task_payload_bytes_per_part": 11028,
+     "task_pickle_ms_per_part": 0.050125003326684237,
+     "result_payload_bytes_per_part": 6910
+    }
+   }
+  },
+  {
+   "batch_rows": 500,
+   "batches": 80,
+   "sequential_ms": 6.968197112473717,
+   "sequential_bin_indices_ms": 4.915544712457631,
+   "sequential_psi_from_bins_ms": 1.9925055748899467,
+   "merged": {
+    "1": {
+     "total_ms": 7.595481938187731,
+     "map_ms_all_parts": 5.992396900364838,
+     "map_ms_per_part": 5.992396900364838,
+     "reduce_and_psi_ms": 1.6030850378228934,
+     "psi_bitwise_equal_to_sequential": true,
+     "task_payload_bytes_per_part": 218138,
+     "task_pickle_ms_per_part": 0.06679201032966375,
+     "result_payload_bytes_per_part": 6910
+    },
+    "2": {
+     "total_ms": 11.92682776345464,
+     "map_ms_all_parts": 10.312800476458506,
+     "map_ms_per_part": 5.156400238229253,
+     "reduce_and_psi_ms": 1.6140272869961336,
+     "psi_bitwise_equal_to_sequential": true,
+     "task_payload_bytes_per_part": 109137,
+     "task_pickle_ms_per_part": 0.04675000673159957,
+     "result_payload_bytes_per_part": 6910
+    },
+    "4": {
+     "total_ms": 19.50359296060924,
+     "map_ms_all_parts": 17.887485610299336,
+     "map_ms_per_part": 4.471871402574834,
+     "reduce_and_psi_ms": 1.6161073503099033,
+     "psi_bitwise_equal_to_sequential": true,
+     "task_payload_bytes_per_part": 54628,
+     "task_pickle_ms_per_part": 0.04600000102072954,
+     "result_payload_bytes_per_part": 6910
+    }
+   }
+  },
+  {
+   "batch_rows": 2000,
+   "batches": 20,
+   "sequential_ms": 11.751452300086385,
+   "sequential_bin_indices_ms": 8.562771749711828,
+   "sequential_psi_from_bins_ms": 3.2507658994290978,
+   "merged": {
+    "1": {
+     "total_ms": 13.38449879840482,
+     "map_ms_all_parts": 11.775554448831826,
+     "map_ms_per_part": 11.775554448831826,
+     "reduce_and_psi_ms": 1.6089443495729938,
+     "psi_bitwise_equal_to_sequential": true,
+     "task_payload_bytes_per_part": 872138,
+     "task_pickle_ms_per_part": 0.07241700950544327,
+     "result_payload_bytes_per_part": 6910
+    },
+    "2": {
+     "total_ms": 17.32558064541081,
+     "map_ms_all_parts": 15.729967546940317,
+     "map_ms_per_part": 7.864983773470159,
+     "reduce_and_psi_ms": 1.5956130984704942,
+     "psi_bitwise_equal_to_sequential": true,
+     "task_payload_bytes_per_part": 436138,
+     "task_pickle_ms_per_part": 0.07349999214056879,
+     "result_payload_bytes_per_part": 6910
+    },
+    "4": {
+     "total_ms": 25.452854800096247,
+     "map_ms_all_parts": 23.83555815104046,
+     "map_ms_per_part": 5.958889537760115,
+     "reduce_and_psi_ms": 1.6172966490557883,
+     "psi_bitwise_equal_to_sequential": true,
+     "task_payload_bytes_per_part": 218138,
+     "task_pickle_ms_per_part": 0.05266699008643627,
+     "result_payload_bytes_per_part": 6910
+    }
+   }
+  },
+  {
+   "batch_rows": 5000,
+   "batches": 8,
+   "sequential_ms": 21.077731624245644,
+   "sequential_bin_indices_ms": 15.683210374845657,
+   "sequential_psi_from_bins_ms": 5.5752242496964755,
+   "merged": {
+    "1": {
+     "total_ms": 24.733702377488953,
+     "map_ms_all_parts": 23.127282001951244,
+     "map_ms_per_part": 23.127282001951244,
+     "reduce_and_psi_ms": 1.6064203755377093,
+     "psi_bitwise_equal_to_sequential": true,
+     "task_payload_bytes_per_part": 2180138,
+     "task_pickle_ms_per_part": 0.12916700507048517,
+     "result_payload_bytes_per_part": 6910
+    },
+    "2": {
+     "total_ms": 28.95094337509363,
+     "map_ms_all_parts": 27.343064752130886,
+     "map_ms_per_part": 13.671532376065443,
+     "reduce_and_psi_ms": 1.607878622962744,
+     "psi_bitwise_equal_to_sequential": true,
+     "task_payload_bytes_per_part": 1090138,
+     "task_pickle_ms_per_part": 0.5141659930814058,
+     "result_payload_bytes_per_part": 6910
+    },
+    "4": {
+     "total_ms": 37.17356150445994,
+     "map_ms_all_parts": 35.54635975524434,
+     "map_ms_per_part": 8.886589938811085,
+     "reduce_and_psi_ms": 1.627201749215601,
+     "psi_bitwise_equal_to_sequential": true,
+     "task_payload_bytes_per_part": 545138,
+     "task_pickle_ms_per_part": 0.16974999743979424,
+     "result_payload_bytes_per_part": 6910
+    }
+   }
+  }
+ ]
+}
