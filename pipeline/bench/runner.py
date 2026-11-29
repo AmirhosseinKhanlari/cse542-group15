@@ -30,7 +30,8 @@ from pipeline.workload import spec as spec_mod
 
 THREAD_ENV = {k: '1' for k in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS', 'NUMEXPR_NUM_THREADS',
                                'VECLIB_MAXIMUM_THREADS', 'BLOSC_NTHREADS')}
-PHASE_ORDER = ('workload', 'train', 'calibrate', 'online', 'evaluate')   # calibrate: drift arms only
+PHASE_ORDER = ('workload', 'train', 'calibrate', 'prepare', 'online', 'evaluate')
+# calibrate: drift arms only; prepare: mergeable PSI with an offline row source (store / bins) only
 _SHA_CACHE = {}
 
 
@@ -326,6 +327,10 @@ def assemble(cell, phases, state, executor, error=None, workload_dir=None):
                             'fit_seconds': model['fit_seconds'], 'wall_seconds': train_phase['wall_seconds'],
                             'train_rows': model['train_rows']} if model else rec.unavailable('train phase did not complete'),
             'index_build': na_b0,
+            'psi_preparation': ({k: v for k, v in _p(phases, 'prepare').items() if k != 'phase'}
+                                | {'peak_rss_bytes': _p(phases, 'prepare')['phase']['rss']['sampled_peak_bytes'],
+                                   'wall_seconds': _p(phases, 'prepare')['phase']['wall_seconds']}
+                                if _p(phases, 'prepare') else rec.na('no offline PSI preparation for this cell')),
             'monitor_calibration': ({k: calibration.get(k) for k in ('reused', 'monitor_key', 'seconds', 'null_windows',
                                                                       'window_size', 'reference_rows', 'calibration_rows',
                                                                       'thresholds_summary', 'holdout_null_check',
@@ -338,7 +343,10 @@ def assemble(cell, phases, state, executor, error=None, workload_dir=None):
         'ingestion': online['ingestion'] if online else rec.unavailable('online phase did not complete'),
         'online': ({**online['online'], 'verify_seconds': online['verify_seconds'],
                     'load_seconds': p5['wall_seconds'], 'warmup': online['phases']['P6_warmup'],
-                    'steady': {k: p7[k] for k in ('wall_seconds', 'cpu_seconds', 'flows', 'batches')}}
+                    'steady': {**{k: p7[k] for k in ('wall_seconds', 'cpu_seconds', 'flows', 'batches')},
+                               'cgroup_cpu_seconds': p7['cgroup'].get('cpu_seconds'),
+                               'cpu_scopes': 'cpu_seconds: the online process only; cgroup_cpu_seconds: every process '
+                                             'in the container (workers included; None outside cgroup v2)'}}
                    if online else rec.unavailable('online phase did not complete')),
         'memory': {
             'classifier': ({'pickle_bytes': model['memory']['pickle_bytes'],
@@ -461,6 +469,9 @@ def run_cell(cell, results_root, *, executor_override=None, config_path=None):
             for name in PHASE_ORDER:
                 if name == 'calibrate' and not cell['components']['drift']['enabled']:
                     continue                         # disabled components run no process and allocate nothing
+                if name == 'prepare' and not (cell.get('psi_aggregation_mode') == 'mergeable'
+                                              and cell['psi_aggregation']['source'] in ('store', 'bins')):
+                    continue
                 cell_file = work / f'cell-{name}.json'
                 cell_file.write_text(dumps({**cell, 'paths': paths, 'path_map': path_map}) + '\n')
                 out_file = work / f'phase-{name}.json'
@@ -475,6 +486,8 @@ def run_cell(cell, results_root, *, executor_override=None, config_path=None):
                     break
                 if name == 'train':
                     paths['model'] = result['result']['path']
+                if name == 'prepare':
+                    paths['prepared'] = result['result']['path']
                 if name == 'calibrate':
                     paths['monitor'] = result['result']['path']
                     admission = drift_admission(cell, result['result'])

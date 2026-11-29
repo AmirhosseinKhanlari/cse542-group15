@@ -43,7 +43,8 @@ def _percentiles(values_ms, min_for_p99=1000):
 
 
 def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=None, labels_cfg=None, monitor_dir=None,
-           drift_cfg=None, retraining_cfg=None, validation_cfg=None, runtime=None):
+           drift_cfg=None, retraining_cfg=None, validation_cfg=None, runtime=None, aggregation_cfg=None,
+           prepared_dir=None):
     """Replay the STREAM with the frozen model on the shared coordinator. Writes predictions.npy,
     max_probability.npy, row_uid.npy and events.jsonl into out_dir; returns the online record.
 
@@ -69,14 +70,18 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
         rows = int(w.schedule[:batches, 3].sum())
         flow = None
         retraining = bool((components.get('retraining') or {}).get('enabled'))
+        delay = w.spec['labels']['delay_batches']
+        if labels_cfg.get('delay_days') is not None:                       # M5: delay in synthetic days
+            from pipeline.kernel.labels import days_to_batches
+            delay = days_to_batches(labels_cfg['delay_days'], w.schedule[:batches])
         if components.get('labels'):
             store_dir = out_dir / 'label_store' if labels_cfg.get('backend') == 'disk' else None
-            store = LabelStore(w.spec['labels']['delay_batches'],
+            store = LabelStore(delay,
                                partition=hash_partition(w.spec['labels']['seed'], labels_cfg.get('validation_fraction', 0.3)),
                                backend=labels_cfg.get('backend', 'memory'), directory=store_dir,
                                chunk_rows=labels_cfg.get('chunk_rows', 8192))
-            flow = LabelFlow(WorkloadLabelSource(LabelOracle(w, record['settings']['task']), w, origin_groups=retraining),
-                             store)
+            flow = LabelFlow(WorkloadLabelSource(LabelOracle(w, record['settings']['task'], delay=delay), w,
+                                                 origin_groups=retraining), store)
         psi = None
         if (components.get('drift') or {}).get('enabled'):
             from pipeline.kernel import monitor as psi_monitor       # imported only when the monitor is enabled
@@ -84,7 +89,30 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
             if calibration['provenance']['model_sha256'] != record['sha256'] or \
                     calibration['provenance']['content_id'] != w.manifest['content_id']:
                 raise ValueError('monitor calibration belongs to another model or workload')
-            if retraining:
+            mode = 'sequential'
+            if aggregation_cfg:
+                from pipeline.kernel.aggregation import effective_mode
+                mode = effective_mode(components, aggregation_cfg)
+            if mode == 'distributed':
+                raise ValueError('distributed PSI aggregation (B1d) runs on a Spark cluster (spark/psi_dev.py); '
+                                 'this repository only prepares and exports it')
+            if mode == 'mergeable':
+                from pipeline.kernel import aggregation           # imported only for mergeable aggregation (M5)
+                from pipeline.kernel.recalibrate import AdaptivePsiMonitor, Recalibrator
+                if retraining:
+                    psi = aggregation.AdaptiveMergeablePsiMonitor(
+                        reference, thresholds, columns, drift_cfg['confidence'],
+                        Recalibrator(w, columns, reference, thresholds, drift_cfg,
+                                     holdout_check=drift_cfg.get('recalibration_holdout_check', True)),
+                        psi_file=out_dir / 'psi.npy', batches=batches)
+                else:
+                    psi = aggregation.MergeablePsiMonitor(reference, thresholds, columns, drift_cfg['confidence'],
+                                                          psi_file=out_dir / 'psi.npy', batches=batches)
+                psi.attach(aggregation.MergeableEngine(aggregation_cfg, columns,
+                                                       (Path(monitor_dir) / 'reference.json').read_bytes(), thresholds,
+                                                       prepared=prepared_dir, workload=w, batches=batches,
+                                                       run_id=out_dir.name))
+            elif retraining:
                 from pipeline.kernel.recalibrate import AdaptivePsiMonitor, Recalibrator
                 psi = AdaptivePsiMonitor(reference, thresholds, columns, drift_cfg['confidence'],
                                          Recalibrator(w, columns, reference, thresholds, drift_cfg,
@@ -98,7 +126,8 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
             from pipeline.kernel import adapt                        # imported only when retraining is enabled
             model_adapter = adapt.RetrainableForest(model, record, columns)
             policy, updater, history, adaptation = adapt.build(w, record, columns, batches, components,
-                                                               retraining_cfg or {}, validation_cfg, runtime, out_dir)
+                                                               retraining_cfg or {}, validation_cfg, runtime, out_dir,
+                                                               delay=delay, monitor=psi)
         else:
             model_adapter = FrozenForest(model, record, columns)
         coordinator = Coordinator(WorkloadSource(stream), model_adapter,
@@ -131,7 +160,11 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
                  'calibration': {k: calibration[k] for k in ('monitor_key', 'reference_sha256', 'thresholds_sha256',
                                                              'thresholds_summary', 'provenance')},
                  'signals': 'psi (>= m features over T_f) or uncertainty (share of max probability < confidence); '
-                            'flag rate held at 0 (no multi-class meaning)'}
+                            'flag rate held at 0 (no multi-class meaning)',
+                 'aggregation': psi.engine.describe(steady_from=warmup) if hasattr(psi, 'engine') else
+                 {'mode': 'sequential', 'implementation': 'drift_psi.bin_indices + psi_from_bins (B1, M3)'}}
+        if hasattr(psi, 'engine'):
+            drift['aggregation']['mode'] = 'mergeable'
     critical['other'] = max(0.0, wall - sum(spans['P7_online'].values()))
     read_seconds = spans['P6_warmup']['read'] + spans['P7_online']['read']
     latency_ms = [v * 1000 for v in result['batch_seconds'][warmup:]]
@@ -139,11 +172,14 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
     if flow is not None:
         store_stats = {**flow.store.stats(), 'digests': flow.store.digests(), 'pending_max_batches': flow.max_pending,
                        'pending_bytes_at_end': flow.pending_bytes(),
-                       'validation_fraction': labels_cfg.get('validation_fraction', 0.3)}
+                       'validation_fraction': labels_cfg.get('validation_fraction', 0.3),
+                       'delay_batches': delay, 'delay_days': labels_cfg.get('delay_days')}
         flow.store.close()
         if labels_cfg.get('backend') == 'disk':
             shutil.rmtree(out_dir / 'label_store', ignore_errors=True)       # derived; its size is recorded
     if retraining:
+        if hasattr(policy, 'describe_suspension'):
+            adaptation['suspension'] = policy.describe_suspension()
         adaptation = {**adaptation, 'summary': adapt.summarize(result['updates']), 'published': updater.published,
                       'recalibrations': getattr(psi, 'recalibrations', None) if psi is not None else None,
                       'base_history_loaded_at_end': history.loaded()}

@@ -1,0 +1,27 @@
+# M5 ENGINEERING pilot: retraining memory and time as the base training set grows (40K, 160K, 400K TRAIN rows), with
+# the PROPOSED settings (delay 0.25 day, cooldown 0.5 day restarted after every attempt, suspension after a failed
+# recalibration, 64 MiB model budget). Uncapped: it measures the memory a cap must allow (no cap is chosen from it
+# without the cap sweep). Not an effectiveness run.
+schema_version: 1
+name: m5-retraining-pilot
+family: validation_gate
+base: configs/bench/b0-category-100k.yaml
+arms: [B3, B4]
+set:
+  purpose: engineering
+  artifacts: {root: results/bench/artifacts-linux}
+  model: {max_model_bytes: 67108864}
+  labels: {delay_days: 0.25}
+  retraining:
+    cooldown_days: 0.5
+    cooldown_after: attempt
+    admission: {holdout_null_max_factor: 1.5, on_recalibration_failure: suspend}
+  execution:
+    executor: container
+    cpus: 2
+    python: ~/data/pipeline-ablation/env/linux-py312/bin/python
+    container: {image: python:3.12-slim-bookworm}
+axes:
+  workload.spec: [configs/workloads/cesnet-s0-100k.yaml, configs/workloads/cesnet-s0-train160k.yaml,
+                  configs/workloads/cesnet-s0-train400k.yaml]
+results: results/bench/m5-retraining-pilot

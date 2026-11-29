@@ -81,6 +81,43 @@ class CooldownAfterAttempt:
         self.policy.done(t, performed or self.updater.last_fitted)
 
 
+class SuspendOnFailedRecalibration:
+    """Alarm-triggered retraining is suspended for the rest of the run once a post-update recalibration fails the
+    HOLD-null check (`retraining.admission.on_recalibration_failure: suspend`): alarms are still recorded, but they
+    open no further opportunity. The rule and the realized rates are recorded; nothing is re-tuned."""
+
+    def __init__(self, policy, monitor, limit):
+        self.policy, self.monitor, self.limit = policy, monitor, limit
+        self.name = policy.name
+        self.suspended_at, self.failed, self.suppressed_alarms, self.checked = None, None, 0, 0
+
+    def _check(self, t):
+        recalibrations = self.monitor.recalibrations
+        while self.checked < len(recalibrations):
+            check = recalibrations[self.checked].get('holdout_null_check') or {}
+            self.checked += 1
+            if 'rate' not in check:
+                raise ContractError('suspension needs the post-update HOLD-null check (recalibration_holdout_check)')
+            if self.suspended_at is None and check['rate'] > self.limit:
+                self.suspended_at, self.failed = t, {'recalibration': self.checked - 1, 'rate': check['rate'],
+                                                     'cp_upper_95': check.get('cp_upper_95')}
+
+    def opportunity(self, t, signals):
+        self._check(t)
+        if self.suspended_at is not None:
+            self.suppressed_alarms += bool(signals and signals.get('alarm'))
+            return False
+        return self.policy.opportunity(t, signals)
+
+    def done(self, t, performed):
+        self.policy.done(t, performed)
+
+    def describe_suspension(self):
+        return {'rule': f'suspend alarm-triggered updates when a post-update HOLD-null rate exceeds {self.limit:.4f}',
+                'suspended_from_batch': self.suspended_at, 'failed_check': self.failed,
+                'alarms_not_acted_on': self.suppressed_alarms}
+
+
 def day_boundaries(schedule):
     """The last batch of every day except the final day (an update after it would affect no batch)."""
     day = np.asarray(schedule[:, 1])
@@ -336,17 +373,23 @@ __all__ = ['BatchSetPolicy', 'RefitUpdater', 'RetrainableForest', 'TRIGGERS', 'd
 
 # --------------------------------------------------------------------------------------------- assembly
 
-def build(workload, record, columns, batches, components, cfg, validation_cfg, runtime, out_dir):
+def build(workload, record, columns, batches, components, cfg, validation_cfg, runtime, out_dir, delay=None,
+          monitor=None):
     """(policy, updater, history, description) for an arm with retraining. `cfg` is the run's `retraining` section,
-    `runtime` holds values resolved by the runner (the B2r matched count)."""
+    `runtime` holds values resolved by the runner (the B2r matched count). `delay` is the label delay in batches
+    actually used by the label flow; `retraining.cooldown_days` (M5) is converted with the same day rule."""
+    from pipeline.kernel.labels import days_to_batches
     from pipeline.kernel.labels import HistoricalReference
     from pipeline.update_policies import AlarmPolicy
     from pipeline.update_strategies import ScheduledPolicy
     retraining = components['retraining']
     trigger = retraining['trigger']
-    delay = workload.spec['labels']['delay_batches']
+    delay = workload.spec['labels']['delay_batches'] if delay is None else delay
     schedule = workload.schedule[:batches]
-    description = {'trigger': trigger, 'kind': cfg.get('kind', 'full_refit'),
+    if cfg.get('cooldown_days') is not None:
+        cfg = {**cfg, 'cooldown_batches': days_to_batches(cfg['cooldown_days'], schedule)}
+    description = {'trigger': trigger, 'kind': cfg.get('kind', 'full_refit'), 'delay_batches': delay,
+                   'cooldown_days': cfg.get('cooldown_days'),
                    'withhold_validation': bool(retraining.get('withhold_validation')),
                    'gate': bool((components.get('validation') or {}).get('enabled')),
                    'deployable': trigger != 'oracle_onset'}
@@ -397,6 +440,15 @@ def build(workload, record, columns, batches, components, cfg, validation_cfg, r
     description['cooldown_after'] = after
     if after == 'attempt' and trigger == 'drift':
         policy = CooldownAfterAttempt(policy, updater)
+    on_failure = (cfg.get('admission') or {}).get('on_recalibration_failure', 'continue')
+    if on_failure not in ('continue', 'suspend'):
+        raise ContractError("retraining.admission.on_recalibration_failure must be 'continue' or 'suspend'")
+    description['on_recalibration_failure'] = on_failure
+    if on_failure == 'suspend' and trigger == 'drift':
+        if monitor is None or not hasattr(monitor, 'recalibrations'):
+            raise ContractError('suspension needs the recalibrating drift monitor')
+        policy = SuspendOnFailedRecalibration(policy, monitor, cfg['admission']['holdout_null_max_factor']
+                                              * monitor.thresholds.alpha)
     history = HistoricalReference.from_workload(workload, columns, record['settings']['task'],
                                                 base_rows=record['settings']['train_rows'])
     return policy, updater, history, description

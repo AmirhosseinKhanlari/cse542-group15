@@ -212,6 +212,62 @@ class RetrainingTests(unittest.TestCase):
         self.assertGreaterEqual(len(fits(default)), len(fits(attempt)))
         self.assertEqual(attempt['adaptation']['cooldown_after'], 'attempt')
 
+    def test_delay_and_cooldown_in_synthetic_days(self):
+        from pipeline.kernel.labels import days_to_batches
+        delay = days_to_batches(0.5, self.w.schedule)
+        cooldown = days_to_batches(1.0, self.w.schedule)
+        self.assertNotEqual(delay, self.w.spec['labels']['delay_batches'])
+        out = self.tmp / 'days'
+        out.mkdir()
+        record = frozen.online(self.tmp / 'w', self.model['path'], out, RUN, components=B3,
+                               labels_cfg={**LABELS, 'delay_days': 0.5}, monitor_dir=self.cal['path'], drift_cfg=DRIFT,
+                               retraining_cfg={**RETRAIN, 'cooldown_days': 1.0})
+        self.assertEqual(record['coordinator']['label_store']['delay_batches'], delay)
+        self.assertEqual(record['adaptation']['cooldown_batches'], cooldown)
+        self.assertEqual(record['adaptation']['delay_batches'], delay)
+        events = [json.loads(x) for x in (out / 'events.jsonl').read_text().splitlines()]
+        first = next(e['t'] for e in events if e.get('labels_released'))
+        self.assertEqual(first, delay)                       # the labels of batch 0 arrive after `delay` batches
+        for e in record['coordinator']['updates']:
+            if e['training_rows']:
+                self.assertLessEqual(e['newest_labelled_batch'], e['after_batch'] - delay)
+        deployed = [e['after_batch'] for e in record['coordinator']['updates'] if e.get('deployed')]
+        self.assertTrue(all(b - a >= cooldown for a, b in zip(deployed, deployed[1:])))
+
+    def test_suspension_after_a_failed_recalibration(self):
+        class Policy:
+            name = 'alarm'
+            def opportunity(self, t, signals):
+                return bool(signals['alarm'])
+            def done(self, t, performed):
+                pass
+        class Monitor:
+            recalibrations = []
+        monitor = Monitor()
+        policy = adapt.SuspendOnFailedRecalibration(Policy(), monitor, limit=0.075)
+        self.assertTrue(policy.opportunity(1, {'alarm': True}))
+        monitor.recalibrations.append({'holdout_null_check': {'rate': 0.05}})       # passes
+        self.assertTrue(policy.opportunity(2, {'alarm': True}))
+        monitor.recalibrations.append({'holdout_null_check': {'rate': 0.13, 'cp_upper_95': 0.18}})   # fails
+        self.assertFalse(policy.opportunity(3, {'alarm': True}))
+        self.assertFalse(policy.opportunity(4, {'alarm': False}))
+        self.assertFalse(policy.opportunity(5, {'alarm': True}))
+        info = policy.describe_suspension()
+        self.assertEqual((info['suspended_from_batch'], info['alarms_not_acted_on'], info['failed_check']['rate']),
+                         (3, 2, 0.13))
+        monitor.recalibrations.append({})                                          # no check recorded
+        with self.assertRaises(ContractError):
+            adapt.SuspendOnFailedRecalibration(Policy(), monitor, 0.075).opportunity(0, {'alarm': True})
+
+    def test_suspension_is_wired_for_alarm_arms(self):
+        _, record = self.online('b3_suspend', B3, retraining={'admission': {'holdout_null_max_factor': 1.5,
+                                                                            'on_recalibration_failure': 'suspend'}})
+        info = record['adaptation']['suspension']
+        self.assertEqual(record['adaptation']['on_recalibration_failure'], 'suspend')
+        failed = [r for r in record['adaptation']['recalibrations']
+                  if r['holdout_null_check']['rate'] > 1.5 * DRIFT['alpha']]
+        self.assertEqual(info['suspended_from_batch'] is not None, bool(failed))
+
     def online_b0(self, name):
         out = self.tmp / name
         out.mkdir()
@@ -335,6 +391,18 @@ class RetrainingRunnerTests(unittest.TestCase):
             from pipeline.bench.aggregate import aggregate
             summary = aggregate([d / 'results'], d / 'agg')
             self.assertTrue(summary['trace_consistent'])
+            # M5 optional keys are validated and change the identity only when set
+            from pipeline.bench.registry import ConfigError
+            plain = resolve({**base, 'arm': 'B3'}, conditions={})
+            days = resolve({**base, 'arm': 'B3', 'labels': {'delay_days': 0.25},
+                            'retraining': {'cooldown_batches': 4, 'cooldown_days': 0.5}}, conditions={})
+            self.assertNotEqual(plain['cell_id'], days['cell_id'])
+            for bad in ({'labels': {'delay_days': 0}}, {'retraining': {'admission': {'on_recalibration_failure': 'x'}}},
+                        {'retraining': {'recalibration_holdout_check': False,
+                                        'admission': {'holdout_null_max_factor': 1.5,
+                                                      'on_recalibration_failure': 'suspend'}}}):
+                with self.assertRaises(ConfigError):
+                    resolve({**base, 'arm': 'B3', **bad}, conditions={})
             # a final run waits for a frozen pre-registration
             final = resolve({**base, 'arm': 'B4', 'family': 'validation_gate', 'purpose': 'final'}, conditions={})
             self.assertFalse(final['disposition']['runnable'])

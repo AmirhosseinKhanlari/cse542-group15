@@ -40,9 +40,9 @@ arms:
           components: {inference: true, labels: true, retraining: {enabled: true, trigger: oracle_onset}}}
   # Mergeable / parallel PSI (separate milestone after M4; docs/plans/psi-aggregation-integration.md). The aggregation
   # implementation is the arm (drift.aggregation); the worker count is a separate setting (psi_aggregation.workers).
-  B1m:  {status: planned, description: 'B1 with mergeable histogram PSI: int64 counts per row partition, summed before the detector smoothing and PSI (never averaged PSI); psi_aggregation.workers = 1, 2, 4',
+  B1m:  {status: implemented, description: 'B1 with mergeable histogram PSI: int64 counts per row partition, summed before the detector smoothing and PSI (never averaged PSI); psi_aggregation.workers = 1, 2, 4',
          components: {inference: true, drift: {enabled: true, mode: passive, aggregation: mergeable}}}
-  B1d:  {status: planned, description: B1 with distributed count aggregation across hosts (AWS experiment; export only),
+  B1d:  {status: planned, description: 'B1 with distributed count aggregation on Spark (spark/psi_dev.py) over the exported store; AWS experiment prepared, never provisioned here',
          components: {inference: true, drift: {enabled: true, mode: passive, aggregation: distributed}}}
   R0:   {status: planned, description: retrieval removed (functional control; pairs with B1k/B5),
          components: {inference: true, drift: {enabled: true, mode: passive}}}
@@ -82,14 +82,15 @@ families:
     status: implemented
     question: does drift-triggered timing beat scheduled and random timing at equal update count and cost
     arms: [B0, B1, B2, B3, B2r, B-orc]
-    axes: [model.*, workload.*, run.*, execution.*, drift.*, retraining.*, labels.*, purpose]
+    axes: [model.*, workload.*, run.*, execution.*, drift.*, retraining.*, labels.*, purpose, psi_aggregation.*]
     controls: [B2r matched update count (list B3 before B2r); same label plan; B-orc only on injected drift;
                alarm-triggered final runs need an admitted drift calibration]
   validation_gate:
     status: implemented
     question: does gating prevent harmful updates, net of the labels it withholds
     arms: [B0, B1, B3, B4u, B4]
-    axes: [model.*, workload.*, run.*, execution.*, drift.*, retraining.*, validation.*, labels.*, purpose]
+    axes: [model.*, workload.*, run.*, execution.*, drift.*, retraining.*, validation.*, labels.*, purpose,
+           psi_aggregation.*]
     controls: [B4u is the comparison for B4 (not B3); margins pre-registered]
   retrieval_integration:
     status: planned
@@ -118,7 +119,7 @@ families:
     question: model capacity and cgroup budget sensitivity (Linux container executor for budgets)
     arms: [B0, B0L, B1, B2, B3, B4]
     axes: [model.params.*, model.n_estimators, model.max_model_bytes, execution.memory_budget_mib, labels.*, run.repeat,
-           retraining.*, run.max_batches]
+           retraining.*, run.max_batches, psi_aggregation.*]
     controls: [memory claims from Linux cgroup measurements only]
   drift_scenario:
     status: implemented
@@ -134,10 +135,10 @@ families:
     controls: [every strategy must reproduce the identical prediction trace; same workload, model and schedule;
                offline build cost reported next to online cost]
   psi_aggregation:
-    status: planned
+    status: implemented
     question: does mergeable (and parallel) PSI aggregation reduce monitoring cost at identical PSI and alarms
     arms: [B0, B1, B1m, B1d]
-    axes: [psi_aggregation.*, workload.*, run.*, execution.*]
+    axes: [psi_aggregation.*, workload.*, run.*, execution.*, drift.*]
     controls: [identical reference, binning, smoothing, thresholds and alarm rule; bitwise-equal PSI and identical alarm
                decisions required against B1; monitoring every batch (fixed frequency); batch size via workload specs;
                fixed core budget; B0 is PSI disabled, B1 the sequential baseline]

@@ -57,6 +57,19 @@ def _cgroup_counters():
     return {k: int(v) for k, v in (line.split() for line in stat.splitlines()) if k in keep}
 
 
+def _cgroup_cpu_usec():
+    """cgroup v2 cpu.stat usage_usec: CPU time of every process in the container (coordinator and workers), or None
+    outside cgroup v2."""
+    stat = _cgroup('cpu.stat')
+    if not stat:
+        return None
+    for line in stat.splitlines():
+        key, _, value = line.partition(' ')
+        if key == 'usage_usec':
+            return int(value)
+    return None
+
+
 def _maxrss(who):
     value = resource.getrusage(who).ru_maxrss
     return int(value * (1 if sys.platform == 'darwin' else 1024))
@@ -105,6 +118,7 @@ class PhaseMeter:
         self.hwm_at_entry = _status_kib('VmHWM')
         self.cgroup_at_entry = _cgroup_int('memory.current')
         self.events_at_entry, self.counters_at_entry = _cgroup_events(), _cgroup_counters()
+        self.cgroup_cpu_at_entry = _cgroup_cpu_usec()
         self.t0, self.c0 = time.perf_counter(), time.process_time()
         self.times0 = os.times()
         self._thread = threading.Thread(target=self._sample, daemon=True)
@@ -141,6 +155,10 @@ class PhaseMeter:
                        'memory_max': (_cgroup('memory.max') or '').strip() or None,
                        'events_at_entry': self.events_at_entry, 'events_at_exit': _cgroup_events(),
                        'counters_at_entry': self.counters_at_entry, 'counters_at_exit': _cgroup_counters(),
+                       'cpu_seconds': ((_cgroup_cpu_usec() - self.cgroup_cpu_at_entry) / 1e6
+                                       if self.cgroup_cpu_at_entry is not None else None),
+                       'cpu_note': 'cgroup cpu.stat usage_usec delta over the phase: every process in the container '
+                                   '(coordinator, pool workers, JVM); None outside cgroup v2',
                        'note': 'container-wide and monotone over the container life; None outside cgroup v2'},
             'cores_allotted': cores_allotted(), **self.extra,
         }

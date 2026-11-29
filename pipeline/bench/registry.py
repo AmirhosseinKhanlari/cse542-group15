@@ -53,8 +53,11 @@ DEFAULT_RUN = {
     'validation': {'criteria': {'min_validation_flows': 200, 'min_clusters': 10, 'min_macro_f1_gain': 0.01,
                                 'max_class_recall_loss': 0.05, 'min_class_support': 30, 'confidence': 0.9,
                                 'n_boot': 1000, 'seed': 0, 'cluster': 'origin_batch'}},
-    # Planned (mergeable PSI milestone): execution of a non-sequential drift.aggregation; ignored for sequential B1.
-    'psi_aggregation': {'workers': 1, 'executor': 'process', 'partition': 'rows'},
+    # M5: PSI aggregation (pipeline/kernel/aggregation.py). The mode is the arm's drift.aggregation when it sets one
+    # (B1m, B1d), otherwise `mode`; the worker count, executor, row source and partitions are separate settings.
+    # The whole section is part of the cell identity only when the effective mode is not sequential.
+    'psi_aggregation': {'mode': 'sequential', 'executor': 'process', 'workers': 1, 'source': 'memory',
+                        'partitions': 4},
 }
 COMPONENT_DEFAULTS = {'inference': False, 'labels': False,
                       'drift': {'enabled': False, 'mode': 'none', 'knn': False},
@@ -188,6 +191,15 @@ def resolve(config, reg=None, conditions=None):
     if r['kind'] != 'full_refit':
         raise ConfigError('retraining.kind: only full_refit (incremental data collection + full refit) is implemented; '
                           'incremental model training is not')
+    # M5 optional keys (no defaults, so existing cell identities are unchanged)
+    for path, value in (('labels.delay_days', cfg['labels'].get('delay_days')),
+                        ('retraining.cooldown_days', r.get('cooldown_days'))):
+        if value is not None and not (isinstance(value, (int, float)) and value > 0):
+            raise ConfigError(f'{path} must be a positive number of synthetic days')
+    if r['admission'].get('on_recalibration_failure', 'continue') not in ('continue', 'suspend'):
+        raise ConfigError("retraining.admission.on_recalibration_failure must be 'continue' or 'suspend'")
+    if r['admission'].get('on_recalibration_failure') == 'suspend' and not r['recalibration_holdout_check']:
+        raise ConfigError('suspension on a failed recalibration needs retraining.recalibration_holdout_check')
     if r['cooldown_after'] not in ('deployed', 'attempt'):
         raise ConfigError("retraining.cooldown_after must be 'deployed' or 'attempt'")
     if not isinstance(r['cooldown_batches'], int) or r['cooldown_batches'] < 1:
@@ -196,8 +208,22 @@ def resolve(config, reg=None, conditions=None):
         raise ConfigError('retraining.selection.kind: only base_plus_released is implemented (retrieval-based '
                           'selection is a rejected direction)')
     agg = cfg['psi_aggregation']
-    if not isinstance(agg['workers'], int) or agg['workers'] < 1 or agg['executor'] not in ('inline', 'process', 'spark'):
-        raise ConfigError('psi_aggregation.workers must be an integer >= 1; executor inline, process or spark')
+    from pipeline.kernel.aggregation import EXECUTORS, MODES, SOURCES, effective_mode
+    if not isinstance(agg['workers'], int) or agg['workers'] < 1 or agg['executor'] not in EXECUTORS:
+        raise ConfigError(f'psi_aggregation.workers must be an integer >= 1; executor one of {EXECUTORS}')
+    if agg['mode'] not in MODES or agg['source'] not in SOURCES:
+        raise ConfigError(f'psi_aggregation.mode must be one of {MODES}; source one of {SOURCES}')
+    if not isinstance(agg['partitions'], int) or agg['partitions'] < 1:
+        raise ConfigError('psi_aggregation.partitions must be an integer >= 1')
+    try:
+        mode = effective_mode(components, agg)
+    except ValueError as exc:
+        raise ConfigError(str(exc)) from None
+    if agg['mode'] != 'sequential' and not components['drift']['enabled']:
+        raise ConfigError('psi_aggregation.mode needs an enabled drift monitor')
+    if mode == 'mergeable' and agg['executor'] == 'spark':
+        raise ConfigError("mergeable aggregation runs 'inline' or on a local 'process' pool; spark is B1d")
+    cfg['psi_aggregation_mode'] = mode
     if cfg['purpose'] not in ('engineering', 'final'):
         raise ConfigError("purpose must be 'engineering' or 'final'")
     from pipeline.kernel.gate import MulticlassGateCriteria
@@ -235,6 +261,9 @@ def resolve(config, reg=None, conditions=None):
             refused.append(f'family {fam_name} requires component {req}')
     if cfg['execution']['executor'] == 'aws':
         refused.append('aws executor: export jobs only (no provisioning from this repository)')
+    if cfg['psi_aggregation_mode'] == 'distributed':
+        refused.append('distributed PSI aggregation (B1d) runs on a Spark cluster through spark/psi_dev.py: prepared '
+                       'and exported here (docs/plans/psi-aggregation-integration.md), never provisioned')
     if cfg['purpose'] == 'final' and components['retraining']['enabled']:
         register = load_yaml(PREREGISTRATION) if Path(PREREGISTRATION).exists() else {}
         if register.get('status') != 'frozen':
@@ -259,7 +288,8 @@ def identity(cfg):
                 if component == 'retraining' and section == 'purpose' and cfg.get('purpose') != 'engineering':
                     continue
                 ident.pop(section, None)
-    if (components.get('drift') or {}).get('aggregation', 'sequential') == 'sequential':
+    ident.pop('psi_aggregation_mode', None)            # derived
+    if cfg.get('psi_aggregation_mode', 'sequential') == 'sequential':
         ident.pop('psi_aggregation', None)            # B1 (sequential) cell ids are unchanged by this section
     return ident
 
