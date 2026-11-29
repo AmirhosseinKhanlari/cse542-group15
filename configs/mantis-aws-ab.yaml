@@ -1,3 +1,7 @@
+schema: 1
+# Single-instance, sequential C/Ck/Mt comparison. The same host, packages, query order and
+# one-loopback-worker topology are used for every arm. The launcher is fail-closed until the
+# owner approves the workload and the reviewed implementation.
 run:
   region: us-east-2
   availability_zone: us-east-2a
@@ -6,41 +10,61 @@ run:
   subnet: subnet-071a93578f3ef03ae
   security_group: sg-043ed1ba115c6fa1b
   key_name: cse542-mantis-ab
+  iam_instance_profile: cse542-ec2
+  ssh_user: ubuntu
+  project_tag: cse542-mantis-ab
   root_volume_gib: 30
   root_volume_type: gp3
   root_volume_iops: 3000
   root_volume_throughput_mib_s: 125
   root_volume_encrypted: true
   delete_on_termination: true
-  max_runtime_minutes: 120
-  max_cost_usd: 1.00
+  max_runtime_minutes: 240
+  max_cost_usd: 5.00
+  ancillary_allowance_usd: 0.15
+  hourly_price_usd: 0.0958
+  termination_grace_minutes: 2
+  assume_public_ipv4: true
   s3_bucket: cse542-g15
-  s3_prefix: results/rust_aws/aws-mantis-ab-20261128T232246Z/
+  # A run id is appended, so every attempt gets an isolated prefix.
+  s3_prefix: results/rust_aws/mantis-single
+  launch_enabled: false
+build:
+  dockerfile: Dockerfile.mantis-amd64
+  platform: linux/amd64
+  base_image: rust:1.100.0-bookworm@sha256:30a9c647e188457aac6e0bd3f9d73ae725dc3f36e57a2808ba3dde653c7c6db8
+  toolchain: rustc 1.100.0 (0ef1bc386 2026-11-09)
+  rustflags: -Ctarget-cpu=x86-64-v3
 packages:
   A_sha256: 09370bf398a4c1183d03cdaee0db7797752abfe29b5cb884c2c91415f5eeb6f3
   B_sha256: 41e36bfcbb7aa782d281fcc2c38d2b3ee49484a78f4f1c44b54338e50760ea3d
-selection:
-  supported_backends: [C, Ck, Mt]
-  future_backends: [Mr]
-  single_backend: Mt
-  mode: ab
-  host_a_backends: [C, Ck]
-  host_b_backends: [Mt]
-  future_worker_counts: [1, 2, 4]
-  initial_worker_count: 1
 benchmark:
+  backends: [C, Ck, Mt]
+  feature_sets: [A, B]
   primary: Ck-vs-Mt
   also_report: C-vs-Mt
-  feature_sets: [A, B]
-  initial_worker_count: 1
-  future_worker_counts: [2, 4]
-  reference_rows: 447000
-  query_rows: 1024
+  control: C
+  matched: Ck
+  treatment: Mt
   k_values: [1, 10]
   batches: [1, 200]
   reps: 3
   warmup_reps: 1
+  workers: 1
   mantis_mode: heap
-  docker_platform: linux/amd64
-  required_architecture: x86_64
-  required_elf_machine: x86-64
+  order: balanced
+  seed: 542
+  query_rows: 1024
+  reference_rows: 447000
+  memory_max_mib: 2048
+  max_epoch_seconds: 900
+  worker_ready_timeout_seconds: 180
+  coordinator_timeout_seconds: 600
+  # The smoke host has two vCPUs. Separate the worker and coordinator so index construction
+  # and request handling cannot contend for the same core; both are recorded in every epoch.
+  cpu_affinity:
+    worker: 1
+    coordinator: 0
+future:
+  worker_counts: [1, 2, 4]
+  backends: [Mr]

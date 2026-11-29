@@ -23,6 +23,7 @@ use std::time::Instant;
 
 use flow_index::mantis::{build, BuildSpec, Grouping, IndexFile, Layout, Mode, CHUNK_ROWS};
 use flow_index::npy::{self, Npy};
+use flow_index::packed_stream;
 use flow_index::stream::NpyRows;
 use flow_index::{with_matrix, ArrayRef, BitmapKnnIndex, Error, Histogram, KnnIndex, Matrix, MatrixRef, Method, Result, RetrievalStats, Votes};
 
@@ -333,6 +334,7 @@ fn cmd_query(o: &HashMap<String, String>, m: &mut Metrics) -> Result<()> {
     let batch: usize = o.get("batch").map_or(Ok(1), |v| v.parse()).map_err(|_| Error("bad batch".into()))?;
     m.put("batch", batch);
     m.put("working_bytes_model", view.working_bytes(batch));
+    m.os("ready");
     let (p, qv) = (plan(o)?, limited(o, &q)?);
     let votes = timed_queries(m, &p, qv, &cfg, |block, levels| view.histogram_kstop_batched(block, &cfg, Some(levels), batch)?.votes(&cfg))?;
     m.put("query_heap_peak_above_load_bytes", PEAK.load(Relaxed) - before);
@@ -430,6 +432,7 @@ fn cmd_baseline(o: &HashMap<String, String>, m: &mut Metrics) -> Result<()> {
         drop(reference);
         drop(labels);
     }
+    m.os("ready");
     reset_hwm();
     let before = heap_mark();
     let (p, qv) = (plan(o)?, limited(o, &q)?);
@@ -448,12 +451,100 @@ fn cmd_baseline(o: &HashMap<String, String>, m: &mut Metrics) -> Result<()> {
     write_outputs(o, &votes, cells)
 }
 
+fn cmd_ck_stream(o: &HashMap<String, String>, m: &mut Metrics) -> Result<()> {
+    let cfg = configs(req(o, "configs")?)?;
+    let counts = npy::read(req(o, "counts")?)?.to_i64()?;
+    let queries = read_queries(req(o, "queries")?)?;
+    let q = limited(o, &queries)?;
+    let chunk = o.get("chunk-rows").map_or(Ok(CHUNK_ROWS), |v| v.parse()).map_err(|_| Error("bad chunk rows".into()))?;
+    if o.contains_key("labels") || o.get("classes").is_some_and(|v| v != "1") {
+        return Err(Error("ck-stream requires one neutral class with implicit labels".into()));
+    }
+    m.os("start");
+    reset_hwm();
+    let t = Instant::now();
+    let index = BitmapKnnIndex::stream_neutral(Path::new(req(o, "reference")?), &counts, chunk)?;
+    m.put("build_ns", t.elapsed().as_nanos());
+    m.put("rows", index.rows());
+    m.put("features", counts.len());
+    m.put("groups", index.posting_groups());
+    m.put("requested_chunk_rows", chunk);
+    m.put("persistent_bytes", index.persistent_bytes());
+    m.os("build");
+    m.os("ready");
+    reset_hwm();
+    let votes = timed_queries(m, &plan(o)?, q, &cfg, |block, levels| index.histogram_kstop(block, &cfg, Some(levels))?.votes(&cfg))?;
+    m.os("query");
+    let cells = if o.contains_key("cells") { Some(index.histogram_kstop(q, &cfg, None)?) } else { None };
+    write_outputs(o, &votes, cells)
+}
+
+
+fn cmd_packed_build(o: &HashMap<String, String>, m: &mut Metrics) -> Result<()> {
+    let counts = npy::read(req(o, "counts")?)?.to_i64()?;
+    let classes: usize = req(o, "classes")?.parse().map_err(|_| Error("bad classes".into()))?;
+    let chunk_rows: usize = o.get("chunk-rows").map_or(Ok(CHUNK_ROWS), |v| v.parse())
+        .map_err(|_| Error("bad chunk rows".into()))?;
+    let reference = PathBuf::from(req(o, "reference")?);
+    let labels = o.get("labels").map(PathBuf::from);
+    let out = PathBuf::from(req(o, "out")?);
+    m.os("start");
+    reset_hwm();
+    let base = heap_mark();
+    let report = packed_stream::build(&reference, &counts, labels.as_deref(), classes, chunk_rows, &out)?;
+    m.put("build_ns", report.build_ns);
+    m.put("build_heap_peak_above_start_bytes", PEAK.load(Relaxed).saturating_sub(base));
+    m.put("rows", report.rows);
+    m.put("features", report.features);
+    m.put("chunks", report.chunks);
+    m.put("chunk_rows", report.chunk_rows);
+    m.put("temporary_bytes_peak", report.temporary_bytes_peak);
+    m.put("temporary_disk_peak_bytes", report.temporary_disk_peak_bytes);
+    m.put("index_bytes", report.index_bytes);
+    m.os("build");
+    Ok(())
+}
+
+fn cmd_packed_query(o: &HashMap<String, String>, m: &mut Metrics) -> Result<()> {
+    let cfg = configs(req(o, "configs")?)?;
+    m.os("start");
+    let q = read_queries(req(o, "queries")?)?;
+    reset_hwm();
+    let base = heap_mark();
+    let t = Instant::now();
+    let file = packed_stream::open(Path::new(req(o, "index")?))?;
+    let file_bytes = file.file_bytes;
+    let mut index = file.into_index(8, 2048)?;
+    m.put("load_ns", t.elapsed().as_nanos());
+    m.put("load_heap_bytes", CURRENT.load(Relaxed).saturating_sub(base));
+    m.put("file_bytes", file_bytes);
+    m.put("persistent_bytes", index.persistent_bytes());
+    m.put("batch", 8);
+    m.os("load");
+    m.os("ready");
+    reset_hwm();
+    let before = heap_mark();
+    let (p, qv) = (plan(o)?, limited(o, &q)?);
+    let votes = timed_queries(m, &p, qv, &cfg, |block, _levels| {
+        index.retrieve_many(block, &cfg, Method::Histogram, None, &mut RetrievalStats::default())
+    })?;
+    m.put("query_heap_peak_above_load_bytes", PEAK.load(Relaxed).saturating_sub(before));
+    m.os("query");
+    let cells = if o.contains_key("cells") {
+        let r = cfg.iter().map(|&(_, r)| r).max().unwrap_or(0).max(0);
+        Some(index.histogram(qv, Some(r))?)
+    } else {
+        None
+    };
+    write_outputs(o, &votes, cells)
+}
+
 fn main() -> std::process::ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut m = Metrics(Vec::new());
     m.put("allocation_tracking_enabled", true);
     let result = match args.first().map(String::as_str) {
-        Some(cmd @ ("build" | "verify" | "query" | "decode" | "appmax" | "baseline")) => options(&args[1..]).and_then(|o| {
+        Some(cmd @ ("build" | "verify" | "query" | "decode" | "appmax" | "baseline" | "ck-stream" | "packed-build" | "packed-query")) => options(&args[1..]).and_then(|o| {
             m.put("command", cmd);
             match cmd {
                 "build" => cmd_build(&o, &mut m),
@@ -461,6 +552,9 @@ fn main() -> std::process::ExitCode {
                 "query" => cmd_query(&o, &mut m),
                 "decode" => cmd_decode(&o, &mut m),
                 "appmax" => cmd_appmax(&o, &mut m),
+                "ck-stream" => cmd_ck_stream(&o, &mut m),
+                "packed-build" => cmd_packed_build(&o, &mut m),
+                "packed-query" => cmd_packed_query(&o, &mut m),
                 _ => cmd_baseline(&o, &mut m),
             }
         }),

@@ -66,43 +66,76 @@ fn compress(state: &mut [u32; 8], block: &[u8; 64]) {
 
 /// SHA-256 digest of `data`.
 pub fn digest(data: &[u8]) -> [u8; 32] {
-    digest_reader(data).expect("slice reads are infallible")
+    let mut hash = Sha256::new();
+    hash.update(data);
+    hash.finalize()
+}
+
+/// Incremental SHA-256 for bounded-memory verification of streamed inputs.
+#[derive(Clone)]
+pub struct Sha256 {
+    state: [u32; 8],
+    buffer: [u8; 64],
+    used: usize,
+    length: u64,
+}
+
+impl Sha256 {
+    pub fn new() -> Self {
+        Self { state: H0, buffer: [0; 64], used: 0, length: 0 }
+    }
+
+    pub fn update(&mut self, mut data: &[u8]) {
+        self.length = self.length.wrapping_add(data.len() as u64);
+        if self.used != 0 {
+            let n = (64 - self.used).min(data.len());
+            self.buffer[self.used..self.used + n].copy_from_slice(&data[..n]);
+            self.used += n;
+            data = &data[n..];
+            if self.used == 64 {
+                compress(&mut self.state, &self.buffer);
+                self.used = 0;
+            } else {
+                return;
+            }
+        }
+        let whole = data.len() / 64 * 64;
+        for block in data[..whole].chunks_exact(64) {
+            compress(&mut self.state, block.try_into().expect("64-byte block"));
+        }
+        data = &data[whole..];
+        self.buffer[..data.len()].copy_from_slice(data);
+        self.used = data.len();
+    }
+
+    pub fn finalize(mut self) -> [u8; 32] {
+        let mut tail = [0u8; 128];
+        tail[..self.used].copy_from_slice(&self.buffer[..self.used]);
+        tail[self.used] = 0x80;
+        let tail_len = if self.used < 56 { 64 } else { 128 };
+        tail[tail_len - 8..tail_len].copy_from_slice(&self.length.wrapping_mul(8).to_be_bytes());
+        for block in tail[..tail_len].chunks_exact(64) {
+            compress(&mut self.state, block.try_into().expect("64-byte block"));
+        }
+        let mut out = [0u8; 32];
+        for (chunk, word) in out.chunks_exact_mut(4).zip(self.state) {
+            chunk.copy_from_slice(&word.to_be_bytes());
+        }
+        out
+    }
 }
 
 fn digest_reader(mut input: impl Read) -> std::io::Result<[u8; 32]> {
-    let mut state = H0;
-    let mut buffer = [0u8; 8192];
-    let mut length = 0u64;
-    let mut used = 0;
+    let mut hash = Sha256::new();
+    let mut buffer = [0u8; 64 * 1024];
     loop {
-        let n = input.read(&mut buffer[used..])?;
-        if n == 0 { break; }
-        length += n as u64;
-        used += n;
-        if used == buffer.len() {
-            for block in buffer.chunks_exact(64) {
-                compress(&mut state, block.try_into().expect("64-byte block"));
-            }
-            used = 0;
+        let n = input.read(&mut buffer)?;
+        if n == 0 {
+            break;
         }
+        hash.update(&buffer[..n]);
     }
-    let mut blocks = buffer[..used].chunks_exact(64);
-    for block in &mut blocks { compress(&mut state, block.try_into().expect("64-byte block")); }
-    let rest = blocks.remainder();
-    let mut tail = [0u8; 128];
-    tail[..rest.len()].copy_from_slice(rest);
-    tail[rest.len()] = 0x80;
-    let bits = length.wrapping_mul(8);
-    let tail_len = if rest.len() < 56 { 64 } else { 128 };
-    tail[tail_len - 8..tail_len].copy_from_slice(&bits.to_be_bytes());
-    for block in tail[..tail_len].chunks_exact(64) {
-        compress(&mut state, block.try_into().expect("64-byte block"));
-    }
-    let mut out = [0u8; 32];
-    for (chunk, word) in out.chunks_exact_mut(4).zip(state) {
-        chunk.copy_from_slice(&word.to_be_bytes());
-    }
-    Ok(out)
+    Ok(hash.finalize())
 }
 
 /// Lowercase hexadecimal SHA-256 digest.
@@ -131,6 +164,20 @@ mod tests {
         );
         let million = vec![b'a'; 1_000_000];
         assert_eq!(hex(&million), "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0");
+    }
+
+    #[test]
+    fn incremental_updates_match_one_shot_at_block_boundaries() {
+        for len in [0, 1, 55, 56, 63, 64, 65, 8191, 8192, 8193, 65537] {
+            let data: Vec<u8> = (0..len).map(|i| (i * 31 % 251) as u8).collect();
+            for chunk in [1, 7, 63, 64, 65, 8191] {
+                let mut hash = Sha256::new();
+                for block in data.chunks(chunk) {
+                    hash.update(block);
+                }
+                assert_eq!(hash.finalize(), digest(&data), "len={len}, chunk={chunk}");
+            }
+        }
     }
 
     #[test]

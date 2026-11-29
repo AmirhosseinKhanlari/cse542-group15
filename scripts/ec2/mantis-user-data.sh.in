@@ -1,0 +1,76 @@
+#!/bin/bash
+# Generated EC2 user data for one Mantis single-instance run. The launcher substitutes @@...@@ values.
+# This file is reviewed and versioned; it does not contain credentials.
+set -euxo pipefail
+umask 077
+
+RUN_ID=@@RUN_ID@@
+export AWS_REGION=@@AWS_REGION@@
+S3_URI=@@S3_URI@@
+CODE_URI=@@CODE_URI@@
+COMMIT=@@COMMIT@@
+CONFIG_SHA=@@CONFIG_SHA@@
+CODE_SHA=@@CODE_SHA@@
+INPUT_SHA=@@INPUT_SHA@@
+export BUILD_SHA=@@BUILD_SHA@@
+EXPECTED_BINARY_SHA=@@EXPECTED_BINARY_SHA@@
+DEADLINE_EPOCH=@@DEADLINE_EPOCH@@
+GUEST_DEADLINE_EPOCH=@@GUEST_DEADLINE_EPOCH@@
+PROJECT_TAG=@@PROJECT_TAG@@
+KEEP_ALIVE=@@KEEP_ALIVE@@
+export INPUT_SHA RUN_ID S3_URI CODE_URI COMMIT CONFIG_SHA EXPECTED_BINARY_SHA DEADLINE_EPOCH GUEST_DEADLINE_EPOCH PROJECT_TAG KEEP_ALIVE
+
+exec > >(tee -a /var/log/mantis-bench.log) 2>&1
+
+bootstrap_finish() {
+    status=$?
+    set +e
+    if [ "$status" -ne 0 ]; then
+        if command -v aws >/dev/null 2>&1; then
+            aws s3 cp /var/log/mantis-bench.log "$S3_URI/logs/bootstrap.log" --only-show-errors || true
+            printf '{"schema_version":1,"run_id":"%s","status":"failed","error":"bootstrap failed with status %s"}\n' \
+                "$RUN_ID" "$status" > /tmp/bootstrap-run.json
+            aws s3 cp /tmp/bootstrap-run.json "$S3_URI/bootstrap-failure.json" --only-show-errors || true
+        fi
+        shutdown -h now || true
+    fi
+    exit "$status"
+}
+trap bootstrap_finish EXIT
+
+# Arm before any network-dependent bootstrap. A missed calendar deadline fires on boot.
+cat >/etc/systemd/system/mantis-deadline.service <<'UNIT'
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl poweroff
+UNIT
+cat >/etc/systemd/system/mantis-deadline.timer <<UNIT
+[Timer]
+OnCalendar=@${GUEST_DEADLINE_EPOCH%.*}
+Persistent=true
+AccuracySec=1s
+Unit=mantis-deadline.service
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now mantis-deadline.timer
+test "$(date +%s)" -lt "${DEADLINE_EPOCH%.*}"
+apt-get update -y
+DEBIAN_FRONTEND=noninteractive apt-get install -y curl unzip git ca-certificates python3-venv time binutils
+if ! command -v aws >/dev/null 2>&1; then
+    curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/awscliv2.zip
+    unzip -q /tmp/awscliv2.zip -d /tmp
+    /tmp/aws/install
+fi
+
+mkdir -m 700 /home/ubuntu/mantis-$RUN_ID
+cd /home/ubuntu/mantis-$RUN_ID
+aws s3 cp "$CODE_URI" repo.tar.gz --only-show-errors
+echo "$CODE_SHA  repo.tar.gz" | sha256sum -c -
+tar --no-same-owner -xzf repo.tar.gz
+cd repo
+test "$(git rev-parse HEAD)" = "$COMMIT"
+test -z "$(git status --porcelain)"
+trap - EXIT
+exec bash scripts/ec2/instance-run.sh

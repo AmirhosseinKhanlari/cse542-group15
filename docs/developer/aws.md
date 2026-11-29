@@ -11,7 +11,13 @@ The AWS layer only wraps the scripts in [`scripts/`](../../scripts/index.md). It
 experiment computes, so a run on EC2 must give the same results as the same commit and inputs locally
 (`scripts/compare.sh` checks this, ignoring timings).
 
+The [Mantis backend runbook](../../experiments/aws-mantis-integration/IMPLEMENTATION-PLAN.md) uses a separate approval-gated launcher, one native AMD64 instance, one-shot AWS-side expiry and checksum-verified per-epoch evidence. Its local rehearsal is not a cloud performance result.
+
 ## How a run flows
+
+For Mantis, see the [detached launch and collection commands](../../experiments/aws-mantis-integration/IMPLEMENTATION-PLAN.md#detached-smoke-launch-and-later-collection) and the [verified native smoke result](../../experiments/aws-mantis-integration/VERIFICATION.md#live-smoke-2026-11-29-utc). The expiry roles used for that run are scoped to its run ID.
+
+The [full 96-epoch AWS findings](../../experiments/aws-mantis-integration/FINDINGS.md) give per-cell comparisons, independent oracle checks and integration guidance. Use Ck as the provisional online default; keep Mt selectable for a memory-constrained build or large batch. The observed FS-B worker peak saving (~51 MiB) is much larger than its ready-idle saving (~3 MiB). Validate the combined pipeline under its actual memory cap before assigning that headroom to a forest.
 
 ```
 your machine                      S3 (s3://cse542-g15)                  EC2 (one instance per job)

@@ -1,8 +1,6 @@
-# Final verification — 2026-11-28
+# Verification record — 2026-11-28 to 2026-11-29
 
-**Decision: exact on the local acceptance workloads; ready for a teammate-reviewed two-host run.**
-No instance was launched, existing resource terminated, dataset uploaded, IAM or security group modified.
-The EC2 comparison and the later multi-host scaling run have no measurements yet.
+**Status:** local acceptance, native single-instance smoke and full AWS comparison passed. The first sections record the local acceptance work before AWS launch. The [full findings](FINDINGS.md) supersede that stage for single-instance performance; multi-host scaling remains unmeasured.
 
 ## Tests executed
 
@@ -49,13 +47,33 @@ No model fitting or recalibration. The independent NumPy oracle enumerated all d
 Local private artifacts: `results/aws-mantis-local-TY1vEwgM/` (Git-ignored). `aws-pkg-A/` and `aws-pkg-B/`
 are the deployment-size packages; `full-*` holds their verified run records, and `rehearsal-<feature>-<machine>`
 holds the measurement matrices. Regenerate in new directories with the [runbook](IMPLEMENTATION-PLAN.md).
-Build a **new x86-64-v3 Linux executable** for both EC2 machines; the local arm64 binary is not deployable there.
 
-## Authorization and remaining gates
+## Single-instance verification
 
-Default STS identity lookup returned `NoCredentials`; `aws --profile cse542 sts get-caller-identity` succeeded.
-Identity does not establish launch, data-transfer or teardown authority. No approval for this Mantis run was
-identified under the teammate-owned WA workstream. The owner must approve the workload and transfers, both
-hosts and their private access, budget and expiry; then verify matching EBS and CPU configuration. The [cost
-estimate](COST-ESTIMATE.md) and [permission/cleanup runbook](IMPLEMENTATION-PLAN.md) apply. Validate on the
-actual EC2 pair before drawing performance conclusions or authorizing remote 2/4-worker scaling.
+The smoke profile uses the first 16 FS-A archived queries and oracle rows. A local x86-64-v3 Docker build passed ELF/toolchain/digest checks; all six epochs ran through the Linux AMD64 runner under emulation. Both historical 48-epoch pairs passed the legacy audit. See `tests/test_mantis_orchestration.py` for offline controller lifecycle and failure checks.
+
+### AWS admission check (2026-11-29 UTC, `cse542`, `us-east-2`)
+
+- Live: STS identity, bucket listing, byte-for-byte S3 round trip, and the guest publication function followed by checksum-verified collection of a **synthetic failed** run using controller credentials. Probe objects were removed. EC2 accepted the exact smoke `RunInstances --dry-run`; AMI architecture is `x86_64`, subnet AZ and type offering match, and the key, security group and EC2-trusted instance profile exist.
+- IAM simulation with `aws:RequestedRegion=us-east-2`: guest role allowed S3 list/get/put on the benchmark bucket/object; controller allowed Scheduler create/get, Lambda get-configuration, pass-role and EC2 terminate. Simulation is not a live guest credential or end-to-end authorization test.
+- Blocked: default Scheduler group exists, but there were no regional Lambda functions and no roles listing `scheduler.amazonaws.com` or `lambda.amazonaws.com` as trusted principals. Owner approval is required to install the reviewed versioned expiry function, its scoped execution role and a Scheduler invocation role. No IAM or compute changes made. Native bootstrap, expiry delivery, termination and EBS deletion await a live smoke. Docker builds the approved AMD64 executable ahead of launch; the guest executes it directly.
+
+### Compatibility with the redesigned retrieval workload
+
+For the subsequent authorized AWS smoke, see the [live result](#live-smoke-2026-11-29-utc) below.
+
+The `refactor/pipeline-ablation` design at `f72cc59`, `docs/plans/pipeline-ablation-architecture.md` §11, requires exact query-valid categorical mismatch counts, uncensored nearest distance `(1,F)`, tie-inclusive cutoffs, a neutral class and an immutable reference. The 447K fold and HST1 runner exercise these semantics; nearest distance is the first occupied distance cell. FS-A/B use 22/110 features. `freeze.py` stages `H_bins`, zero labels and the `E_bins` prefix; the independent oracle verifies the cells. This makes the package suitable for **backend conformance and load testing**.
+
+It is not a replay of a redesigned pipeline run. The redesigned S0/S1 100K manifests contain separate TRAIN/CAL/HOLD/STREAM roles, row identities, feature schema and label-release constraints. Their committed `crosscheck_m2_*.json` verifies 40K train rows against staged values with M2 bin edges and the S1 holdout-fold rule. It does not bind this 447K package's train/query identities, bin schema or stream order to those manifests. The package also lacks the proposed adapter's `contract_version` and `schema_id`. End-to-end selection requires freezing the intended TRAIN reference and timed STREAM query batches against the redesigned manifest, then checking its oracle subset and trace digest. No classification or adapter changes were made.
+
+### Live smoke (2026-11-29 UTC)
+
+`mantis-smoke-20261129T044213Z` ran detached in `us-east-2` from `f110f64b5c4553533f924c1fa3341a7b7f35b712` with executable SHA-256 `7f8b0b96ea282dbfd40bc83506d22496bdcc01f7a7745296be03f7e23859ef30`. Collection verified the terminal marker, manifest, launch pins and all six epochs (three warm-ups, three measured). The benchmark took 22.12 s; the benchmark cgroup peaked at 83,689,472 bytes. One measured rotation is insufficient for backend selection.
+
+The reviewed Lambda version `mantis-smoke-20261129T044213Z-expiry:1` passed a non-destructive invocation before launch. Its execution role can terminate only instances matching the project, exact run ID and role tags. Scheduler confirmed an enabled one-shot `mantis-2f341f1dc98cfba1581259b21943d56a` with automatic deletion, targeting that version at 05:26 UTC. The guest enabled its own deadline timer, uploaded results and shut down before expiry. No forced termination was needed. At 04:45 UTC instance `i-0bb4fe252c9b3d186` was terminated, and volume `vol-08f642a73eaecaca8` was absent.
+
+Evidence: `s3://cse542-g15/results/rust_aws/mantis-single/mantis-smoke-20261129T044213Z/` (`output/`, `logs/guest.log`, `controller/`). The run-specific roles are not authority for a second run. No full run was authorized.
+
+### Subsequent full run
+
+The separately authorized `mantis-full-20261129T045124Z` completed 96/96 verified epochs on native AMD64. The independent review reproduced both oracles from the frozen reference and all vote/cell digests. See [FINDINGS.md](FINDINGS.md) for the evidence, teardown, cost and conditional backend recommendations.

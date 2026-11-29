@@ -319,7 +319,9 @@ fn build_mantis(
         out: &index_path,
     })?;
     fs::remove_file(labels_path)?;
+    let open_start = Instant::now();
     let file = IndexFile::open(&index_path, mode)?;
+    eprintln!("mantis_index_open_ns {}", open_start.elapsed().as_nanos());
     let index = MantisIndex { file, _scratch: scratch };
     let f = &index.file;
     if f.layout != Layout::Plain || f.grouping != Grouping::Tokens || f.rows != rows || f.features != features || f.classes != classes {

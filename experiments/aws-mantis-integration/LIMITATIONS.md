@@ -20,4 +20,4 @@
 - The A/B is closed-loop with one outstanding batch. No queueing/overload SLO, NIC saturation measurement
   or local-to-EC2 speed equivalence is implied. Uncertainty across instances and repetitions matters.
 - A 64-query real-data smoke check cannot establish five-fold AUROC, production latency tails, transfer
-  rights, an AWS budget or owner approval. No cloud performance claim until the actual host pair passes.
+  rights, an AWS budget or owner approval. The [native full results](FINDINGS.md) apply to this one instance, frozen 1,024-query prefixes and loopback deployment.
