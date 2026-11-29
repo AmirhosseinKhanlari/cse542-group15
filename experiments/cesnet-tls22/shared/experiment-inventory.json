@@ -1434,6 +1434,55 @@
    }
   },
   {
+   "id": "R3-2000000-B-cap2048",
+   "block": "R3",
+   "size": 2000000,
+   "feature_set": "B",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-2000000": {
+     "kind": "recipe",
+     "sha256": "082f38bdb03f6cbbe401db494deb1e75fe4ba715730ee73ca51fcd4221a6fbf8",
+     "dest": "results/retrieval/recipes/w40full-r1/2000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/2000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 3072,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 2048,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/2000000 --rows 2000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R3-2000000-B-cap2048 --limit 64 --rrr-limit 16 --window 32 --warmup 0 --singles 8 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr --cap-label 2048MiB",
+   "per_phase_cap_wrapper": "--wrap 'systemd-run --scope --quiet --collect -p MemoryMax=2048M -p MemorySwapMax=0 --'",
+   "outputs": {
+    "records": "results/retrieval/runs/R3-2000000-B-cap2048/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R3-2000000-B-cap2048/work-counters.json",
+    "environment": "results/retrieval/runs/R3-2000000-B-cap2048/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R3-2000000-B-cap2048 --json results/retrieval/runs/R3-2000000-B-cap2048/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
    "id": "R3-5000000-B-cap128",
    "block": "R3",
    "size": 5000000,
@@ -1623,6 +1672,55 @@
     "environment": "results/retrieval/runs/R3-5000000-B-cap1024/environment.json"
    },
    "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R3-5000000-B-cap1024 --json results/retrieval/runs/R3-5000000-B-cap1024/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R3-5000000-B-cap2048",
+   "block": "R3",
+   "size": 5000000,
+   "feature_set": "B",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-5000000": {
+     "kind": "recipe",
+     "sha256": "7331a3b277d9a6496d4e640803f5912c967e846eeba4a9ddb4fffc31adc8945e",
+     "dest": "results/retrieval/recipes/w40full-r1/5000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/5000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 3072,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 2048,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/5000000 --rows 5000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R3-5000000-B-cap2048 --limit 64 --rrr-limit 16 --window 32 --warmup 0 --singles 8 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr --cap-label 2048MiB",
+   "per_phase_cap_wrapper": "--wrap 'systemd-run --scope --quiet --collect -p MemoryMax=2048M -p MemorySwapMax=0 --'",
+   "outputs": {
+    "records": "results/retrieval/runs/R3-5000000-B-cap2048/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R3-5000000-B-cap2048/work-counters.json",
+    "environment": "results/retrieval/runs/R3-5000000-B-cap2048/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R3-5000000-B-cap2048 --json results/retrieval/runs/R3-5000000-B-cap2048/summary.json  # every arm exact or a recorded outcome",
    "exit_codes": {
     "0": "all answered arms exact",
     "3": "exactness failure (result invalid)",

@@ -6,6 +6,7 @@ This is the starting point for teammates. The current project studies **scalable
 
 | Guide | What it covers |
 | --- | --- |
+| [Retrieval final milestone report](developer/retrieval-final-report.md) | **Start here for retrieval (2026-11-29):** commits, backend availability, published 447K-5M recipes and hashes, correctness, local memory evidence, EC2 configuration and budget, open items |
 | [Shared CESNET-TLS22 repository](developer/cesnet-shared.md) | Versioned private S3 datasets, retrieval subsets and native classification workload manifests |
 | [Retrieval scalability](developer/retrieval-scalability.md) | Five exact backends over nested 447K-5M references: methodology, artifact schema, local verification, detached EC2 plan with runtime/cost estimate |
 | [Retrieval scalability handoff](../experiments/cesnet-tls22/shared/HANDOFF.md) | Local checkpoint, dataset/S3 status, packed/Ck commands, test evidence and prioritized next steps |

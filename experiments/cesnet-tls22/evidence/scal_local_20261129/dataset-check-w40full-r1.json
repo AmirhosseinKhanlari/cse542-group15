@@ -1,0 +1,32 @@
+{
+  "checks": "all passed",
+  "dataset": "cesnet-tls22-familiarity-fold0-w40full",
+  "eligible": 33932973,
+  "files_verified": 56,
+  "per_size": {
+    "447000": {
+      "unknown_app_rows": 0
+    },
+    "1000000": {
+      "unknown_app_rows": 0
+    },
+    "2000000": {
+      "unknown_app_rows": 1
+    },
+    "5000000": {
+      "unknown_app_rows": 2
+    }
+  },
+  "roles": {
+    "C1": 20000,
+    "C2": 20000,
+    "E": 70000
+  },
+  "rows": [
+    447000,
+    1000000,
+    2000000,
+    5000000
+  ],
+  "unique_row_identities": 5000000
+}

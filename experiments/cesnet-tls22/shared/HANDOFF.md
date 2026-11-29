@@ -1,5 +1,12 @@
 # Retrieval scalability handoff (local checkpoint)
 
+> **Superseded (2026-11-29):** next actions 1–6 below are done or replaced; see the [final report](../../../docs/developer/retrieval-final-report.md).
+> - **Action 1 (AMD64 release CLI check):** the container hung in cargo under QEMU. It was replaced by an emulated exactness check of the pinned x86-64-v3 executable.
+> - **Action 2 (XS-only v2):** superseded by the full-W40 release `w40full-r1` (33.9M eligible rows, 447K–5M published and verified).
+> - **Actions 3–4:** the CSV-to-XS overlap check was implemented as a content join over every XS H-day row. The oracles were generated and verified.
+> - **Action 5:** the native EC2 matrix is configured in `configs/mantis-aws-scalability.yaml`, with launch disabled.
+> - Everything was committed locally.
+
 **Branch:** `experiment/aws-mantis-bitmap-integration`
 **Starting checkpoint:** `d09ab33` (the last push remains this commit).
 **This checkpoint is intentionally local-only:** do not push/merge or start EC2. The next agent should review this file and the uncommitted/committed checkpoint before continuing.

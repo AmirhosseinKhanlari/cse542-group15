@@ -1,0 +1,41 @@
+{
+ "args": {
+  "arms": [
+   "ck",
+   "ck-stream",
+   "packed",
+   "plain",
+   "rrr"
+  ],
+  "bench": "/Users/kalvinliang/data/cesnet-tls22/scal/bin/mantis_bench-linux-amd64-v3",
+  "cap_label": "2GiB-emulated",
+  "chunk_rows": 64512,
+  "cmd": "run",
+  "fs": "B",
+  "keep": false,
+  "ks": [
+   1,
+   10
+  ],
+  "limit": 16,
+  "mantis_batch": 8,
+  "out": "/Users/kalvinliang/data/cesnet-tls22/scal/runs/amd64-v3-smoke600k-B",
+  "rrr_limit": 4,
+  "singles": 4,
+  "stage": "/Users/kalvinliang/data/cesnet-tls22/shared-w40/smoke-2-stage600k",
+  "timeout": 7200,
+  "warmup": 0,
+  "window": 8,
+  "wrap": "docker run --rm --platform linux/amd64 --memory 2g --memory-swap 2g --cpus 2 --network none -v /Users/kalvinliang/data/cesnet-tls22/shared-w40:/Users/kalvinliang/data/cesnet-tls22/shared-w40:ro -v /Users/kalvinliang/data/cesnet-tls22/scal:/Users/kalvinliang/data/cesnet-tls22/scal --entrypoint /Users/kalvinliang/data/cesnet-tls22/scal/bin/qemu-x86_64 cse542/mantis-bench:rehearsal-0677124 /Users/kalvinliang/data/cesnet-tls22/scal/bin/mantis_bench-linux-amd64-v3"
+ },
+ "bench": "/Users/kalvinliang/data/cesnet-tls22/scal/bin/mantis_bench-linux-amd64-v3",
+ "bench_sha256": "eca94058878a05eab5d005e440cc72014b77663a86b203b91124dc2c180f897e",
+ "cgroup_memory_max": null,
+ "cpus": 8,
+ "dataset_manifest_sha256": "9cba9092b6de2e8b9449f3c967a0a4dd6d194998e683efe5732431c2e7525975",
+ "host": "macOS-15.8.3-arm64-arm-64bit",
+ "machine": "arm64",
+ "python": "3.12.0",
+ "repository_recipe_sha256": "8a31cfbbb9e202990b3c3fbc7920095578bb99b0f840c0b6723af1f96534dd28",
+ "staging_rows": 600000
+}
