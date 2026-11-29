@@ -43,14 +43,16 @@ def _percentiles(values_ms, min_for_p99=1000):
 
 
 def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=None, labels_cfg=None, monitor_dir=None,
-           drift_cfg=None):
+           drift_cfg=None, retraining_cfg=None, validation_cfg=None, runtime=None):
     """Replay the STREAM with the frozen model on the shared coordinator. Writes predictions.npy,
     max_probability.npy, row_uid.npy and events.jsonl into out_dir; returns the online record.
 
     `run_cfg['ingestion']['strategy']` selects how features are obtained (pipeline.workload.ingest); `source` is the
     raw source for the raw_* strategies. With `components['labels']` (arm B0L) the label flow runs as well: planned
     labels are released into a `LabelStore` that nothing consumes, which measures its cost and must not change any
-    prediction. Disabled components are never constructed.
+    prediction. Disabled components are never constructed. With `components['retraining']` (M4: B2, B2r, B3, B4u,
+    B4, B-orc) the policy, the full-refit updater (`pipeline.kernel.adapt`) and the base training data are attached,
+    and the drift monitor recalibrates its uncertainty threshold after every deployed update.
     """
     components = components or {}
     labels_cfg = labels_cfg or {}
@@ -66,13 +68,15 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
         batches = len(stream)
         rows = int(w.schedule[:batches, 3].sum())
         flow = None
+        retraining = bool((components.get('retraining') or {}).get('enabled'))
         if components.get('labels'):
             store_dir = out_dir / 'label_store' if labels_cfg.get('backend') == 'disk' else None
             store = LabelStore(w.spec['labels']['delay_batches'],
                                partition=hash_partition(w.spec['labels']['seed'], labels_cfg.get('validation_fraction', 0.3)),
                                backend=labels_cfg.get('backend', 'memory'), directory=store_dir,
                                chunk_rows=labels_cfg.get('chunk_rows', 8192))
-            flow = LabelFlow(WorkloadLabelSource(LabelOracle(w, record['settings']['task']), w), store)
+            flow = LabelFlow(WorkloadLabelSource(LabelOracle(w, record['settings']['task']), w, origin_groups=retraining),
+                             store)
         psi = None
         if (components.get('drift') or {}).get('enabled'):
             from pipeline.kernel import monitor as psi_monitor       # imported only when the monitor is enabled
@@ -80,10 +84,26 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
             if calibration['provenance']['model_sha256'] != record['sha256'] or \
                     calibration['provenance']['content_id'] != w.manifest['content_id']:
                 raise ValueError('monitor calibration belongs to another model or workload')
-            psi = psi_monitor.PsiMonitor(reference, thresholds, columns, drift_cfg['confidence'],
+            if retraining:
+                from pipeline.kernel.recalibrate import AdaptivePsiMonitor, Recalibrator
+                psi = AdaptivePsiMonitor(reference, thresholds, columns, drift_cfg['confidence'],
+                                         Recalibrator(w, columns, reference, thresholds, drift_cfg,
+                                                      holdout_check=drift_cfg.get('recalibration_holdout_check', True)),
                                          psi_file=out_dir / 'psi.npy', batches=batches)
-        coordinator = Coordinator(WorkloadSource(stream), FrozenForest(model, record, columns),
+            else:
+                psi = psi_monitor.PsiMonitor(reference, thresholds, columns, drift_cfg['confidence'],
+                                             psi_file=out_dir / 'psi.npy', batches=batches)
+        policy = updater = history = adaptation = None
+        if retraining:
+            from pipeline.kernel import adapt                        # imported only when retraining is enabled
+            model_adapter = adapt.RetrainableForest(model, record, columns)
+            policy, updater, history, adaptation = adapt.build(w, record, columns, batches, components,
+                                                               retraining_cfg or {}, validation_cfg, runtime, out_dir)
+        else:
+            model_adapter = FrozenForest(model, record, columns)
+        coordinator = Coordinator(WorkloadSource(stream), model_adapter,
                                   sink=PredictionFiles(out_dir, rows), labels=flow, monitor=psi,
+                                  policy=policy, updater=updater, history=history,
                                   events=out_dir / 'events.jsonl',
                                   batch_memory=run_cfg.get('batch_memory', True), retain_events=False)
     warmup = min(run_cfg.get('warmup_batches', 0), batches)
@@ -94,6 +114,8 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
     steady, spans = phases['P7_online'], result['spans']
     wall = steady['wall_seconds']
     critical = {k: spans['P7_online'][k] for k in ('read', 'infer', 'sink', 'monitor', 'labels')}
+    if retraining:
+        critical['update'] = spans['P7_online']['update']
     drift = None
     if psi is not None:
         psi.close()
@@ -121,6 +143,22 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
         flow.store.close()
         if labels_cfg.get('backend') == 'disk':
             shutil.rmtree(out_dir / 'label_store', ignore_errors=True)       # derived; its size is recorded
+    if retraining:
+        adaptation = {**adaptation, 'summary': adapt.summarize(result['updates']), 'published': updater.published,
+                      'recalibrations': getattr(psi, 'recalibrations', None) if psi is not None else None,
+                      'base_history_loaded_at_end': history.loaded()}
+        update_seconds = spans['P7_online']['update']
+        adaptation['throughput'] = {
+            'steady_flows_per_second_including_updates': steady['flows'] / wall if wall > 0 else None,
+            'steady_flows_per_second_excluding_update_stalls':
+                steady['flows'] / (wall - update_seconds) if wall - update_seconds > 0 else None,
+            'update_stall_seconds': update_seconds,
+            'update_share_of_steady_wall': update_seconds / wall if wall > 0 else None,
+            'during_update_flows_per_second': 0.0,
+            'note': 'retraining is synchronous: no flow is classified while a candidate is fitted, validated or '
+                    'published (asynchronous retraining is not implemented)'}
+        if not (retraining_cfg or {}).get('keep_published', False):
+            adaptation['published_bytes_removed'] = adapt.remove_published(out_dir / 'models')
     return {
         'phases': {'P5_load': load.record, **phases},
         'verify_seconds': verify_seconds,
@@ -148,6 +186,7 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
         'coordinator': {'components': result['components'], 'model_versions': result['model_versions'],
                         'updates': result['updates'], 'label_store': store_stats},
         'drift': drift,
+        **({'adaptation': adaptation} if retraining else {}),
     }
 
 
@@ -213,7 +252,39 @@ def drift_summary(workload, run_dir):
     return out
 
 
-def evaluate(workload_path, run_dir, model_dir, drift=False):
+def adaptation_quality(w, run_dir, model, record, y, pred, evaluation, day):
+    """Adaptive arms (post-hoc): quality per model version on evaluation-only rows, and the paired difference to the
+    frozen initial model on exactly the same flows (its predictions are recomputed here, batch by batch; on the same
+    platform they equal B0's). Labels are read only here, after the run."""
+    events = [json.loads(line) for line in (Path(run_dir) / 'events.jsonl').read_text().splitlines()]
+    version = np.repeat(np.array([e['model_version'] for e in events]), [e['rows'] for e in events])
+    columns = w.feature_columns(record['settings']['feature_set'])
+    frozen = np.concatenate([model.predict_global(pd.DataFrame(b.X, columns=columns))[0]
+                             for b in open_stream(w, columns, max_batches=len(events))])
+    if len(frozen) != len(pred):
+        raise ValueError('frozen reference predictions do not cover the run')
+    by_version = {}
+    for v in np.unique(version):
+        rows = evaluation & (version == v)
+        by_version[int(v)] = {**_metrics(y[rows], pred[rows]),
+                              'first_batch': int(next(e['t'] for e in events if e['model_version'] == v))}
+    mine, ref = _metrics(y[evaluation], pred[evaluation]), _metrics(y[evaluation], frozen[evaluation])
+    changed = evaluation & (pred != frozen)
+    out = {'by_model_version': by_version,
+           'vs_frozen': {'accuracy_difference': mine['accuracy'] - ref['accuracy'] if evaluation.any() else na('no rows'),
+                         'macro_f1_difference': mine['macro_f1'] - ref['macro_f1'] if evaluation.any() else na('no rows'),
+                         'frozen_evaluation_only': ref,
+                         'flows_with_changed_prediction': int(changed.sum()),
+                         'changed_now_correct': int((changed & (pred == y)).sum()),
+                         'changed_now_wrong': int((changed & (frozen == y)).sum()),
+                         'per_day_accuracy_difference': {d: float((pred[evaluation & (day == d)] == y[evaluation & (day == d)]).mean()
+                                                                  - (frozen[evaluation & (day == d)] == y[evaluation & (day == d)]).mean())
+                                                         for d in np.unique(day) if (evaluation & (day == d)).any()},
+                         'note': 'paired by flow on STREAM evaluation-only rows; frozen = the initial artifact'}}
+    return out
+
+
+def evaluate(workload_path, run_dir, model_dir, drift=False, adaptive=False):
     """Post-hoc quality. Returns the quality record (never computed in the online process)."""
     run_dir = Path(run_dir)
     w = Workload(workload_path, verify=False)            # verified by the online phase of this run
@@ -253,4 +324,6 @@ def evaluate(workload_path, run_dir, model_dir, drift=False):
                 quality['reference_hold_sel'] = na('HOLD-sel is empty')
         else:
             quality['reference_hold_sel'] = na('workload has no HOLD role')
+        if adaptive:
+            quality['adaptation'] = adaptation_quality(w, run_dir, model, record, y, pred, evaluation, day)
     return {'quality': quality, 'phase': phase.record, 'drift': drift_summary(w, run_dir) if drift else None}

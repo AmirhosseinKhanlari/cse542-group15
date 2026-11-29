@@ -1,0 +1,17 @@
+# M4 ENGINEERING run: triggers and gate arms at 10K (100-flow batches; few validation labels, so B4 mostly lacks evidence).
+schema_version: 1
+name: m4-trigger-s0-10k
+family: validation_gate
+base: configs/bench/b0-category-100k.yaml
+arms: [B0, B1, B3, B4u, B4]
+set:
+  purpose: engineering
+  artifacts: {root: results/bench/artifacts-linux}
+  execution:
+    executor: container
+    python: ~/data/pipeline-ablation/env/linux-py312/bin/python
+    container: {image: python:3.12-slim-bookworm}
+  workload: {spec: configs/workloads/cesnet-s0-10k.yaml}
+axes:
+  run.repeat: [0]
+results: results/bench/m4-trigger-s0-10k

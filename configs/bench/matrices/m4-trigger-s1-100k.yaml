@@ -1,0 +1,18 @@
+# M4 ENGINEERING run: triggers and the oracle-onset control on the injected-drift S1 100K workload (same model key as
+# M3). The S1 drift calibration failed its HOLD-null check in M3; engineering runs record admission, final runs enforce it.
+schema_version: 1
+name: m4-trigger-s1-100k
+family: retraining_trigger
+base: configs/bench/b0-category-100k.yaml
+arms: [B0, B1, B3, B2r, B2, B-orc]
+set:
+  purpose: engineering
+  artifacts: {root: results/bench/artifacts-linux}
+  execution:
+    executor: container
+    python: ~/data/pipeline-ablation/env/linux-py312/bin/python
+    container: {image: python:3.12-slim-bookworm}
+axes:
+  workload.spec: [configs/workloads/cesnet-s1f0-100k.yaml]
+  run.repeat: [0]
+results: results/bench/m4-trigger-s1-100k

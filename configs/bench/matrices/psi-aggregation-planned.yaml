@@ -1,0 +1,21 @@
+# PLANNED (mergeable-PSI milestone, after M4): PSI disabled (B0), sequential PSI (B1, the baseline), mergeable PSI with
+# 1/2/4 workers (B1m) and distributed aggregation (B1d, AWS, export only), over batch sizes 100 / 500 (and larger
+# workload specs when added). Dry-run only until B1m is implemented: B1m and B1d cells are refused, never substituted.
+# The baselines (B0, B1) are psi-aggregation-baselines.yaml with the same results root (the worker count has no
+# meaning for them, so their cells would collapse to one identity).
+schema_version: 1
+name: psi-aggregation-planned
+family: psi_aggregation
+base: configs/bench/b0-category-100k.yaml
+arms: [B1m, B1d]
+set:
+  purpose: engineering
+  artifacts: {root: results/bench/artifacts-linux}
+  execution:
+    executor: container
+    python: ~/data/pipeline-ablation/env/linux-py312/bin/python
+    container: {image: python:3.12-slim-bookworm}
+axes:
+  workload.spec: [configs/workloads/cesnet-s0-10k.yaml, configs/workloads/cesnet-s0-100k.yaml]
+  psi_aggregation.workers: [1, 2, 4]
+results: results/bench/psi-aggregation-planned

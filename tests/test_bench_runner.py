@@ -46,8 +46,8 @@ class RegistryTests(unittest.TestCase):
                     self.base(workload={'path': None, 'spec': 'x.yaml'})):                 # spec without source
             with self.assertRaises(ConfigError):
                 resolve(bad, reg, {})
-        planned = resolve({'family': 'validation_gate', 'arm': 'B4', 'workload': {'path': '/x'}}, reg, {})
-        self.assertFalse(planned['disposition']['runnable'])
+        planned = resolve({'family': 'retrieval_backend', 'arm': 'R2', 'workload': {'path': '/x'}}, reg, {})
+        self.assertFalse(planned['disposition']['runnable'])                              # planned arm (M6)
         conditional = resolve({'family': 'retrieval_integration', 'arm': 'B5', 'workload': {'path': '/x'}}, reg, {})
         self.assertTrue(any('retrieval_calibration' in r for r in conditional['disposition']['reasons']))
         aws = resolve(self.base(execution={'executor': 'aws'}), reg, {})
@@ -126,8 +126,8 @@ class EndToEndRunnerTests(unittest.TestCase):
         target = next(c for c in self.cells if cell_status(self.results / c['cell_id'], c) == 'refused')
         run_matrix([target], self.results, retry_failed=True, log=lambda *_: None)
         self.assertTrue((self.results / f"{target['cell_id']}.attempt-1" / 'run.json').exists())
-        planned = resolve({'family': 'validation_gate', 'arm': 'B4', 'workload': {'path': '/x'}}, conditions={})
-        planned['matrix'], planned['axes'] = 'fixture', {'arm': 'B4'}
+        planned = resolve({'family': 'retrieval_backend', 'arm': 'R2', 'workload': {'path': '/x'}}, conditions={})
+        planned['matrix'], planned['axes'] = 'fixture', {'arm': 'R2'}
         record = run_cell(planned, self.results)
         self.assertEqual(record['status']['state'], 'refused')
 

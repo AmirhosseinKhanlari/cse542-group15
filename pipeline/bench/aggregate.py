@@ -62,9 +62,24 @@ METRICS = [
     ('alarm_rate', 'adaptation.drift_evaluation.alarm_rate'),
     ('null_check_rate', 'offline.monitor_calibration.holdout_null_check.rate'),
     ('updates_accepted', 'adaptation.updates_accepted'),
-    ('retraining_s', 'adaptation.retraining_seconds'),
+    # M4 retraining arms (not applicable elsewhere)
+    ('updates_attempted', 'adaptation.update_opportunities.updates_attempted'),
+    ('candidates_fitted', 'adaptation.update_opportunities.candidates_fitted'),
+    ('updates_rejected', 'adaptation.updates_rejected'),
+    ('retraining_wall_s', 'adaptation.retraining_seconds.update_wall_seconds'),
+    ('retraining_fit_s', 'adaptation.retraining_seconds.fit_seconds'),
+    ('retraining_materialize_s', 'adaptation.retraining_seconds.materialize_seconds'),
+    ('retraining_validation_s', 'adaptation.retraining_seconds.validation_seconds'),
+    ('retraining_publish_s', 'adaptation.retraining_seconds.publish_seconds'),
+    ('update_stall_share', 'adaptation.throughput_during_retraining.update_share_of_steady_wall'),
+    ('fps_excluding_update_stalls', 'adaptation.throughput_during_retraining.steady_flows_per_second_excluding_update_stalls'),
+    ('peak_update_rss_mib', 'memory.retraining.peak_update_rss_bytes'),
+    ('max_training_matrix_mib', 'memory.retraining.max_training_matrix_bytes'),
+    ('vs_frozen_accuracy', 'adaptation.quality.vs_frozen.accuracy_difference'),
+    ('vs_frozen_macro_f1', 'adaptation.quality.vs_frozen.macro_f1_difference'),
+    ('drift_admission_passed', 'adaptation.drift_admission.passed'),
 ]
-COMPONENTS = ('read', 'infer', 'sink', 'monitor', 'labels', 'other')
+COMPONENTS = ('read', 'infer', 'sink', 'monitor', 'labels', 'update', 'other')
 MIB = 2**20
 
 

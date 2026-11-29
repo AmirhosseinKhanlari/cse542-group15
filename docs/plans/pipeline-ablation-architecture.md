@@ -1,8 +1,13 @@
 # Pipeline architecture for controlled baselines, ablations and scalability on CESNET-TLS22
 
-**Status (2026-11-29): direction approved with modifications; milestones M1, M2 and M3 implemented; M3 is the review
-checkpoint.**
+**Status (2026-11-29): direction approved with modifications; milestones M1–M4 implemented; M4 is the review
+checkpoint. Final comparative experiments wait for reviewed settings and a frozen pre-registration.**
 - Branch `refactor/pipeline-ablation`, based on `13ed5f2`. The [research roadmap](research-roadmap.md) stays authoritative for track priorities.
+- **M4 delivered:**
+  - full-refit retraining (incremental data collection followed by full refitting), the multi-class validation gate, and post-update uncertainty recalibration with a fixed PSI reference;
+  - arms B2, B2r, B3, B4u, B4 and B-orc; engineering runs on CESNET ([guide](../developer/retraining.md));
+  - proposed settings for review: [M4 experimental settings](m4-experimental-settings.md);
+  - the audit and plan for mergeable and parallel PSI, the next milestone: [PSI aggregation](psi-aggregation-integration.md).
 - **M3 delivered:** B1, the passive PSI drift monitor, built from the unchanged `drift_psi` and verified against the
   standalone detector on real data ([guide](../developer/drift-monitor.md)).
 - **M2 delivered:** the shared coordinator and label store ([guide](../developer/coordinator.md)), arm B0L (label
@@ -559,6 +564,10 @@ Each R arm runs under the common cgroup budgets (as in E-A1), uncapped and cappe
 - `retune_threshold` on multi-class tasks;
 - a replicated history.
 
+**M4 addition: admission for alarm-triggered retraining.** Alarm-triggered final runs (B3, B4u, B4) require the drift calibration to pass a pre-registered HOLD-null check. The proposed rule is a realized rate ≤ 1.5 × α, the same form as the retrieval rule below. If the check fails, those arms are reported as not admissible on that workload (the M3 S1 result), and only the scheduled (B2), random (B2r) and oracle (B-orc) controls run there.
+
+**PSI aggregation (M5).** The sequential B1 and the mergeable B1m with *k* workers must give bitwise-equal PSI and identical alarms (integer counts summed before smoothing; never averaged PSI). Only cost may differ.
+
 ### 6.4 Admission rule for retrieval in the online loop
 
 B1k and B5 are run only if a **pre-registered** batch-level calibration passes on HOLD-null: the realized false-alarm rate of the kNN batch rule is ≤ 1.5 × nominal, with a Clopper–Pearson bound reported. Thresholds are fitted on CAL only.
@@ -795,10 +804,26 @@ Results: [coordinator guide](../developer/coordinator.md) and [M2 measurements](
 
 **Update after M3 (2026-11-29).** B1 runs on the coordinator as a monitor without a policy (`pipeline/kernel/monitor.py`, calibrate phase). It is equal to the standalone detector on real data (PSI difference 0.0; 209/209 batch decisions). It costs 4.6 ms per 500-flow batch (throughput 152K to 63K flows/s) and +0.3 MiB of anonymous memory. The S1 HOLD-null check shows the uncertainty threshold does not transfer across days for that model. Results: [B1 guide](../developer/drift-monitor.md).
 
+**Update after M4 (2026-11-29).**
+- **What was built:**
+  - Retraining runs on the coordinator through the existing policy, updater and history slots, with no coordinator change: `pipeline/kernel/{adapt,gate,recalibrate}.py`.
+  - The updater refits a new forest from scratch on base TRAIN data plus released labels. It is a differential match: with no released labels it reproduces the artifact bitwise.
+  - The multi-class gate keeps the binary gate's structure (evidence precheck, then fit, then paired decision with a cluster bootstrap). Its criteria are macro-F1 gain and per-class recall non-inferiority, clustered by origin batch.
+  - Accepted models are published as versioned, hash-pinned artifacts and swapped between batches. Rejected candidates never touch the active model (bitwise B0 predictions when every candidate is rejected).
+  - After a deployment the monitor recalibrates only the uncertainty threshold, on the same CAL windows. PSI thresholds are asserted unchanged (decision 6).
+- **Admission and settings:**
+  - The S1 HOLD-null failure of M3 stays a negative result.
+  - Alarm-triggered `purpose: final` runs are refused unless the calibration passes the proposed admission rule.
+  - Scheduled, random-matched and oracle arms do not depend on it.
+  - `purpose: final` is refused while the pre-registration is a draft.
+- **B0 and B1:** cell ids and outputs are unchanged.
+- Measurements and the engineering-run caveats are in the [retraining guide](../developer/retraining.md) and the [experiment framework](../developer/experiment-framework.md#m4-measurements).
+
 Remaining milestones, in order, each with its framework slice:
-- **M4:** retraining and the gate (B2, B2r, B3, B4u, B4, B-orc). `retraining_trigger`, `validation_gate` and `label_policy`.
+- **M4:** done (above). `retraining_trigger`, `validation_gate`, `label_policy` and `memory_budget` (retraining arms) are implemented.
+- **M5 (reassigned 2026-11-29):** mergeable and parallel PSI aggregation (B1m with 1, 2 and 4 workers; B1d distributed, AWS later), with B1 kept as the sequential baseline. Family `psi_aggregation`. It reuses `bounded_replay.merged_psi`, `parallel_replay` (tasks, validated reduction, bounded dispatch) and Spark `psi_dev`. See the [audit and plan](psi-aggregation-integration.md). The instrumentation originally planned as M5 was largely delivered with M1.
 - **M6:** retrieval adapters. `retrieval_backend`; `retrieval_integration` only after the pre-registered calibration.
-- **M7:** parallel map stage. `worker_scaling`.
+- **M7:** parallel map stage (inference and monitor counts in workers; builds on M5). `worker_scaling`.
 
 Measured M1 results: [experiment framework, "M1 results"](../developer/experiment-framework.md#m1-results-on-real-data-100k-row-workloads-26-verified-runs).
 

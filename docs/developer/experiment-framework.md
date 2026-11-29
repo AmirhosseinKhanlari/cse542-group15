@@ -30,16 +30,17 @@ python -m pipeline.bench verify results/bench/<matrix>/<cell>         # record s
 | --- | --- | --- |
 | `frozen_baseline` | implemented | B0 |
 | `dataset_size_scaling` | implemented | B0 |
-| `memory_budget` | implemented | B0 |
+| `memory_budget` | implemented | B0, B0L, B1, B2, B3, B4 |
 | `drift_scenario` | implemented | B0 |
 | `ingestion` | implemented | B0 |
 | `component_ablation` | implemented (B0, B1; B1k refused) | B0, B1, B1k |
-| `retraining_trigger` | planned | B2, B2r, B3, B-orc |
-| `validation_gate` | planned | B3, B4u, B4 |
+| `retraining_trigger` | implemented (M4) | B0, B1, B2, B3, B2r, B-orc |
+| `validation_gate` | implemented (M4) | B0, B1, B3, B4u, B4 |
 | `retrieval_integration` | planned, conditional on `retrieval_calibration` | B1, B1k, B4, B5 |
 | `retrieval_backend` | planned | R0–R4 |
 | `worker_scaling` | planned | B0, B1 |
-| `label_policy` | planned, requires retraining | B2, B3, B4 |
+| `label_policy` | implemented (M4), requires retraining | B2, B3, B4 |
+| `psi_aggregation` | planned (M5; [plan](../plans/psi-aggregation-integration.md)) | B0, B1, B1m, B1d |
 
 An axis a family does not allow is an error. For example, label budgets are meaningless for B0.
 
@@ -62,6 +63,9 @@ Conditional arms (B1k, B5) run only after `configs/bench/preregistration.yaml` m
 | `run` | `warmup_batches`, `max_batches`, `repeat`, `ingestion.strategy` |
 | `execution` | `executor`, `python`, `memory_budget_mib`, `budget_phases`, `cpus`, container image |
 | `artifacts.root` | Where shared workloads and models live |
+| `purpose` | `engineering` (default) or `final`. A final run of a retraining arm is refused until the pre-registration is frozen; alarm-triggered final runs also need an admitted drift calibration |
+| `retraining`, `validation` | M4 settings ([retraining guide](retraining.md)); part of the cell identity only for arms that enable them |
+| `psi_aggregation` | Planned (M5): `workers`, `executor`, `partition` for mergeable PSI; part of the identity only for non-sequential aggregation |
 
 **Matrix:** a base configuration, a list of arms, `set` overrides and `axes` (dotted keys → values). Expansion is the deterministic Cartesian product.
 - The cell id is `<arm>-<sha256 of the resolved configuration>[:12]`.
@@ -193,6 +197,8 @@ B0 versus B1 on the same workloads and model artifacts: see [the B1 guide](drift
 | `tests/test_retrieval_boundary.py` | No backend substitution, the exactness gate against the oracle, retrieval lifecycle |
 | `tests/test_psi_monitor.py` | B1 against the standalone `drift_psi` detector (reference, thresholds, per-batch PSI and alarms), label isolation, the disabled monitor never imported, B0 and B1 through the runner |
 | `tests/test_workload_*.py` | Generator differential tests against M2, readers and ingestion equivalence |
+| `tests/test_multiclass_gate.py` | Multi-class gate: macro-F1 and recall equal sklearn; the cluster bootstrap equals brute-force resampling; every decision route; determinism |
+| `tests/test_retraining.py` | M4 on the CESNET fixture: a refit with no released labels reproduces the artifact bitwise; day-boundary, alarm, random-matched and oracle policies; deployed models predict the following batches; label delay and validation isolation; rejected candidates leave predictions bitwise equal to B0; accepted candidates bump the version and restart the cooldown; `cooldown_after`; recalibration equals `drift_psi.calibrate` with the new model, with PSI thresholds fixed; budget rejection; determinism; B3 → B2r matching and final-purpose refusal through the runner |
 
 No test asserts a timing.
 

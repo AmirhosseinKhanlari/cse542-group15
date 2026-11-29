@@ -1,0 +1,17 @@
+# Baselines of the PSI-aggregation comparison (planned milestone): PSI disabled (B0) and sequential PSI (B1).
+schema_version: 1
+name: psi-aggregation-baselines
+family: psi_aggregation
+base: configs/bench/b0-category-100k.yaml
+arms: [B0, B1]
+set:
+  purpose: engineering
+  artifacts: {root: results/bench/artifacts-linux}
+  execution:
+    executor: container
+    python: ~/data/pipeline-ablation/env/linux-py312/bin/python
+    container: {image: python:3.12-slim-bookworm}
+axes:
+  workload.spec: [configs/workloads/cesnet-s0-10k.yaml, configs/workloads/cesnet-s0-100k.yaml]
+  run.repeat: [0]
+results: results/bench/psi-aggregation-planned

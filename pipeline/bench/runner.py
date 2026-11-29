@@ -167,11 +167,86 @@ def make_executor(cell, artifacts, results, override=None):
     raise ConfigError(f'executor {kind!r} cannot run phases here (aws: use --export-jobs)')
 
 
+# --------------------------------------------------------------------------------------------- M4 admission and matching
+
+def drift_admission(cell, calibration):
+    """Admission of an alarm-triggered retraining arm from the offline HOLD-null check of its calibration: the realized
+    false-alarm rate on HOLD-null windows must be <= factor x nominal alpha (proposed rule, as for retrieval in
+    architecture section 6.4). Enforced only for `purpose: final`; engineering runs record the verdict."""
+    if cell['components']['retraining'].get('trigger') != 'drift':
+        return rec.na('arm is not alarm-triggered')
+    check = (calibration or {}).get('holdout_null_check') or {}
+    if 'rate' not in check:
+        return {'passed': False, 'reason': 'no HOLD-null check available', 'enforced': cell['purpose'] == 'final'}
+    factor = cell['retraining']['admission']['holdout_null_max_factor']
+    limit = factor * cell['drift']['alpha']
+    return {'passed': check['rate'] <= limit, 'holdout_null_rate': check['rate'], 'limit': limit,
+            'cp_upper_95': check.get('cp_upper_95'), 'rule': f'HOLD-null rate <= {factor} x alpha',
+            'enforced': cell['purpose'] == 'final',
+            'status': 'proposed rule (configs/bench/preregistration.yaml, draft)'}
+
+
+def resolve_matched(cell, cells, results_root):
+    """B2r: the realized number of attempted updates of the matched arm (default B3) in the same matrix, with the same
+    axes. Returns (runtime dict, None) or (None, refusal reason)."""
+    retraining = cell['retraining']['random_matched']
+    if cell['components']['retraining'].get('trigger') != 'random_matched' or retraining.get('count') is not None:
+        return None, None
+    axes = json.dumps({k: v for k, v in cell.get('axes', {}).items() if k != 'arm'}, sort_keys=True)
+    sibling = [c for c in cells if c['arm'] == retraining['match_arm'] and
+               json.dumps({k: v for k, v in c.get('axes', {}).items() if k != 'arm'}, sort_keys=True) == axes]
+    if len(sibling) != 1:
+        return None, f"random_matched: no unique {retraining['match_arm']} cell with the same axes in this matrix"
+    path = Path(results_root) / sibling[0]['cell_id'] / rec.RUN_RECORD
+    if not path.exists():
+        return None, f"random_matched: matched cell {sibling[0]['cell_id']} has not run (list it before B2r)"
+    run = json.loads(path.read_text())
+    if not run['status']['verified']:
+        return None, f"random_matched: matched cell {sibling[0]['cell_id']} is not verified"
+    count = run['adaptation']['update_opportunities']['updates_attempted']
+    return {'random_matched': {'count': count, 'matched_from': {'cell_id': sibling[0]['cell_id'],
+                                                                'config_sha256': run['reproducibility']['config_sha256'],
+                                                                'arm': retraining['match_arm']}}}, None
+
+
 # --------------------------------------------------------------------------------------------- records
 
 def _p(phases, name):
     entry = phases.get(name) or {}
     return entry.get('result') if entry.get('ok') else None
+
+
+def _adaptation(cell, online, evaluation, calibration, na_b0):
+    """Adaptation fields for arms with retraining (M4)."""
+    if not online:
+        return rec.unavailable('online phase did not complete')
+    a = online['adaptation']
+    log = online['coordinator']['updates']
+    summary = a['summary']
+    released = [(e.get('costs') or {}).get('training_rows', {}).get('released', 0) for e in log]
+    return {'purpose': cell['purpose'], 'policy': {k: v for k, v in a.items() if k not in
+                                                   ('summary', 'published', 'recalibrations', 'throughput')},
+            'labels_released': (online['coordinator']['label_store'] or {}).get('rows'),
+            'labels_consumed': max(released, default=0),
+            'labels_consumed_note': 'released labels in the largest candidate training set (base TRAIN rows excluded); '
+                                    'B4u / B4 never train on the validation share',
+            'validation_labels_released': (online['coordinator']['label_store'] or {}).get('validation_rows'),
+            'model_versions': online['coordinator']['model_versions'], 'update_log': log,
+            'update_opportunities': summary, 'updates_accepted': summary['updates_deployed'],
+            'updates_rejected': summary['updates_rejected'],
+            'retraining_seconds': {k: summary[k] for k in ('materialize_seconds', 'fit_seconds', 'validation_seconds',
+                                                           'publish_seconds', 'swap_seconds', 'update_wall_seconds')},
+            'validation_seconds': summary['validation_seconds'] if cell['components']['validation']['enabled'] else na_b0,
+            'recalibrations': a.get('recalibrations') or na_b0, 'published_models': a['published'],
+            'throughput_during_retraining': a['throughput'],
+            'drift_admission': drift_admission(cell, calibration) if calibration else
+            rec.na('arm has no drift monitor'),
+            'drift_alarms': online['drift']['alarms']['any'] if online.get('drift') else na_b0,
+            'drift': online.get('drift') or na_b0,
+            'drift_evaluation': ((evaluation.get('drift') or na_b0) if evaluation else
+                                 rec.unavailable('evaluation did not complete')),
+            'quality': ((evaluation['quality'].get('adaptation') or rec.unavailable('no adaptive evaluation'))
+                        if evaluation else rec.unavailable('evaluation did not complete'))}
 
 
 def assemble(cell, phases, state, executor, error=None, workload_dir=None):
@@ -292,6 +367,16 @@ def assemble(cell, phases, state, executor, error=None, workload_dir=None):
                                        'not process memory'}
                        if online else rec.unavailable('online phase did not complete')),
             'retrieval': na_b0,
+            'retraining': (({k: online['adaptation']['summary'][k] for k in ('peak_update_rss_bytes',
+                                                                             'max_training_matrix_bytes')}
+                            | {'candidate_model_pickle_bytes_max': max(
+                                [((e.get('costs') or {}).get('candidate_model') or {}).get('pickle_bytes', 0)
+                                 for e in online['coordinator']['updates']], default=0),
+                               'definition': 'RSS sampled every 10 ms during updates (old and candidate models '
+                                             'coexist); the training matrix is base + released rows'})
+                           if online and online.get('adaptation') else
+                           (na_b0 if not cell['components']['retraining']['enabled']
+                            else rec.unavailable('online phase did not complete'))),
             'label_store': ((online['coordinator']['label_store'] or rec.na(f"arm {cell['arm']}: labels not enabled"))
                             if online else rec.unavailable('online phase did not complete')),
             'total_pipeline_peak_bytes': online_peak if online else rec.unavailable('online phase did not complete'),
@@ -301,7 +386,8 @@ def assemble(cell, phases, state, executor, error=None, workload_dir=None):
             'note': 'Linux (VmHWM, cgroup) values are authoritative; macOS records process RSS only',
         },
         'quality': evaluation['quality'] if evaluation else rec.unavailable('evaluation did not complete'),
-        'adaptation': {'labels_consumed': 0 if cell['arm'] in ('B0', 'B0L', 'B1') else rec.unavailable('not implemented'),
+        'adaptation': _adaptation(cell, online, evaluation, calibration, na_b0) if cell['components']['retraining']['enabled']
+        else {'labels_consumed': 0 if cell['arm'] in ('B0', 'B0L', 'B1') else rec.unavailable('not implemented'),
                        'labels_consumed_note': 'B0 and B0L consume no labels; the label plan exists in the workload for '
                                                'every arm (B0L releases it into the store, B0 never opens it)',
                        'labels_released': ((online['coordinator']['label_store'] or {}).get('rows',
@@ -391,6 +477,11 @@ def run_cell(cell, results_root, *, executor_override=None, config_path=None):
                     paths['model'] = result['result']['path']
                 if name == 'calibrate':
                     paths['monitor'] = result['result']['path']
+                    admission = drift_admission(cell, result['result'])
+                    if isinstance(admission, dict) and admission.get('enforced') and not admission['passed']:
+                        state, error = 'refused', (f"drift calibration not admitted for a final alarm-triggered run: "
+                                                   f"{admission.get('rule')} failed ({admission.get('holdout_null_rate')})")
+                        break
     except Exception as exc:                 # runner-level failure is recorded, never lost
         state, error = 'failed', repr(exc)
     record = assemble(cell, phases, state, executor, error, workload_dir)
@@ -449,6 +540,10 @@ def run_matrix(cells, results_root, *, retry_failed=False, executor_override=Non
             continue
         if action.startswith('retry'):
             _move_aside(results_root / cell['cell_id'])
+        runtime, refusal = resolve_matched(cell, cells, results_root)
+        if runtime or refusal:
+            cell = {**cell, 'runtime': runtime} if runtime else {
+                **cell, 'disposition': {'runnable': False, 'reasons': cell['disposition']['reasons'] + [refusal]}}
         started = time.perf_counter()
         record = run_cell(cell, results_root, executor_override=executor_override, config_path=config_path)
         outcome = f"{record['status']['state']}{' verified' if record['status']['verified'] else ''}"

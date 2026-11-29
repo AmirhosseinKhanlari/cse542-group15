@@ -47,13 +47,16 @@ def _online(cell):
     from pipeline.kernel import frozen
     return frozen.online(cell['paths']['workload'], cell['paths']['model'], Path(cell['paths']['work']), cell['run'],
                          source=cell['paths'].get('source'), components=cell['components'], labels_cfg=cell['labels'],
-                         monitor_dir=cell['paths'].get('monitor'), drift_cfg=cell['drift'])
+                         monitor_dir=cell['paths'].get('monitor'), drift_cfg=cell['drift'],
+                         retraining_cfg=cell.get('retraining'), validation_cfg=cell.get('validation'),
+                         runtime=cell.get('runtime'))
 
 
 def _evaluate(cell):
     from pipeline.kernel import frozen
     return frozen.evaluate(cell['paths']['workload'], Path(cell['paths']['work']), cell['paths']['model'],
-                           drift=cell['components']['drift']['enabled'])
+                           drift=cell['components']['drift']['enabled'],
+                           adaptive=cell['components']['retraining']['enabled'])
 
 
 PHASES = {'workload': _workload, 'train': _train, 'calibrate': _calibrate, 'online': _online, 'evaluate': _evaluate}

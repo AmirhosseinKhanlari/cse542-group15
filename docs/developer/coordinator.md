@@ -34,12 +34,12 @@ Invalid combinations are refused at construction (a policy without an updater, a
 | Slot | Contract | M2 implementations | Later |
 | --- | --- | --- | --- |
 | source | iterable of `Batch(t, segment, rows, row_uid, X)` with `len` | `WorkloadSource` (all four ingestion strategies), `ReplayPlanSource` | parallel map stage (M7) |
-| model | `predict(batch) -> Output`, `state()`, `version_info()`, `digest(output)` | `FrozenForest`, `StrategyModel` | retrainable multi-class model (M4) |
+| model | `predict(batch) -> Output`, `state()`, `version_info()`, `digest(output)` | `FrozenForest`, `StrategyModel`; **M4:** `RetrainableForest` | — |
 | sink | `write(batch, output)`, `close()` | `PredictionFiles` (bounded `.npy`), `MemorySink` | — |
 | labels | `LabelFlow(source, LabelStore)` | `WorkloadLabelSource`, `ReplayPlanLabelSource` | — |
-| monitor | `start(model)`, `observe(batch, output, coordinator)`, `model_changed(model)` | `DetectorMonitorAdapter` (existing Android detector); **M3:** `PsiMonitor` (B1, [guide](drift-monitor.md)) | recalibration after updates (M4) |
-| policy | `name`, `opportunity(t, signals)`, `done(t, performed)` | existing `ScheduledPolicy`, `AlarmPolicy` (unchanged) | random-matched and oracle-onset triggers (M4) |
-| updater | `update(UpdateContext) -> info` | `StrategyUpdater` (existing strategies) | CESNET full retrain and multi-class gate (M4) |
+| monitor | `start(model)`, `observe(batch, output, coordinator)`, `model_changed(model)` | `DetectorMonitorAdapter` (existing Android detector); **M3:** `PsiMonitor` (B1, [guide](drift-monitor.md)); **M4:** `AdaptivePsiMonitor` (uncertainty recalibration) | mergeable / parallel PSI (M5, [plan](../plans/psi-aggregation-integration.md)) |
+| policy | `name`, `opportunity(t, signals)`, `done(t, performed)` | existing `ScheduledPolicy`, `AlarmPolicy` (unchanged); **M4:** `BatchSetPolicy` (day boundary, random-matched, oracle onset), `CooldownAfterAttempt` wrapper | — |
+| updater | `update(UpdateContext) -> info` | `StrategyUpdater` (existing strategies); **M4:** `RefitUpdater` (full refit, optional multi-class gate; [guide](retraining.md)) | — |
 | retrieval | `RetrievalBackend` (open / query / close / describe) | none: boundary only ([integration](retrieval-integration.md)) | M6, after calibration |
 | history | `HistoricalReference` (base training data, REF rows; lazy) | arrays (Android), workload TRAIN | — |
 
@@ -84,6 +84,7 @@ In both, views materialize the requested rows at update time, as the existing ru
 | B0L | B0 + labels | Label collection into the store with no consumer. Measures the label-store cost; predictions must equal B0's |
 
 | B1 | B0 + monitor (passive PSI; M3) | Monitoring cost and drift record; predictions must equal B0's |
+| B2, B2r, B3, B4u, B4, B-orc | B0L + policy + updater + history (+ monitor, except B-orc) (M4) | Retraining arms ([guide](retraining.md)) |
 
 All other arms are registered and refused until their components exist.
 

@@ -19,7 +19,7 @@ from pipeline.workload.spec import canonical, sha256_json
 
 FAMILIES = REPO / 'configs' / 'bench' / 'families.yaml'
 PREREGISTRATION = REPO / 'configs' / 'bench' / 'preregistration.yaml'
-IMPLEMENTED_COMPONENTS = {'inference', 'labels', 'drift'}
+IMPLEMENTED_COMPONENTS = {'inference', 'labels', 'drift', 'retraining', 'validation'}
 SCHEMA_VERSION = 1
 
 DEFAULT_RUN = {
@@ -37,6 +37,24 @@ DEFAULT_RUN = {
                   'cpus': None,
                   'container': {'image': 'python:3.12-slim-bookworm', 'mounts': []}},
     'artifacts': {'root': 'results/bench/artifacts'},
+    # M4. `purpose: engineering` runs are correctness and cost checks with placeholder settings; `final` runs need a
+    # frozen pre-registration and, for alarm-triggered arms, an admitted drift calibration (architecture section 9).
+    'purpose': 'engineering',
+    'retraining': {'kind': 'full_refit',                    # incremental data collection + full refit (only kind)
+                   'cooldown_batches': 20,                  # placeholder (engineering): 2 x delay, see m4 settings doc
+                   'cooldown_after': 'deployed',            # existing semantics; 'attempt': a rejected fit also counts
+                   'schedule': {'interval_batches': None},  # None: day boundary (B2)
+                   'random_matched': {'match_arm': 'B3', 'count': None, 'seed': 0, 'min_gap': None},
+                   'oracle': {'lag_batches': 0},
+                   'selection': {'kind': 'base_plus_released', 'max_released_rows': None},
+                   'cache_base': False, 'keep_published': False,
+                   'recalibration_holdout_check': True,
+                   'admission': {'holdout_null_max_factor': 1.5}},   # proposed rule; enforced only for purpose final
+    'validation': {'criteria': {'min_validation_flows': 200, 'min_clusters': 10, 'min_macro_f1_gain': 0.01,
+                                'max_class_recall_loss': 0.05, 'min_class_support': 30, 'confidence': 0.9,
+                                'n_boot': 1000, 'seed': 0, 'cluster': 'origin_batch'}},
+    # Planned (mergeable PSI milestone): execution of a non-sequential drift.aggregation; ignored for sequential B1.
+    'psi_aggregation': {'workers': 1, 'executor': 'process', 'partition': 'rows'},
 }
 COMPONENT_DEFAULTS = {'inference': False, 'labels': False,
                       'drift': {'enabled': False, 'mode': 'none', 'knn': False},
@@ -45,7 +63,11 @@ COMPONENT_DEFAULTS = {'inference': False, 'labels': False,
                       'validation': {'enabled': False}}
 # Execution settings that do not change what is measured (machine-local paths) are excluded from the cell id.
 NON_IDENTITY = ('execution.python', 'execution.container.mounts', 'artifacts.root', 'description',
-                'model.artifact')            # an adopted artifact is identified by model.artifact_sha256
+                'model.artifact',            # an adopted artifact is identified by model.artifact_sha256
+                'runtime')                   # values resolved while running (B2r matched count), recorded separately
+# Sections of components an arm leaves disabled do not change what is measured: they are left out of the identity,
+# so adding them (M4) did not change the ids of existing B0 / B0L / B1 cells.
+DISABLED_SECTIONS = {'retraining': ('retraining', 'purpose'), 'validation': ('validation',)}
 
 
 class ConfigError(ValueError):
@@ -162,6 +184,27 @@ def resolve(config, reg=None, conditions=None):
         raise ConfigError('drift.calibration.windows must be an integer >= 20')
     if components['drift']['enabled'] and components['drift']['mode'] == 'active' and not components['retraining']['enabled']:
         raise ConfigError('an active drift monitor needs a retraining trigger; use mode passive (B1)')
+    r = cfg['retraining']
+    if r['kind'] != 'full_refit':
+        raise ConfigError('retraining.kind: only full_refit (incremental data collection + full refit) is implemented; '
+                          'incremental model training is not')
+    if r['cooldown_after'] not in ('deployed', 'attempt'):
+        raise ConfigError("retraining.cooldown_after must be 'deployed' or 'attempt'")
+    if not isinstance(r['cooldown_batches'], int) or r['cooldown_batches'] < 1:
+        raise ConfigError('retraining.cooldown_batches must be an integer >= 1')
+    if r['selection']['kind'] != 'base_plus_released':
+        raise ConfigError('retraining.selection.kind: only base_plus_released is implemented (retrieval-based '
+                          'selection is a rejected direction)')
+    agg = cfg['psi_aggregation']
+    if not isinstance(agg['workers'], int) or agg['workers'] < 1 or agg['executor'] not in ('inline', 'process', 'spark'):
+        raise ConfigError('psi_aggregation.workers must be an integer >= 1; executor inline, process or spark')
+    if cfg['purpose'] not in ('engineering', 'final'):
+        raise ConfigError("purpose must be 'engineering' or 'final'")
+    from pipeline.kernel.gate import MulticlassGateCriteria
+    try:
+        MulticlassGateCriteria.from_config(cfg['validation']['criteria'])
+    except (TypeError, ValueError) as exc:
+        raise ConfigError(f'validation.criteria: {exc}') from None
     if cfg['labels']['backend'] not in ('memory', 'disk'):
         raise ConfigError("labels.backend must be 'memory' or 'disk'")
     if not 0 < cfg['labels']['validation_fraction'] < 1:
@@ -192,6 +235,11 @@ def resolve(config, reg=None, conditions=None):
             refused.append(f'family {fam_name} requires component {req}')
     if cfg['execution']['executor'] == 'aws':
         refused.append('aws executor: export jobs only (no provisioning from this repository)')
+    if cfg['purpose'] == 'final' and components['retraining']['enabled']:
+        register = load_yaml(PREREGISTRATION) if Path(PREREGISTRATION).exists() else {}
+        if register.get('status') != 'frozen':
+            refused.append('purpose final: the pre-registration is not frozen (configs/bench/preregistration.yaml); '
+                           'final comparative runs wait for reviewed settings')
     cfg['disposition'] = {'runnable': not refused, 'reasons': refused}
     cfg['config_sha256'] = sha256_json(identity(cfg))
     cfg['cell_id'] = f"{arm_name}-{cfg['config_sha256'][:12]}"
@@ -204,6 +252,15 @@ def identity(cfg):
                                                                      'matrix')})
     for dotted in NON_IDENTITY:
         _drop(ident, dotted)
+    components = cfg.get('components') or {}
+    for component, sections in DISABLED_SECTIONS.items():
+        if not (components.get(component) or {}).get('enabled'):
+            for section in sections:
+                if component == 'retraining' and section == 'purpose' and cfg.get('purpose') != 'engineering':
+                    continue
+                ident.pop(section, None)
+    if (components.get('drift') or {}).get('aggregation', 'sequential') == 'sequential':
+        ident.pop('psi_aggregation', None)            # B1 (sequential) cell ids are unchanged by this section
     return ident
 
 

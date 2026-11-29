@@ -6,20 +6,27 @@ schema_version: 1
 status: draft
 frozen_on: null
 
+# M4 (2026-11-29): `proposed` fields hold recommendations for review (docs/plans/m4-experimental-settings.md). They are
+# NOT frozen values: every `value` stays null and the runner refuses `purpose: final` while status is draft.
 values:
-  label_budget_per_batch: {value: null, note: workload labels.per_batch; M1 workloads use placeholder 25}
-  label_delay_batches: {value: null, note: workload labels.delay_batches; M1 placeholder 10}
+  label_budget_per_batch: {value: null, proposed: '5% of STREAM flows (25 of 500; 10% of eligible)', note: workload labels.per_batch; M1 workloads use placeholder 25}
+  label_delay_batches: {value: null, proposed: '0.25 stream day, converted to batches per workload', note: workload labels.delay_batches; M1 placeholder 10}
   label_eligible_fraction: {value: null, note: STREAM eligible share; M1 placeholder 0.5}
   drift_alpha: {value: null, note: drift_psi.calibrate alpha (B1+)}
   drift_q_feat: {value: null, note: drift_psi.calibrate per-feature quantile (B1+)}
   drift_confidence: {value: null, note: uncertainty cut-off on the max class probability (B1+; M3 used the detector default 0.8)}
-  drift_calibration_windows: {value: null, note: 'null-window rule and count (M3 used 200 windows, one CAL day each, without replacement; the S1 HOLD-null check suggests this needs a decision)'}
+  drift_calibration_windows: {value: null, proposed: 'keep the M3 rule (one CAL day per window, without replacement) and enforce drift_admission; one pre-registered alternative evaluated on HOLD-null only', note: 'null-window rule and count (M3 used 200 windows, one CAL day each, without replacement; the S1 HOLD-null check suggests this needs a decision)'}
   drift_flag_rate: {value: null, note: 'binary flag rate is held neutral in M3 (alpha/3 unused); keep or re-split alpha'}
-  cooldown_batches: {value: null, note: AlarmPolicy cooldown (B3+)}
-  gate_min_macro_f1_gain: {value: null, note: multi-class gate (B4)}
-  gate_max_class_recall_loss: {value: null, note: multi-class gate (B4)}
+  cooldown_batches: {value: null, proposed: '2 x delay', note: AlarmPolicy cooldown (B3+)}
+  cooldown_after: {value: null, proposed: attempt, note: 'deployed (existing semantics) or attempt (a rejected fit also restarts the cooldown)'}
+  gate_min_macro_f1_gain: {value: null, proposed: '0.01, and cluster-bootstrap 90% lower bound > 0; check against the HOLD-sel minimum detectable gain first', note: multi-class gate (B4)}
+  gate_max_class_recall_loss: {value: null, proposed: '0.05 on classes with >= 30 validation flows', note: multi-class gate (B4)}
+  gate_evidence_minimum: {value: null, proposed: '200 validation flows, 10 clusters', note: multi-class gate precheck}
+  gate_bootstrap_cluster: {value: null, proposed: origin_batch, note: 'no client identity; none (flow-level) as sensitivity'}
+  drift_admission: {value: null, proposed: 'HOLD-null alarm rate <= 1.5 x alpha, checked at calibration and after every recalibration', note: 'enforced for alarm-triggered final runs (M4 runner)'}
+  random_matched: {value: null, proposed: "B3's realized attempted updates, uniform positions with gap >= cooldown, 3 seeds", note: B2r}
   evaluation_partitions: {value: null, note: role days, caps and the STREAM eligible / evaluation-only split}
-  classifier_budget: {value: null, note: model.max_model_bytes and capacity parameters chosen on HOLD-sel}
+  classifier_budget: {value: null, proposed: 'max_model_bytes 64 MiB per model version; process cap = lowest successful m4-memory-cap + 25%', note: model.max_model_bytes and capacity parameters chosen on HOLD-sel}
   quality_margins: {value: null, note: non-inferiority margins for selective-updating claims}
 
 # Conditions that admit conditional arms. Only `status: passed` (with evidence) admits them.

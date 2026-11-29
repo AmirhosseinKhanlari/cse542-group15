@@ -120,11 +120,13 @@ The anonymous peak is 138 MiB at every cap, so monitoring does not change the me
 - On S1, the monitor alarms in 64% of batches before onset, so the zero-batch "delay" after onset is not evidence of detection.
 - The S1 null check shows the uncertainty signal is miscalibrated across days for that model. Fixing it (for example a different calibration window rule, or day-stratified thresholds) is a pre-registration decision, not a tuning step.
 
-## How M4 will consume drift events
+## How M4 consumes drift events (implemented; [retraining guide](retraining.md))
 
 - **Policy input:** `AlarmPolicy.opportunity(t, signals)` already reads `signals['alarm']`.
 - **Active monitoring:** `drift.mode: active` with a retraining trigger (B3, B4, B4u, B5) attaches that policy and an updater to the coordinator. No coordinator change is needed; B1 is a monitor without a policy.
-- **After an effective update:** the coordinator calls `monitor.model_changed(model)`. M4 must implement recalibration (the uncertainty null depends on the model; PSI does not) or keep the fixed reference (decision 6). B1 raises there by design.
+- **After an effective update:** the coordinator calls `monitor.model_changed(model)`. M4's `AdaptivePsiMonitor` (`pipeline/kernel/recalibrate.py`) reruns `drift_psi.calibrate` with the new model on the same CAL windows. PSI thresholds are asserted unchanged (fixed reference, decision 6); only the uncertainty threshold moves. B1 itself still raises there by design.
+- **Admission:** alarm-triggered final runs require the HOLD-null check to pass (proposed: rate ≤ 1.5 × α). Engineering runs record the verdict.
+- **Mergeable / parallel PSI:** B1 stays the sequential baseline. The audit and integration plan are in [PSI aggregation](../plans/psi-aggregation-integration.md).
 - **Drift events:** `drift_events.jsonl` and `adaptation.drift.alarm_batches` hold the triggering batches and fired signals; `features_over` in each event lists the monitored features over T_f.
 
 ## Decisions for the team (not taken here)

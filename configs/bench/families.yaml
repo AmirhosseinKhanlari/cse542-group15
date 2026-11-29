@@ -15,19 +15,19 @@ arms:
   B1k:  {status: planned, conditional: retrieval_calibration, description: B1 + passive kNN familiarity,
          components: {inference: true, drift: {enabled: true, mode: passive, knn: true},
                       retrieval: {enabled: true, role: monitor}}}
-  B2:   {status: planned, description: scheduled full retrain (day boundary),
+  B2:   {status: implemented, description: scheduled full refit (day boundary; base + all released labels),
          components: {inference: true, drift: {enabled: true, mode: passive}, labels: true,
                       retraining: {enabled: true, trigger: schedule}}}
-  B2r:  {status: planned, description: random-timed retrain with B3's realized update count (timing control),
+  B2r:  {status: implemented, description: random-timed full refit with B3's realized update count and cooldown gap (timing control),
          components: {inference: true, drift: {enabled: true, mode: passive}, labels: true,
                       retraining: {enabled: true, trigger: random_matched}}}
-  B3:   {status: planned, description: PSI-triggered retrain with cooldown, no gate,
+  B3:   {status: implemented, description: PSI-triggered full refit with cooldown (existing AlarmPolicy), no gate,
          components: {inference: true, drift: {enabled: true, mode: active}, labels: true,
                       retraining: {enabled: true, trigger: drift}}}
-  B4u:  {status: planned, description: B3 trained without the gate's validation share (withheld-label control),
+  B4u:  {status: implemented, description: B3 trained without the gate's validation share (withheld-label control),
          components: {inference: true, drift: {enabled: true, mode: active}, labels: true,
                       retraining: {enabled: true, trigger: drift, withhold_validation: true}}}
-  B4:   {status: planned, description: PSI-triggered retrain behind the multi-class validation gate,
+  B4:   {status: implemented, description: PSI-triggered full refit behind the multi-class validation gate,
          components: {inference: true, drift: {enabled: true, mode: active}, labels: true,
                       retraining: {enabled: true, trigger: drift, withhold_validation: true},
                       validation: {enabled: true}}}
@@ -36,8 +36,14 @@ arms:
                       retrieval: {enabled: true, role: monitor},
                       retraining: {enabled: true, trigger: drift, withhold_validation: true},
                       validation: {enabled: true}}}
-  B-orc: {status: planned, description: retrain at the first opportunity after injected onset (upper bound; S1 only),
+  B-orc: {status: implemented, description: 'full refit once, when labels of the injected onset are first released (experimental upper-bound control, not deployable; S1 only)',
           components: {inference: true, labels: true, retraining: {enabled: true, trigger: oracle_onset}}}
+  # Mergeable / parallel PSI (separate milestone after M4; docs/plans/psi-aggregation-integration.md). The aggregation
+  # implementation is the arm (drift.aggregation); the worker count is a separate setting (psi_aggregation.workers).
+  B1m:  {status: planned, description: 'B1 with mergeable histogram PSI: int64 counts per row partition, summed before the detector smoothing and PSI (never averaged PSI); psi_aggregation.workers = 1, 2, 4',
+         components: {inference: true, drift: {enabled: true, mode: passive, aggregation: mergeable}}}
+  B1d:  {status: planned, description: B1 with distributed count aggregation across hosts (AWS experiment; export only),
+         components: {inference: true, drift: {enabled: true, mode: passive, aggregation: distributed}}}
   R0:   {status: planned, description: retrieval removed (functional control; pairs with B1k/B5),
          components: {inference: true, drift: {enabled: true, mode: passive}}}
   R1:   {status: planned, description: exact unindexed scan (same language and transport as R2-R4),
@@ -73,14 +79,17 @@ families:
     axes: [model.*, workload.*, run.*, execution.*, drift.*]
     controls: [same workload and model; matched false-alarm rate for B1 vs B1k]
   retraining_trigger:
-    status: planned
+    status: implemented
     question: does drift-triggered timing beat scheduled and random timing at equal update count and cost
-    arms: [B2, B2r, B3, B-orc]
-    controls: [B2r matched update count; same label plan; B-orc only on injected drift]
+    arms: [B0, B1, B2, B3, B2r, B-orc]
+    axes: [model.*, workload.*, run.*, execution.*, drift.*, retraining.*, labels.*, purpose]
+    controls: [B2r matched update count (list B3 before B2r); same label plan; B-orc only on injected drift;
+               alarm-triggered final runs need an admitted drift calibration]
   validation_gate:
-    status: planned
+    status: implemented
     question: does gating prevent harmful updates, net of the labels it withholds
-    arms: [B3, B4u, B4]
+    arms: [B0, B1, B3, B4u, B4]
+    axes: [model.*, workload.*, run.*, execution.*, drift.*, retraining.*, validation.*, labels.*, purpose]
     controls: [B4u is the comparison for B4 (not B3); margins pre-registered]
   retrieval_integration:
     status: planned
@@ -107,8 +116,9 @@ families:
   memory_budget:
     status: implemented
     question: model capacity and cgroup budget sensitivity (Linux container executor for budgets)
-    arms: [B0, B0L, B1]
-    axes: [model.params.*, model.n_estimators, model.max_model_bytes, execution.memory_budget_mib, labels.*, run.repeat]
+    arms: [B0, B0L, B1, B2, B3, B4]
+    axes: [model.params.*, model.n_estimators, model.max_model_bytes, execution.memory_budget_mib, labels.*, run.repeat,
+           retraining.*, run.max_batches]
     controls: [memory claims from Linux cgroup measurements only]
   drift_scenario:
     status: implemented
@@ -123,10 +133,19 @@ families:
     axes: [run.ingestion.*, workload.*, run.repeat]
     controls: [every strategy must reproduce the identical prediction trace; same workload, model and schedule;
                offline build cost reported next to online cost]
-  label_policy:
+  psi_aggregation:
     status: planned
+    question: does mergeable (and parallel) PSI aggregation reduce monitoring cost at identical PSI and alarms
+    arms: [B0, B1, B1m, B1d]
+    axes: [psi_aggregation.*, workload.*, run.*, execution.*]
+    controls: [identical reference, binning, smoothing, thresholds and alarm rule; bitwise-equal PSI and identical alarm
+               decisions required against B1; monitoring every batch (fixed frequency); batch size via workload specs;
+               fixed core budget; B0 is PSI disabled, B1 the sequential baseline]
+  label_policy:
+    status: implemented
     question: sensitivity of adaptation to label budget and delay
     arms: [B2, B3, B4]
+    axes: [workload.spec, workload.path, labels.*, retraining.*, run.*, execution.*, purpose]
     requires: [retraining]
     controls: [label plans are workload properties; budgets pre-registered]
 

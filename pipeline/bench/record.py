@@ -32,7 +32,12 @@ BOUNDARIES = {
     'P5_load': 'model load and stream reader setup in the online process; includes the preload of the '
                'materialized_memory and raw_memory ingestion strategies',
     'P6_warmup': 'first warmup_batches batches; processed and recorded, excluded from steady state',
-    'P7_online': 'steady-state replay: read + inference + prediction sink per batch (closed loop)',
+    'P3_calibrate': 'monitor calibration process (drift arms only): REF reference, CAL thresholds, HOLD-null check; offline',
+    'P7_online': 'steady-state replay: read + inference + prediction sink per batch (closed loop); with a monitor, '
+                 'label flow or retraining also their spans',
+    'P7_update': 'synchronous retraining inside P7 (M4): selection, materialization, candidate fit, budget check, '
+                 'validation, publication, swap and monitor recalibration; no flow is classified meanwhile '
+                 '(the update span and the batch-latency maximum)',
     'P9_evaluate': 'post-hoc evaluation process: label join and metrics; never part of online time',
 }
 

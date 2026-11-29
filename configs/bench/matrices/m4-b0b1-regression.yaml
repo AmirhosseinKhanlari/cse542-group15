@@ -1,0 +1,17 @@
+# M4 regression: B0 and B1 rerun after the M4 changes; outputs must equal the M3 cells byte for byte.
+schema_version: 1
+name: m4-b0b1-regression
+family: component_ablation
+base: configs/bench/b0-category-100k.yaml
+arms: [B0, B1]
+set:
+  purpose: engineering
+  artifacts: {root: results/bench/artifacts-linux}
+  execution:
+    executor: container
+    python: ~/data/pipeline-ablation/env/linux-py312/bin/python
+    container: {image: python:3.12-slim-bookworm}
+  model: {artifact: results/bench/artifacts-linux/models/dbc8e2337f17e22572f97d3a19d62c3c2ea739fd7c4d13a8e65fafd9a45b9102, artifact_sha256: 1573ab4d4ef42e61c20445953fb7ecd6df29952e67650c1ce774e6287ac29999}
+axes:
+  run.repeat: [9]
+results: results/bench/m4-b0b1-regression

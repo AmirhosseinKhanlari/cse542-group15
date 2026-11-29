@@ -86,8 +86,9 @@ class MemorySink:
 class WorkloadLabelSource:
     """Labels of a workload's label plan (`LabelOracle`), released with ReplayPlan semantics."""
 
-    def __init__(self, oracle, workload):
+    def __init__(self, oracle, workload, origin_groups=False):
         self.oracle = oracle
+        self.origin_groups = origin_groups          # M4: each label's origin batch as its group (gate clusters)
         batch = np.load(workload.path / 'stream' / 'label_plan_batch.npy')
         self.delay = oracle.plan.delay
         self._planned = {int(t): oracle.positions[batch == t] for t in np.unique(batch)}
@@ -97,7 +98,8 @@ class WorkloadLabelSource:
 
     def release(self, t):
         rows, uid, y = self.oracle.release(t)
-        return Release(t, t - self.delay, rows, uid, y)
+        groups = np.full(len(rows), t - self.delay, dtype=np.int64) if self.origin_groups else None
+        return Release(t, t - self.delay, rows, uid, y, groups)
 
 
 def hash_partition(seed, fraction):

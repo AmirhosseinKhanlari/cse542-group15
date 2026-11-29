@@ -1,0 +1,17 @@
+# M4 ENGINEERING run: gate arms on S0 100K (B4u is the comparison for B4). Placeholder gate criteria (registry defaults).
+schema_version: 1
+name: m4-gate-s0-100k
+family: validation_gate
+base: configs/bench/b0-category-100k.yaml
+arms: [B3, B4u, B4]
+set:
+  purpose: engineering
+  artifacts: {root: results/bench/artifacts-linux}
+  execution:
+    executor: container
+    python: ~/data/pipeline-ablation/env/linux-py312/bin/python
+    container: {image: python:3.12-slim-bookworm}
+  model: {artifact: results/bench/artifacts-linux/models/dbc8e2337f17e22572f97d3a19d62c3c2ea739fd7c4d13a8e65fafd9a45b9102, artifact_sha256: 1573ab4d4ef42e61c20445953fb7ecd6df29952e67650c1ce774e6287ac29999}
+axes:
+  run.repeat: [0]
+results: results/bench/m4-gate-s0-100k

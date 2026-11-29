@@ -286,5 +286,9 @@ class HistoricalReference:
             self._cache['reference'] = self._loader('reference')
         return self._cache['reference']
 
+    def release(self, kind):
+        """Drop a loaded array (bounded steady-state memory between updates; it is reloaded on the next call)."""
+        self._cache.pop(kind, None)
+
     def loaded(self):
         return sorted(self._cache)
