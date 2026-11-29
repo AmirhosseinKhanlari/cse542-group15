@@ -24,6 +24,7 @@ pub mod methods;
 pub mod npy;
 pub mod parity;
 pub mod partition;
+pub mod packed_stream;
 pub mod rrr;
 pub mod sha256;
 pub mod stream;

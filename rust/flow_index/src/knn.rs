@@ -682,6 +682,20 @@ impl KnnIndex {
         Ok(Self { scanner, labels, classes, scratch: Scratch::default(), selection_extra: None })
     }
 
+    /// Reopen the E-A1 streamed 4-bit packed-row layout. Labels remain separate metadata.
+    pub(crate) fn from_packed_parts(
+        counts: Vec<u32>, rows: usize, data: Vec<u64>, labels: Vec<u8>, classes: usize,
+        query_block: usize, ref_chunk: usize,
+    ) -> Result<Self> {
+        if classes == 0 || classes > 256 || labels.len() != rows
+            || labels.iter().any(|&label| label as usize >= classes)
+        {
+            return err("invalid labels or class count in streamed packed index");
+        }
+        let scanner = BoundedBruteForce::from_packed_parts(counts, rows, data, query_block, ref_chunk)?;
+        Ok(Self { scanner, labels: LabelStore::U8(labels), classes, scratch: Scratch::default(), selection_extra: None })
+    }
+
     /// Test hook for [`TopK::with_extra`] on every partition summary this index creates.
     #[doc(hidden)]
     pub fn set_selection_extra(&mut self, extra: Option<usize>) {
