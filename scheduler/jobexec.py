@@ -113,6 +113,7 @@ def cgroup_snapshot(cg):
             'memory_swap_current_bytes': _int(_read(cg / 'memory.swap.current')),
             'memory_swap_max': (_read(cg / 'memory.swap.max') or '').strip() or None,
             'memory_stat': _kv(_read(cg / 'memory.stat')), 'memory_events': _kv(_read(cg / 'memory.events')),
+            'memory_events_local': _kv(_read(cg / 'memory.events.local')),
             'memory_pressure': _pressure(_read(cg / 'memory.pressure')),
             'cpu_stat': _kv(_read(cg / 'cpu.stat')), 'cpu_max': (_read(cg / 'cpu.max') or '').strip() or None,
             'cpu_pressure': _pressure(_read(cg / 'cpu.pressure')),
@@ -256,7 +257,8 @@ def summarize(start, end, peak_rss):
                          'anon_bytes_at_end': stat.get('anon'), 'file_bytes_at_end': stat.get('file'),
                          'shmem_bytes_at_end': stat.get('shmem'), 'file_mapped_bytes_at_end': stat.get('file_mapped'),
                          'faults': _delta(cg0.get('memory_stat'), stat, ('pgfault', 'pgmajfault')),
-                         'events': cg1.get('memory_events'), 'pressure_at_end': cg1.get('memory_pressure'),
+                         'events': cg1.get('memory_events'), 'events_local': cg1.get('memory_events_local'),
+                         'pressure_at_end': cg1.get('memory_pressure'),
                          'pressure_stall_usec': _delta((cg0.get('memory_pressure') or {}).get('some'),
                                                        (cg1.get('memory_pressure') or {}).get('some'), ('total',))}
         out['cpu'] = {**(_delta(cg0.get('cpu_stat'), cg1.get('cpu_stat'),

@@ -318,6 +318,17 @@ class LimitsTest(TmpCase):
         self.assertEqual(out['termination'], 'exited')
         self.assertTrue(out['sampler_final'])
 
+    def test_nested_phase_oom_under_its_own_cap_is_not_a_job_oom(self):
+        f = limits.envelope_oom_kills
+        # retrieval R3: an arm's scope (MemoryMax below the slice) was killed; the slice's own limit never fired
+        self.assertEqual(f({'oom': 1, 'oom_kill': 1}, {'oom': 0, 'oom_kill': 0}, 'success'), (0, 1))
+        # the job slice's own MemoryMax fired (a process in the service or in an uncapped nested scope was killed)
+        self.assertEqual(f({'oom': 1, 'oom_kill': 1}, {'oom': 1, 'oom_kill': 0}, 'success'), (1, 0))
+        self.assertEqual(f({'oom': 2, 'oom_kill': 2}, {'oom': 1, 'oom_kill': 0}, 'success'), (2, 0))
+        self.assertEqual(f({}, {}, 'oom-kill'), (1, 0))                    # systemd: the job service itself
+        self.assertEqual(f({'oom_kill': 1}, None, 'success'), (1, 0))      # no memory.events.local: old behaviour
+        self.assertEqual(f({'oom_kill': 0}, {'oom': 0}, 'success'), (0, 0))
+
     def test_systemd_summary_parser(self):
         text = ('Running as unit: x.service; invocation ID: 1\nFinished with result: oom-kill\n'
                 'Main processes terminated with: code=killed/status=KILL\nService runtime: 29ms\n'

@@ -158,6 +158,26 @@ def _outcome(backend, limits, enforced, *, exit_code, signal_number, timed_out, 
             'peak_memory_source': peak_source, **extra}
 
 
+def envelope_oom_kills(events, events_local, result):
+    """(OOM kills charged to the job envelope, OOM kills of nested phases under their own lower caps).
+
+    The slice's ``memory.events`` is hierarchical: it also counts a process killed because a nested
+    ``systemd-run --scope --slice={slice} -p MemoryMax=...`` phase hit *its own* cap (what the retrieval R3 cells
+    measure: a recorded per-arm outcome, not a job failure). ``memory.events.local`` ``oom`` counts only OOM events
+    triggered by the slice's own ``MemoryMax``, so a job is ``oom`` iff its envelope limit fired (or systemd reports
+    the job service itself ``oom-kill``). Without ``memory.events.local`` (kernels before 5.2) every kill counts as
+    an envelope kill, as before."""
+    events = events or {}
+    kills = int(events.get('oom_kill', 0))
+    if result == 'oom-kill':
+        return max(kills, 1), 0
+    if events_local is None:
+        return kills, 0
+    if int(events_local.get('oom', 0)) > 0:
+        return max(kills, 1), 0
+    return 0, kills
+
+
 def run_systemd(argv, *, unit, cwd, env, log_path, sidecar_path, limits, python, stop_event=None):
     command = systemd_command(argv, unit=unit, cwd=cwd, env=env, log_path=log_path, sidecar_path=sidecar_path,
                               limits=limits, python=python)
@@ -184,7 +204,7 @@ def run_systemd(argv, *, unit, cwd, env, log_path, sidecar_path, limits, python,
     events = cg.get('memory_events') or {}
     job_summary = side.get('summary') or {}
     result = summary.get('result')
-    oom_kills = max(events.get('oom_kill', 0), 1 if result == 'oom-kill' else 0)
+    oom_kills, nested_oom_kills = envelope_oom_kills(events, cg.get('memory_events_local'), result)
     exit_code = side.get('exit_code') if side.get('final') else None
     signal_number = side.get('signal') if side.get('final') else None
     if exit_code is None and signal_number is None and summary.get('main_code') == 'exited':
@@ -206,7 +226,8 @@ def run_systemd(argv, *, unit, cwd, env, log_path, sidecar_path, limits, python,
                     'sampled process-tree RSS (wrapper did not finish)',
                     extra={'systemd': {**summary, 'returncode': proc.returncode,
                                        'command': command, 'stderr_tail': stderr[-2000:]},
-                           'memory_events': events, 'cpu': job_summary.get('cpu'), 'memory': job_summary.get('memory'),
+                           'memory_events': events, 'memory_events_local': cg.get('memory_events_local'),
+                           'nested_oom_kills': nested_oom_kills, 'cpu': job_summary.get('cpu'), 'memory': job_summary.get('memory'),
                            'io': job_summary.get('io'), 'host': job_summary.get('host'),
                            'ena_allowance_exceeded': job_summary.get('ena_allowance_exceeded'),
                            'clock': job_summary.get('clock'), 'cache_condition': job_summary.get('cache_condition'),

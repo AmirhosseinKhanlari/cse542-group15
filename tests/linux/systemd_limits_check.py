@@ -19,6 +19,13 @@ ALLOC = ('import time\nb=bytearray({mib}*2**20)\nfor i in range(0,len(b),4096): 
 CHILD_OOM = ('import subprocess,sys\nr=subprocess.run([sys.executable,"-c","b=bytearray(600*2**20)\\n'
              'for i in range(0,len(b),4096): b[i]=1"])\nprint("child", r.returncode)\n')
 
+# A phase under its own MemoryMax (64 MiB) inside a 512 MiB job slice allocates 160 MiB: the scope's cap kills it;
+# the job survives and reports the phase's exit status (what scalability.py records for an OOM arm).
+CAPPED_PHASE = ('import os,subprocess,sys\nr=subprocess.run(["systemd-run","--scope","--quiet","--collect",'
+                '"--slice="+os.environ["CSE542_RUNNER_SLICE"],"-p","MemoryMax=64M","-p","MemorySwapMax=0",'
+                'sys.executable,"-c","b=bytearray(160*2**20)\\nfor i in range(0,len(b),4096): b[i]=1"])\n'
+                'print("phase", r.returncode)\n')
+
 
 def run(out, name, code, **lim):
     return limits.run_limited([sys.executable, '-c', code], backend='systemd', unit=f'cse542-check-{name}',
@@ -73,6 +80,11 @@ def main():
     nested_oom = run(out, 'nestedoom', scope.format(mib=600), memory_mib=256)
     check('OOM inside a nested scope is classified oom', nested_oom['termination'] == 'oom',
           oom_kills=nested_oom['oom_kills'], events=nested_oom['memory_events'])
+    capped = run(out, 'nestedcap', CAPPED_PHASE, memory_mib=512)
+    check('a nested phase killed by its own lower cap (retrieval R3) is a recorded outcome, not a job oom',
+          capped['termination'] == 'exited' and capped['exit_code'] == 0 and capped['nested_oom_kills'] >= 1
+          and capped['oom_kills'] == 0, nested_oom_kills=capped['nested_oom_kills'],
+          events=capped['memory_events'], events_local=capped['memory_events_local'])
     escape = ('import os,subprocess\nsubprocess.Popen(["systemd-run","--scope","--quiet","--slice="+'
               'os.environ["CSE542_RUNNER_SLICE"],"sleep","600"],start_new_session=True,'
               'stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)\nimport time; time.sleep(1)\n')
