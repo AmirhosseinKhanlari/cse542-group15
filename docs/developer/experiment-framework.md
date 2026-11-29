@@ -157,12 +157,35 @@ Evidence: `experiments/pipeline-ablation/evidence/m1_20261128/` (the aggregate r
 | Ingestion | `materialized_memory` about 170K flows/s (preload 0.2 s). `raw_memory` about 175K flows/s (preload 4.1–6.8 s). `raw_stream` about 8K flows/s, with reads 93% of steady wall time. Feature materialization (pass B: record reads, projection, shard writes) is 34.5 s of the 61 s offline build; raw strategies still need the rest (selection, schedule, keys). The process peak is the same for all four (228–243 MiB); the cgroup peak of the raw strategies (about 1.5 GiB) is page cache of the HDF5 file |
 | Cross-platform | Workloads are bitwise identical on macOS and Linux. Forests trained from the same workload, seed and library versions are **not**: all 20 trees diverge after the first 488 nodes, and 8.3% of predictions differ. Train once and share the model artifact; produce quality results in one pinned environment |
 
+## M2 measurements
+
+Evidence: `experiments/pipeline-ablation/evidence/m2_20261129/` (equivalence reports, aggregate, overhead, memory-cap
+sweep, long-replay growth diagnostic). Linux container (Colima, aarch64), one thread, closed loop. The model is the
+M1 Linux-trained artifact adopted unchanged (`model.artifact`, SHA-256 `1573ab4d…`); the workload is the M1 S0 100K
+workload (unchanged generator). These are not EC2 numbers.
+
+| Result | Value |
+| --- | --- |
+| B0 on the coordinator vs M1 | 3/3 runs: prediction, max-probability and row-ID files byte-identical to the M1 run, per-batch event traces (batch, day, rows, phase, per-batch digest) identical (`equivalence_b0_vs_m1_100k.json`) |
+| Coordinator vs `run_strategy` | `tests/test_coordinator_differential.py`, every strategy and policy (see [coordinator](coordinator.md#correctness)) |
+| Overhead vs M1 (same session, 5 alternating fresh-process repeats each) | Throughput M2 / M1 = 0.993 (148.3K ± 1.2K vs 149.5K ± 10.2K flows/s); latency p50 3.17 vs 3.20 ms, p95 3.44 vs 3.53 ms; process peak 218.3 vs 219.1 MiB; predictions identical in all 10 runs (`overhead_m1_vs_m2_100k.json`). No measurable overhead |
+| B0L label store, 100K (1,850 labels released, 564 validation) | Memory backend 834 KB in RAM; disk backend (`chunk_rows: 256`) 113 KB in RAM, 748 KB on disk in 6 segments; identical available / training / validation digests; predictions identical to B0. Throughput 146–148K flows/s (memory) and 132–137K (disk) vs B0 151–152K |
+| B0L label store, 10K (160 labels) | Memory 72 KB; disk (`chunk_rows: 32`) 14 KB RAM + 66 KB on disk, 4 segments; digests equal |
+| Memory growth | Per-batch, not per-flow (100-flow batches: 1.6 KB/batch, 500-flow batches: 3.5 KB/batch over the 75 steady batches). A 30-pass replay (2,520 batches, one process) shows warm-up: +216 KiB over the first 5 passes, then +88 KiB over 2,100 batches, and 0 over the last 12 passes; the Python heap levels at ~270 KB (`memory_growth_30_passes*.json`). Linear retained state is the coordinator's compact per-batch arrays, 42 B/batch (~0.4 MB for the full 4.8M-flow XS stream at 500 flows/batch); predictions and events are on disk |
+| Earlier growth estimate | The M2 checkpoint's "10 KB per 1,000 flows" was measured over 75 batches with event dicts retained (~1.7 KB/batch, now removed) plus warm-up (~3.5 KB/batch, which stops). Its linear extrapolation (~50 MB at 4.8M flows) and my earlier 15 MB projection were both wrong |
+| Memory caps (online phase, hard cgroup limit, no swap) | 64 / 96 / 128 MiB: OOM-killed. 160 / 192 / 256 / 1024 MiB: complete, identical predictions, ~148–150K flows/s. RssAnon peak 138 MiB at every cap; file-backed RSS (mapped libraries, memory-mapped outputs, page cache) 90 MiB uncapped, 47 MiB at 192, 26 MiB at 160; `memory.max` reclaim events 0 / 390 / 701 / 960 at 1024 / 256 / 192 / 160 MiB, no OOM event (`memory_cap_sweep.json`) |
+| 228 MiB peak vs a 192 MiB cap | VmHWM counts file-backed pages that the kernel reclaims under the cap; the anonymous working set is 138 MiB, so the pipeline needs between 128 and 160 MiB. The cgroup peak (334 MiB uncapped) adds page cache of files read |
+
 ## Tests
 
 | File | Covers |
 | --- | --- |
 | `tests/test_bench_runner.py` | Registry rules and dependency errors; axis validation; an end-to-end matrix on a small deterministic HDF5 fixture (verified records, explicit markers, shared artifacts, identical traces across repeats, budget refusal recorded, resume skip, retry keeps attempts, planned-arm refusal); aggregation; path translation; `PhaseMeter` child-process memory |
 | `tests/test_kernel_model.py` | The model adapter against `BaselineClassifier` and sklearn (bitwise) |
+| `tests/test_coordinator_differential.py` | The coordinator against `run_strategy` (all strategies, scheduled and alarm policies, detector monitor) |
+| `tests/test_coordinator_cesnet.py` | B0 / B0L on the coordinator: reference-loop equality, no label access, backends, unretained events |
+| `tests/test_label_store.py` | Delay, leakage, partitions, consumption, disk spill boundaries, bounded pending buffer |
+| `tests/test_retrieval_boundary.py` | No backend substitution, the exactness gate against the oracle, retrieval lifecycle |
 | `tests/test_workload_*.py` | Generator differential tests against M2, readers and ingestion equivalence |
 
 No test asserts a timing.

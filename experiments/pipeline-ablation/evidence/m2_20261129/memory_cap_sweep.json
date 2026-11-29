@@ -1,0 +1,73 @@
+[
+ {
+  "budget_mib": 64,
+  "state": "failed",
+  "oom_killed": true
+ },
+ {
+  "budget_mib": 96,
+  "state": "failed",
+  "oom_killed": true
+ },
+ {
+  "budget_mib": 128,
+  "state": "failed",
+  "oom_killed": true
+ },
+ {
+  "budget_mib": 160,
+  "state": "complete",
+  "oom_killed": false,
+  "vmhwm_mib": 167.07421875,
+  "rss_anon_peak_mib": 138.28125,
+  "rss_file_peak_mib": 26.30859375,
+  "cgroup_peak_mib": 160.0,
+  "cgroup_memory_max": "167772160",
+  "memory_max_events": 960,
+  "oom_kill_events": 0,
+  "file_refaults_in_P7": 249,
+  "throughput": 148699.21024006326
+ },
+ {
+  "budget_mib": 192,
+  "state": "complete",
+  "oom_killed": false,
+  "vmhwm_mib": 185.60546875,
+  "rss_anon_peak_mib": 138.3203125,
+  "rss_file_peak_mib": 47.2890625,
+  "cgroup_peak_mib": 192.0,
+  "cgroup_memory_max": "201326592",
+  "memory_max_events": 701,
+  "oom_kill_events": 0,
+  "file_refaults_in_P7": 0,
+  "throughput": 147842.78453170927
+ },
+ {
+  "budget_mib": 256,
+  "state": "complete",
+  "oom_killed": false,
+  "vmhwm_mib": 226.5234375,
+  "rss_anon_peak_mib": 138.28515625,
+  "rss_file_peak_mib": 88.21875,
+  "cgroup_peak_mib": 256.0,
+  "cgroup_memory_max": "268435456",
+  "memory_max_events": 390,
+  "oom_kill_events": 0,
+  "file_refaults_in_P7": 0,
+  "throughput": 148556.94928972016
+ },
+ {
+  "budget_mib": 1024,
+  "state": "complete",
+  "oom_killed": false,
+  "vmhwm_mib": 228.36328125,
+  "rss_anon_peak_mib": 138.27734375,
+  "rss_file_peak_mib": 90.0234375,
+  "cgroup_peak_mib": 334.8984375,
+  "cgroup_memory_max": "1073741824",
+  "memory_max_events": 0,
+  "oom_kill_events": 0,
+  "file_refaults_in_P7": 0,
+  "throughput": 150422.23822767494
+ }
+]

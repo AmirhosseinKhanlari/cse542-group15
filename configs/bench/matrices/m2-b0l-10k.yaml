@@ -1,0 +1,18 @@
+# M2: B0L on the 10K natural-drift workload (Linux container; model trained in the container on this workload).
+schema_version: 1
+name: m2-b0l-10k
+family: frozen_baseline
+base: configs/bench/b0-category-100k.yaml
+arms: [B0L]
+set:
+  labels: {chunk_rows: 32}     # small enough to spill on this workload (default 8192 is configurable)
+  workload: {spec: configs/workloads/cesnet-s0-10k.yaml}
+  artifacts: {root: results/bench/artifacts-linux}
+  execution:
+    executor: container
+    python: ~/data/pipeline-ablation/env/linux-py312/bin/python
+    container: {image: python:3.12-slim-bookworm}
+axes:
+  labels.backend: [memory, disk]
+  run.repeat: [0, 1, 2]
+results: results/bench/m2-b0l-10k

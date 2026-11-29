@@ -1,0 +1,214 @@
+{
+ "reference": "results/bench/b0-ingestion-100k/B0-6b1a0fc5e5e4",
+ "reference_files_sha256": {
+  "predictions.npy": "8ef2e8c79d5f3ec4bfb19d482d3385df103c1a0a07c73d4809c42e92dd473028",
+  "max_probability.npy": "683ee52e96f00991b15285bdf86f5732885a4317cb5bd3a967250b3a7134898d",
+  "row_uid.npy": "14b0af69b5062e92608096ab4d5a58b6119e0746ae3b9516f1c9296ff2bc94ba"
+ },
+ "runs": [
+  {
+   "run": "results/bench/m2-b0-100k/B0-63b1d11fe15d",
+   "arm": "B0",
+   "axes": {
+    "arm": "B0",
+    "run.repeat": 0
+   },
+   "verified": true,
+   "files_equal": true,
+   "event_trace_equal": true,
+   "prediction_digest": "71221415125e65a0481a562afd64bf864c18613cc509542f0ac292da5a6fca80"
+  },
+  {
+   "run": "results/bench/m2-b0-100k/B0-d23b576f4a36",
+   "arm": "B0",
+   "axes": {
+    "arm": "B0",
+    "run.repeat": 2
+   },
+   "verified": true,
+   "files_equal": true,
+   "event_trace_equal": true,
+   "prediction_digest": "71221415125e65a0481a562afd64bf864c18613cc509542f0ac292da5a6fca80"
+  },
+  {
+   "run": "results/bench/m2-b0-100k/B0-f7bbd1f7412a",
+   "arm": "B0",
+   "axes": {
+    "arm": "B0",
+    "run.repeat": 1
+   },
+   "verified": true,
+   "files_equal": true,
+   "event_trace_equal": true,
+   "prediction_digest": "71221415125e65a0481a562afd64bf864c18613cc509542f0ac292da5a6fca80"
+  },
+  {
+   "run": "results/bench/m2-b0l-100k/B0L-0972f8961143",
+   "arm": "B0L",
+   "axes": {
+    "arm": "B0L",
+    "labels.backend": "disk",
+    "run.repeat": 1
+   },
+   "verified": true,
+   "files_equal": true,
+   "event_trace_equal": true,
+   "prediction_digest": "71221415125e65a0481a562afd64bf864c18613cc509542f0ac292da5a6fca80",
+   "label_store": {
+    "backend": "disk",
+    "rows": 1850,
+    "validation_rows": 564,
+    "segments": 6,
+    "disk_bytes": 747990,
+    "peak_memory_bytes": 112750,
+    "digests": {
+     "available": "a01696c9bf9fcd502542d669249ef53dc2ae65d21b498fbf2cbfcf0d7beaa088",
+     "training": "ff89d822aef9d4c55c6c78597ea607c367aab8a50046a978a25c53d700db0300",
+     "validation": "966446b07a379356b80cba0306ac0823a32dc416df2ff9289d50ebd3b037beff"
+    }
+   }
+  },
+  {
+   "run": "results/bench/m2-b0l-100k/B0L-319ce83d020e",
+   "arm": "B0L",
+   "axes": {
+    "arm": "B0L",
+    "labels.backend": "memory",
+    "run.repeat": 1
+   },
+   "verified": true,
+   "files_equal": true,
+   "event_trace_equal": true,
+   "prediction_digest": "71221415125e65a0481a562afd64bf864c18613cc509542f0ac292da5a6fca80",
+   "label_store": {
+    "backend": "memory",
+    "rows": 1850,
+    "validation_rows": 564,
+    "segments": 0,
+    "disk_bytes": 0,
+    "peak_memory_bytes": 834350,
+    "digests": {
+     "available": "a01696c9bf9fcd502542d669249ef53dc2ae65d21b498fbf2cbfcf0d7beaa088",
+     "training": "ff89d822aef9d4c55c6c78597ea607c367aab8a50046a978a25c53d700db0300",
+     "validation": "966446b07a379356b80cba0306ac0823a32dc416df2ff9289d50ebd3b037beff"
+    }
+   }
+  },
+  {
+   "run": "results/bench/m2-b0l-100k/B0L-6231d91e8176",
+   "arm": "B0L",
+   "axes": {
+    "arm": "B0L",
+    "labels.backend": "memory",
+    "run.repeat": 2
+   },
+   "verified": true,
+   "files_equal": true,
+   "event_trace_equal": true,
+   "prediction_digest": "71221415125e65a0481a562afd64bf864c18613cc509542f0ac292da5a6fca80",
+   "label_store": {
+    "backend": "memory",
+    "rows": 1850,
+    "validation_rows": 564,
+    "segments": 0,
+    "disk_bytes": 0,
+    "peak_memory_bytes": 834350,
+    "digests": {
+     "available": "a01696c9bf9fcd502542d669249ef53dc2ae65d21b498fbf2cbfcf0d7beaa088",
+     "training": "ff89d822aef9d4c55c6c78597ea607c367aab8a50046a978a25c53d700db0300",
+     "validation": "966446b07a379356b80cba0306ac0823a32dc416df2ff9289d50ebd3b037beff"
+    }
+   }
+  },
+  {
+   "run": "results/bench/m2-b0l-100k/B0L-6333355a2011",
+   "arm": "B0L",
+   "axes": {
+    "arm": "B0L",
+    "labels.backend": "disk",
+    "run.repeat": 2
+   },
+   "verified": true,
+   "files_equal": true,
+   "event_trace_equal": true,
+   "prediction_digest": "71221415125e65a0481a562afd64bf864c18613cc509542f0ac292da5a6fca80",
+   "label_store": {
+    "backend": "disk",
+    "rows": 1850,
+    "validation_rows": 564,
+    "segments": 6,
+    "disk_bytes": 747990,
+    "peak_memory_bytes": 112750,
+    "digests": {
+     "available": "a01696c9bf9fcd502542d669249ef53dc2ae65d21b498fbf2cbfcf0d7beaa088",
+     "training": "ff89d822aef9d4c55c6c78597ea607c367aab8a50046a978a25c53d700db0300",
+     "validation": "966446b07a379356b80cba0306ac0823a32dc416df2ff9289d50ebd3b037beff"
+    }
+   }
+  },
+  {
+   "run": "results/bench/m2-b0l-100k/B0L-86b7c2c9524b",
+   "arm": "B0L",
+   "axes": {
+    "arm": "B0L",
+    "labels.backend": "disk",
+    "run.repeat": 0
+   },
+   "verified": true,
+   "files_equal": true,
+   "event_trace_equal": true,
+   "prediction_digest": "71221415125e65a0481a562afd64bf864c18613cc509542f0ac292da5a6fca80",
+   "label_store": {
+    "backend": "disk",
+    "rows": 1850,
+    "validation_rows": 564,
+    "segments": 6,
+    "disk_bytes": 747990,
+    "peak_memory_bytes": 112750,
+    "digests": {
+     "available": "a01696c9bf9fcd502542d669249ef53dc2ae65d21b498fbf2cbfcf0d7beaa088",
+     "training": "ff89d822aef9d4c55c6c78597ea607c367aab8a50046a978a25c53d700db0300",
+     "validation": "966446b07a379356b80cba0306ac0823a32dc416df2ff9289d50ebd3b037beff"
+    }
+   }
+  },
+  {
+   "run": "results/bench/m2-b0l-100k/B0L-aeb87412f854",
+   "arm": "B0L",
+   "axes": {
+    "arm": "B0L",
+    "labels.backend": "memory",
+    "run.repeat": 0
+   },
+   "verified": true,
+   "files_equal": true,
+   "event_trace_equal": true,
+   "prediction_digest": "71221415125e65a0481a562afd64bf864c18613cc509542f0ac292da5a6fca80",
+   "label_store": {
+    "backend": "memory",
+    "rows": 1850,
+    "validation_rows": 564,
+    "segments": 0,
+    "disk_bytes": 0,
+    "peak_memory_bytes": 834350,
+    "digests": {
+     "available": "a01696c9bf9fcd502542d669249ef53dc2ae65d21b498fbf2cbfcf0d7beaa088",
+     "training": "ff89d822aef9d4c55c6c78597ea607c367aab8a50046a978a25c53d700db0300",
+     "validation": "966446b07a379356b80cba0306ac0823a32dc416df2ff9289d50ebd3b037beff"
+    }
+   }
+  }
+ ],
+ "all_equal": true,
+ "label_store_digest_groups": {
+  "{\"available\": \"a01696c9bf9fcd502542d669249ef53dc2ae65d21b498fbf2cbfcf0d7beaa088\", \"training\": \"ff89d822aef9d4c55c6c78597ea607c367aab8a50046a978a25c53d700db0300\", \"validation\": \"966446b07a379356b80cba0306ac0823a32dc416df2ff9289d50ebd3b037beff\"}": [
+   "disk",
+   "memory",
+   "memory",
+   "disk",
+   "disk",
+   "memory"
+  ]
+ },
+ "label_store_backends_equal": true
+}

@@ -22,9 +22,39 @@ import time
 
 import psutil
 
-from experiments.cesnet_tls22_memory import _cgroup_int, _cgroup_stat, _status_kib, environment
+from experiments.cesnet_tls22_memory import _cgroup, _cgroup_int, _cgroup_stat, _status_kib, environment
 from pipeline.provenance import code_version
 from pipeline.run_cache import library_versions
+
+
+def linux_rss():
+    """Current resident memory split (Linux /proc/self/status: VmRSS, RssAnon, RssFile, RssShmem, VmHWM), or the
+    psutil RSS elsewhere. Cheap enough to call once per batch."""
+    try:
+        out = {}
+        with open('/proc/self/status') as f:
+            for line in f:
+                key, _, rest = line.partition(':')
+                if key in ('VmRSS', 'RssAnon', 'RssFile', 'RssShmem', 'VmHWM'):
+                    out[key] = int(rest.split()[0]) * 1024
+        return out
+    except OSError:
+        return {'VmRSS': psutil.Process().memory_info().rss}
+
+
+def _cgroup_events():
+    text = _cgroup('memory.events')
+    return {k: int(v) for k, v in (line.split() for line in text.splitlines())} if text else None
+
+
+def _cgroup_counters():
+    """Reclaim and refault counters from memory.stat (None outside cgroup v2)."""
+    stat = _cgroup('memory.stat')
+    if not stat:
+        return None
+    keep = ('anon', 'file', 'file_mapped', 'workingset_refault_file', 'workingset_refault_anon', 'pgmajfault',
+            'pgscan', 'pgsteal', 'pgfault')
+    return {k: int(v) for k, v in (line.split() for line in stat.splitlines()) if k in keep}
 
 
 def _maxrss(who):
@@ -46,6 +76,7 @@ class PhaseMeter:
         self.name, self.interval, self.children = name, interval, children
         self.extra = {}
         self.samples = []
+        self.split_peak = {}
         self._stop = threading.Event()
         self.record = None
 
@@ -63,12 +94,17 @@ class PhaseMeter:
         proc = psutil.Process()
         while not self._stop.is_set():
             self.samples.append(self._rss(proc))
+            split = linux_rss()
+            for key in ('RssAnon', 'RssFile'):
+                if key in split:
+                    self.split_peak[key] = max(self.split_peak.get(key, 0), split[key])
             self._stop.wait(self.interval)
 
     def __enter__(self):
         self.baseline_rss = psutil.Process().memory_info().rss
         self.hwm_at_entry = _status_kib('VmHWM')
         self.cgroup_at_entry = _cgroup_int('memory.current')
+        self.events_at_entry, self.counters_at_entry = _cgroup_events(), _cgroup_counters()
         self.t0, self.c0 = time.perf_counter(), time.process_time()
         self.times0 = os.times()
         self._thread = threading.Thread(target=self._sample, daemon=True)
@@ -93,11 +129,18 @@ class PhaseMeter:
                     'final_bytes': psutil.Process().memory_info().rss,
                     'vmhwm_bytes': _status_kib('VmHWM'), 'vmhwm_at_entry_bytes': self.hwm_at_entry,
                     'ru_maxrss_self_bytes': _maxrss(resource.RUSAGE_SELF),
-                    'ru_maxrss_children_bytes': _maxrss(resource.RUSAGE_CHILDREN)},
+                    'ru_maxrss_children_bytes': _maxrss(resource.RUSAGE_CHILDREN),
+                    'sampled_peak_anon_bytes': self.split_peak.get('RssAnon'),
+                    'sampled_peak_file_bytes': self.split_peak.get('RssFile'),
+                    'split_note': 'Linux RssAnon / RssFile sampled peaks (file-backed pages, e.g. mapped libraries '
+                                  'and files, are reclaimable under a cgroup limit); None elsewhere'},
             'cgroup': {'memory_peak_bytes': _cgroup_int('memory.peak'),
                        'memory_current_at_entry_bytes': self.cgroup_at_entry,
                        'memory_current_at_exit_bytes': _cgroup_int('memory.current'),
                        'memory_stat_at_exit': _cgroup_stat(),
+                       'memory_max': (_cgroup('memory.max') or '').strip() or None,
+                       'events_at_entry': self.events_at_entry, 'events_at_exit': _cgroup_events(),
+                       'counters_at_entry': self.counters_at_entry, 'counters_at_exit': _cgroup_counters(),
                        'note': 'container-wide and monotone over the container life; None outside cgroup v2'},
             'cores_allotted': cores_allotted(), **self.extra,
         }

@@ -15,6 +15,11 @@ Supporting material for [the architecture](../../docs/plans/pipeline-ablation-ar
 | `evidence/m1_20261128/manifest_*.json`, `build_record_*.json` | Manifests and measured build cost of the S0 and S1 100K workloads |
 | `evidence/m1_20261128/aggregate_*` | `python -m pipeline.bench aggregate` output over the 26 M1 runs (matrices `b0-100k`, `b0-ingestion-100k`, `b0-memory-100k`) |
 
+| `evidence/m2_20261129/equivalence_*.json` | M2: coordinator runs versus the M1 run (byte-identical outputs and event traces) and B0L versus B0; label-store digests per backend (`experiments/m2_equivalence_check.py`) |
+| `evidence/m2_20261129/overhead_m1_vs_m2_100k.json` | M2: the f72cc59 online code versus the coordinator, alternating fresh processes (`experiments/coordinator_overhead.py`) |
+| `evidence/m2_20261129/memory_cap_sweep.json`, `memory_growth_*.json` | M2: online-phase cgroup caps 64–1024 MiB with anon/file split and reclaim counters; 30-pass growth diagnostic (`experiments/coordinator_memory_growth.py`) |
+| `evidence/m2_20261129/aggregate_*` | Aggregate over the M2 matrices (`m2-b0-100k`, `m2-b0l-100k`, `m2-b0-10k`, `m2-b0l-10k`, `m2-memory-cap`) |
+
 Reproduce the M1 runs (local executor on the host, container executor in a Linux VM; see the framework guide for the
 container environment):
 

@@ -283,6 +283,8 @@ def assemble(cell, phases, state, executor, error=None, workload_dir=None):
                                        'not process memory'}
                        if online else rec.unavailable('online phase did not complete')),
             'retrieval': na_b0,
+            'label_store': ((online['coordinator']['label_store'] or rec.na(f"arm {cell['arm']}: labels not enabled"))
+                            if online else rec.unavailable('online phase did not complete')),
             'total_pipeline_peak_bytes': online_peak if online else rec.unavailable('online phase did not complete'),
             'total_pipeline_peak_definition': 'peak RSS of the online pipeline process (load + warm-up + replay): '
                                               'wait4 ru_maxrss (local) or the process VmHWM (container); '
@@ -290,8 +292,13 @@ def assemble(cell, phases, state, executor, error=None, workload_dir=None):
             'note': 'Linux (VmHWM, cgroup) values are authoritative; macOS records process RSS only',
         },
         'quality': evaluation['quality'] if evaluation else rec.unavailable('evaluation did not complete'),
-        'adaptation': {'labels_consumed': 0 if cell['arm'] == 'B0' else rec.unavailable('not implemented'),
-                       'labels_consumed_note': 'B0 consumes no labels; the label plan exists in the workload for every arm',
+        'adaptation': {'labels_consumed': 0 if cell['arm'] in ('B0', 'B0L') else rec.unavailable('not implemented'),
+                       'labels_consumed_note': 'B0 and B0L consume no labels; the label plan exists in the workload for '
+                                               'every arm (B0L releases it into the store, B0 never opens it)',
+                       'labels_released': ((online['coordinator']['label_store'] or {}).get('rows',
+                                            rec.na('labels not enabled')) if online else rec.unavailable('no online')),
+                       'model_versions': online['coordinator']['model_versions'] if online else rec.unavailable('no online'),
+                       'update_log': online['coordinator']['updates'] if online else rec.unavailable('no online'),
                        'drift_alarms': na_b0, 'update_opportunities': na_b0, 'updates_accepted': na_b0,
                        'updates_rejected': na_b0, 'retraining_seconds': na_b0, 'validation_seconds': na_b0},
         'retrieval': na_b0,

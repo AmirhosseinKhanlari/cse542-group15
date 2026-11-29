@@ -1,0 +1,324 @@
+{
+ "passes": [
+  {
+   "pass": 0,
+   "batches_so_far": 84,
+   "VmHWM": 228446208,
+   "VmRSS": 228446208,
+   "RssAnon": 140537856,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 1,
+   "batches_so_far": 168,
+   "VmHWM": 228503552,
+   "VmRSS": 228503552,
+   "RssAnon": 140595200,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 2,
+   "batches_so_far": 252,
+   "VmHWM": 228524032,
+   "VmRSS": 228524032,
+   "RssAnon": 140615680,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 3,
+   "batches_so_far": 336,
+   "VmHWM": 228552704,
+   "VmRSS": 228552704,
+   "RssAnon": 140644352,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 4,
+   "batches_so_far": 420,
+   "VmHWM": 228622336,
+   "VmRSS": 228622336,
+   "RssAnon": 140713984,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 5,
+   "batches_so_far": 504,
+   "VmHWM": 228663296,
+   "VmRSS": 228663296,
+   "RssAnon": 140754944,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 6,
+   "batches_so_far": 588,
+   "VmHWM": 228667392,
+   "VmRSS": 228667392,
+   "RssAnon": 140759040,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 7,
+   "batches_so_far": 672,
+   "VmHWM": 228667392,
+   "VmRSS": 228667392,
+   "RssAnon": 140759040,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 8,
+   "batches_so_far": 756,
+   "VmHWM": 228667392,
+   "VmRSS": 228667392,
+   "RssAnon": 140759040,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 9,
+   "batches_so_far": 840,
+   "VmHWM": 228667392,
+   "VmRSS": 228667392,
+   "RssAnon": 140759040,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 10,
+   "batches_so_far": 924,
+   "VmHWM": 228667392,
+   "VmRSS": 228667392,
+   "RssAnon": 140759040,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 11,
+   "batches_so_far": 1008,
+   "VmHWM": 228671488,
+   "VmRSS": 228671488,
+   "RssAnon": 140763136,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 12,
+   "batches_so_far": 1092,
+   "VmHWM": 228683776,
+   "VmRSS": 228683776,
+   "RssAnon": 140775424,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 13,
+   "batches_so_far": 1176,
+   "VmHWM": 228683776,
+   "VmRSS": 228683776,
+   "RssAnon": 140775424,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 14,
+   "batches_so_far": 1260,
+   "VmHWM": 228683776,
+   "VmRSS": 228683776,
+   "RssAnon": 140775424,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 15,
+   "batches_so_far": 1344,
+   "VmHWM": 228732928,
+   "VmRSS": 228732928,
+   "RssAnon": 140824576,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 16,
+   "batches_so_far": 1428,
+   "VmHWM": 228737024,
+   "VmRSS": 228737024,
+   "RssAnon": 140828672,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 17,
+   "batches_so_far": 1512,
+   "VmHWM": 228737024,
+   "VmRSS": 228737024,
+   "RssAnon": 140828672,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 18,
+   "batches_so_far": 1596,
+   "VmHWM": 228753408,
+   "VmRSS": 228753408,
+   "RssAnon": 140845056,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 19,
+   "batches_so_far": 1680,
+   "VmHWM": 228753408,
+   "VmRSS": 228753408,
+   "RssAnon": 140845056,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 20,
+   "batches_so_far": 1764,
+   "VmHWM": 228753408,
+   "VmRSS": 228753408,
+   "RssAnon": 140845056,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 21,
+   "batches_so_far": 1848,
+   "VmHWM": 228753408,
+   "VmRSS": 228753408,
+   "RssAnon": 140845056,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 22,
+   "batches_so_far": 1932,
+   "VmHWM": 228753408,
+   "VmRSS": 228753408,
+   "RssAnon": 140845056,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 23,
+   "batches_so_far": 2016,
+   "VmHWM": 228753408,
+   "VmRSS": 228753408,
+   "RssAnon": 140845056,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 24,
+   "batches_so_far": 2100,
+   "VmHWM": 228753408,
+   "VmRSS": 228753408,
+   "RssAnon": 140845056,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 25,
+   "batches_so_far": 2184,
+   "VmHWM": 228753408,
+   "VmRSS": 228753408,
+   "RssAnon": 140845056,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 26,
+   "batches_so_far": 2268,
+   "VmHWM": 228753408,
+   "VmRSS": 228753408,
+   "RssAnon": 140845056,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 27,
+   "batches_so_far": 2352,
+   "VmHWM": 228753408,
+   "VmRSS": 228753408,
+   "RssAnon": 140845056,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 28,
+   "batches_so_far": 2436,
+   "VmHWM": 228753408,
+   "VmRSS": 228753408,
+   "RssAnon": 140845056,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  },
+  {
+   "pass": 29,
+   "batches_so_far": 2520,
+   "VmHWM": 228753408,
+   "VmRSS": 228753408,
+   "RssAnon": 140845056,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": null
+  }
+ ],
+ "batches_per_pass": 84,
+ "summary": {
+  "anon_first_pass": 140537856,
+  "anon_last_pass": 140845056,
+  "growth_per_pass_first_5": [
+   57344,
+   20480,
+   28672,
+   69632,
+   40960
+  ],
+  "growth_per_pass_last_5": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "growth_per_batch_after_pass_5": 44.698412698412696
+ }
+}

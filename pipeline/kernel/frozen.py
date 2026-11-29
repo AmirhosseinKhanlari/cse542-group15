@@ -1,22 +1,19 @@
-"""B0: frozen-model inference over a workload, as three separately measured phases.
+"""B0 / B0L: frozen-model inference over a workload, as separately measured phases.
 
-- `train` (offline, P2): fit a capacity-bounded `MulticlassForest` on TRAIN hash ranks < train_rows; refuse it if it
-  exceeds the model budget; save it as an immutable, hash-named artifact shared by every arm that uses this model.
-- `online` (P5 load, P6 warm-up, P7 steady state): replay the STREAM with `StreamReader` (features only), predict,
-  stream predictions to disk. No label is opened.
+- `train` (offline, P2): `pipeline.kernel.training` (moved there in M2): fit a capacity-bounded `MulticlassForest`, or
+  adopt an existing artifact; refuse a model over the budget.
+- `online` (P5 load, P6 warm-up, P7 steady state): the shared coordinator (`pipeline.kernel.coordinator`) replays the
+  STREAM with features only. B0 enables no other component. B0L adds the label flow (delayed release into a label
+  store that nothing consumes) to measure its cost; predictions must be identical to B0.
 - `evaluate` (P9, post-hoc): join predictions with STREAM labels; metrics on evaluation-only rows (primary), all
   rows and per day; closed-set known/novel breakdown; an in-week reference on HOLD-sel.
 
-Task definition for injected unseen-app drift (docs/plans/pipeline-ablation-architecture.md section 6.7): B0 is
-**closed-set classification** over the classes present in TRAIN. Flows of novel classes are always errors for a
-frozen model; they are counted separately and excluded from the known-class metrics. Novel-class detection and
-class-incremental retraining are separate tasks for later arms.
+Task definition for injected unseen-app drift (architecture section 0.3): B0 is **closed-set classification** over the
+classes present in TRAIN. Flows of novel classes are always errors for a frozen model; they are counted separately and
+excluded from the known-class metrics. Novel-class detection and class-incremental retraining are separate tasks.
 """
-import hashlib
 import json
-import os
 import shutil
-import tempfile
 import time
 from pathlib import Path
 
@@ -25,76 +22,14 @@ import pandas as pd
 
 from pipeline.bench.measure import PhaseMeter, cores_allotted
 from pipeline.bench.record import na, unavailable
-from pipeline.kernel.model import MulticlassForest
-from pipeline.provenance import file_sha256
+from pipeline.kernel.adapters import FrozenForest, PredictionFiles, WorkloadLabelSource, WorkloadSource, hash_partition
+from pipeline.kernel.coordinator import Coordinator
+from pipeline.kernel.labels import LabelFlow, LabelStore
 from pipeline.workload.ingest import open_stream
-from pipeline.workload.reader import EvaluationLabels, Workload
-from pipeline.workload.spec import sha256_json
+from pipeline.workload.reader import EvaluationLabels, LabelOracle, Workload
 
-MODEL_FILE, MODEL_RECORD = 'model.joblib', 'model.json'
-MODEL_CODE = ('pipeline/kernel/model.py', 'pipeline/kernel/frozen.py', 'pipeline/classifier.py',
-              'pipeline/update_strategies.py')
-
-
-def model_key(workload, model_cfg):
-    """Identity of a trained model: workload content, schema, model settings and the model code."""
-    from pipeline.provenance import REPO
-    code = {name: file_sha256(REPO / name) for name in MODEL_CODE}
-    settings = {k: model_cfg[k] for k in ('task', 'feature_set', 'train_rows', 'seed', 'n_estimators', 'params')}
-    return sha256_json({'content_id': workload.manifest['content_id'], 'schema_id': workload.schema_id,
-                        'model': settings, 'code': code})
-
-
-def train(workload_path, model_cfg, artifacts_root):
-    """Returns the model record; reuses an existing artifact with the same key."""
-    w = Workload(workload_path)
-    key = model_key(w, model_cfg)
-    final = Path(artifacts_root) / 'models' / key
-    if (final / MODEL_RECORD).exists():
-        record = json.loads((final / MODEL_RECORD).read_text())
-        if file_sha256(final / MODEL_FILE) != record['sha256']:
-            raise ValueError(f'model artifact {final} is corrupt')
-        budget = model_cfg.get('max_model_bytes')         # the budget is a property of the run, not of the artifact
-        if budget is not None and record['memory']['pickle_bytes'] > budget:
-            from pipeline.kernel.model import ModelBudgetError
-            raise ModelBudgetError(f"model is {record['memory']['pickle_bytes']} bytes, budget {budget}")
-        return {**record, 'reused': True, 'path': str(final)}
-    columns = w.feature_columns(model_cfg['feature_set'])
-    classes = w.label_space(model_cfg['task'])
-    with PhaseMeter('P2_train') as phase:
-        t = time.perf_counter()
-        _, X, y = w.offline_role('TRAIN', columns, model_cfg['task'], max_rank=model_cfg['train_rows'])
-        read_seconds = time.perf_counter() - t
-        model = MulticlassForest(classes, random_state=model_cfg['seed'], n_estimators=model_cfg['n_estimators'],
-                                 n_jobs=model_cfg.get('n_jobs', 1), **model_cfg['params'])
-        model.fit_frame(pd.DataFrame(X, columns=columns), y)
-        fit_rows = len(y)
-        del X, y
-        memory = model.check_budget(model_cfg.get('max_model_bytes'))
-    final.parent.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix=f'.{key}.partial-', dir=final.parent))
-    model.save(work / MODEL_FILE)
-    record = {'record_kind': 'model', 'schema_version': 1, 'model_key': key, 'sha256': file_sha256(work / MODEL_FILE),
-              'workload_id': w.workload_id, 'content_id': w.manifest['content_id'], 'schema_id': w.schema_id,
-              'settings': model_cfg, 'train_rows': fit_rows, 'trained_classes': list(model.trained_classes),
-              'memory': memory, 'read_seconds': read_seconds, 'fit_seconds': model.training_seconds,
-              'phase': phase.record}
-    (work / MODEL_RECORD).write_text(json.dumps(record, indent=1, allow_nan=False) + '\n')
-    os.chmod(work, 0o755)
-    if final.exists():                       # another run finished it first: keep theirs, drop ours
-        shutil.rmtree(work)
-        return train(workload_path, model_cfg, artifacts_root)
-    os.rename(work, final)
-    return {**record, 'reused': False, 'path': str(final)}
-
-
-def _load_model(model_dir, workload):
-    record = json.loads((Path(model_dir) / MODEL_RECORD).read_text())
-    if file_sha256(Path(model_dir) / MODEL_FILE) != record['sha256']:
-        raise ValueError('model artifact hash mismatch')
-    if record['schema_id'] != workload.schema_id or record['content_id'] != workload.manifest['content_id']:
-        raise ValueError('model was trained on a different workload or feature schema')
-    return MulticlassForest.load(Path(model_dir) / MODEL_FILE), record
+# Training and artifact adoption moved to pipeline/kernel/training.py in M2 (unchanged behaviour).
+from pipeline.kernel.training import MODEL_FILE, MODEL_RECORD, adopt, load as _load_model, model_key, train  # noqa
 
 
 def _percentiles(values_ms, min_for_p99=1000):
@@ -107,10 +42,17 @@ def _percentiles(values_ms, min_for_p99=1000):
             'max': float(a.max()), 'mean': float(a.mean()), 'batches': int(len(a))}
 
 
-def online(workload_path, model_dir, out_dir, run_cfg, source=None):
-    """Replay the STREAM with the frozen model. Writes predictions.npy, max_probability.npy, row_uid.npy and
-    events.jsonl into out_dir. Returns the online record. `run_cfg['ingestion']['strategy']` selects how features
-    are obtained (pipeline.workload.ingest); `source` is the raw source for the raw_* strategies."""
+def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=None, labels_cfg=None):
+    """Replay the STREAM with the frozen model on the shared coordinator. Writes predictions.npy,
+    max_probability.npy, row_uid.npy and events.jsonl into out_dir; returns the online record.
+
+    `run_cfg['ingestion']['strategy']` selects how features are obtained (pipeline.workload.ingest); `source` is the
+    raw source for the raw_* strategies. With `components['labels']` (arm B0L) the label flow runs as well: planned
+    labels are released into a `LabelStore` that nothing consumes, which measures its cost and must not change any
+    prediction. Disabled components are never constructed.
+    """
+    components = components or {}
+    labels_cfg = labels_cfg or {}
     out_dir = Path(out_dir)
     t = time.perf_counter()
     w = Workload(workload_path)                          # verifies every file hash (correctness, not online)
@@ -119,57 +61,44 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None):
         model, record = _load_model(model_dir, w)
         columns = w.feature_columns(record['settings']['feature_set'])
         strategy = (run_cfg.get('ingestion') or {}).get('strategy', 'materialized_stream')
-        reader = open_stream(w, columns, strategy, source=source, max_batches=run_cfg.get('max_batches'))
-    batches = len(reader)
-    rows = int(w.schedule[:batches, 3].sum())
-    preds = np.lib.format.open_memmap(out_dir / 'predictions.npy', mode='w+', dtype=np.int16, shape=(rows,))
-    maxp = np.lib.format.open_memmap(out_dir / 'max_probability.npy', mode='w+', dtype=np.float32, shape=(rows,))
-    uids = np.lib.format.open_memmap(out_dir / 'row_uid.npy', mode='w+', dtype=np.uint32, shape=(rows,))
+        stream = open_stream(w, columns, strategy, source=source, max_batches=run_cfg.get('max_batches'))
+        batches = len(stream)
+        rows = int(w.schedule[:batches, 3].sum())
+        flow = None
+        if components.get('labels'):
+            store_dir = out_dir / 'label_store' if labels_cfg.get('backend') == 'disk' else None
+            store = LabelStore(w.spec['labels']['delay_batches'],
+                               partition=hash_partition(w.spec['labels']['seed'], labels_cfg.get('validation_fraction', 0.3)),
+                               backend=labels_cfg.get('backend', 'memory'), directory=store_dir,
+                               chunk_rows=labels_cfg.get('chunk_rows', 8192))
+            flow = LabelFlow(WorkloadLabelSource(LabelOracle(w, record['settings']['task']), w), store)
+        coordinator = Coordinator(WorkloadSource(stream), FrozenForest(model, record, columns),
+                                  sink=PredictionFiles(out_dir, rows), labels=flow, events=out_dir / 'events.jsonl',
+                                  batch_memory=run_cfg.get('batch_memory', True), retain_events=False)
     warmup = min(run_cfg.get('warmup_batches', 0), batches)
-    spans = {'P6_warmup': {'read': 0.0, 'infer': 0.0, 'sink': 0.0}, 'P7_online': {'read': 0.0, 'infer': 0.0, 'sink': 0.0}}
-    latency_ms, phases = [], {}
-    digest = hashlib.sha256()
-    iterator = iter(reader)
-    with (out_dir / 'events.jsonl').open('x') as events:
-        for name, count in (('P6_warmup', warmup), ('P7_online', batches - warmup)):
-            with PhaseMeter(name) as meter:
-                flows = 0
-                for _ in range(count):
-                    t0 = time.perf_counter()
-                    batch = next(iterator)
-                    t1 = time.perf_counter()
-                    pred, prob = model.predict_global(pd.DataFrame(batch.X, columns=columns))
-                    t2 = time.perf_counter()
-                    end = batch.offset + len(pred)
-                    preds[batch.offset:end], maxp[batch.offset:end], uids[batch.offset:end] = pred, prob, batch.row_uid
-                    batch_digest = hashlib.sha256(pred.astype('<i2').tobytes()).hexdigest()
-                    digest.update(bytes.fromhex(batch_digest))
-                    events.write(json.dumps({'t': batch.t, 'day': batch.day, 'rows': len(pred), 'phase': name,
-                                             'prediction_sha256': batch_digest,
-                                             'seconds': {'read': t1 - t0, 'infer': t2 - t1}}) + '\n')
-                    t3 = time.perf_counter()
-                    spans[name]['read'] += t1 - t0
-                    spans[name]['infer'] += t2 - t1
-                    spans[name]['sink'] += t3 - t2
-                    flows += len(pred)
-                    if name == 'P7_online':
-                        latency_ms.append((t3 - t0) * 1000)
-                meter.extra.update(flows=flows, batches=count)
-            phases[name] = meter.record
-    for a in (preds, maxp, uids):
-        a.flush()
-    if hasattr(reader, 'close'):
-        reader.close()
-    read_seconds = spans['P6_warmup']['read'] + spans['P7_online']['read']
-    steady = phases['P7_online']
+    result = coordinator.run(segments=[('P6_warmup', warmup), ('P7_online', batches - warmup)])
+    if hasattr(stream, 'close'):
+        stream.close()
+    phases = result['phases']
+    steady, spans = phases['P7_online'], result['spans']
     wall = steady['wall_seconds']
-    critical = spans['P7_online']
-    critical['other'] = max(0.0, wall - sum(critical.values()))
+    critical = {k: spans['P7_online'][k] for k in ('read', 'infer', 'sink', 'labels')}
+    critical['other'] = max(0.0, wall - sum(spans['P7_online'].values()))
+    read_seconds = spans['P6_warmup']['read'] + spans['P7_online']['read']
+    latency_ms = [v * 1000 for v in result['batch_seconds'][warmup:]]
+    store_stats = None
+    if flow is not None:
+        store_stats = {**flow.store.stats(), 'digests': flow.store.digests(), 'pending_max_batches': flow.max_pending,
+                       'pending_bytes_at_end': flow.pending_bytes(),
+                       'validation_fraction': labels_cfg.get('validation_fraction', 0.3)}
+        flow.store.close()
+        if labels_cfg.get('backend') == 'disk':
+            shutil.rmtree(out_dir / 'label_store', ignore_errors=True)       # derived; its size is recorded
     return {
         'phases': {'P5_load': load.record, **phases},
         'verify_seconds': verify_seconds,
         'model': {'model_key': record['model_key'], 'sha256': record['sha256']},
-        'trace': {'prediction_digest': digest.hexdigest(), 'batches': batches, 'rows': rows},
+        'trace': {'prediction_digest': result['prediction_digest'], 'batches': batches, 'rows': rows},
         'online': {
             'flows': int(steady['flows']), 'batches': int(steady['batches']), 'warmup_batches': warmup,
             'throughput_flows_per_second': steady['flows'] / wall if wall > 0 and steady['flows'] else
@@ -179,16 +108,40 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None):
             'cpu_utilization': steady['cpu_seconds'] / (wall * cores_allotted()) if wall > 0 else unavailable('zero wall'),
             'arrival': 'closed_loop (synthetic; the workload defines no arrival times)',
             'end_to_end_seconds': load.record['wall_seconds'] + phases['P6_warmup']['wall_seconds'] + wall,
+            'memory_growth': _growth(result, warmup),
         },
         'ingestion': {
-            'strategy': strategy, **reader.stats,
+            'strategy': strategy, **stream.stats,
             'read_seconds_during_replay': read_seconds,
-            'replay_read_throughput_flows_per_second': reader.stats['rows'] / read_seconds if read_seconds > 0 else
+            'replay_read_throughput_flows_per_second': stream.stats['rows'] / read_seconds if read_seconds > 0 else
             unavailable('no read time'),
             'read_fraction_of_steady_wall': critical['read'] / wall if wall > 0 else unavailable('zero wall'),
             'note': 'preload (memory strategies) is inside P5_load; streaming reads are the per-batch read span',
         },
+        'coordinator': {'components': result['components'], 'model_versions': result['model_versions'],
+                        'updates': result['updates'], 'label_store': store_stats},
     }
+
+
+def _growth(result, warmup):
+    """Resident anonymous memory (Linux RssAnon; VmRSS elsewhere) from the first to the last steady-state batch, as a
+    slope per batch and per 1,000 flows, plus the coordinator's own retained per-batch state."""
+    series = result['batch_rss']
+    if not series:
+        return unavailable('per-batch memory sampling was off')
+    key = 'RssAnon' if len(series['RssAnon']) and series['RssAnon'][0] >= 0 else 'VmRSS'
+    values = np.asarray(series[key][warmup:], dtype=np.int64)
+    rows = np.asarray(result['batch_rows'][warmup:], dtype=np.int64)
+    if len(values) < 2:
+        return unavailable('fewer than two steady-state batches')
+    batches, flows = len(values) - 1, int(rows[1:].sum())
+    delta = int(values[-1] - values[0])
+    retained = sum(a.itemsize * len(a) for a in [result['batch_seconds'], result['batch_rows'], *series.values()])
+    return {'metric': key, 'first_bytes': int(values[0]), 'last_bytes': int(values[-1]), 'max_bytes': int(values.max()),
+            'delta_bytes': delta, 'slope_bytes_per_batch': delta / batches,
+            'slope_bytes_per_1k_flows': delta / max(flows, 1) * 1000,
+            'coordinator_retained_bytes': int(retained),
+            'coordinator_retained_bytes_per_batch': int(retained / len(result['batch_rows']))}
 
 
 def _metrics(y, pred, labels=None):

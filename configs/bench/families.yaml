@@ -8,6 +8,8 @@ schema_version: 1
 arms:
   B0:   {status: implemented, description: frozen inference only,
          components: {inference: true}}
+  B0L:  {status: implemented, description: frozen inference + delayed label collection into the label store (no consumer; cost control for B2-B5; predictions identical to B0),
+         components: {inference: true, labels: true}}
   B1:   {status: planned, description: frozen + passive PSI/uncertainty/prediction-drift monitor,
          components: {inference: true, drift: {enabled: true, mode: passive}}}
   B1k:  {status: planned, conditional: retrieval_calibration, description: B1 + passive kNN familiarity,
@@ -60,9 +62,9 @@ arms:
 families:
   frozen_baseline:
     status: implemented
-    question: base quality and throughput floor of a frozen model on the stream
-    arms: [B0]
-    axes: [model.*, workload.*, run.*, execution.*]
+    question: base quality and throughput floor of a frozen model on the stream; cost of label collection alone
+    arms: [B0, B0L]
+    axes: [model.*, workload.*, run.*, execution.*, labels.*]
     controls: [identical workload and initial model across repeats; evaluation-only rows]
   component_ablation:
     status: planned
@@ -93,8 +95,8 @@ families:
   dataset_size_scaling:
     status: implemented
     question: how offline and online costs grow with real (never replicated) workload size
-    arms: [B0]
-    axes: [workload.*, model.train_rows]
+    arms: [B0, B0L]
+    axes: [workload.*, model.train_rows, labels.*, run.repeat, execution.*]
     controls: [larger real hash-rank caps only; history never replicated]
   worker_scaling:
     status: planned
@@ -104,8 +106,8 @@ families:
   memory_budget:
     status: implemented
     question: model capacity and cgroup budget sensitivity (Linux container executor for budgets)
-    arms: [B0]
-    axes: [model.params.*, model.n_estimators, model.max_model_bytes, execution.memory_budget_mib]
+    arms: [B0, B0L]
+    axes: [model.params.*, model.n_estimators, model.max_model_bytes, execution.memory_budget_mib, labels.*, run.repeat]
     controls: [memory claims from Linux cgroup measurements only]
   drift_scenario:
     status: implemented

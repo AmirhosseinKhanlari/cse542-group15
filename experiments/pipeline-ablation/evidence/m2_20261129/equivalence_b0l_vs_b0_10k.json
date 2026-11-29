@@ -1,0 +1,214 @@
+{
+ "reference": "results/bench/m2-b0-10k/B0-1333f82b6515",
+ "reference_files_sha256": {
+  "predictions.npy": "d38794f263186abb7dba8da5f5572e4849b0938b67759a1b7b08288900b15d66",
+  "max_probability.npy": "78af179d09c32c61296d29300ef7dd836d4c068b46ffbe21e2708e99a42977de",
+  "row_uid.npy": "6210b6e77ebd4520525054c48ffb8953246333cae5ef3a38304104d8bc73b48e"
+ },
+ "runs": [
+  {
+   "run": "results/bench/m2-b0-10k/B0-1333f82b6515",
+   "arm": "B0",
+   "axes": {
+    "arm": "B0",
+    "run.repeat": 1
+   },
+   "verified": true,
+   "files_equal": true,
+   "event_trace_equal": true,
+   "prediction_digest": "0638a45479aa99d0fa5ea9d28dabbd30bc3f5e0271ab74d44e603e94a2f952c3"
+  },
+  {
+   "run": "results/bench/m2-b0-10k/B0-4e5041dbc1d1",
+   "arm": "B0",
+   "axes": {
+    "arm": "B0",
+    "run.repeat": 2
+   },
+   "verified": true,
+   "files_equal": true,
+   "event_trace_equal": true,
+   "prediction_digest": "0638a45479aa99d0fa5ea9d28dabbd30bc3f5e0271ab74d44e603e94a2f952c3"
+  },
+  {
+   "run": "results/bench/m2-b0-10k/B0-ee4de0baea6a",
+   "arm": "B0",
+   "axes": {
+    "arm": "B0",
+    "run.repeat": 0
+   },
+   "verified": true,
+   "files_equal": true,
+   "event_trace_equal": true,
+   "prediction_digest": "0638a45479aa99d0fa5ea9d28dabbd30bc3f5e0271ab74d44e603e94a2f952c3"
+  },
+  {
+   "run": "results/bench/m2-b0l-10k/B0L-1db6dc11edc7",
+   "arm": "B0L",
+   "axes": {
+    "arm": "B0L",
+    "labels.backend": "memory",
+    "run.repeat": 1
+   },
+   "verified": true,
+   "files_equal": true,
+   "event_trace_equal": true,
+   "prediction_digest": "0638a45479aa99d0fa5ea9d28dabbd30bc3f5e0271ab74d44e603e94a2f952c3",
+   "label_store": {
+    "backend": "memory",
+    "rows": 160,
+    "validation_rows": 51,
+    "segments": 0,
+    "disk_bytes": 0,
+    "peak_memory_bytes": 72160,
+    "digests": {
+     "available": "4cd75a5c95102bd5de4f35547ccaeac2bef3ac58e2c2de13c70daef25168a7fc",
+     "training": "463e9f0e5f7098fe8615a3f78143da257d8de83f93c0a8ba961865403f4f76cc",
+     "validation": "807638ac8174c325b5598eb5150c7f902d5f04bca470b1e4a8a984c4c96636e1"
+    }
+   }
+  },
+  {
+   "run": "results/bench/m2-b0l-10k/B0L-6dd045267ca7",
+   "arm": "B0L",
+   "axes": {
+    "arm": "B0L",
+    "labels.backend": "memory",
+    "run.repeat": 0
+   },
+   "verified": true,
+   "files_equal": true,
+   "event_trace_equal": true,
+   "prediction_digest": "0638a45479aa99d0fa5ea9d28dabbd30bc3f5e0271ab74d44e603e94a2f952c3",
+   "label_store": {
+    "backend": "memory",
+    "rows": 160,
+    "validation_rows": 51,
+    "segments": 0,
+    "disk_bytes": 0,
+    "peak_memory_bytes": 72160,
+    "digests": {
+     "available": "4cd75a5c95102bd5de4f35547ccaeac2bef3ac58e2c2de13c70daef25168a7fc",
+     "training": "463e9f0e5f7098fe8615a3f78143da257d8de83f93c0a8ba961865403f4f76cc",
+     "validation": "807638ac8174c325b5598eb5150c7f902d5f04bca470b1e4a8a984c4c96636e1"
+    }
+   }
+  },
+  {
+   "run": "results/bench/m2-b0l-10k/B0L-7520ce020472",
+   "arm": "B0L",
+   "axes": {
+    "arm": "B0L",
+    "labels.backend": "disk",
+    "run.repeat": 0
+   },
+   "verified": true,
+   "files_equal": true,
+   "event_trace_equal": true,
+   "prediction_digest": "0638a45479aa99d0fa5ea9d28dabbd30bc3f5e0271ab74d44e603e94a2f952c3",
+   "label_store": {
+    "backend": "disk",
+    "rows": 160,
+    "validation_rows": 51,
+    "segments": 4,
+    "disk_bytes": 65700,
+    "peak_memory_bytes": 13530,
+    "digests": {
+     "available": "4cd75a5c95102bd5de4f35547ccaeac2bef3ac58e2c2de13c70daef25168a7fc",
+     "training": "463e9f0e5f7098fe8615a3f78143da257d8de83f93c0a8ba961865403f4f76cc",
+     "validation": "807638ac8174c325b5598eb5150c7f902d5f04bca470b1e4a8a984c4c96636e1"
+    }
+   }
+  },
+  {
+   "run": "results/bench/m2-b0l-10k/B0L-aac785d607fd",
+   "arm": "B0L",
+   "axes": {
+    "arm": "B0L",
+    "labels.backend": "memory",
+    "run.repeat": 2
+   },
+   "verified": true,
+   "files_equal": true,
+   "event_trace_equal": true,
+   "prediction_digest": "0638a45479aa99d0fa5ea9d28dabbd30bc3f5e0271ab74d44e603e94a2f952c3",
+   "label_store": {
+    "backend": "memory",
+    "rows": 160,
+    "validation_rows": 51,
+    "segments": 0,
+    "disk_bytes": 0,
+    "peak_memory_bytes": 72160,
+    "digests": {
+     "available": "4cd75a5c95102bd5de4f35547ccaeac2bef3ac58e2c2de13c70daef25168a7fc",
+     "training": "463e9f0e5f7098fe8615a3f78143da257d8de83f93c0a8ba961865403f4f76cc",
+     "validation": "807638ac8174c325b5598eb5150c7f902d5f04bca470b1e4a8a984c4c96636e1"
+    }
+   }
+  },
+  {
+   "run": "results/bench/m2-b0l-10k/B0L-be5e1a4fe44c",
+   "arm": "B0L",
+   "axes": {
+    "arm": "B0L",
+    "labels.backend": "disk",
+    "run.repeat": 1
+   },
+   "verified": true,
+   "files_equal": true,
+   "event_trace_equal": true,
+   "prediction_digest": "0638a45479aa99d0fa5ea9d28dabbd30bc3f5e0271ab74d44e603e94a2f952c3",
+   "label_store": {
+    "backend": "disk",
+    "rows": 160,
+    "validation_rows": 51,
+    "segments": 4,
+    "disk_bytes": 65700,
+    "peak_memory_bytes": 13530,
+    "digests": {
+     "available": "4cd75a5c95102bd5de4f35547ccaeac2bef3ac58e2c2de13c70daef25168a7fc",
+     "training": "463e9f0e5f7098fe8615a3f78143da257d8de83f93c0a8ba961865403f4f76cc",
+     "validation": "807638ac8174c325b5598eb5150c7f902d5f04bca470b1e4a8a984c4c96636e1"
+    }
+   }
+  },
+  {
+   "run": "results/bench/m2-b0l-10k/B0L-d6e519504e87",
+   "arm": "B0L",
+   "axes": {
+    "arm": "B0L",
+    "labels.backend": "disk",
+    "run.repeat": 2
+   },
+   "verified": true,
+   "files_equal": true,
+   "event_trace_equal": true,
+   "prediction_digest": "0638a45479aa99d0fa5ea9d28dabbd30bc3f5e0271ab74d44e603e94a2f952c3",
+   "label_store": {
+    "backend": "disk",
+    "rows": 160,
+    "validation_rows": 51,
+    "segments": 4,
+    "disk_bytes": 65700,
+    "peak_memory_bytes": 13530,
+    "digests": {
+     "available": "4cd75a5c95102bd5de4f35547ccaeac2bef3ac58e2c2de13c70daef25168a7fc",
+     "training": "463e9f0e5f7098fe8615a3f78143da257d8de83f93c0a8ba961865403f4f76cc",
+     "validation": "807638ac8174c325b5598eb5150c7f902d5f04bca470b1e4a8a984c4c96636e1"
+    }
+   }
+  }
+ ],
+ "all_equal": true,
+ "label_store_digest_groups": {
+  "{\"available\": \"4cd75a5c95102bd5de4f35547ccaeac2bef3ac58e2c2de13c70daef25168a7fc\", \"training\": \"463e9f0e5f7098fe8615a3f78143da257d8de83f93c0a8ba961865403f4f76cc\", \"validation\": \"807638ac8174c325b5598eb5150c7f902d5f04bca470b1e4a8a984c4c96636e1\"}": [
+   "memory",
+   "memory",
+   "disk",
+   "memory",
+   "disk",
+   "disk"
+  ]
+ },
+ "label_store_backends_equal": true
+}

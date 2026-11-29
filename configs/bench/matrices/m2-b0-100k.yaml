@@ -1,0 +1,17 @@
+# M2: B0 on the shared coordinator, adopting the M1 Linux-trained artifact (sha 1573ab4d…) on the M1 S0 100K workload.
+# The prediction trace must equal M1's (digest 71221415125e… in experiments/pipeline-ablation/evidence/m1_20261128).
+schema_version: 1
+name: m2-b0-100k
+family: frozen_baseline
+base: configs/bench/b0-category-100k.yaml
+arms: [B0]
+set:
+  artifacts: {root: results/bench/artifacts-linux}
+  model: {artifact: results/bench/artifacts-linux/models/dbc8e2337f17e22572f97d3a19d62c3c2ea739fd7c4d13a8e65fafd9a45b9102, artifact_sha256: 1573ab4d4ef42e61c20445953fb7ecd6df29952e67650c1ce774e6287ac29999}
+  execution:
+    executor: container
+    python: ~/data/pipeline-ablation/env/linux-py312/bin/python
+    container: {image: python:3.12-slim-bookworm}
+axes:
+  run.repeat: [0, 1, 2]
+results: results/bench/m2-b0-100k

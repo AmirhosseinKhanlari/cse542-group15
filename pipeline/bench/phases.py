@@ -38,7 +38,7 @@ def _train(cell):
 def _online(cell):
     from pipeline.kernel import frozen
     return frozen.online(cell['paths']['workload'], cell['paths']['model'], Path(cell['paths']['work']), cell['run'],
-                         source=cell['paths'].get('source'))
+                         source=cell['paths'].get('source'), components=cell['components'], labels_cfg=cell['labels'])
 
 
 def _evaluate(cell):

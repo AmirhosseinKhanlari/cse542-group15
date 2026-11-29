@@ -1,7 +1,11 @@
 # Pipeline architecture for controlled baselines, ablations and scalability on CESNET-TLS22
 
-**Status (2026-11-28): direction approved with modifications; milestone M1 implemented.**
+**Status (2026-11-28): direction approved with modifications; milestones M1 and M2 implemented; M2 is the review
+checkpoint.**
 - Branch `refactor/pipeline-ablation`, based on `13ed5f2`. The [research roadmap](research-roadmap.md) stays authoritative for track priorities.
+- **M2 delivered:** the shared coordinator and label store ([guide](../developer/coordinator.md)), arm B0L (label
+  collection with no consumer) and the retrieval integration boundary for the backend workstream
+  ([contract](../developer/retrieval-integration.md)). B0 runs on the coordinator.
 - **M1 delivered:**
   - the workload generator: [guide](../developer/workload-generator.md);
   - the experiment framework, with the B0 frozen-inference arm and ingestion strategies: [guide](../developer/experiment-framework.md).
@@ -777,8 +781,17 @@ Timing keys are added to `snapshots.VOLATILE`, so `snapshots compare` checks res
 - the registry, the unified runner (dry-run, resume, skip-verified, retry, local and container executors, job export), run records with explicit missing markers, and aggregation;
 - B0 and configurable ingestion strategies (`ingestion` family).
 
+**Update after M2 (2026-11-28).** M2 delivered:
+- the coordinator (`pipeline/kernel/coordinator.py`), differentially equal to `run_strategy` on its existing fixtures, for every strategy under the scheduled and alarm policies;
+- the label store with explicit label populations, leakage checks, and memory and disk backends;
+- artifact adoption, so one model can be shared across platforms;
+- B0 on the coordinator, equal to M1;
+- the B0L arm;
+- the retrieval boundary.
+
+Results: [coordinator guide](../developer/coordinator.md) and [M2 measurements](../developer/experiment-framework.md#m2-measurements).
+
 Remaining milestones, in order, each with its framework slice:
-- **M2:** the kernel coordinator and label store. Differential test against `run_strategy` on the existing fixtures.
 - **M3:** the multi-class monitor (B1). Fills `adaptation.drift_alarms`; the `component_ablation` family.
 - **M4:** retraining and the gate (B2, B2r, B3, B4u, B4, B-orc). `retraining_trigger`, `validation_gate` and `label_policy`.
 - **M6:** retrieval adapters. `retrieval_backend`; `retrieval_integration` only after the pre-registered calibration.
@@ -824,6 +837,8 @@ All tests are focused and synthetic first. Real-data tests are opt-in through an
 ---
 
 ## 11. Integration contract for the retrieval backend (Copilot's workstream)
+
+**M2:** the contract below is now maintained as [retrieval-integration.md](../developer/retrieval-integration.md), together with the code boundary (`pipeline/kernel/retrieval.py`) and the list of unresolved dependencies.
 
 The kernel needs only the following. Nothing here requires a particular backend to win.
 

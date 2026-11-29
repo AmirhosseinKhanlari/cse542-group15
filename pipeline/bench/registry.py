@@ -19,7 +19,7 @@ from pipeline.workload.spec import canonical, sha256_json
 
 FAMILIES = REPO / 'configs' / 'bench' / 'families.yaml'
 PREREGISTRATION = REPO / 'configs' / 'bench' / 'preregistration.yaml'
-IMPLEMENTED_COMPONENTS = {'inference'}
+IMPLEMENTED_COMPONENTS = {'inference', 'labels'}
 SCHEMA_VERSION = 1
 
 DEFAULT_RUN = {
@@ -27,7 +27,9 @@ DEFAULT_RUN = {
     'family': None, 'arm': None, 'description': None,
     'workload': {'spec': None, 'source': None, 'path': None},
     'model': {'task': 'CATEGORY', 'feature_set': 'B', 'train_rows': None, 'seed': 42, 'n_estimators': 20,
-              'n_jobs': 1, 'params': {'max_leaf_nodes': 2048}, 'max_model_bytes': 512 * 2**20},
+              'n_jobs': 1, 'params': {'max_leaf_nodes': 2048}, 'max_model_bytes': 512 * 2**20,
+              'artifact': None, 'artifact_sha256': None},
+    'labels': {'backend': 'memory', 'chunk_rows': 8192, 'validation_fraction': 0.3},
     'run': {'warmup_batches': 5, 'max_batches': None, 'repeat': 0, 'ingestion': {'strategy': 'materialized_stream'}},
     'execution': {'executor': 'local', 'python': None, 'memory_budget_mib': None, 'budget_phases': ['online'],
                   'cpus': None,
@@ -40,7 +42,8 @@ COMPONENT_DEFAULTS = {'inference': False, 'labels': False,
                       'retraining': {'enabled': False, 'trigger': 'none', 'withhold_validation': False},
                       'validation': {'enabled': False}}
 # Execution settings that do not change what is measured (machine-local paths) are excluded from the cell id.
-NON_IDENTITY = ('execution.python', 'execution.container.mounts', 'artifacts.root', 'description')
+NON_IDENTITY = ('execution.python', 'execution.container.mounts', 'artifacts.root', 'description',
+                'model.artifact')            # an adopted artifact is identified by model.artifact_sha256
 
 
 class ConfigError(ValueError):
@@ -111,8 +114,8 @@ def dependency_errors(c):
         errors.append('a validation gate requires retraining')
     if c['retraining']['enabled'] and not c['labels']:
         errors.append('retraining requires released labels')
-    if (c['drift']['enabled'] or c['retraining']['enabled']) and not c['inference']:
-        errors.append('monitoring and retraining require inference')
+    if (c['drift']['enabled'] or c['retraining']['enabled'] or c['labels']) and not c['inference']:
+        errors.append('monitoring, label collection and retraining require inference')
     return errors
 
 
@@ -148,6 +151,12 @@ def resolve(config, reg=None, conditions=None):
         raise ConfigError('execution.budget_phases must name phases (workload, train, online, evaluate)')
     if cfg['execution']['memory_budget_mib'] is not None and cfg['execution']['executor'] != 'container':
         raise ConfigError('memory budgets are enforced only by the container executor (cgroup v2)')
+    if bool(cfg['model']['artifact']) != bool(cfg['model']['artifact_sha256']):
+        raise ConfigError('model.artifact and model.artifact_sha256 go together (adopt a verified artifact)')
+    if cfg['labels']['backend'] not in ('memory', 'disk'):
+        raise ConfigError("labels.backend must be 'memory' or 'disk'")
+    if not 0 < cfg['labels']['validation_fraction'] < 1:
+        raise ConfigError('labels.validation_fraction must be in (0, 1)')
     from pipeline.workload.ingest import STRATEGIES
     strategy = cfg['run']['ingestion']['strategy']
     if strategy not in STRATEGIES:

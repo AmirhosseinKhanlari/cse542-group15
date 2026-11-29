@@ -1,0 +1,446 @@
+{
+ "passes": [
+  {
+   "pass": 0,
+   "batches_so_far": 84,
+   "VmHWM": 228618240,
+   "VmRSS": 228618240,
+   "RssAnon": 140709888,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 65789
+  },
+  {
+   "pass": 1,
+   "batches_so_far": 168,
+   "VmHWM": 228679680,
+   "VmRSS": 228679680,
+   "RssAnon": 140771328,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 95352
+  },
+  {
+   "pass": 2,
+   "batches_so_far": 252,
+   "VmHWM": 228864000,
+   "VmRSS": 228864000,
+   "RssAnon": 140955648,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 124786
+  },
+  {
+   "pass": 3,
+   "batches_so_far": 336,
+   "VmHWM": 228896768,
+   "VmRSS": 228896768,
+   "RssAnon": 140988416,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 149540
+  },
+  {
+   "pass": 4,
+   "batches_so_far": 420,
+   "VmHWM": 228978688,
+   "VmRSS": 228978688,
+   "RssAnon": 141070336,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 173752
+  },
+  {
+   "pass": 5,
+   "batches_so_far": 504,
+   "VmHWM": 228995072,
+   "VmRSS": 228995072,
+   "RssAnon": 141086720,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 196990
+  },
+  {
+   "pass": 6,
+   "batches_so_far": 588,
+   "VmHWM": 229023744,
+   "VmRSS": 229023744,
+   "RssAnon": 141115392,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 218689
+  },
+  {
+   "pass": 7,
+   "batches_so_far": 672,
+   "VmHWM": 229056512,
+   "VmRSS": 229056512,
+   "RssAnon": 141148160,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 238012
+  },
+  {
+   "pass": 8,
+   "batches_so_far": 756,
+   "VmHWM": 229056512,
+   "VmRSS": 229056512,
+   "RssAnon": 141148160,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 240695
+  },
+  {
+   "pass": 9,
+   "batches_so_far": 840,
+   "VmHWM": 229052416,
+   "VmRSS": 229052416,
+   "RssAnon": 141144064,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 243498
+  },
+  {
+   "pass": 10,
+   "batches_so_far": 924,
+   "VmHWM": 229056512,
+   "VmRSS": 229056512,
+   "RssAnon": 141148160,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 246543
+  },
+  {
+   "pass": 11,
+   "batches_so_far": 1008,
+   "VmHWM": 229064704,
+   "VmRSS": 229064704,
+   "RssAnon": 141156352,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 248293
+  },
+  {
+   "pass": 12,
+   "batches_so_far": 1092,
+   "VmHWM": 229068800,
+   "VmRSS": 229068800,
+   "RssAnon": 141160448,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 250797
+  },
+  {
+   "pass": 13,
+   "batches_so_far": 1176,
+   "VmHWM": 229072896,
+   "VmRSS": 229072896,
+   "RssAnon": 141164544,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 252916
+  },
+  {
+   "pass": 14,
+   "batches_so_far": 1260,
+   "VmHWM": 229076992,
+   "VmRSS": 229076992,
+   "RssAnon": 141168640,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 254769
+  },
+  {
+   "pass": 15,
+   "batches_so_far": 1344,
+   "VmHWM": 229126144,
+   "VmRSS": 229126144,
+   "RssAnon": 141217792,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 256236
+  },
+  {
+   "pass": 16,
+   "batches_so_far": 1428,
+   "VmHWM": 229130240,
+   "VmRSS": 229130240,
+   "RssAnon": 141221888,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 258093
+  },
+  {
+   "pass": 17,
+   "batches_so_far": 1512,
+   "VmHWM": 229130240,
+   "VmRSS": 229130240,
+   "RssAnon": 141221888,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 259845
+  },
+  {
+   "pass": 18,
+   "batches_so_far": 1596,
+   "VmHWM": 229130240,
+   "VmRSS": 229130240,
+   "RssAnon": 141221888,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 261041
+  },
+  {
+   "pass": 19,
+   "batches_so_far": 1680,
+   "VmHWM": 229130240,
+   "VmRSS": 229130240,
+   "RssAnon": 141221888,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 262158
+  },
+  {
+   "pass": 20,
+   "batches_so_far": 1764,
+   "VmHWM": 229130240,
+   "VmRSS": 229130240,
+   "RssAnon": 141221888,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 264167
+  },
+  {
+   "pass": 21,
+   "batches_so_far": 1848,
+   "VmHWM": 229265408,
+   "VmRSS": 229265408,
+   "RssAnon": 141357056,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 265454
+  },
+  {
+   "pass": 22,
+   "batches_so_far": 1932,
+   "VmHWM": 229269504,
+   "VmRSS": 229269504,
+   "RssAnon": 141361152,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 266575
+  },
+  {
+   "pass": 23,
+   "batches_so_far": 2016,
+   "VmHWM": 229269504,
+   "VmRSS": 229269504,
+   "RssAnon": 141361152,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 267777
+  },
+  {
+   "pass": 24,
+   "batches_so_far": 2100,
+   "VmHWM": 229281792,
+   "VmRSS": 229281792,
+   "RssAnon": 141373440,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 268676
+  },
+  {
+   "pass": 25,
+   "batches_so_far": 2184,
+   "VmHWM": 229281792,
+   "VmRSS": 229281792,
+   "RssAnon": 141373440,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 269378
+  },
+  {
+   "pass": 26,
+   "batches_so_far": 2268,
+   "VmHWM": 229281792,
+   "VmRSS": 229281792,
+   "RssAnon": 141373440,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 270401
+  },
+  {
+   "pass": 27,
+   "batches_so_far": 2352,
+   "VmHWM": 229298176,
+   "VmRSS": 229298176,
+   "RssAnon": 141389824,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 271189
+  },
+  {
+   "pass": 28,
+   "batches_so_far": 2436,
+   "VmHWM": 229298176,
+   "VmRSS": 229298176,
+   "RssAnon": 141389824,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 271885
+  },
+  {
+   "pass": 29,
+   "batches_so_far": 2520,
+   "VmHWM": 229298176,
+   "VmRSS": 229298176,
+   "RssAnon": 141389824,
+   "RssFile": 87908352,
+   "RssShmem": 0,
+   "traced_bytes": 272843
+  }
+ ],
+ "batches_per_pass": 84,
+ "top_growth": [
+  {
+   "size_diff": 74368,
+   "count_diff": 1328,
+   "trace": [
+    "/repo/pipeline/kernel/coordinator.py:159",
+    "/usr/local/lib/python3.12/json/__init__.py:238",
+    "/usr/local/lib/python3.12/json/encoder.py:200",
+    "/usr/local/lib/python3.12/json/encoder.py:258"
+   ]
+  },
+  {
+   "size_diff": 37728,
+   "count_diff": 673,
+   "trace": [
+    "<frozen runpy>:88",
+    "/repo/experiments/coordinator_memory_growth.py:66",
+    "/repo/experiments/coordinator_memory_growth.py:47",
+    "/usr/local/lib/python3.12/tracemalloc.py:558"
+   ]
+  },
+  {
+   "size_diff": 13018,
+   "count_diff": 283,
+   "trace": [
+    "/mnt/e/env/linux-py312/lib/python3.12/site-packages/sklearn/utils/validation.py:2954",
+    "/mnt/e/env/linux-py312/lib/python3.12/site-packages/sklearn/utils/validation.py:1053",
+    "/mnt/e/env/linux-py312/lib/python3.12/site-packages/sklearn/utils/_array_api.py:761",
+    "/mnt/e/env/linux-py312/lib/python3.12/site-packages/sklearn/externals/array_api_compat/numpy/_aliases.py:113"
+   ]
+  },
+  {
+   "size_diff": 12250,
+   "count_diff": 245,
+   "trace": [
+    "/mnt/e/env/linux-py312/lib/python3.12/site-packages/pandas/core/indexes/base.py:6194",
+    "/mnt/e/env/linux-py312/lib/python3.12/site-packages/pandas/core/indexes/base.py:3897",
+    "/mnt/e/env/linux-py312/lib/python3.12/site-packages/pandas/core/indexes/base.py:6447",
+    "/mnt/e/env/linux-py312/lib/python3.12/site-packages/pandas/core/indexes/base.py:2764"
+   ]
+  },
+  {
+   "size_diff": 8024,
+   "count_diff": 136,
+   "trace": [
+    "/repo/experiments/coordinator_memory_growth.py:41",
+    "/repo/pipeline/kernel/coordinator.py:94",
+    "/repo/pipeline/kernel/coordinator.py:153",
+    "/repo/pipeline/bench/measure.py:35"
+   ]
+  },
+  {
+   "size_diff": 7904,
+   "count_diff": 57,
+   "trace": [
+    "<frozen runpy>:198",
+    "<frozen runpy>:88",
+    "/repo/experiments/coordinator_memory_growth.py:66",
+    "/repo/experiments/coordinator_memory_growth.py:44"
+   ]
+  },
+  {
+   "size_diff": 6636,
+   "count_diff": 140,
+   "trace": [
+    "<frozen runpy>:88",
+    "/repo/experiments/coordinator_memory_growth.py:66",
+    "/repo/experiments/coordinator_memory_growth.py:44",
+    "/repo/pipeline/bench/measure.py:37"
+   ]
+  },
+  {
+   "size_diff": 4602,
+   "count_diff": 78,
+   "trace": [
+    "/usr/local/lib/python3.12/threading.py:1075",
+    "/usr/local/lib/python3.12/threading.py:1012",
+    "/repo/pipeline/bench/measure.py:97",
+    "/repo/pipeline/bench/measure.py:35"
+   ]
+  },
+  {
+   "size_diff": 3584,
+   "count_diff": 112,
+   "trace": [
+    "<frozen runpy>:88",
+    "/repo/experiments/coordinator_memory_growth.py:66",
+    "/repo/experiments/coordinator_memory_growth.py:44",
+    "/repo/pipeline/bench/measure.py:39"
+   ]
+  },
+  {
+   "size_diff": 2944,
+   "count_diff": 64,
+   "trace": [
+    "/mnt/e/env/linux-py312/lib/python3.12/site-packages/sklearn/utils/validation.py:2954",
+    "/mnt/e/env/linux-py312/lib/python3.12/site-packages/sklearn/utils/validation.py:1105",
+    "/mnt/e/env/linux-py312/lib/python3.12/site-packages/sklearn/utils/validation.py:100",
+    "/mnt/e/env/linux-py312/lib/python3.12/site-packages/sklearn/externals/array_api_compat/numpy/_aliases.py:113"
+   ]
+  },
+  {
+   "size_diff": 896,
+   "count_diff": 28,
+   "trace": [
+    "<frozen runpy>:198",
+    "<frozen runpy>:88",
+    "/repo/experiments/coordinator_memory_growth.py:66",
+    "/repo/experiments/coordinator_memory_growth.py:45"
+   ]
+  },
+  {
+   "size_diff": 864,
+   "count_diff": 27,
+   "trace": [
+    "<frozen runpy>:198",
+    "<frozen runpy>:88",
+    "/repo/experiments/coordinator_memory_growth.py:66",
+    "/repo/experiments/coordinator_memory_growth.py:43"
+   ]
+  }
+ ],
+ "summary": {
+  "anon_first_pass": 140709888,
+  "anon_last_pass": 141389824,
+  "growth_per_pass_first_5": [
+   61440,
+   184320,
+   32768,
+   81920,
+   16384
+  ],
+  "growth_per_pass_last_5": [
+   0,
+   0,
+   16384,
+   0,
+   0
+  ],
+  "growth_per_batch_after_pass_5": 150.34920634920636
+ }
+}
