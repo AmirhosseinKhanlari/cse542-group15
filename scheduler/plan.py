@@ -20,7 +20,7 @@ Submission (YAML)::
     groups:
       - {name: ablation, matrix: PATH, inputs: [NAME], only: [CELL], arms: [ARM], waves: [[B3], [B2r]],
          limits: {...}, limits_by_arm: {B3: {memory_mib: 4096}}, retry: {...}, refused: record,
-         workers: [w1], nodes: 1}
+         workers: [w1], nodes: 1, instrumentation: L1}   # L0 boundary only, L1 1 s samples, L2 0.1 s + PSS
       - {name: one, config: PATH}                   # a single pipeline run configuration
       - name: native                                # a specialized benchmark (minimal command contract)
         command: ['{python}', 'tool.py', '--out', '{results}/out', '--seed', '{repeat}']
@@ -68,6 +68,10 @@ DEFAULT_LIMITS = {'memory_mib': 3072, 'cpus': 1, 'runtime_seconds': 900}
 DEFAULT_RETRY = {'max_attempts': 2, 'retry_on': list(p.DEFAULT_RETRY_ON)}
 PROBE_EXPECT = (p.OOM, p.TIMEOUT, p.FAILED, p.CRASHED)
 VERIFY_BENCH = ['{python}', '-m', 'pipeline.bench', 'verify', '{cell_dir}']
+# Scheduler instrumentation inside the job envelope (part of the job identity: it can perturb what is measured).
+INSTRUMENTATION = {'L0': {'sample_seconds': 0, 'pss_every': 0},      # boundary snapshots only
+                   'L1': {'sample_seconds': 1.0, 'pss_every': 10},   # default
+                   'L2': {'sample_seconds': 0.1, 'pss_every': 1}}    # diagnostic
 
 
 class PlanError(ValueError):
@@ -109,6 +113,7 @@ def identity(job, plan):
             'environment': plan['environment']['key'],
             'inputs': {name: plan['inputs'][name]['sha256'] for name in sorted(job['inputs'])},
             'limits': job['limits'], 'nodes': job['nodes'], 'member_command': job.get('member_command'),
+            'instrumentation': job.get('instrumentation', 'L1'),
             'label': job['label'], 'command': job['command'], 'verify': job['verify_command']}
 
 
@@ -223,6 +228,9 @@ def build(submission_path, *, repo=REPO, python=None, allow_dirty=False):
         for needed in group.get('inputs') or []:
             if needed not in plan_inputs:
                 raise PlanError(f'group {name}: unknown input {needed}')
+        level = group.get('instrumentation', 'L1')
+        if level not in INSTRUMENTATION:
+            raise PlanError(f'group {name}: instrumentation must be one of {sorted(INSTRUMENTATION)}')
         nodes = group.get('nodes', 1)
         if not isinstance(nodes, int) or nodes < 1:
             raise PlanError(f'group {name}: nodes must be an integer >= 1')
@@ -288,6 +296,7 @@ def build(submission_path, *, repo=REPO, python=None, allow_dirty=False):
                    'refusal_reasons': exported['reasons'], 'inputs': sorted(group.get('inputs') or []),
                    'limits': _limits(limits, by_arm.get(arm)), 'retry': retry, 'nodes': nodes,
                    'member_command': group.get('member_command'), 'workers': group.get('workers'),
+                   'instrumentation': level,
                    'wave': wave_of.get(arm, 0)}
             job['job_id'] = p.job_id(cell_id, identity(job, plan))
             group_jobs.append(job)

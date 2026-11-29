@@ -228,6 +228,9 @@ class PlanTest(TmpCase):
                         'env'], check=True)
         new_env = self.build([group('a', 'ok')])['jobs'][0]
         self.assertNotEqual(new_env['job_id'].split('.')[1], base.split('.')[1])
+        levels = {self.build([group('a', 'ok', instrumentation=lvl)])['jobs'][0]['job_id'] for lvl in ('L0', 'L1', 'L2')}
+        self.assertEqual(len(levels), 3)
+        self.assertIn(new_env['job_id'], levels)                          # L1 is the default
         repeats = self.build([group('a', 'ok', '{repeat}', repeats=3)])['jobs']
         self.assertEqual([j['cell_id'] for j in repeats], ['a-r0', 'a-r1', 'a-r2'])
         self.assertEqual(len({j['job_id'] for j in repeats}), 3)
@@ -305,6 +308,15 @@ class LimitsTest(TmpCase):
         self.assertGreater(busy['cpu_seconds'], 1.0)
         self.assertLess(idle['cpu_seconds'], 0.5)
         self.assertTrue(busy['sampler_final'])
+
+    def test_instrumentation_level_zero_takes_no_samples(self):
+        os.environ['CSE542_RUNNER_SAMPLE_SECONDS'] = '0'
+        try:
+            out = self.run_limited([sys.executable, '-c', 'import time; time.sleep(1.2)'])
+        finally:
+            del os.environ['CSE542_RUNNER_SAMPLE_SECONDS']
+        self.assertEqual(out['termination'], 'exited')
+        self.assertTrue(out['sampler_final'])
 
     def test_systemd_summary_parser(self):
         text = ('Running as unit: x.service; invocation ID: 1\nFinished with result: oom-kill\n'
