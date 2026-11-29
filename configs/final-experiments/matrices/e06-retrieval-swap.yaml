@@ -1,0 +1,34 @@
+# E06 (P1): M6 backend-swap correctness check (FAISS vs the oracle backend, 6 batches; d1 file and event trace must be byte-identical) from configs/bench/matrices/m6-retrieval-swap.yaml (pipeline workstream) with the published workloads
+# by path and the local executor. Familiarity (d1, votes) is recorded only, never in the alarm rule.
+schema_version: 1
+name: e06-retrieval-swap
+family: retrieval_backend
+base: configs/bench/b0-category-100k.yaml
+arms:
+- Rk
+set:
+  purpose: engineering
+  artifacts:
+    root: results/bench/artifacts-aws
+  execution:
+    executor: local
+    cpus: 5
+  workload:
+    spec: null
+    source: null
+    path: results/runner-inputs/workloads/165ae9a97ebaeebc82f7f8d8acef6edc9d7fa6aa8b537717322673b492056438
+  retrieval:
+    configs:
+    - - 1
+      - null
+    - - 10
+      - null
+    exactness_queries: 64
+  run:
+    max_batches: 6
+    warmup_batches: 1
+axes:
+  retrieval.backend:
+  - faiss
+  - exact_scan
+results: results/bench/e06-retrieval-swap

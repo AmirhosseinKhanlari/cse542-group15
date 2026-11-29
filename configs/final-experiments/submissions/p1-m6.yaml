@@ -1,0 +1,24 @@
+# P1 M6 pipeline experiments (ENGINEERING purpose; pipeline workstream refactor/pipeline-ablation@004e64d):
+# E06a exact FAISS familiarity recording (Rk) vs R0, E06s FAISS-vs-oracle backend swap (byte-identity check),
+# E06b Spark B1d in LOCAL mode vs B0/B1 in the same environment. One worker (c7i.2xlarge, as E02's w1).
+# Not distributed: a Spark standalone cluster across instances is not provided (pipeline.bench has no multi-node
+# contract; see configs/final-experiments/inventory.yaml E02d).
+schema: 1
+name: p1-m6-engineering
+defaults:
+  limits: {memory_mib: 8192, cpus: 5, runtime_seconds: 2700}
+  retry: {max_attempts: 2, retry_on: [lost, infrastructure, corrupt]}
+environment: {requirements: configs/runner/requirements-guest-m6.txt, python: '3.12',
+              system_packages: [openjdk-17-jre-headless]}
+supported_executors: [local]
+order: {mode: interleave, seed: 542}
+inputs:
+  s0-100k: {kind: recipe, uri: "s3://cse542-g15/datasets/cesnet-tls22/v1/pipeline/165ae9a97ebaeebc82f7f8d8acef6edc9d7fa6aa8b537717322673b492056438/recipe.json", sha256: d649c1e63c72039ba873f20fd4034a36942ecb45608feda189135d37a60a812a, dest: results/runner-inputs/workloads/165ae9a97ebaeebc82f7f8d8acef6edc9d7fa6aa8b537717322673b492056438}
+  s0-400k-b500: {kind: recipe, uri: "s3://cse542-g15/datasets/cesnet-tls22/v1/pipeline/5fefe5a71600198b854d94e166132a7c50f42b3e76ed99308ed65ffa836509cd/recipe.json", sha256: 4511d1ba235ec65049ce1f66e6f81a88b888c73f89f4b2735bcbd555bfbfebc8, dest: results/runner-inputs/workloads/5fefe5a71600198b854d94e166132a7c50f42b3e76ed99308ed65ffa836509cd}
+  s0-400k-b5000: {kind: recipe, uri: "s3://cse542-g15/datasets/cesnet-tls22/v1/pipeline/023aa7152a669aa0c07c8cd0802cea0aa755c59937fb7978eb2241dc09d40eb6/recipe.json", sha256: 0218f03d7d411771733f1952f29ea9480c6c867baba8d70e3f528dbb5d069d83, dest: results/runner-inputs/workloads/023aa7152a669aa0c07c8cd0802cea0aa755c59937fb7978eb2241dc09d40eb6}
+groups:
+  - {name: e06-retrieval-swap, matrix: configs/final-experiments/matrices/e06-retrieval-swap.yaml, inputs: [s0-100k], workers: [w1]}
+  - {name: e06-faiss, matrix: configs/final-experiments/matrices/e06-faiss.yaml, inputs: [s0-100k, s0-400k-b500, s0-400k-b5000], workers: [w1]}
+  - {name: e06-faiss-baselines, matrix: configs/final-experiments/matrices/e06-faiss-baselines.yaml, inputs: [s0-100k, s0-400k-b500, s0-400k-b5000], workers: [w1]}
+  - {name: e06-spark-local, matrix: configs/final-experiments/matrices/e06-spark-local.yaml, inputs: [s0-400k-b500, s0-400k-b5000], workers: [w1]}
+  - {name: e06-spark-baselines, matrix: configs/final-experiments/matrices/e06-spark-baselines.yaml, inputs: [s0-400k-b500, s0-400k-b5000], workers: [w1]}

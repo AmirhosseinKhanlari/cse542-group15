@@ -76,6 +76,36 @@ def main():
           matrix('e05-overhead-b0', 'component_ablation', ['B0'],
                  {**eng, 'execution': LOCAL, 'workload': {**NO_SPEC, 'path': path('s0-100k')}},
                  {'run.repeat': [0, 1, 2, 3, 4]}))
+    # M6 (pipeline workstream, refactor/pipeline-ablation@004e64d): AWS variants of configs/bench/matrices/m6-*.yaml
+    # (container executor locally) with the published workloads and the local executor. Environment: submission
+    # p1-m6.yaml (faiss-cpu, pyspark, OpenJDK 17). 5 CPUs per job, as in m6-* and E02.
+    m6 = {**eng, 'execution': {'executor': 'local', 'cpus': 5}, 'workload': NO_SPEC}
+    retrieval = {'configs': [[1, None], [10, None]], 'exactness_queries': 64}
+    m6_axes = {'workload.path': [path('s0-100k'), path('s0-400k-b500'), path('s0-400k-b5000')]}
+    hdr = ('# E06 (P1): M6 {} from configs/bench/matrices/{}.yaml (pipeline workstream) with the published workloads\n'
+           '# by path and the local executor. Familiarity (d1, votes) is recorded only, never in the alarm rule.\n')
+    write('e06-faiss', hdr.format('exact FAISS familiarity recording (arm Rk)', 'm6-faiss'),
+          matrix('e06-faiss', 'retrieval_backend', ['Rk'], {**m6, 'retrieval': retrieval},
+                 {**m6_axes, 'retrieval.faiss.strategy': ['knn-range', 'range'], 'run.repeat': [0, 1, 2]}))
+    write('e06-faiss-baselines', hdr.format('R0 baseline (retrieval removed = the B1 component set)',
+                                            'm6-faiss-baselines'),
+          matrix('e06-faiss-baselines', 'retrieval_backend', ['R0'], {**m6, 'retrieval': retrieval},
+                 {**m6_axes, 'run.repeat': [0, 1, 2]}))
+    write('e06-retrieval-swap', hdr.format('backend-swap correctness check (FAISS vs the oracle backend, 6 batches; '
+                                           'd1 file and event trace must be byte-identical)', 'm6-retrieval-swap'),
+          matrix('e06-retrieval-swap', 'retrieval_backend', ['Rk'],
+                 {**m6, 'retrieval': retrieval, 'run': {'max_batches': 6, 'warmup_batches': 1},
+                  'workload': {**NO_SPEC, 'path': path('s0-100k')}},
+                 {'retrieval.backend': ['faiss', 'exact_scan']}))
+    spark_axes = {'workload.path': [path('s0-400k-b500'), path('s0-400k-b5000')]}
+    write('e06-spark-local', hdr.format('B1d Spark aggregation in Spark LOCAL mode (one JVM on one instance; '
+                                        'not a distributed result)', 'm6-spark'),
+          matrix('e06-spark-local', 'psi_aggregation', ['B1d'],
+                 {**m6, 'psi_aggregation': {'executor': 'spark', 'source': 'store', 'partitions': 8}},
+                 {**spark_axes, 'psi_aggregation.spark.cores': [1, 2, 4], 'run.repeat': [0, 1, 2]}))
+    write('e06-spark-baselines', hdr.format('B0/B1 baselines in the Spark environment and on the same worker',
+                                            'm6-spark-baselines'),
+          matrix('e06-spark-baselines', 'psi_aggregation', ['B0', 'B1'], m6, {**spark_axes, 'run.repeat': [0, 1, 2]}))
 
 
 if __name__ == '__main__':

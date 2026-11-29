@@ -1,0 +1,35 @@
+# E06 (P1): M6 B1d Spark aggregation in Spark LOCAL mode (one JVM on one instance; not a distributed result) from configs/bench/matrices/m6-spark.yaml (pipeline workstream) with the published workloads
+# by path and the local executor. Familiarity (d1, votes) is recorded only, never in the alarm rule.
+schema_version: 1
+name: e06-spark-local
+family: psi_aggregation
+base: configs/bench/b0-category-100k.yaml
+arms:
+- B1d
+set:
+  purpose: engineering
+  artifacts:
+    root: results/bench/artifacts-aws
+  execution:
+    executor: local
+    cpus: 5
+  workload:
+    spec: null
+    source: null
+  psi_aggregation:
+    executor: spark
+    source: store
+    partitions: 8
+axes:
+  workload.path:
+  - results/runner-inputs/workloads/5fefe5a71600198b854d94e166132a7c50f42b3e76ed99308ed65ffa836509cd
+  - results/runner-inputs/workloads/023aa7152a669aa0c07c8cd0802cea0aa755c59937fb7978eb2241dc09d40eb6
+  psi_aggregation.spark.cores:
+  - 1
+  - 2
+  - 4
+  run.repeat:
+  - 0
+  - 1
+  - 2
+results: results/bench/e06-spark-local
