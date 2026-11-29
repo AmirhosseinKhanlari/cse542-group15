@@ -24,7 +24,8 @@ trap finish EXIT
 
 env_json=$(/usr/bin/python3 -m scheduler env --requirements configs/runner/requirements-guest.txt \
     --root "$BASE/envs" --base-python /usr/bin/python3)
-PY=$(printf '%s' "$env_json" | /usr/bin/python3 -c 'import json,sys; print(json.load(sys.stdin)["python"])')
+PY=$(printf '%s\n' "$env_json" | tail -n 1 | /usr/bin/python3 -c 'import json,sys; print(json.load(sys.stdin)["python"])')
+[[ -x $PY ]] || { echo "FAIL: no environment python from: $env_json" >&2; exit 70; }
 chronyc tracking || true
 args=(--store "$STORE" --workdir "$BASE/work" --envs-root "$BASE/envs")
 if [[ $ROLE == worker ]]; then

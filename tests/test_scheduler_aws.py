@@ -139,6 +139,22 @@ class AwsLauncherTest(unittest.TestCase):
         guest = (ROOT / 'scripts/ec2/runner-guest.sh').read_text()
         self.assertIn('export HOME="${HOME:-/root}"', guest)
 
+    def test_env_command_stdout_is_one_json_line_when_building(self):
+        # second EC2 smoke (runner-smoke-202611292303): the progress line preceded the JSON on stdout
+        from scheduler import __main__ as cli, envs
+
+        def fake_ensure_env(root, packages, base_python=None, log=print, system_packages=()):
+            log('building environment k (1 pinned packages)')
+            return '/envs/k/bin/python', 'k', True
+        req = self.tmp / 'req.txt'
+        req.write_text('numpy==1.26.4\n')
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(envs, 'ensure_env', fake_ensure_env), contextlib.redirect_stdout(out), \
+                contextlib.redirect_stderr(err):
+            self.assertEqual(cli.main(['env', '--requirements', str(req), '--root', str(self.tmp / 'envs')]), 0)
+        self.assertEqual(json.loads(out.getvalue())['python'], '/envs/k/bin/python')
+        self.assertIn('building environment', err.getvalue())
+
     def test_estimate_and_budget_refusal(self):
         code, out = self.cli('estimate')
         self.assertEqual(code, 0)

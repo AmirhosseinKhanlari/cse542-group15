@@ -206,7 +206,10 @@ def cmd_local(args):
 
 
 def cmd_env(args):
-    python, key, built = envs.ensure_env(args.root, envs.read_requirements(args.requirements), args.base_python)
+    # stdout is exactly one JSON line (runner-guest.sh parses it); progress goes to stderr. The first EC2 smoke that
+    # built an environment failed here: "building environment ..." preceded the JSON on stdout.
+    python, key, built = envs.ensure_env(args.root, envs.read_requirements(args.requirements), args.base_python,
+                                         log=lambda message: print(message, file=sys.stderr, flush=True))
     print(json.dumps({'python': python, 'key': key, 'built': built}))
     return 0
 
