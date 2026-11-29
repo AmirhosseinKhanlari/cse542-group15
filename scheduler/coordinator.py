@@ -329,6 +329,11 @@ class Coordinator:
         for _, entry, plan in snap['queue']:
             for uri in plan.get('resume_from') or []:
                 source = open_store(uri)
+                hardware = self._hardware(source.get_json(p.DEPLOYMENT) or {})
+                if hardware != self._hardware(self.deployment):
+                    self.log(f'not importing from {uri}: worker hardware {hardware} differs from this deployment\'s '
+                             f'{self._hardware(self.deployment)} (performance results do not transfer)')
+                    continue
                 verdicts = {}
                 for key in source.list('verdicts/'):
                     v = source.get_json(key)
@@ -351,6 +356,11 @@ class Coordinator:
                     if self.store.put_json(p.import_key(jid), record, create_only=True):
                         self.log(f'imported verified {jid} from {uri} (not re-executed)')
                         snap['imports'][jid] = record
+
+    @staticmethod
+    def _hardware(record):
+        return sorted({(w.get('instance_type') if isinstance(w, dict) else None) for w in record.get('workers') or []},
+                      key=str)
 
     # ------------------------------------------------------------------ assignment
     def _fits(self, job, now):

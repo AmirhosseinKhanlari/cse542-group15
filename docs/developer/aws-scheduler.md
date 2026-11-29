@@ -124,7 +124,7 @@ macOS/tests: a watchdog (sampled tree RSS, process-group timeout), recorded as `
 **Recovery.** The coordinator derives every decision from S3 each loop; a restarted coordinator continues exactly
 (`control/incarnations/`). A restarted worker reports its interrupted attempt as `infrastructure`. A lost worker is
 detected by heartbeat staleness (or its attempt deadline) and the job moves to another worker. `resume_from: [run
-URIs]` imports verified attempts of identical job ids from earlier runs (re-verified, not re-executed); failures are
+URIs]` (or `--resume-from`) imports verified attempts of identical job ids from earlier runs on the same worker instance types (re-verified, not re-executed); failures are
 never imported. Queued plans that share a job id run it once.
 
 **Deadline and spending.** Fixed at launch in `deployment/settings.json` (create-only): plans cannot carry settings,
