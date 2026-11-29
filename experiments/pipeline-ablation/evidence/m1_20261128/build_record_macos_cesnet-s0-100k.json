@@ -1,0 +1,44 @@
+{
+ "record_kind": "workload_build",
+ "schema_version": 1,
+ "workload_id": "165ae9a97ebaeebc82f7f8d8acef6edc9d7fa6aa8b537717322673b492056438",
+ "content_id": "21cff3bc060e1603fa9ce910872b51e707b027c8825886463454150efbd4ba07",
+ "phase": {
+  "name": "P0_workload_build",
+  "ok": true,
+  "error": null,
+  "wall_seconds": 58.00893916696077,
+  "cpu_seconds": 63.36251,
+  "children_cpu_seconds": 0.0,
+  "rss": {
+   "baseline_bytes": 193691648,
+   "sampled_peak_bytes": 738476032,
+   "sampled_median_bytes": 264126464,
+   "samples": 2033,
+   "sample_interval_seconds": 0.02,
+   "includes_children": true,
+   "final_bytes": 505856000,
+   "vmhwm_bytes": null,
+   "vmhwm_at_entry_bytes": null,
+   "ru_maxrss_self_bytes": 738476032,
+   "ru_maxrss_children_bytes": 9027584
+  },
+  "cgroup": {
+   "memory_peak_bytes": null,
+   "memory_current_at_entry_bytes": null,
+   "memory_current_at_exit_bytes": null,
+   "memory_stat_at_exit": null,
+   "note": "container-wide and monotone over the container life; None outside cgroup v2"
+  },
+  "cores_allotted": 8
+ },
+ "subphase_wall_seconds": {
+  "pass_a_label_scan": 36.39397450000979,
+  "selection": 1.317603292001877,
+  "pass_b_write_shards": 19.010019958019257,
+  "edge_fit_and_schema": 0.2658986250171438,
+  "schedule_and_label_plan": 0.009461875015404075,
+  "checks": 0.12045591697096825,
+  "hash_and_manifest": 0.4332647919654846
+ }
+}

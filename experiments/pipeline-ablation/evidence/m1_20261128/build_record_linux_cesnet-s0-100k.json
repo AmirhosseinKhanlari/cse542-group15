@@ -1,0 +1,50 @@
+{
+ "record_kind": "workload_build",
+ "schema_version": 1,
+ "workload_id": "165ae9a97ebaeebc82f7f8d8acef6edc9d7fa6aa8b537717322673b492056438",
+ "content_id": "21cff3bc060e1603fa9ce910872b51e707b027c8825886463454150efbd4ba07",
+ "phase": {
+  "name": "P0_workload_build",
+  "ok": true,
+  "error": null,
+  "wall_seconds": 61.13291213100092,
+  "cpu_seconds": 48.754292482,
+  "children_cpu_seconds": 0.0,
+  "rss": {
+   "baseline_bytes": 182202368,
+   "sampled_peak_bytes": 466362368,
+   "sampled_median_bytes": 293691392,
+   "samples": 2529,
+   "sample_interval_seconds": 0.02,
+   "includes_children": true,
+   "final_bytes": 330518528,
+   "vmhwm_bytes": 465940480,
+   "vmhwm_at_entry_bytes": 182202368,
+   "ru_maxrss_self_bytes": 465940480,
+   "ru_maxrss_children_bytes": 175300608
+  },
+  "cgroup": {
+   "memory_peak_bytes": 1519857664,
+   "memory_current_at_entry_bytes": 246779904,
+   "memory_current_at_exit_bytes": 455401472,
+   "memory_stat_at_exit": {
+    "anon": 236265472,
+    "file": 215171072,
+    "kernel": 3530752,
+    "shmem": 0,
+    "file_mapped": 80654336
+   },
+   "note": "container-wide and monotone over the container life; None outside cgroup v2"
+  },
+  "cores_allotted": 6
+ },
+ "subphase_wall_seconds": {
+  "pass_a_label_scan": 23.830768517997058,
+  "selection": 1.4415153560003091,
+  "pass_b_write_shards": 34.475161375001335,
+  "edge_fit_and_schema": 0.27122877899819287,
+  "schedule_and_label_plan": 0.01179908399717533,
+  "checks": 0.1653973539978324,
+  "hash_and_manifest": 0.48084379699866986
+ }
+}

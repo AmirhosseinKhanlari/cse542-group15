@@ -1,0 +1,24 @@
+# Pre-registration register (architecture section 12, decision 7). Status: DRAFT — nothing below is frozen.
+# Before any FINAL comparative experiment, the team fixes every `value: null`, sets `status: frozen` with a date,
+# and commits this file. Run records store this file's SHA-256 (reproducibility.preregistration_sha256), so every
+# result shows which version of the register it ran under. Changing a frozen value requires a new dated entry.
+schema_version: 1
+status: draft
+frozen_on: null
+
+values:
+  label_budget_per_batch: {value: null, note: workload labels.per_batch; M1 workloads use placeholder 25}
+  label_delay_batches: {value: null, note: workload labels.delay_batches; M1 placeholder 10}
+  label_eligible_fraction: {value: null, note: STREAM eligible share; M1 placeholder 0.5}
+  drift_alpha: {value: null, note: drift_psi.calibrate alpha (B1+)}
+  drift_q_feat: {value: null, note: drift_psi.calibrate per-feature quantile (B1+)}
+  cooldown_batches: {value: null, note: AlarmPolicy cooldown (B3+)}
+  gate_min_macro_f1_gain: {value: null, note: multi-class gate (B4)}
+  gate_max_class_recall_loss: {value: null, note: multi-class gate (B4)}
+  evaluation_partitions: {value: null, note: role days, caps and the STREAM eligible / evaluation-only split}
+  classifier_budget: {value: null, note: model.max_model_bytes and capacity parameters chosen on HOLD-sel}
+  quality_margins: {value: null, note: non-inferiority margins for selective-updating claims}
+
+# Conditions that admit conditional arms. Only `status: passed` (with evidence) admits them.
+conditions:
+  retrieval_calibration: {status: not_run, evidence: null}

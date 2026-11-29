@@ -1,0 +1,13 @@
+# Frozen baseline on natural (S0) and injected (S1 fold 0) drift, 2 model seeds x 2 repeats; local executor.
+# Repeats share the workload and the model artifact, so prediction traces must be identical (correctness) while
+# timings may differ (performance).
+schema_version: 1
+name: b0-100k
+family: frozen_baseline
+base: configs/bench/b0-category-100k.yaml
+arms: [B0]
+axes:
+  workload.spec: [configs/workloads/cesnet-s0-100k.yaml, configs/workloads/cesnet-s1f0-100k.yaml]
+  model.seed: [42, 43]
+  run.repeat: [0, 1]
+results: results/bench/b0-100k

@@ -1,0 +1,17 @@
+# B0 frozen inference on the 100K natural-drift workload, 21-category task (decision 1).
+schema_version: 1
+family: frozen_baseline
+arm: B0
+workload: {spec: configs/workloads/cesnet-s0-100k.yaml, source: h5:~/data/cesnet-tls22/raw/CESNET-TLS22-XS.h5}
+model:
+  task: CATEGORY
+  feature_set: B
+  train_rows: null                   # all TRAIN rows of the workload
+  seed: 42
+  n_estimators: 20
+  n_jobs: 1
+  params: {max_leaf_nodes: 2048}     # bounded capacity (decision 2); not tuned
+  max_model_bytes: 536870912         # 512 MiB budget; refused above
+run: {warmup_batches: 5, max_batches: null, repeat: 0}
+execution: {executor: local}
+artifacts: {root: results/bench/artifacts}

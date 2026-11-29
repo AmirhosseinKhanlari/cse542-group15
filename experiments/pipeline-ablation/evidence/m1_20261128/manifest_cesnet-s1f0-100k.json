@@ -1,0 +1,658 @@
+{
+ "category_is_function_of_app": true,
+ "checks": {
+  "CAL_cap_respected": true,
+  "CAL_ranks_contiguous": true,
+  "CAL_row_uid_unique": true,
+  "HOLD_cap_respected": true,
+  "HOLD_ranks_contiguous": true,
+  "HOLD_row_uid_unique": true,
+  "STREAM_cap_respected": true,
+  "STREAM_ranks_contiguous": true,
+  "STREAM_row_uid_unique": true,
+  "TRAIN_cap_respected": true,
+  "TRAIN_ranks_contiguous": true,
+  "TRAIN_row_uid_unique": true,
+  "batches_are_row_groups_within_one_day": true,
+  "eval_only_rows_never_labelled": true,
+  "feature_shards_have_no_label_or_key_columns": true,
+  "features_and_labels_row_aligned": true,
+  "holdout_absent_outside_stream_and_before_onset": true,
+  "label_delay_at_least_one_batch": true,
+  "label_plan_only_eligible_rows": true,
+  "label_plan_per_batch_budget": true,
+  "label_plan_rows_in_their_batch": true,
+  "label_plan_uid_matches_stream": true,
+  "role_files_match_spec_days": true,
+  "roles_pairwise_disjoint": true,
+  "schema_id_matches": true,
+  "stream_key_arrays_match_sidecar": true,
+  "stream_strictly_later": true
+ },
+ "content_id": "cc16e4a1e25095b738ae97f07a8adcad2766e4c36718dab93428ed27ec60fb8c",
+ "disclosure": {
+  "note": "natural duplicates (flows identical in every projected raw value); disclosed, not removed",
+  "stream_rows": 40000,
+  "stream_rows_with_exact_raw_twin_in_train": 0
+ },
+ "files": {
+  "features/CAL/D20211007.parquet": {
+   "bytes": 447692,
+   "content_sha256": "bd3e765d013374d15786c895639dfceccfa49ed60fcf813ee5201f6968df90d5",
+   "sha256": "926c53dcfcb35e79fd99eaaf8a2f737d3b835f2ab888aac6221b48952c635b34"
+  },
+  "features/CAL/D20211010.parquet": {
+   "bytes": 327467,
+   "content_sha256": "6aae6ae09c9b5b5d410047f50e5216cfe5334c1d73ff760dddc6adde7a039d2d",
+   "sha256": "18302b1b57f99afcadb14d6e53fbbf9a78ba6517a92efc5a8318cca7bca22898"
+  },
+  "features/HOLD/D20211008.parquet": {
+   "bytes": 730833,
+   "content_sha256": "f98cf7a377c9e6d8a4a27ba940dd6fc9b8480528785c2ae480b2ef0ab0e8416b",
+   "sha256": "d6d2d4bed6d4b52a8843bf02dd7b75c07cfffabfd5fed56c58a52826ff24ff3e"
+  },
+  "features/STREAM/D20211011.parquet": {
+   "bytes": 821473,
+   "content_sha256": "9e0769febbdf167c8455abaf49554753de0b481382959970e27cf675525fe600",
+   "sha256": "0806377a0a0d9a748fcfb81c3453538c72dad5bfa3528474b7ee8593f4a6cbf5"
+  },
+  "features/STREAM/D20211012.parquet": {
+   "bytes": 868499,
+   "content_sha256": "4f031acfe8a39b539dfb03ae848bef5d76c6f7bc1118d6e414748d1c9ed58572",
+   "sha256": "d9ea66f39b83e32537463c5b6ca6d9199d13b27e5b29ef2823756028affdf4ab"
+  },
+  "features/STREAM/D20211013.parquet": {
+   "bytes": 875304,
+   "content_sha256": "f340cb59a84a9e6b903d359f5da145021b51603aaa4b9d5753053354fd62360a",
+   "sha256": "413b2a320044bea0024f658b763768207d54562b3a8a4579f89decc2ac8755c9"
+  },
+  "features/STREAM/D20211014.parquet": {
+   "bytes": 1083159,
+   "content_sha256": "129cd71fe305e1f62e83beee42300212170858bb2ea942f5b0f6341ddf21c3c8",
+   "sha256": "18b0208ec4e5081555c10e053836e4c701b4f3204a559b2911282dadd5050668"
+  },
+  "features/STREAM/D20211015.parquet": {
+   "bytes": 990838,
+   "content_sha256": "5a8faab9e45d4899af1421d06160b293e5ad20a96b4e6cb2ba5de45c0a20a3f5",
+   "sha256": "74a4027ffb08f5bfb9a17040bc5c25896051733e944e61c7eb7aee3afb27661e"
+  },
+  "features/STREAM/D20211016.parquet": {
+   "bytes": 441494,
+   "content_sha256": "8833ddbedd406f03d3944a01f488d61cc81f03f69c3bc19e8ea9a1b4a28dc8d7",
+   "sha256": "305f76a096d1c13bb12a89640a4d5bc75f53a265b3f832851d561afcba093017"
+  },
+  "features/STREAM/D20211017.parquet": {
+   "bytes": 462121,
+   "content_sha256": "d43d6787fd762c290177e9e88037b4cbc127b8e7a60d5cb2fe67c645ae2fc462",
+   "sha256": "aa66484c6d93986850793c1db1e4f556d31572a9948e3464bb1b1019672595a7"
+  },
+  "features/TRAIN/D20211004.parquet": {
+   "bytes": 949350,
+   "content_sha256": "8602af181c518ab93fb6e0f4024fff6b541787e56b9bf9b1eb4982dbcb37880b",
+   "sha256": "3e3d23747f6ace40dc688600faf54dd545f69d4daac225dd0784f6e1dce7e49f"
+  },
+  "features/TRAIN/D20211005.parquet": {
+   "bytes": 836592,
+   "content_sha256": "b145357dc3e8bdc3d6ea14adcb0b1bceab47384ea81ea1b02741416a1fadf4c1",
+   "sha256": "4ba89376cdb2c32b1838b12c96fca1ae2d8163d973f7182047fc4fe2fac46c40"
+  },
+  "features/TRAIN/D20211006.parquet": {
+   "bytes": 770188,
+   "content_sha256": "3cd7ddfa049fe37dc8fc62d76291321e5550ff9411c4b810b1b821cce71cc7e0",
+   "sha256": "a309460d69f6d17a9827b8339399c6309a3ea79d19276660d4148a1c9cef0865"
+  },
+  "features/TRAIN/D20211009.parquet": {
+   "bytes": 404635,
+   "content_sha256": "2d0878361a1f006e36958c5e2363f1b5d852ed0efc2899a10f429540cfa2bc3d",
+   "sha256": "0bcd5121ef7e7c7e326f8de8c5d6f976b9218bf40ef33b5b992378a5bd15d96f"
+  },
+  "labels/CAL/D20211007.parquet": {
+   "bytes": 82995,
+   "content_sha256": "4291d5fe0374dd9ebcb001afd258e649745d6c068284f2d028fa4c2a617a7049",
+   "sha256": "8fb422b3c554b194e6cfc4b7e0d27ae862d22fa4565516e9f5bea3438eee218c"
+  },
+  "labels/CAL/D20211010.parquet": {
+   "bytes": 61434,
+   "content_sha256": "f8c8dbdedf74e02ffb6c540b7ab212610bfd82687d241618a7e83bd53443efd9",
+   "sha256": "f87ae0fe068e3a856da73d7f31fe454e19af15eaca444f414f0fbb2a487f109b"
+  },
+  "labels/HOLD/D20211008.parquet": {
+   "bytes": 147884,
+   "content_sha256": "15f190bbbc43621925234570e63bcf1b3c18dfaa4948cad5d6c88ed0c87124b7",
+   "sha256": "f7770ccafb3878ba989a071b4ab5e0742354c6598474b9d8f3ed998a93a34297"
+  },
+  "labels/STREAM/D20211011.parquet": {
+   "bytes": 94639,
+   "content_sha256": "c9a687f4b1da6755b919d8778334c417a4199025333d9bf096bbe1a7f3c20491",
+   "sha256": "cff13ac979952c50cbbad0e4617246ebee3d66497a3879ccf22fc3226d5e4fef"
+  },
+  "labels/STREAM/D20211012.parquet": {
+   "bytes": 99551,
+   "content_sha256": "5e91194d0b5ecfb791a2fc562d474bd22e2d5f7dc4f9c5ac8aa237382c8bfd37",
+   "sha256": "2ad9aac13bacbe4cc96b8ddbc568bb628805920722a0e8114846965be7ac1101"
+  },
+  "labels/STREAM/D20211013.parquet": {
+   "bytes": 101641,
+   "content_sha256": "30454ef77b10e18b02d2feb312a4a554c8811a0d44aa8e9771e5e876711577ef",
+   "sha256": "f86211298059d310ad6e0fd5f74bf301d6dba820897f76c712823e8d4ad67949"
+  },
+  "labels/STREAM/D20211014.parquet": {
+   "bytes": 124746,
+   "content_sha256": "f096500d3b443cc98c8b7fbd8443d3310922c920f7132b72bd349017af1491ae",
+   "sha256": "2a479955d690ea2d38cf8e4bf421f9c228233781baee70ce6426d3680cac686f"
+  },
+  "labels/STREAM/D20211015.parquet": {
+   "bytes": 114413,
+   "content_sha256": "e2feb3b064e058e066c0019ad5275134f06a281a0543ab5aa6b38b562f64903b",
+   "sha256": "7170e20850134d62865b3d6fa86aec3f715ea258a138442cf80b44596a5dd632"
+  },
+  "labels/STREAM/D20211016.parquet": {
+   "bytes": 51661,
+   "content_sha256": "44a8821fef15ae33305639a2ea7a62fff3a397ef828109145860ca0ebb426564",
+   "sha256": "43569f96631e5e8a268c0ad85b44406628de5d77353f6900be278b4b8d070d17"
+  },
+  "labels/STREAM/D20211017.parquet": {
+   "bytes": 53767,
+   "content_sha256": "205a0e16767f197ab91c91c431c2a737b41ffd204efa02b61e95a722965fa4d3",
+   "sha256": "4fe7e8c3c7a6a8da8b896aba47c0fa2204d36cafd8704dcdf4f01e3b8dfa5c72"
+  },
+  "labels/TRAIN/D20211004.parquet": {
+   "bytes": 191945,
+   "content_sha256": "6ffb8a2b6b1350dfbeeecf2fd9eccbef3a469b655f7a4b627075a3a5126cc7c7",
+   "sha256": "9ad25710c69c9f443876f36e66cd267b79400aefaf928d16b2aacdcf0480b8a0"
+  },
+  "labels/TRAIN/D20211005.parquet": {
+   "bytes": 165044,
+   "content_sha256": "628ca5df14b410ad454bb2b73fa21d23734556950b88e6da954546dc74d29d11",
+   "sha256": "a5343b83ef9d8156a3372d537423a509735afa663e536f20d9f6cdac859a82b7"
+  },
+  "labels/TRAIN/D20211006.parquet": {
+   "bytes": 151785,
+   "content_sha256": "16f0639c4c406534df85718502242d9083e94033eab11e14c6ab3fda9e289801",
+   "sha256": "1c3cc5bbcb909d5cdc5701f0c1fd09829f69564f82181313fae08668b90ff039"
+  },
+  "labels/TRAIN/D20211009.parquet": {
+   "bytes": 75878,
+   "content_sha256": "c175298786431db998c1031adead24d2a7ae6e3a4c7c8847b5cc07534b7fac38",
+   "sha256": "0ea5f6909721acc3df563d2cf78e19ed2e5781f3e8b60274cff4fb2204d8e133"
+  },
+  "schema.json": {
+   "bytes": 25961,
+   "content_sha256": "3151c84b3c2210161bd5cc4b3d2f20113872d20b9d5556801382d8a96427804b",
+   "sha256": "3151c84b3c2210161bd5cc4b3d2f20113872d20b9d5556801382d8a96427804b"
+  },
+  "stream/label_plan_batch.npy": {
+   "bytes": 8428,
+   "content_sha256": "23de8f8c718527398ce5a26ca8717e468a3068da57ae89f8ce3d6da9aa5de111",
+   "sha256": "49e23e486c1853a582ab8a9fcf6cd15ebc896c5c7aad95a32d5bb9c06f6e91eb"
+  },
+  "stream/label_plan_position.npy": {
+   "bytes": 16728,
+   "content_sha256": "afa034032f2db05cc15abcf61471ece986d6a7c237d04512b1775d7d1e4b7ad9",
+   "sha256": "0cebadef517da0048def440ecec9baeb7162b04b2b028caae54a0fabdc825bdb"
+  },
+  "stream/label_plan_row_uid.npy": {
+   "bytes": 8428,
+   "content_sha256": "07e971ecf664e91fe3eaacfcb9d77d275803541bcec92a6626872716ec164eef",
+   "sha256": "de3486fecddd68aa56a424c7ebe3e083532a0d3f2fd8ea9682fcee1ce6e8b9c1"
+  },
+  "stream/row_uid.npy": {
+   "bytes": 160128,
+   "content_sha256": "9b4fc2435f5fecc4064f54734d42c79213cd0427bd0767cd62d6375d0a37148c",
+   "sha256": "93233dbe64a19558da4e63cc7342a116283413d45ad3810b890fe40003bf3a0d"
+  },
+  "stream/schedule.npy": {
+   "bytes": 3448,
+   "content_sha256": "be111bc388aa3dac1e1ef862c4cbdf7ccd5cc8a6e7b6cc9267efb85b48222572",
+   "sha256": "62300168e4c68997a32f4e93c50332a976ca8fbc684a6f739dbcaa160207b901"
+  },
+  "stream/source_position.npy": {
+   "bytes": 320128,
+   "content_sha256": "54a928f88336a88e19bc57ff9144332e63e2a9261c61d7726403b67d37e62e66",
+   "sha256": "b1fe52dd1ebd6bcedc38bbcc2282666e5e2ac5e66f0ccadb7c9d699902113200"
+  }
+ },
+ "generator": {
+  "files": {
+   "drift_detection/drift_psi.py": "c0e44d0ff32b708da34a554cb0245bf5e8812cafdc35f2c8f2b15de846fdd3af",
+   "experiments/cesnet_tls22_prepare.py": "28ed2701e2764f3568aff5ee0336c0c299c0811e8ac41ae9dc0bbf1509aa86a6",
+   "pipeline/workload/folds.py": "13d6b799b376e020289ad1e7344cdc04834f7c8530a2252f8d57c595c8cd0fa2",
+   "pipeline/workload/generate.py": "d4a718f59edf284be31b5b1db3d9f543c1b6057079e9a67422f096e96b3b2cc6",
+   "pipeline/workload/manifest.py": "9c8f65743c6c44a5d853ce499720fb7caec4f48bb1b9a1c9edd5df804ae3f56f",
+   "pipeline/workload/source.py": "0d33e9dbf4f3d7a532ff20228266482612c97ca6fc1257e0d11e6e0d86390440",
+   "pipeline/workload/spec.py": "85628a596a3b4a9f89c1ba2eb50fabb5f94bf62f3655091fcd4801fa4de3b62b"
+  },
+  "sha256": "fcf49d722774f4f8da7c9c9de0c5800178d146fb54e23d4d84751f4d7e14b27e"
+ },
+ "label_space": {
+  "APP": 191,
+  "CATEGORY": 21
+ },
+ "labels": {
+  "delay_batches": 10,
+  "eligible_rows": 19994,
+  "eval_only_rows": 20006,
+  "files": [
+   "stream/label_plan_batch.npy",
+   "stream/label_plan_position.npy",
+   "stream/label_plan_row_uid.npy"
+  ],
+  "per_batch": 25,
+  "planned_rows": 2075,
+  "release_rule": "labels of batch t are released after batch t + delay_batches (pipeline.update_strategies.ReplayPlan.released_after)"
+ },
+ "manifest_version": 1,
+ "name": "cesnet-s1f0-100k",
+ "roles": {
+  "CAL": {
+   "cap": 10000,
+   "cap_reached": true,
+   "days": {
+    "D20211007": {
+     "features": "features/CAL/D20211007.parquet",
+     "labels": "labels/CAL/D20211007.parquet",
+     "rows": 5781
+    },
+    "D20211010": {
+     "features": "features/CAL/D20211010.parquet",
+     "labels": "labels/CAL/D20211010.parquet",
+     "rows": 4219
+    }
+   },
+   "holdout_rows_excluded": 295209,
+   "label_counts": {
+    "APP": {
+     "classes": 138,
+     "min_rows": 1
+    },
+    "CATEGORY": {
+     "classes": 20,
+     "min_rows": 15
+    }
+   },
+   "population_rows": 811911,
+   "row_uid_sha256": "2e7bbc8c39bbddc1edf0ebcc8fd3be562d2dacb8753034fd63c8875e28b0fe8e",
+   "rows": 10000
+  },
+  "HOLD": {
+   "cap": 10000,
+   "cap_reached": true,
+   "days": {
+    "D20211008": {
+     "features": "features/HOLD/D20211008.parquet",
+     "labels": "labels/HOLD/D20211008.parquet",
+     "rows": 10000
+    }
+   },
+   "holdout_rows_excluded": 195437,
+   "label_counts": {
+    "APP": {
+     "classes": 138,
+     "min_rows": 1
+    },
+    "CATEGORY": {
+     "classes": 20,
+     "min_rows": 11
+    }
+   },
+   "population_rows": 587161,
+   "row_uid_sha256": "ec1312c434e345a761b197c689cbd85321939de7299d5f5a0f989a86f33fbb75",
+   "rows": 10000,
+   "subroles": {
+    "null": 4979,
+    "rule": "is_null = mix64(row_uid ^ salt) fraction < null_fraction",
+    "sel": 5021
+   }
+  },
+  "STREAM": {
+   "cap": 40000,
+   "cap_reached": true,
+   "days": {
+    "D20211011": {
+     "features": "features/STREAM/D20211011.parquet",
+     "labels": "labels/STREAM/D20211011.parquet",
+     "rows": 5935
+    },
+    "D20211012": {
+     "features": "features/STREAM/D20211012.parquet",
+     "labels": "labels/STREAM/D20211012.parquet",
+     "rows": 6245
+    },
+    "D20211013": {
+     "features": "features/STREAM/D20211013.parquet",
+     "labels": "labels/STREAM/D20211013.parquet",
+     "rows": 6333
+    },
+    "D20211014": {
+     "features": "features/STREAM/D20211014.parquet",
+     "labels": "labels/STREAM/D20211014.parquet",
+     "rows": 7788
+    },
+    "D20211015": {
+     "features": "features/STREAM/D20211015.parquet",
+     "labels": "labels/STREAM/D20211015.parquet",
+     "rows": 7173
+    },
+    "D20211016": {
+     "features": "features/STREAM/D20211016.parquet",
+     "labels": "labels/STREAM/D20211016.parquet",
+     "rows": 3156
+    },
+    "D20211017": {
+     "features": "features/STREAM/D20211017.parquet",
+     "labels": "labels/STREAM/D20211017.parquet",
+     "rows": 3370
+    }
+   },
+   "holdout_rows_excluded": 464116,
+   "label_counts": {
+    "APP": {
+     "classes": 186,
+     "min_rows": 1
+    },
+    "CATEGORY": {
+     "classes": 21,
+     "min_rows": 9
+    }
+   },
+   "population_rows": 4357298,
+   "row_uid_sha256": "f6428ad28b53089b427997a0d3ab874bc65f88d2ff42c9d19edb799dcb38992b",
+   "rows": 40000
+  },
+  "TRAIN": {
+   "cap": 40000,
+   "cap_reached": true,
+   "days": {
+    "D20211004": {
+     "features": "features/TRAIN/D20211004.parquet",
+     "labels": "labels/TRAIN/D20211004.parquet",
+     "rows": 13137
+    },
+    "D20211005": {
+     "features": "features/TRAIN/D20211005.parquet",
+     "labels": "labels/TRAIN/D20211005.parquet",
+     "rows": 11261
+    },
+    "D20211006": {
+     "features": "features/TRAIN/D20211006.parquet",
+     "labels": "labels/TRAIN/D20211006.parquet",
+     "rows": 10331
+    },
+    "D20211009": {
+     "features": "features/TRAIN/D20211009.parquet",
+     "labels": "labels/TRAIN/D20211009.parquet",
+     "rows": 5271
+    }
+   },
+   "holdout_rows_excluded": 872380,
+   "label_counts": {
+    "APP": {
+     "classes": 139,
+     "min_rows": 3
+    },
+    "CATEGORY": {
+     "classes": 20,
+     "min_rows": 36
+    }
+   },
+   "population_rows": 2416488,
+   "row_uid_sha256": "36459c69582b9cd0227b96bd34555a534fa4854c820c26c7bc54af81e5d811b2",
+   "rows": 40000,
+   "subroles": {
+    "EDGE": {
+     "rank_start": 0,
+     "rows": 20000
+    },
+    "REF": {
+     "rank_start": 0,
+     "rows": 20000
+    }
+   }
+  }
+ },
+ "scenario": {
+  "fold": 0,
+  "fold_sizes": [
+   47,
+   41,
+   36,
+   35,
+   32
+  ],
+  "folds": 5,
+  "holdout_apps": [
+   3,
+   6,
+   10,
+   21,
+   22,
+   31,
+   32,
+   34,
+   36,
+   37,
+   38,
+   44,
+   46,
+   47,
+   48,
+   55,
+   59,
+   66,
+   71,
+   72,
+   74,
+   76,
+   79,
+   82,
+   86,
+   89,
+   91,
+   93,
+   97,
+   103,
+   105,
+   112,
+   114,
+   119,
+   125,
+   126,
+   130,
+   143,
+   144,
+   145,
+   157,
+   159,
+   164,
+   180,
+   189,
+   191,
+   197
+  ],
+  "kind": "app_holdout",
+  "novel_rows_by_stream_day": {
+   "D20211011": 0,
+   "D20211012": 0,
+   "D20211013": 1770,
+   "D20211014": 1903,
+   "D20211015": 1836,
+   "D20211016": 885,
+   "D20211017": 962
+  },
+  "onset_day": "D20211013",
+  "seed": 20261128
+ },
+ "schema": {
+  "dropped_constant": [
+   "FLAG_URG",
+   "FLAG_URG_REV",
+   "FLAG_ACK",
+   "FLAG_ACK_REV",
+   "FLAG_PSH",
+   "PPI_IPT_1",
+   "PPI_DIR_1"
+  ],
+  "feature_sets": {
+   "A": 21,
+   "B": 109
+  },
+  "path": "schema.json",
+  "schema_id": "d3434072562e72a419cdf79d10996fce69d4344ac73bc7050d161efd0526ceed"
+ },
+ "semantics": {
+  "arrival_rate": "not defined by the workload; replay rate is chosen by the consumer and is synthetic",
+  "drift": "natural change plus INJECTED unseen-app arrival (artificial) from onset_day",
+  "labels": "every flow has a label in the source; availability, budget and delay are simulated",
+  "time_unit": "day table (the source has no timestamps)",
+  "within_day_order": "synthetic keyed permutation: ascending mix64 row key (M2-compatible); NOT traffic arrival order"
+ },
+ "source": {
+  "bytes": 1290987618,
+  "file": "CESNET-TLS22-XS.h5",
+  "kind": "hdf5",
+  "sha256": "b8292b4033a2f2a11945a8206e0cd9ccf8842e1ac07a6b95c334ca2eae570fdd"
+ },
+ "source_days": {
+  "D20211004": 1074760,
+  "D20211005": 910273,
+  "D20211006": 849231,
+  "D20211007": 631238,
+  "D20211008": 782598,
+  "D20211009": 454604,
+  "D20211010": 475882,
+  "D20211011": 849772,
+  "D20211012": 925022,
+  "D20211013": 693286,
+  "D20211014": 848691,
+  "D20211015": 789456,
+  "D20211016": 342760,
+  "D20211017": 372427
+ },
+ "spec": {
+  "batches": {
+   "flows": 500
+  },
+  "bucket_rows": 65536,
+  "chunk_rows": 65536,
+  "dataset": {
+   "name": "cesnet-tls22",
+   "source_sha256": "b8292b4033a2f2a11945a8206e0cd9ccf8842e1ac07a6b95c334ca2eae570fdd",
+   "variant": "XS"
+  },
+  "edges": {
+   "rows": 20000,
+   "start": 0
+  },
+  "labels": {
+   "delay_batches": 10,
+   "per_batch": 25,
+   "seed": 20261128
+  },
+  "name": "cesnet-s1f0-100k",
+  "order": "keyed_permutation",
+  "placeholders": [
+   "roles.*.cap",
+   "labels.per_batch",
+   "labels.delay_batches",
+   "roles.STREAM.eligible_fraction"
+  ],
+  "reference": {
+   "rows": 20000
+  },
+  "roles": {
+   "CAL": {
+    "cap": 10000,
+    "days": [
+     "D20211007",
+     "D20211010"
+    ]
+   },
+   "HOLD": {
+    "cap": 10000,
+    "days": [
+     "D20211008"
+    ],
+    "null_fraction": 0.5
+   },
+   "STREAM": {
+    "cap": 40000,
+    "days": [
+     "D20211011",
+     "D20211012",
+     "D20211013",
+     "D20211014",
+     "D20211015",
+     "D20211016",
+     "D20211017"
+    ],
+    "eligible_fraction": 0.5
+   },
+   "TRAIN": {
+    "cap": 40000,
+    "days": [
+     "D20211004",
+     "D20211005",
+     "D20211006",
+     "D20211009"
+    ]
+   }
+  },
+  "scenario": {
+   "fold": 0,
+   "folds": 5,
+   "kind": "app_holdout",
+   "onset_day": "D20211013",
+   "seed": 20261128
+  },
+  "seed": 20261127,
+  "spec_version": 1,
+  "weeks": [
+   [
+    "D20211004",
+    "D20211005",
+    "D20211006",
+    "D20211007",
+    "D20211008",
+    "D20211009",
+    "D20211010"
+   ],
+   [
+    "D20211011",
+    "D20211012",
+    "D20211013",
+    "D20211014",
+    "D20211015",
+    "D20211016",
+    "D20211017"
+   ]
+  ]
+ },
+ "spec_sha256": "7790407b9ffa02feb4d999ecabf6171726dd59548f43209d82e2013fff20fe4f",
+ "stream": {
+  "batches": 83,
+  "batches_by_day": {
+   "D20211011": 12,
+   "D20211012": 13,
+   "D20211013": 13,
+   "D20211014": 16,
+   "D20211015": 15,
+   "D20211016": 7,
+   "D20211017": 7
+  },
+  "flows_per_batch": 500,
+  "replay_keys": [
+   "stream/row_uid.npy",
+   "stream/source_position.npy"
+  ],
+  "rows": 40000,
+  "schedule": "stream/schedule.npy",
+  "schedule_columns": [
+   "batch",
+   "stream_day_index",
+   "row_group",
+   "rows",
+   "stream_offset"
+  ]
+ },
+ "workload_id": "ca30e7914b4e8c6a59192f9e0a79353195ee19bb521e076a7e8f51358e22113c"
+}

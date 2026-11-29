@@ -1,0 +1,584 @@
+{
+ "category_is_function_of_app": true,
+ "checks": {
+  "CAL_cap_respected": true,
+  "CAL_ranks_contiguous": true,
+  "CAL_row_uid_unique": true,
+  "HOLD_cap_respected": true,
+  "HOLD_ranks_contiguous": true,
+  "HOLD_row_uid_unique": true,
+  "STREAM_cap_respected": true,
+  "STREAM_ranks_contiguous": true,
+  "STREAM_row_uid_unique": true,
+  "TRAIN_cap_respected": true,
+  "TRAIN_ranks_contiguous": true,
+  "TRAIN_row_uid_unique": true,
+  "batches_are_row_groups_within_one_day": true,
+  "eval_only_rows_never_labelled": true,
+  "feature_shards_have_no_label_or_key_columns": true,
+  "features_and_labels_row_aligned": true,
+  "label_delay_at_least_one_batch": true,
+  "label_plan_only_eligible_rows": true,
+  "label_plan_per_batch_budget": true,
+  "label_plan_rows_in_their_batch": true,
+  "label_plan_uid_matches_stream": true,
+  "role_files_match_spec_days": true,
+  "roles_pairwise_disjoint": true,
+  "schema_id_matches": true,
+  "stream_key_arrays_match_sidecar": true,
+  "stream_strictly_later": true
+ },
+ "content_id": "21cff3bc060e1603fa9ce910872b51e707b027c8825886463454150efbd4ba07",
+ "disclosure": {
+  "note": "natural duplicates (flows identical in every projected raw value); disclosed, not removed",
+  "stream_rows": 40000,
+  "stream_rows_with_exact_raw_twin_in_train": 0
+ },
+ "files": {
+  "features/CAL/D20211007.parquet": {
+   "bytes": 447804,
+   "content_sha256": "67145816a3e34b62b17deab53c84dc33a3c630bb3fc584bbcd949c7f99e3d020",
+   "sha256": "d641fb3117e194170a8af5d22d230e8bee39e87f46a7f03af63f9eb54c014c0e"
+  },
+  "features/CAL/D20211010.parquet": {
+   "bytes": 338757,
+   "content_sha256": "cb769748ed22688e0d43eb1549a7e76eab6e5ec84abf7502302aedb95f3c7d7e",
+   "sha256": "697db297306c9fd661d3daec7b3fa91b64a614ee9aef20127b53f317030b0cd3"
+  },
+  "features/HOLD/D20211008.parquet": {
+   "bytes": 745747,
+   "content_sha256": "be1345e6d20a6e02cb4a4d099b0c2cb27d8c1c16fd5a0bc4f3cfb54a89f364cf",
+   "sha256": "5674f091327c875a2151a74e26fc82dbebb6d207ef24a13c68e9cbe0b8dba989"
+  },
+  "features/STREAM/D20211011.parquet": {
+   "bytes": 1007395,
+   "content_sha256": "716f599f6c0c5ff50a7aba2793ce3627870596f5e995e4ad263ed01e0ab7caac",
+   "sha256": "8b6d917317153906621dfd0f36467bdfff48fe2792ad58a0f7e3eeeab2deda35"
+  },
+  "features/STREAM/D20211012.parquet": {
+   "bytes": 1072954,
+   "content_sha256": "ccf5c69ce157a780eb2c991f62897c384257e12d15d2988026fd0caa8730f79c",
+   "sha256": "5d7a072e2a81076895f290759d0b6a65e20e8c2ccef730df7d7f7467ee798627"
+  },
+  "features/STREAM/D20211013.parquet": {
+   "bytes": 801348,
+   "content_sha256": "99495b32cb18753b007680ddfce3142704b2a89bf21fe64a827b37882471d6a4",
+   "sha256": "ca8012a394e55143ec56d1723f68a2574a93dc7512233d58d150eab1f00f78fd"
+  },
+  "features/STREAM/D20211014.parquet": {
+   "bytes": 995408,
+   "content_sha256": "c680330de7e811fbb485f8bda2ec9c1b17f38f603602969f6b08d02e2e09a986",
+   "sha256": "d33960b61cad1faa427252d36d064441e8f169983d0295a13d6d119ac41ecfdf"
+  },
+  "features/STREAM/D20211015.parquet": {
+   "bytes": 880649,
+   "content_sha256": "71975c34c1960581fc656d225b86137d42f1064b58084ff220b10af0c2a13132",
+   "sha256": "6c7d24f50c1cc594b7ffe2b05526ec2cec62a69ffe460bd126dea1559b210758"
+  },
+  "features/STREAM/D20211016.parquet": {
+   "bytes": 388814,
+   "content_sha256": "5ee4f183f18098d5de7fde0e73b4051dafe2829edc37f088d2b9b26df7b107e0",
+   "sha256": "cf3871ce7a18fd96bb2ff940560a562aa4af1284f7a99af6798151d20e11a38c"
+  },
+  "features/STREAM/D20211017.parquet": {
+   "bytes": 433991,
+   "content_sha256": "e13731ed4a9af1829ebb01c25eeda0fd389990c60fc14cb19156e098e14d5f51",
+   "sha256": "5f6ff171bd842e9bdd526dfa6a3676d91e461e46194c92a8a5e0977e74e55cc5"
+  },
+  "features/TRAIN/D20211004.parquet": {
+   "bytes": 971680,
+   "content_sha256": "2842dff9e5e21ebfe2751c4fae84acaaa5541c6f44b90540aa0c8f40909859fa",
+   "sha256": "efca45455891ae9fa864f0d00b62a1e6a2036b09c2c4a0ce002daed1c5b7d901"
+  },
+  "features/TRAIN/D20211005.parquet": {
+   "bytes": 832537,
+   "content_sha256": "1d2bc1e0a5836053e21f95af04e64f3a78357f176a0708a7f0bdadcec436f923",
+   "sha256": "6b726e2e23d44d9d888b68ab117083ef9e3cda53806bf6044d969358e295aa3d"
+  },
+  "features/TRAIN/D20211006.parquet": {
+   "bytes": 771899,
+   "content_sha256": "e5fbfaf9129d24d958e3ed43b9a494d7ddca5afb01fb043037b28b63f92eb1a1",
+   "sha256": "afeb43486af5abdbe09eb3ee95049b8afdb83a1e1ff520bee8fd8a7c5e6e7d78"
+  },
+  "features/TRAIN/D20211009.parquet": {
+   "bytes": 415826,
+   "content_sha256": "f8b898c01d4ec5cef2126c8a66c4998083b98c99e2a5d121dd5154ea13ac2281",
+   "sha256": "a1c0bdf70ddeafc56ca85cf581761faf33aa3e5335287c32e597503358e8534c"
+  },
+  "labels/CAL/D20211007.parquet": {
+   "bytes": 82973,
+   "content_sha256": "fcbf5f7d03ae7a13fb84f7455fbd2fd61502d8333116e77bb80a9e1784ded518",
+   "sha256": "2e3318af54d2e8931b769eb5ee873d277758b96156b0505714f19b204cc8ffce"
+  },
+  "labels/CAL/D20211010.parquet": {
+   "bytes": 62018,
+   "content_sha256": "187523724f852d52ca5333d1771ea07f8db570dc9eb480c6b5d2794e9b976551",
+   "sha256": "060261aa9a838b751df1f9eabd8ff5c820c3cc9908a193d32e239b0e9b860cad"
+  },
+  "labels/HOLD/D20211008.parquet": {
+   "bytes": 148831,
+   "content_sha256": "c914218e4ce9cc083229857c023b2062c63bb36bcaeb4167ae9480b80ac2c9b6",
+   "sha256": "61b424bf7b140139b77e1810261cd8507bd1f57cea9d40be187629b030532143"
+  },
+  "labels/STREAM/D20211011.parquet": {
+   "bytes": 114735,
+   "content_sha256": "1ddeac5e3462913c2f618c11194ba44836ae43068efa04c32c3116b0af967410",
+   "sha256": "4ee9105054f2f2286d58b79724f27d44e483392e702a01b5b71c20e3f1885b5b"
+  },
+  "labels/STREAM/D20211012.parquet": {
+   "bytes": 122503,
+   "content_sha256": "872db69a958641ef03dffaf76c6a47e8f86efffd1763a11f7e1e595c2bae045a",
+   "sha256": "c9f600100823a5afbfec6428d69e93e2c4684de598d089baff225be5ab5e93ed"
+  },
+  "labels/STREAM/D20211013.parquet": {
+   "bytes": 92572,
+   "content_sha256": "d86bd6021c454fc202449e716391529dabf11d40a654d9c838d1681ce424039d",
+   "sha256": "8d28a6118e8c2406f75e409cd95b4133d559f061a882fe98db3ca9f1bece0d0b"
+  },
+  "labels/STREAM/D20211014.parquet": {
+   "bytes": 114060,
+   "content_sha256": "3a561d138123e45187d9f2e30b2746984caa1299ab29c901857e7967a5c0efb1",
+   "sha256": "e0c051590421468969568a1a96fb2986ba2e82a3c0f7fba03ff58600e6876cdd"
+  },
+  "labels/STREAM/D20211015.parquet": {
+   "bytes": 102707,
+   "content_sha256": "42548e5ef3f4766bf369f53854e4d8f1faf3f179d5e2130eeb323f1b8995ff8b",
+   "sha256": "41ea9bf2b14545825fa281f0e6f6386ed8dc503eaed01b78a7d653d8be7a4c7a"
+  },
+  "labels/STREAM/D20211016.parquet": {
+   "bytes": 45941,
+   "content_sha256": "e9ec2c7c604afd3f2b3345264df83cb0b5300e528a3168044b1991b3b287fe67",
+   "sha256": "1f26999a66dc5a228eb6bd8fc3856f002c0fd3d88397f1f6583fa4d3f296ca07"
+  },
+  "labels/STREAM/D20211017.parquet": {
+   "bytes": 49579,
+   "content_sha256": "0241b8ec6a90b3e6469a3d2669ceda8cea96a959fd5acb8a4b15f9d5366d1592",
+   "sha256": "77f4a0f7bd29f7e4977320a42115dbffbf73807365aeb82e70f2046df91e2907"
+  },
+  "labels/TRAIN/D20211004.parquet": {
+   "bytes": 193917,
+   "content_sha256": "7d7d1792143c240f5e461ce3775b34469b7d233a8570cb8e74a5069091cfa33e",
+   "sha256": "2b03fc5949f50d9713a5298c0613b336db6c5aab16284def991c21ee5235271d"
+  },
+  "labels/TRAIN/D20211005.parquet": {
+   "bytes": 162492,
+   "content_sha256": "fbbdbb5817139aa85e0f79061806b3316953b2fa956c73a53e23d2c8a43e5cad",
+   "sha256": "c83def66ef3d443c82ea5c7e123a67f6df9c8f898a3c37912f83461f2c962901"
+  },
+  "labels/TRAIN/D20211006.parquet": {
+   "bytes": 152118,
+   "content_sha256": "066e82d8e6f774f17ed9dffda88c2c5a6bb80c87af8a1fe8fe997bf9d42ad814",
+   "sha256": "6ae9d376fc7a848044893ee57427e10c722dbc9a600c8492c6fc24e0a78dcb55"
+  },
+  "labels/TRAIN/D20211009.parquet": {
+   "bytes": 78540,
+   "content_sha256": "ed0d48f7c1f978a02ba036edb969284160d723b996e9b8e5fea47a5687549a34",
+   "sha256": "e5299ea4f2163fc7577452ca04decb194a713576a5b4e8bf2425b40b2d39fe3b"
+  },
+  "schema.json": {
+   "bytes": 26076,
+   "content_sha256": "c44c5cd3bedafa3366145ce8c08bb274fee2afed1aebbf37d46512c746ac8ef6",
+   "sha256": "c44c5cd3bedafa3366145ce8c08bb274fee2afed1aebbf37d46512c746ac8ef6"
+  },
+  "stream/label_plan_batch.npy": {
+   "bytes": 8520,
+   "content_sha256": "ad4d5cefd9dce32d88551fd6fafcf487127331a342bb11ce3749b8f4cce721d4",
+   "sha256": "5004091b32c0351594641530f78198d1129d5838d77a6a7864a37aedf62de73d"
+  },
+  "stream/label_plan_position.npy": {
+   "bytes": 16912,
+   "content_sha256": "8620c2449f8038609a88dedfd12862b5a6059bcb7f3d08c387366427efa4a782",
+   "sha256": "21dfb090b5885973fdd1b55435b7c6a8e1abfe37fe1a503de7643eff05536e47"
+  },
+  "stream/label_plan_row_uid.npy": {
+   "bytes": 8520,
+   "content_sha256": "78ac0f5a1347dedaee28d2f136897e09adefcc6ced638fbcd0e0845fd38ec7d0",
+   "sha256": "f330858b86e73ead7040f414580f5aeb157da47cad6ef6bd17e5b0ae35b7a8ea"
+  },
+  "stream/row_uid.npy": {
+   "bytes": 160128,
+   "content_sha256": "264b4769efba23afd15aa770a60c4d3a46619b3013cb75591787079168e4d454",
+   "sha256": "14b0af69b5062e92608096ab4d5a58b6119e0746ae3b9516f1c9296ff2bc94ba"
+  },
+  "stream/schedule.npy": {
+   "bytes": 3488,
+   "content_sha256": "34568b2ac2b7bd15cfb09d155accbb0dd611adb12c8a5a4c9790e70ef63fbeaf",
+   "sha256": "ff821b60943d709625052bd0a15eb3df493303193dbaf0606585f780418fa3b9"
+  },
+  "stream/source_position.npy": {
+   "bytes": 320128,
+   "content_sha256": "4498c061a80dbb373c78138de7766911aa6f426c83af5698ea0c2f0d0b111419",
+   "sha256": "137fe415467d433be4a5cbd58a1225246b473e7e969c6b038589511b76c0f7e0"
+  }
+ },
+ "generator": {
+  "files": {
+   "drift_detection/drift_psi.py": "c0e44d0ff32b708da34a554cb0245bf5e8812cafdc35f2c8f2b15de846fdd3af",
+   "experiments/cesnet_tls22_prepare.py": "28ed2701e2764f3568aff5ee0336c0c299c0811e8ac41ae9dc0bbf1509aa86a6",
+   "pipeline/workload/folds.py": "13d6b799b376e020289ad1e7344cdc04834f7c8530a2252f8d57c595c8cd0fa2",
+   "pipeline/workload/generate.py": "d4a718f59edf284be31b5b1db3d9f543c1b6057079e9a67422f096e96b3b2cc6",
+   "pipeline/workload/manifest.py": "9c8f65743c6c44a5d853ce499720fb7caec4f48bb1b9a1c9edd5df804ae3f56f",
+   "pipeline/workload/source.py": "0d33e9dbf4f3d7a532ff20228266482612c97ca6fc1257e0d11e6e0d86390440",
+   "pipeline/workload/spec.py": "85628a596a3b4a9f89c1ba2eb50fabb5f94bf62f3655091fcd4801fa4de3b62b"
+  },
+  "sha256": "fcf49d722774f4f8da7c9c9de0c5800178d146fb54e23d4d84751f4d7e14b27e"
+ },
+ "label_space": {
+  "APP": 191,
+  "CATEGORY": 21
+ },
+ "labels": {
+  "delay_batches": 10,
+  "eligible_rows": 20074,
+  "eval_only_rows": 19926,
+  "files": [
+   "stream/label_plan_batch.npy",
+   "stream/label_plan_position.npy",
+   "stream/label_plan_row_uid.npy"
+  ],
+  "per_batch": 25,
+  "planned_rows": 2098,
+  "release_rule": "labels of batch t are released after batch t + delay_batches (pipeline.update_strategies.ReplayPlan.released_after)"
+ },
+ "manifest_version": 1,
+ "name": "cesnet-s0-100k",
+ "roles": {
+  "CAL": {
+   "cap": 10000,
+   "cap_reached": true,
+   "days": {
+    "D20211007": {
+     "features": "features/CAL/D20211007.parquet",
+     "labels": "labels/CAL/D20211007.parquet",
+     "rows": 5741
+    },
+    "D20211010": {
+     "features": "features/CAL/D20211010.parquet",
+     "labels": "labels/CAL/D20211010.parquet",
+     "rows": 4259
+    }
+   },
+   "holdout_rows_excluded": 0,
+   "label_counts": {
+    "APP": {
+     "classes": 182,
+     "min_rows": 1
+    },
+    "CATEGORY": {
+     "classes": 21,
+     "min_rows": 5
+    }
+   },
+   "population_rows": 1107120,
+   "row_uid_sha256": "9d3cc73613932996a8d8750033d7d822f7d16b40fb55823ecd153960390fa8a0",
+   "rows": 10000
+  },
+  "HOLD": {
+   "cap": 10000,
+   "cap_reached": true,
+   "days": {
+    "D20211008": {
+     "features": "features/HOLD/D20211008.parquet",
+     "labels": "labels/HOLD/D20211008.parquet",
+     "rows": 10000
+    }
+   },
+   "holdout_rows_excluded": 0,
+   "label_counts": {
+    "APP": {
+     "classes": 183,
+     "min_rows": 1
+    },
+    "CATEGORY": {
+     "classes": 21,
+     "min_rows": 3
+    }
+   },
+   "population_rows": 782598,
+   "row_uid_sha256": "52b76ec3e5aeb5412833c611f4c0e2b6d58e9c45ee8780159f80d2152ec354ea",
+   "rows": 10000,
+   "subroles": {
+    "null": 4925,
+    "rule": "is_null = mix64(row_uid ^ salt) fraction < null_fraction",
+    "sel": 5075
+   }
+  },
+  "STREAM": {
+   "cap": 40000,
+   "cap_reached": true,
+   "days": {
+    "D20211011": {
+     "features": "features/STREAM/D20211011.parquet",
+     "labels": "labels/STREAM/D20211011.parquet",
+     "rows": 7153
+    },
+    "D20211012": {
+     "features": "features/STREAM/D20211012.parquet",
+     "labels": "labels/STREAM/D20211012.parquet",
+     "rows": 7677
+    },
+    "D20211013": {
+     "features": "features/STREAM/D20211013.parquet",
+     "labels": "labels/STREAM/D20211013.parquet",
+     "rows": 5756
+    },
+    "D20211014": {
+     "features": "features/STREAM/D20211014.parquet",
+     "labels": "labels/STREAM/D20211014.parquet",
+     "rows": 7081
+    },
+    "D20211015": {
+     "features": "features/STREAM/D20211015.parquet",
+     "labels": "labels/STREAM/D20211015.parquet",
+     "rows": 6466
+    },
+    "D20211016": {
+     "features": "features/STREAM/D20211016.parquet",
+     "labels": "labels/STREAM/D20211016.parquet",
+     "rows": 2815
+    },
+    "D20211017": {
+     "features": "features/STREAM/D20211017.parquet",
+     "labels": "labels/STREAM/D20211017.parquet",
+     "rows": 3052
+    }
+   },
+   "holdout_rows_excluded": 0,
+   "label_counts": {
+    "APP": {
+     "classes": 186,
+     "min_rows": 1
+    },
+    "CATEGORY": {
+     "classes": 21,
+     "min_rows": 12
+    }
+   },
+   "population_rows": 4821414,
+   "row_uid_sha256": "65c0d54f8234366de908cf53637bdb33377c22094b08f7d11b4552cd32fbadaa",
+   "rows": 40000
+  },
+  "TRAIN": {
+   "cap": 40000,
+   "cap_reached": true,
+   "days": {
+    "D20211004": {
+     "features": "features/TRAIN/D20211004.parquet",
+     "labels": "labels/TRAIN/D20211004.parquet",
+     "rows": 13214
+    },
+    "D20211005": {
+     "features": "features/TRAIN/D20211005.parquet",
+     "labels": "labels/TRAIN/D20211005.parquet",
+     "rows": 11046
+    },
+    "D20211006": {
+     "features": "features/TRAIN/D20211006.parquet",
+     "labels": "labels/TRAIN/D20211006.parquet",
+     "rows": 10297
+    },
+    "D20211009": {
+     "features": "features/TRAIN/D20211009.parquet",
+     "labels": "labels/TRAIN/D20211009.parquet",
+     "rows": 5443
+    }
+   },
+   "holdout_rows_excluded": 0,
+   "label_counts": {
+    "APP": {
+     "classes": 186,
+     "min_rows": 2
+    },
+    "CATEGORY": {
+     "classes": 21,
+     "min_rows": 9
+    }
+   },
+   "population_rows": 3288868,
+   "row_uid_sha256": "5f9e0c7108e5c8931278c0c9cd9e9a5c011ad02bef69ac489ce70d77d671845e",
+   "rows": 40000,
+   "subroles": {
+    "EDGE": {
+     "rank_start": 0,
+     "rows": 20000
+    },
+    "REF": {
+     "rank_start": 0,
+     "rows": 20000
+    }
+   }
+  }
+ },
+ "scenario": {
+  "kind": "natural"
+ },
+ "schema": {
+  "dropped_constant": [
+   "FLAG_URG",
+   "FLAG_URG_REV",
+   "FLAG_ACK",
+   "FLAG_ACK_REV",
+   "FLAG_PSH",
+   "PPI_IPT_1",
+   "PPI_DIR_1"
+  ],
+  "feature_sets": {
+   "A": 21,
+   "B": 109
+  },
+  "path": "schema.json",
+  "schema_id": "293d3b68fbcf030de2adfafe6876c1926618d185cbf4daa1127898735e6f2e75"
+ },
+ "semantics": {
+  "arrival_rate": "not defined by the workload; replay rate is chosen by the consumer and is synthetic",
+  "drift": "natural day-to-day change",
+  "labels": "every flow has a label in the source; availability, budget and delay are simulated",
+  "time_unit": "day table (the source has no timestamps)",
+  "within_day_order": "synthetic keyed permutation: ascending mix64 row key (M2-compatible); NOT traffic arrival order"
+ },
+ "source": {
+  "bytes": 1290987618,
+  "file": "CESNET-TLS22-XS.h5",
+  "kind": "hdf5",
+  "sha256": "b8292b4033a2f2a11945a8206e0cd9ccf8842e1ac07a6b95c334ca2eae570fdd"
+ },
+ "source_days": {
+  "D20211004": 1074760,
+  "D20211005": 910273,
+  "D20211006": 849231,
+  "D20211007": 631238,
+  "D20211008": 782598,
+  "D20211009": 454604,
+  "D20211010": 475882,
+  "D20211011": 849772,
+  "D20211012": 925022,
+  "D20211013": 693286,
+  "D20211014": 848691,
+  "D20211015": 789456,
+  "D20211016": 342760,
+  "D20211017": 372427
+ },
+ "spec": {
+  "batches": {
+   "flows": 500
+  },
+  "bucket_rows": 65536,
+  "chunk_rows": 65536,
+  "dataset": {
+   "name": "cesnet-tls22",
+   "source_sha256": "b8292b4033a2f2a11945a8206e0cd9ccf8842e1ac07a6b95c334ca2eae570fdd",
+   "variant": "XS"
+  },
+  "edges": {
+   "rows": 20000,
+   "start": 0
+  },
+  "labels": {
+   "delay_batches": 10,
+   "per_batch": 25,
+   "seed": 20261128
+  },
+  "name": "cesnet-s0-100k",
+  "order": "keyed_permutation",
+  "placeholders": [
+   "roles.*.cap",
+   "labels.per_batch",
+   "labels.delay_batches",
+   "roles.STREAM.eligible_fraction"
+  ],
+  "reference": {
+   "rows": 20000
+  },
+  "roles": {
+   "CAL": {
+    "cap": 10000,
+    "days": [
+     "D20211007",
+     "D20211010"
+    ]
+   },
+   "HOLD": {
+    "cap": 10000,
+    "days": [
+     "D20211008"
+    ],
+    "null_fraction": 0.5
+   },
+   "STREAM": {
+    "cap": 40000,
+    "days": [
+     "D20211011",
+     "D20211012",
+     "D20211013",
+     "D20211014",
+     "D20211015",
+     "D20211016",
+     "D20211017"
+    ],
+    "eligible_fraction": 0.5
+   },
+   "TRAIN": {
+    "cap": 40000,
+    "days": [
+     "D20211004",
+     "D20211005",
+     "D20211006",
+     "D20211009"
+    ]
+   }
+  },
+  "scenario": {
+   "kind": "natural"
+  },
+  "seed": 20261127,
+  "spec_version": 1,
+  "weeks": [
+   [
+    "D20211004",
+    "D20211005",
+    "D20211006",
+    "D20211007",
+    "D20211008",
+    "D20211009",
+    "D20211010"
+   ],
+   [
+    "D20211011",
+    "D20211012",
+    "D20211013",
+    "D20211014",
+    "D20211015",
+    "D20211016",
+    "D20211017"
+   ]
+  ]
+ },
+ "spec_sha256": "62ac2a9245d13386c5155f5007ccf37654e59d9c7508f9986b18aef56eaca835",
+ "stream": {
+  "batches": 84,
+  "batches_by_day": {
+   "D20211011": 15,
+   "D20211012": 16,
+   "D20211013": 12,
+   "D20211014": 15,
+   "D20211015": 13,
+   "D20211016": 6,
+   "D20211017": 7
+  },
+  "flows_per_batch": 500,
+  "replay_keys": [
+   "stream/row_uid.npy",
+   "stream/source_position.npy"
+  ],
+  "rows": 40000,
+  "schedule": "stream/schedule.npy",
+  "schedule_columns": [
+   "batch",
+   "stream_day_index",
+   "row_group",
+   "rows",
+   "stream_offset"
+  ]
+ },
+ "workload_id": "165ae9a97ebaeebc82f7f8d8acef6edc9d7fa6aa8b537717322673b492056438"
+}

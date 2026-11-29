@@ -1,0 +1,10 @@
+# The full adaptation matrix of the architecture proposal (section 6.1), registered now so it can be dry-run.
+# Every planned arm is refused until its components exist; nothing is substituted.
+schema_version: 1
+name: planned-ablation
+family: validation_gate
+base: configs/bench/b0-category-100k.yaml
+arms: [B3, B4u, B4]
+axes:
+  workload.spec: [configs/workloads/cesnet-s0-100k.yaml, configs/workloads/cesnet-s1f0-100k.yaml]
+results: results/bench/planned-ablation

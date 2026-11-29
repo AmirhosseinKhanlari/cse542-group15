@@ -1,0 +1,17 @@
+# Memory-budget sensitivity of B0 (Linux container executor, cgroup v2 hard caps, no swap) and classifier capacity.
+# Budgets below the pipeline's need are expected to fail (OOM) and are reported as failed cells, not dropped.
+schema_version: 1
+name: b0-memory-100k
+family: memory_budget
+base: configs/bench/b0-category-100k.yaml
+arms: [B0]
+set:
+  artifacts: {root: results/bench/artifacts-linux}   # Linux-built workload and model (measured on Linux)
+  execution:
+    executor: container
+    python: ~/data/pipeline-ablation/env/linux-py312/bin/python
+    container: {image: python:3.12-slim-bookworm}
+axes:
+  model.params.max_leaf_nodes: [512, 2048]
+  execution.memory_budget_mib: [192, 384, 1024]
+results: results/bench/b0-memory-100k

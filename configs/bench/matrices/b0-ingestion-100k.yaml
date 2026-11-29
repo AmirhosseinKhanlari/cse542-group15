@@ -1,0 +1,18 @@
+# Offline preprocessing and ingestion strategy (B0, natural drift, 100K), Linux container executor, 3 repeats.
+# All four strategies must yield the same prediction trace (aggregate report, "Correctness" section); the
+# workload build (offline preprocessing) is measured once and reported next to every strategy's online cost.
+schema_version: 1
+name: b0-ingestion-100k
+family: ingestion
+base: configs/bench/b0-category-100k.yaml
+arms: [B0]
+set:
+  artifacts: {root: results/bench/artifacts-linux}   # Linux-built workload and model (measured on Linux)
+  execution:
+    executor: container
+    python: ~/data/pipeline-ablation/env/linux-py312/bin/python
+    container: {image: python:3.12-slim-bookworm}
+axes:
+  run.ingestion.strategy: [materialized_stream, materialized_memory, raw_stream, raw_memory]
+  run.repeat: [0, 1, 2]
+results: results/bench/b0-ingestion-100k

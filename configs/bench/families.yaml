@@ -1,0 +1,134 @@
+# Experiment registry: families, arms and the controls they require.
+# docs/plans/pipeline-ablation-architecture.md section 6 defines the arms; docs/developer/experiment-framework.md
+# explains the fields. `status: planned` families and arms are registered so matrices can be written and dry-run
+# now; the runner refuses to execute them until their components exist (never silently substitutes another arm).
+schema_version: 1
+
+# Components each arm enables. The arm is authoritative: a cell cannot enable a component its arm leaves off.
+arms:
+  B0:   {status: implemented, description: frozen inference only,
+         components: {inference: true}}
+  B1:   {status: planned, description: frozen + passive PSI/uncertainty/prediction-drift monitor,
+         components: {inference: true, drift: {enabled: true, mode: passive}}}
+  B1k:  {status: planned, conditional: retrieval_calibration, description: B1 + passive kNN familiarity,
+         components: {inference: true, drift: {enabled: true, mode: passive, knn: true},
+                      retrieval: {enabled: true, role: monitor}}}
+  B2:   {status: planned, description: scheduled full retrain (day boundary),
+         components: {inference: true, drift: {enabled: true, mode: passive}, labels: true,
+                      retraining: {enabled: true, trigger: schedule}}}
+  B2r:  {status: planned, description: random-timed retrain with B3's realized update count (timing control),
+         components: {inference: true, drift: {enabled: true, mode: passive}, labels: true,
+                      retraining: {enabled: true, trigger: random_matched}}}
+  B3:   {status: planned, description: PSI-triggered retrain with cooldown, no gate,
+         components: {inference: true, drift: {enabled: true, mode: active}, labels: true,
+                      retraining: {enabled: true, trigger: drift}}}
+  B4u:  {status: planned, description: B3 trained without the gate's validation share (withheld-label control),
+         components: {inference: true, drift: {enabled: true, mode: active}, labels: true,
+                      retraining: {enabled: true, trigger: drift, withhold_validation: true}}}
+  B4:   {status: planned, description: PSI-triggered retrain behind the multi-class validation gate,
+         components: {inference: true, drift: {enabled: true, mode: active}, labels: true,
+                      retraining: {enabled: true, trigger: drift, withhold_validation: true},
+                      validation: {enabled: true}}}
+  B5:   {status: planned, conditional: retrieval_calibration, description: B4 with PSI or kNN trigger,
+         components: {inference: true, drift: {enabled: true, mode: active, knn: true}, labels: true,
+                      retrieval: {enabled: true, role: monitor},
+                      retraining: {enabled: true, trigger: drift, withhold_validation: true},
+                      validation: {enabled: true}}}
+  B-orc: {status: planned, description: retrain at the first opportunity after injected onset (upper bound; S1 only),
+          components: {inference: true, labels: true, retraining: {enabled: true, trigger: oracle_onset}}}
+  R0:   {status: planned, description: retrieval removed (functional control; pairs with B1k/B5),
+         components: {inference: true, drift: {enabled: true, mode: passive}}}
+  R1:   {status: planned, description: exact unindexed scan (same language and transport as R2-R4),
+         components: {inference: true, drift: {enabled: true, mode: passive, knn: true},
+                      retrieval: {enabled: true, role: monitor, backend: exact_scan}}}
+  R1p:  {status: planned, description: 4-bit packed rows (E-A1 streaming loader),
+         components: {inference: true, drift: {enabled: true, mode: passive, knn: true},
+                      retrieval: {enabled: true, role: monitor, backend: packed}}}
+  R2:   {status: planned, description: bitmap k-stop index built offline,
+         components: {inference: true, drift: {enabled: true, mode: passive, knn: true},
+                      retrieval: {enabled: true, role: monitor, backend: bitmap_kstop}}}
+  R2o:  {status: planned, description: bitmap k-stop index built at startup and counted online,
+         components: {inference: true, drift: {enabled: true, mode: passive, knn: true},
+                      retrieval: {enabled: true, role: monitor, backend: bitmap_kstop, prebuilt: false}}}
+  R3:   {status: planned, description: Mantis-inspired plain token bitmap (Copilot backend),
+         components: {inference: true, drift: {enabled: true, mode: passive, knn: true},
+                      retrieval: {enabled: true, role: monitor, backend: mantis_plain}}}
+  R4:   {status: planned, description: class-grouped RRR,
+         components: {inference: true, drift: {enabled: true, mode: passive, knn: true},
+                      retrieval: {enabled: true, role: monitor, backend: rrr_classes}}}
+
+families:
+  frozen_baseline:
+    status: implemented
+    question: base quality and throughput floor of a frozen model on the stream
+    arms: [B0]
+    axes: [model.*, workload.*, run.*, execution.*]
+    controls: [identical workload and initial model across repeats; evaluation-only rows]
+  component_ablation:
+    status: planned
+    question: what monitoring (and conditional retrieval monitoring) costs and detects, without adaptation
+    arms: [B0, B1, B1k]
+    controls: [same workload and model; matched false-alarm rate for B1 vs B1k]
+  retraining_trigger:
+    status: planned
+    question: does drift-triggered timing beat scheduled and random timing at equal update count and cost
+    arms: [B2, B2r, B3, B-orc]
+    controls: [B2r matched update count; same label plan; B-orc only on injected drift]
+  validation_gate:
+    status: planned
+    question: does gating prevent harmful updates, net of the labels it withholds
+    arms: [B3, B4u, B4]
+    controls: [B4u is the comparison for B4 (not B3); margins pre-registered]
+  retrieval_integration:
+    status: planned
+    conditional: retrieval_calibration
+    question: does kNN familiarity change detection or adaptation beyond PSI
+    arms: [B1, B1k, B4, B5]
+    controls: [admitted only after the pre-registered batch-calibration check passes on HOLD-null]
+  retrieval_backend:
+    status: planned
+    question: systems cost of exact retrieval representations; quality is identical by exactness
+    arms: [R0, R1, R1p, R2, R2o, R3, R4]
+    controls: [identical event-trace digest across R1-R4; same language and transport; common memory budgets]
+  dataset_size_scaling:
+    status: implemented
+    question: how offline and online costs grow with real (never replicated) workload size
+    arms: [B0]
+    axes: [workload.*, model.train_rows]
+    controls: [larger real hash-rank caps only; history never replicated]
+  worker_scaling:
+    status: planned
+    question: strong and weak scaling of the parallel map stage
+    arms: [B0, B1]
+    controls: [fixed total core budget; trace equality across worker counts]
+  memory_budget:
+    status: implemented
+    question: model capacity and cgroup budget sensitivity (Linux container executor for budgets)
+    arms: [B0]
+    axes: [model.params.*, model.n_estimators, model.max_model_bytes, execution.memory_budget_mib]
+    controls: [memory claims from Linux cgroup measurements only]
+  drift_scenario:
+    status: implemented
+    question: natural day-to-day change versus injected unseen-app arrival (artificial)
+    arms: [B0]
+    axes: [workload.spec, workload.path, model.*]
+    controls: [closed-set metrics separate known and novel classes; injected drift labelled artificial]
+  ingestion:
+    status: implemented
+    question: contribution of offline preprocessing (materialized shards) and of streaming versus in-memory loading
+    arms: [B0]
+    axes: [run.ingestion.*, workload.*, run.repeat]
+    controls: [every strategy must reproduce the identical prediction trace; same workload, model and schedule;
+               offline build cost reported next to online cost]
+  label_policy:
+    status: planned
+    question: sensitivity of adaptation to label budget and delay
+    arms: [B2, B3, B4]
+    requires: [retraining]
+    controls: [label plans are workload properties; budgets pre-registered]
+
+# Conditions that must be recorded as passed (configs/bench/preregistration.yaml) before conditional arms run.
+conditions:
+  retrieval_calibration: >-
+    kNN batch rule calibrated on CAL only; realized false-alarm rate on HOLD-null <= 1.5 x nominal with a
+    Clopper-Pearson bound reported (architecture section 6.4)

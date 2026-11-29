@@ -1,0 +1,235 @@
+"""Experiment registry, run-configuration resolution and matrix expansion.
+
+A *run configuration* names a family, an arm, a workload and a model. The arm (configs/bench/families.yaml) is
+authoritative for which components are enabled. Resolution applies defaults, validates the dependency rules of the
+architecture (section 4.4), and classifies the cell as runnable or refused (planned component, unmet condition,
+axis not meaningful for the family). A *matrix* is a base configuration plus axes; its expansion is deterministic and
+every cell has a content-derived id, so reruns find completed cells.
+"""
+import copy
+import fnmatch
+import itertools
+import json
+from pathlib import Path
+
+import yaml
+
+from pipeline.provenance import REPO
+from pipeline.workload.spec import canonical, sha256_json
+
+FAMILIES = REPO / 'configs' / 'bench' / 'families.yaml'
+PREREGISTRATION = REPO / 'configs' / 'bench' / 'preregistration.yaml'
+IMPLEMENTED_COMPONENTS = {'inference'}
+SCHEMA_VERSION = 1
+
+DEFAULT_RUN = {
+    'schema_version': SCHEMA_VERSION,
+    'family': None, 'arm': None, 'description': None,
+    'workload': {'spec': None, 'source': None, 'path': None},
+    'model': {'task': 'CATEGORY', 'feature_set': 'B', 'train_rows': None, 'seed': 42, 'n_estimators': 20,
+              'n_jobs': 1, 'params': {'max_leaf_nodes': 2048}, 'max_model_bytes': 512 * 2**20},
+    'run': {'warmup_batches': 5, 'max_batches': None, 'repeat': 0, 'ingestion': {'strategy': 'materialized_stream'}},
+    'execution': {'executor': 'local', 'python': None, 'memory_budget_mib': None, 'budget_phases': ['online'],
+                  'cpus': None,
+                  'container': {'image': 'python:3.12-slim-bookworm', 'mounts': []}},
+    'artifacts': {'root': 'results/bench/artifacts'},
+}
+COMPONENT_DEFAULTS = {'inference': False, 'labels': False,
+                      'drift': {'enabled': False, 'mode': 'none', 'knn': False},
+                      'retrieval': {'enabled': False, 'role': 'none', 'backend': 'none', 'prebuilt': True},
+                      'retraining': {'enabled': False, 'trigger': 'none', 'withhold_validation': False},
+                      'validation': {'enabled': False}}
+# Execution settings that do not change what is measured (machine-local paths) are excluded from the cell id.
+NON_IDENTITY = ('execution.python', 'execution.container.mounts', 'artifacts.root', 'description')
+
+
+class ConfigError(ValueError):
+    pass
+
+
+def _merge(base, override):
+    out = copy.deepcopy(base)
+    for key, value in (override or {}).items():
+        out[key] = _merge(out[key], value) if isinstance(value, dict) and isinstance(out.get(key), dict) else value
+    return out
+
+
+def get(obj, dotted):
+    for part in dotted.split('.'):
+        obj = obj[part]
+    return obj
+
+
+def set_dotted(obj, dotted, value):
+    parts = dotted.split('.')
+    for part in parts[:-1]:
+        obj = obj.setdefault(part, {})
+    obj[parts[-1]] = value
+
+
+def _drop(obj, dotted):
+    parts = dotted.split('.')
+    for part in parts[:-1]:
+        if not isinstance(obj, dict) or part not in obj:
+            return
+        obj = obj[part]
+    if isinstance(obj, dict):
+        obj.pop(parts[-1], None)
+
+
+def load_yaml(path):
+    return yaml.safe_load(Path(path).read_text())
+
+
+def registry(path=FAMILIES):
+    reg = load_yaml(path)
+    if reg.get('schema_version') != SCHEMA_VERSION:
+        raise ConfigError('families.yaml: unsupported schema_version')
+    for name, fam in reg['families'].items():
+        missing = set(fam['arms']) - set(reg['arms'])
+        if missing:
+            raise ConfigError(f'family {name} names unknown arms {sorted(missing)}')
+    return reg
+
+
+def preregistered_conditions(path=PREREGISTRATION):
+    if not Path(path).exists():
+        return {}
+    return {k: v for k, v in (load_yaml(path) or {}).get('conditions', {}).items() if v.get('status') == 'passed'}
+
+
+def dependency_errors(c):
+    """Architecture section 4.4: combinations that are scientifically meaningless or rejected."""
+    errors = []
+    if c['retraining']['trigger'] == 'drift' and not (c['drift']['enabled'] and c['drift']['mode'] == 'active'):
+        errors.append('a drift trigger requires an active drift monitor')
+    if c['drift']['knn'] and not (c['retrieval']['enabled'] and c['retrieval']['role'] == 'monitor'):
+        errors.append('kNN familiarity requires retrieval with role=monitor')
+    if c['retrieval']['role'] == 'training_selection':
+        errors.append('retrieval-based training-data selection is a rejected direction (research roadmap)')
+    if c['validation']['enabled'] and not c['retraining']['enabled']:
+        errors.append('a validation gate requires retraining')
+    if c['retraining']['enabled'] and not c['labels']:
+        errors.append('retraining requires released labels')
+    if (c['drift']['enabled'] or c['retraining']['enabled']) and not c['inference']:
+        errors.append('monitoring and retraining require inference')
+    return errors
+
+
+def resolve(config, reg=None, conditions=None):
+    """Resolved cell configuration with `components` and a `disposition` (runnable / refused + reasons)."""
+    reg = reg or registry()
+    conditions = preregistered_conditions() if conditions is None else conditions
+    cfg = _merge(DEFAULT_RUN, config)
+    if cfg['schema_version'] != SCHEMA_VERSION:
+        raise ConfigError('unsupported run-config schema_version')
+    fam_name, arm_name = cfg['family'], cfg['arm']
+    if fam_name not in reg['families']:
+        raise ConfigError(f'unknown family {fam_name!r}')
+    if arm_name not in reg['arms']:
+        raise ConfigError(f'unknown arm {arm_name!r}')
+    family, arm = reg['families'][fam_name], reg['arms'][arm_name]
+    if arm_name not in family['arms']:
+        raise ConfigError(f'arm {arm_name} is not part of family {fam_name}')
+    components = _merge(COMPONENT_DEFAULTS, arm['components'])
+    if 'components' in config:
+        raise ConfigError('components come from the arm; select another arm instead of overriding them')
+    cfg['components'] = components
+    w = cfg['workload']
+    if (w['path'] is None) == (w['spec'] is None):
+        raise ConfigError('give exactly one of workload.path or workload.spec')
+    if w['spec'] is not None and not w['source']:
+        raise ConfigError('workload.spec requires workload.source')
+    if cfg['model']['task'] not in ('APP', 'CATEGORY'):
+        raise ConfigError('model.task must be APP or CATEGORY')
+    if cfg['execution']['executor'] not in ('local', 'container', 'aws'):
+        raise ConfigError('execution.executor must be local, container or aws')
+    if set(cfg['execution']['budget_phases']) - {'workload', 'train', 'online', 'evaluate'}:
+        raise ConfigError('execution.budget_phases must name phases (workload, train, online, evaluate)')
+    if cfg['execution']['memory_budget_mib'] is not None and cfg['execution']['executor'] != 'container':
+        raise ConfigError('memory budgets are enforced only by the container executor (cgroup v2)')
+    from pipeline.workload.ingest import STRATEGIES
+    strategy = cfg['run']['ingestion']['strategy']
+    if strategy not in STRATEGIES:
+        raise ConfigError(f'run.ingestion.strategy must be one of {STRATEGIES}')
+    if strategy.startswith('raw') and not w.get('source'):
+        raise ConfigError('raw ingestion strategies need workload.source (the raw file is read online)')
+    reasons = dependency_errors(components)
+    if reasons:
+        raise ConfigError('; '.join(reasons))
+    refused = []
+    if family['status'] != 'implemented':
+        refused.append(f'family {fam_name} is planned (not implemented yet)')
+    if arm['status'] != 'implemented':
+        refused.append(f'arm {arm_name} is planned (not implemented yet)')
+    enabled = {k for k, v in components.items() if (v if isinstance(v, bool) else v.get('enabled'))}
+    missing = sorted(enabled - IMPLEMENTED_COMPONENTS)
+    if missing:
+        refused.append(f'components not implemented: {missing}')
+    for cond in filter(None, [arm.get('conditional'), family.get('conditional')]):
+        if cond not in conditions:
+            refused.append(f'condition {cond!r} has not passed (configs/bench/preregistration.yaml)')
+    for req in family.get('requires', []):
+        if req not in enabled:
+            refused.append(f'family {fam_name} requires component {req}')
+    if cfg['execution']['executor'] == 'aws':
+        refused.append('aws executor: export jobs only (no provisioning from this repository)')
+    cfg['disposition'] = {'runnable': not refused, 'reasons': refused}
+    cfg['config_sha256'] = sha256_json(identity(cfg))
+    cfg['cell_id'] = f"{arm_name}-{cfg['config_sha256'][:12]}"
+    return cfg
+
+
+def identity(cfg):
+    """The configuration that determines a cell's measurements (no machine-local paths, no derived fields)."""
+    ident = copy.deepcopy({k: v for k, v in cfg.items() if k not in ('disposition', 'config_sha256', 'cell_id', 'axes',
+                                                                     'matrix')})
+    for dotted in NON_IDENTITY:
+        _drop(ident, dotted)
+    return ident
+
+
+def _axis_allowed(family, key):
+    patterns = family.get('axes')
+    return patterns is None or any(fnmatch.fnmatch(key, p) for p in patterns)
+
+
+def expand(matrix_path, reg=None, conditions=None):
+    """[(axes dict, resolved cell)] in deterministic order. Base path in the matrix is repository-relative."""
+    reg = reg or registry()
+    matrix = load_yaml(matrix_path)
+    if matrix.get('schema_version') != SCHEMA_VERSION:
+        raise ConfigError('matrix: unsupported schema_version')
+    base = load_yaml(REPO / matrix['base']) if matrix.get('base') else {}
+    base = _merge(base, matrix.get('set', {}))
+    base['family'] = matrix.get('family', base.get('family'))
+    family = reg['families'][base['family']]
+    arms = matrix.get('arms') or [base.get('arm')]
+    axes = matrix.get('axes', {})
+    for key in axes:
+        if not _axis_allowed(family, key):
+            raise ConfigError(f'axis {key!r} is not meaningful for family {base["family"]} '
+                              f'(allowed: {family.get("axes")})')
+    keys = sorted(axes)
+    cells = []
+    for arm in arms:
+        for values in itertools.product(*(axes[k] for k in keys)):
+            cfg = copy.deepcopy(base)
+            cfg['arm'] = arm
+            for k, v in zip(keys, values):
+                set_dotted(cfg, k, v)
+            resolved = resolve(cfg, reg, conditions)
+            resolved['axes'] = {'arm': arm, **dict(zip(keys, values))}
+            resolved['matrix'] = matrix['name']
+            cells.append(resolved)
+    ids = [c['cell_id'] for c in cells]
+    if len(set(ids)) != len(ids):
+        raise ConfigError('two matrix cells resolve to the same configuration')
+    return matrix, cells
+
+
+def dumps(obj):
+    return json.dumps(obj, indent=1, sort_keys=True, allow_nan=False)
+
+
+__all__ = ['ConfigError', 'canonical', 'expand', 'identity', 'registry', 'resolve']

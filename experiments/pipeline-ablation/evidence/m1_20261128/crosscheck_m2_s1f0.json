@@ -1,0 +1,22 @@
+{
+ "workload_id": "34202fc409f0e93be523938b8ffae9d36e5789f6d715a915b4857c7e201099e6",
+ "content_id": "5b3054f6cb705877926115a2b7af817577ac11d485a8f7fc4db5216e05cd24d1",
+ "checks": {
+  "train_ids_positions_labels_equal_m2": true,
+  "train_raw_values_equal_m2": true,
+  "train_bins_with_m2_edges_equal_staged": true,
+  "holdout_apps_equal_familiarity_fold": true,
+  "ported_function_source_identical": true
+ },
+ "train_rows": 40000,
+ "m2_rank_of_last_train_row": 86345,
+ "train_rows_compared_with_staged_bins": 40000,
+ "familiarity_fold_sizes": [
+  47,
+  41,
+  36,
+  35,
+  32
+ ],
+ "all_passed": true
+}
