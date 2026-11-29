@@ -70,14 +70,18 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
         rows = int(w.schedule[:batches, 3].sum())
         flow = None
         retraining = bool((components.get('retraining') or {}).get('enabled'))
+        delay = w.spec['labels']['delay_batches']
+        if labels_cfg.get('delay_days') is not None:                       # M5: delay in synthetic days
+            from pipeline.kernel.labels import days_to_batches
+            delay = days_to_batches(labels_cfg['delay_days'], w.schedule[:batches])
         if components.get('labels'):
             store_dir = out_dir / 'label_store' if labels_cfg.get('backend') == 'disk' else None
-            store = LabelStore(w.spec['labels']['delay_batches'],
+            store = LabelStore(delay,
                                partition=hash_partition(w.spec['labels']['seed'], labels_cfg.get('validation_fraction', 0.3)),
                                backend=labels_cfg.get('backend', 'memory'), directory=store_dir,
                                chunk_rows=labels_cfg.get('chunk_rows', 8192))
-            flow = LabelFlow(WorkloadLabelSource(LabelOracle(w, record['settings']['task']), w, origin_groups=retraining),
-                             store)
+            flow = LabelFlow(WorkloadLabelSource(LabelOracle(w, record['settings']['task'], delay=delay), w,
+                                                 origin_groups=retraining), store)
         psi = None
         if (components.get('drift') or {}).get('enabled'):
             from pipeline.kernel import monitor as psi_monitor       # imported only when the monitor is enabled
@@ -122,7 +126,8 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
             from pipeline.kernel import adapt                        # imported only when retraining is enabled
             model_adapter = adapt.RetrainableForest(model, record, columns)
             policy, updater, history, adaptation = adapt.build(w, record, columns, batches, components,
-                                                               retraining_cfg or {}, validation_cfg, runtime, out_dir)
+                                                               retraining_cfg or {}, validation_cfg, runtime, out_dir,
+                                                               delay=delay, monitor=psi)
         else:
             model_adapter = FrozenForest(model, record, columns)
         coordinator = Coordinator(WorkloadSource(stream), model_adapter,
@@ -167,11 +172,14 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
     if flow is not None:
         store_stats = {**flow.store.stats(), 'digests': flow.store.digests(), 'pending_max_batches': flow.max_pending,
                        'pending_bytes_at_end': flow.pending_bytes(),
-                       'validation_fraction': labels_cfg.get('validation_fraction', 0.3)}
+                       'validation_fraction': labels_cfg.get('validation_fraction', 0.3),
+                       'delay_batches': delay, 'delay_days': labels_cfg.get('delay_days')}
         flow.store.close()
         if labels_cfg.get('backend') == 'disk':
             shutil.rmtree(out_dir / 'label_store', ignore_errors=True)       # derived; its size is recorded
     if retraining:
+        if hasattr(policy, 'describe_suspension'):
+            adaptation['suspension'] = policy.describe_suspension()
         adaptation = {**adaptation, 'summary': adapt.summarize(result['updates']), 'published': updater.published,
                       'recalibrations': getattr(psi, 'recalibrations', None) if psi is not None else None,
                       'base_history_loaded_at_end': history.loaded()}

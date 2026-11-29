@@ -191,6 +191,15 @@ def resolve(config, reg=None, conditions=None):
     if r['kind'] != 'full_refit':
         raise ConfigError('retraining.kind: only full_refit (incremental data collection + full refit) is implemented; '
                           'incremental model training is not')
+    # M5 optional keys (no defaults, so existing cell identities are unchanged)
+    for path, value in (('labels.delay_days', cfg['labels'].get('delay_days')),
+                        ('retraining.cooldown_days', r.get('cooldown_days'))):
+        if value is not None and not (isinstance(value, (int, float)) and value > 0):
+            raise ConfigError(f'{path} must be a positive number of synthetic days')
+    if r['admission'].get('on_recalibration_failure', 'continue') not in ('continue', 'suspend'):
+        raise ConfigError("retraining.admission.on_recalibration_failure must be 'continue' or 'suspend'")
+    if r['admission'].get('on_recalibration_failure') == 'suspend' and not r['recalibration_holdout_check']:
+        raise ConfigError('suspension on a failed recalibration needs retraining.recalibration_holdout_check')
     if r['cooldown_after'] not in ('deployed', 'attempt'):
         raise ConfigError("retraining.cooldown_after must be 'deployed' or 'attempt'")
     if not isinstance(r['cooldown_batches'], int) or r['cooldown_batches'] < 1:

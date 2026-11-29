@@ -20,4 +20,4 @@ axes:
   psi_aggregation.workers: [1, 2, 4]
   psi_aggregation.source: [memory, store, bins]
   run.repeat: [0, 1, 2]
-results: results/bench/m5-psi
+results: results/bench/m5-psi-r2

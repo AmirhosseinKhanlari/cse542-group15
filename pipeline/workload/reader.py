@@ -140,7 +140,9 @@ class LabelOracle:
     """Delayed label release for the coordinator. `release(t)` returns the labels that become available at the end
     of batch t: those planned for batch t - delay (ReplayPlan semantics)."""
 
-    def __init__(self, workload, task):
+    def __init__(self, workload, task, delay=None):
+        """`delay` overrides the workload's `labels.delay_batches` (M5: `labels.delay_days` converted per workload);
+        which rows are labelled (the plan) never changes."""
         self.task = task
         stream = workload.path / 'stream'
         plan_batch = np.load(stream / 'label_plan_batch.npy')
@@ -162,7 +164,7 @@ class LabelOracle:
             batches=[np.arange(o, o + r, dtype=np.int64) for _, _, _, r, o in schedule],
             phases=[days[d] for d in schedule[:, 1]],
             labelled=[np.array(index.get(t, []), dtype=np.int64) for t in range(len(schedule))],   # plan indices
-            delay=workload.spec['labels']['delay_batches'])
+            delay=workload.spec['labels']['delay_batches'] if delay is None else int(delay))
 
     def release(self, t):
         """(stream positions, row_uid, y) released after batch t."""

@@ -93,6 +93,7 @@ METRICS = [
     ('psi_worker_startup_s', 'adaptation.drift.aggregation.startup_seconds'),
     ('psi_worker_cpu_s', 'adaptation.drift.aggregation.worker_cpu_seconds'),
     ('steady_cpu_s', 'online.steady.cpu_seconds'),
+    ('steady_cgroup_cpu_s', 'online.steady.cgroup_cpu_seconds'),
     ('steady_wall_s', 'online.steady.wall_seconds'),
     ('psi_prepare_s', 'offline.psi_preparation.seconds'),
     ('psi_prepare_bytes', 'offline.psi_preparation.bytes'),

@@ -127,6 +127,11 @@ Retraining is **synchronous**: no flow is classified while a candidate is fitted
 | Label store | `memory.label_store` |
 | Lowest successful memory cap | `m4-memory-cap` matrix (OOM cells are kept and reported) |
 
+## M5 additions
+
+- **Delay and cooldown in synthetic days** (`labels.delay_days`, `retraining.cooldown_days`): converted at run time as days × mean batches per STREAM day. 0.25 day is 3 batches at 100K (500-flow batches) and about 344 at full XS. Within-day order is synthetic, so a "day" is a share of the replay, not wall-clock time. The resolved batch counts are recorded (`coordinator.label_store.delay_batches`, `adaptation.delay_batches`, `adaptation.cooldown_batches`).
+- **Suspension after a failed recalibration** (`retraining.admission.on_recalibration_failure: suspend`, alarm-triggered arms only): once a post-update HOLD-null rate exceeds `holdout_null_max_factor` × α, later alarms open no opportunity. They are still recorded, and `adaptation.suspension` records the failing check and the number of alarms not acted on. It requires `recalibration_holdout_check`.
+
 ## Engineering-run results (S0 / S1 100K, S0 10K; details in [the experiment framework](experiment-framework.md#m4-measurements))
 
 - **Correctness on real data:**
@@ -163,7 +168,12 @@ retraining:
   cache_base: false
   keep_published: false
   recalibration_holdout_check: true
-  admission: {holdout_null_max_factor: 1.5}
+  admission: {holdout_null_max_factor: 1.5}     # + on_recalibration_failure: suspend (M5; default continue)
+  # M5 optional (no default, so existing identities are unchanged): cooldown_days: 0.5 replaces cooldown_batches,
+  # converted per workload as days x mean batches per STREAM day (pipeline.kernel.labels.days_to_batches)
+labels:
+  delay_days: 0.25        # M5 optional: overrides the workload's labels.delay_batches at run time (the label plan,
+                          # i.e. which rows are labelled, is unchanged, so the workload identity is unchanged)
 validation:
   criteria: {min_validation_flows: 200, min_clusters: 10, min_macro_f1_gain: 0.01, max_class_recall_loss: 0.05,
              min_class_support: 30, confidence: 0.9, n_boot: 1000, seed: 0, cluster: origin_batch}

@@ -253,7 +253,11 @@ class MergeableEngine:
         if cfg['executor'] == 'process':
             self.pool = ProcessPoolExecutor(cfg['workers'], mp_context=get_context('spawn'), initializer=_worker_init,
                                             initargs=(ref_bytes, self.names, bins_path, uid_path))
-            self.worker_pids = sorted(set(f.result() for f in [self.pool.submit(_ping) for _ in range(cfg['workers'] * 2)]))
+            for f in [self.pool.submit(_ping) for _ in range(cfg['workers'] * 2)]:
+                f.result()
+            self.worker_pids = sorted(self.pool._processes)            # every pool process (CPython executor table)
+            if len(self.worker_pids) != cfg['workers']:
+                raise RuntimeError(f"process pool has {len(self.worker_pids)} processes, configured {cfg['workers']}")
         else:
             _worker_init(ref_bytes, self.names, bins_path, uid_path)
         self.startup_seconds = time.perf_counter() - started
@@ -261,6 +265,7 @@ class MergeableEngine:
                   'task_pickle')
         self.series = {k: array('d') for k in series}
         self.sampled = 0
+        self.rows_by_worker, self.messages, self.message_bytes = {}, 0, 0
 
     def tasks(self, batch, version):
         ids = np.asarray(batch.row_uid, dtype=np.int64)
@@ -316,6 +321,9 @@ class MergeableEngine:
         self.series['worker_compute_max'].append(max(compute))
         self.series['reduce'].append(t2 - t1)
         self.series['result_bytes'].append(sum(r['payload_bytes'] for r in results))
+        for r in results:
+            self.rows_by_worker[r['pid']] = self.rows_by_worker.get(r['pid'], 0) + r['rows']
+        self.messages += 2 * len(tasks)                                 # one task and one result per partition
         return window
 
     def close(self):
@@ -343,7 +351,12 @@ class MergeableEngine:
                 'startup_seconds': self.startup_seconds, 'worker_cpu_seconds': self.worker_cpu_seconds,
                 'per_batch_seconds': {k: stat(k) for k in ('map_wall', 'worker_compute_sum', 'worker_compute_max',
                                                            'reduce')},
-                'communication_and_sync_seconds': {'mean': float((map_wall - compute_max).mean())} if len(map_wall) else None,
+                'communication_and_sync_seconds': ({'mean': float((map_wall - compute_max).mean())} if len(map_wall)
+                                                   and self.pool is not None else
+                                                   {'na': 'not_applicable',
+                                                    'reason': 'inline: partitions run serially in the coordinator'}),
+                'rows_by_worker': {str(k): v for k, v in sorted(self.rows_by_worker.items())},
+                'application_messages': self.messages if self.pool is not None else 0,
                 'task_payload_bytes': stat('task_bytes'), 'task_pickle_seconds': stat('task_pickle'),
                 'result_payload_bytes': stat('result_bytes'),
                 'definitions': {'map_wall': 'submit of all partition tasks to the last result (coordinator wait)',

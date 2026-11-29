@@ -17,4 +17,4 @@ set:
 axes:
   workload.spec: [configs/workloads/cesnet-s0-400k-b500.yaml, configs/workloads/cesnet-s0-400k-b5000.yaml]
   run.repeat: [0, 1, 2]
-results: results/bench/m5-psi
+results: results/bench/m5-psi-r2

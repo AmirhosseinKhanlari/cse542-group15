@@ -31,6 +31,14 @@ from pipeline.kernel.contracts import ContractError, LeakageError, Release
 FIELDS = ('rows', 'row_uid', 'y', 'validation', 'X')
 
 
+def days_to_batches(days, schedule):
+    """A duration in synthetic stream days as whole batches: days x the workload's mean batches per STREAM day
+    (at least 1). Within-day order is synthetic, so a "day" is a share of the replay, not wall-clock time."""
+    import numpy as np
+    n_days = len(np.unique(np.asarray(schedule)[:, 1]))
+    return max(1, int(round(float(days) * len(schedule) / n_days)))
+
+
 class LabelView:
     """Materialized rows of the store, in release order."""
 

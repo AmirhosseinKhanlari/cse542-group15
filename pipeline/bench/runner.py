@@ -343,7 +343,10 @@ def assemble(cell, phases, state, executor, error=None, workload_dir=None):
         'ingestion': online['ingestion'] if online else rec.unavailable('online phase did not complete'),
         'online': ({**online['online'], 'verify_seconds': online['verify_seconds'],
                     'load_seconds': p5['wall_seconds'], 'warmup': online['phases']['P6_warmup'],
-                    'steady': {k: p7[k] for k in ('wall_seconds', 'cpu_seconds', 'flows', 'batches')}}
+                    'steady': {**{k: p7[k] for k in ('wall_seconds', 'cpu_seconds', 'flows', 'batches')},
+                               'cgroup_cpu_seconds': p7['cgroup'].get('cpu_seconds'),
+                               'cpu_scopes': 'cpu_seconds: the online process only; cgroup_cpu_seconds: every process '
+                                             'in the container (workers included; None outside cgroup v2)'}}
                    if online else rec.unavailable('online phase did not complete')),
         'memory': {
             'classifier': ({'pickle_bytes': model['memory']['pickle_bytes'],
