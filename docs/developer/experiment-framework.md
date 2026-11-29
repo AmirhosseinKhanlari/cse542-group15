@@ -256,6 +256,26 @@ Admission after an update is therefore a real decision for the team ([settings](
 
 **Scale caveat.** With 80 batches, a cooldown of 20 and 4 updates, B2r's random positions have only 12 slack batches. B2r (14, 36, 56, 78) nearly coincides with B3 (14, 36, 57, 77): at 100K the timing control cannot separate timing from count. It becomes informative only at full scale (about 9,640 batches).
 
+## M5 measurements
+
+Mergeable and parallel PSI (B1m), the B1d store, the B0–B4 regression and the retraining pilot. Details are in [PSI aggregation §6–§8](../plans/psi-aggregation-integration.md#6-m5-implementation-2026-11-29) and the [M5 settings review](../plans/m5-settings-review.md). Evidence: `experiments/pipeline-ablation/evidence/m5_20261129/`.
+
+**Correctness.**
+- 18 B0–B4 regression cells equal M4 (predictions, PSI, decisions, configuration hashes).
+- In both benchmark runs, all 72 B1 / B1m cells have byte-identical PSI, drift events and signals; predictions equal B0.
+- The B1d store passes `psi_dev.validate`, and `psi_dev`'s reduce equals B1 bitwise on the same platform.
+- Provenance: every run on one clean commit.
+
+**Performance.**
+- At 500-flow batches, mergeable aggregation that re-bins in workers is not faster than sequential B1, and costs 2–3× the CPU and 150–190 MiB per worker.
+- Offline binning gives 1.1–2.4× (500) and 2.1–4.3× (5,000, 4 workers). Run-to-run variance on this laptop is large; both runs are reported.
+
+**Retraining scale.**
+- Fit time is 2.2 / 8.6 / 22 s at 40K / 160K / 400K TRAIN rows.
+- The process peak is 372 / 618 / 1,070 MiB.
+
+**Gate.** At 200–500 validation flows, a seed-only candidate is accepted 5–15% of the time, so the evidence minimum is raised to 1,000.
+
 ## Tests
 
 | File | Covers |

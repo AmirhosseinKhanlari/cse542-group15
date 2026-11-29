@@ -1,0 +1,20 @@
+# ENGINEERING check: backend swap on real data. The independent oracle as a backend (exact_scan) against FAISS on the
+# first 6 batches of the S0 100K workload: the familiarity file and the event trace must be byte-identical.
+schema_version: 1
+name: m6-retrieval-swap
+family: retrieval_backend
+base: configs/bench/b0-category-100k.yaml
+arms: [Rk]
+set:
+  purpose: engineering
+  artifacts: {root: results/bench/artifacts-linux}
+  retrieval: {configs: [[1, null], [10, null]], exactness_queries: 64}
+  run: {max_batches: 6, warmup_batches: 1}
+  execution:
+    executor: container
+    cpus: 5
+    python: ~/data/pipeline-ablation/env/linux-py312/bin/python
+    container: {image: python:3.12-slim-bookworm}
+axes:
+  retrieval.backend: [faiss, exact_scan]
+results: results/bench/m6-retrieval-swap

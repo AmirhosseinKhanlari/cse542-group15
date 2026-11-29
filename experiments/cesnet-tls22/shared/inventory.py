@@ -98,11 +98,11 @@ def build(config_path):
                                      'expected_hours': 1.6, 'deadline_hours': 5, 'max_cost_usd': 0.67,
                                      'readiness': 'ready; launch_enabled false pending owner approval'},
         'pipeline_integration': {
-            'branch': 'integration/retrieval-backends', 'adapter': 'pipeline/kernel/retrieval_backends.py',
+            'branch': 'integration/retrieval-backends', 'adapter': 'pipeline/kernel/retrieval_native.py',
             'backends': 'configs/retrieval/backends.yaml',
             'matrix': 'configs/bench/matrices/r-retrieval-backend-100k.yaml',
             'readiness': 'refused by the registry until the M6 familiarity monitor and retrieval_calibration exist',
-            'tests': 'MANTIS_BENCH=... python -m unittest tests.test_retrieval_backends'},
+            'tests': 'MANTIS_BENCH=... python -m unittest tests.test_retrieval_native'},
         'not_provided': {'faiss_exact': 'owned by the FAISS integration workstream (common retrieval contract)',
                          'hst1_transport': 'one coordinator session per worker; no persistent adapter transport'},
         'jobs': jobs,

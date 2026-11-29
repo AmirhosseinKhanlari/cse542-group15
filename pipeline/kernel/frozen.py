@@ -44,7 +44,7 @@ def _percentiles(values_ms, min_for_p99=1000):
 
 def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=None, labels_cfg=None, monitor_dir=None,
            drift_cfg=None, retraining_cfg=None, validation_cfg=None, runtime=None, aggregation_cfg=None,
-           prepared_dir=None):
+           prepared_dir=None, retrieval_cfg=None):
     """Replay the STREAM with the frozen model on the shared coordinator. Writes predictions.npy,
     max_probability.npy, row_uid.npy and events.jsonl into out_dir; returns the online record.
 
@@ -93,10 +93,7 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
             if aggregation_cfg:
                 from pipeline.kernel.aggregation import effective_mode
                 mode = effective_mode(components, aggregation_cfg)
-            if mode == 'distributed':
-                raise ValueError('distributed PSI aggregation (B1d) runs on a Spark cluster (spark/psi_dev.py); '
-                                 'this repository only prepares and exports it')
-            if mode == 'mergeable':
+            if mode in ('mergeable', 'distributed'):
                 from pipeline.kernel import aggregation           # imported only for mergeable aggregation (M5)
                 from pipeline.kernel.recalibrate import AdaptivePsiMonitor, Recalibrator
                 if retraining:
@@ -108,10 +105,14 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
                 else:
                     psi = aggregation.MergeablePsiMonitor(reference, thresholds, columns, drift_cfg['confidence'],
                                                           psi_file=out_dir / 'psi.npy', batches=batches)
-                psi.attach(aggregation.MergeableEngine(aggregation_cfg, columns,
-                                                       (Path(monitor_dir) / 'reference.json').read_bytes(), thresholds,
-                                                       prepared=prepared_dir, workload=w, batches=batches,
-                                                       run_id=out_dir.name))
+                engine_args = (aggregation_cfg, columns, (Path(monitor_dir) / 'reference.json').read_bytes(), thresholds)
+                if mode == 'distributed':                                     # B1d: Spark (local mode or a cluster)
+                    psi.attach(aggregation.SparkEngine(*engine_args, prepared=prepared_dir, workload=w,
+                                                       batches=batches, run_id=out_dir.name,
+                                                       event_dir=out_dir / 'spark-events'))
+                else:
+                    psi.attach(aggregation.MergeableEngine(*engine_args, prepared=prepared_dir, workload=w,
+                                                           batches=batches, run_id=out_dir.name))
             elif retraining:
                 from pipeline.kernel.recalibrate import AdaptivePsiMonitor, Recalibrator
                 psi = AdaptivePsiMonitor(reference, thresholds, columns, drift_cfg['confidence'],
@@ -121,6 +122,9 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
             else:
                 psi = psi_monitor.PsiMonitor(reference, thresholds, columns, drift_cfg['confidence'],
                                              psi_file=out_dir / 'psi.npy', batches=batches)
+        backend = None
+        if (components.get('retrieval') or {}).get('enabled'):
+            backend, psi = _retrieval(w, columns, psi, retrieval_cfg or {}, out_dir, rows)   # M5/M6: Rk
         policy = updater = history = adaptation = None
         if retraining:
             from pipeline.kernel import adapt                        # imported only when retraining is enabled
@@ -132,7 +136,7 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
             model_adapter = FrozenForest(model, record, columns)
         coordinator = Coordinator(WorkloadSource(stream), model_adapter,
                                   sink=PredictionFiles(out_dir, rows), labels=flow, monitor=psi,
-                                  policy=policy, updater=updater, history=history,
+                                  policy=policy, updater=updater, history=history, retrieval=backend,
                                   events=out_dir / 'events.jsonl',
                                   batch_memory=run_cfg.get('batch_memory', True), retain_events=False)
     warmup = min(run_cfg.get('warmup_batches', 0), batches)
@@ -164,7 +168,7 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
                  'aggregation': psi.engine.describe(steady_from=warmup) if hasattr(psi, 'engine') else
                  {'mode': 'sequential', 'implementation': 'drift_psi.bin_indices + psi_from_bins (B1, M3)'}}
         if hasattr(psi, 'engine'):
-            drift['aggregation']['mode'] = 'mergeable'
+            drift['aggregation']['mode'] = 'distributed' if drift['aggregation']['executor'] == 'spark' else 'mergeable'
     critical['other'] = max(0.0, wall - sum(spans['P7_online'].values()))
     read_seconds = spans['P6_warmup']['read'] + spans['P7_online']['read']
     latency_ms = [v * 1000 for v in result['batch_seconds'][warmup:]]
@@ -223,7 +227,40 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
                         'updates': result['updates'], 'label_store': store_stats},
         'drift': drift,
         **({'adaptation': adaptation} if retraining else {}),
+        **({'retrieval': {'backend': result['retrieval'], 'familiarity': psi.describe(steady_from=warmup),
+                          'd1_file': 'familiarity_d1.npy'}} if backend is not None else {}),
     }
+
+
+def _retrieval(w, columns, psi, cfg, out_dir, rows):
+    """Arm Rk: the configured retrieval backend over the workload's REF rows (TRAIN ranks < reference rows, features
+    only, binned with the schema edges), and the familiarity recorder around the drift monitor. The backend is opened
+    (built and exactness-checked against the oracle) by the coordinator before the first batch."""
+    import pandas as pd
+    from drift_detection import drift_psi
+    from pipeline.kernel import monitor as psi_monitor
+    from pipeline.kernel import retrieval_backends
+    from pipeline.kernel.familiarity import FamiliarityRecorder
+    if psi is None:
+        raise ValueError('retrieval needs the drift monitor (familiarity recording wraps it)')
+    edges = w.schema['binning']['edges']
+    ref_edges = {n: {'edges': list(edges[n])} for n in columns}
+    ref_rows = w.manifest['roles']['TRAIN']['subroles']['REF']['rows']
+    X_ref, _ = psi_monitor.features_only(w, 'TRAIN', columns, max_rank=ref_rows)
+    reference = drift_psi.bin_indices(ref_edges, pd.DataFrame(X_ref, columns=columns)).astype(np.int8)
+    del X_ref
+    if (reference < 0).any():
+        raise ValueError('REF rows have missing feature values: exact retrieval backends need a complete reference')
+    counts = np.array([len(edges[n]) + 1 for n in columns], dtype=np.int64)
+    n_check = int(cfg.get('exactness_queries', 64))
+    check = None
+    if n_check:
+        X_cal, _ = psi_monitor.features_only(w, 'CAL', columns)
+        check = drift_psi.bin_indices(ref_edges, pd.DataFrame(X_cal[:n_check], columns=columns)).astype(np.int8)
+    options = dict(cfg.get(cfg.get('backend', 'faiss')) or {})
+    backend = retrieval_backends.make(cfg.get('backend', 'faiss'), reference, counts, exactness_queries=check, **options)
+    configs = [tuple(c) for c in cfg.get('configs', [[1, None]])]
+    return backend, FamiliarityRecorder(psi, edges, columns, configs, d1_file=out_dir / 'familiarity_d1.npy', rows=rows)
 
 
 def _growth(result, warmup):

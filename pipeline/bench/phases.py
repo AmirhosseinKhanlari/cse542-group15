@@ -59,7 +59,7 @@ def _online(cell):
                          monitor_dir=cell['paths'].get('monitor'), drift_cfg=cell['drift'],
                          retraining_cfg=cell.get('retraining'), validation_cfg=cell.get('validation'),
                          runtime=cell.get('runtime'), aggregation_cfg=cell.get('psi_aggregation'),
-                         prepared_dir=cell['paths'].get('prepared'))
+                         prepared_dir=cell['paths'].get('prepared'), retrieval_cfg=cell.get('retrieval'))
 
 
 def _evaluate(cell):

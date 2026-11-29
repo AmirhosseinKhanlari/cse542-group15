@@ -1,0 +1,199 @@
+{
+ "workload": "165ae9a97ebaeebc82f7f8d8acef6edc9d7fa6aa8b537717322673b492056438",
+ "model_sha256": "1573ab4d4ef42e61c20445953fb7ecd6df29952e67650c1ce774e6287ac29999",
+ "hold_sel_rows": 5075,
+ "criteria": {
+  "min_validation_flows": 200,
+  "min_clusters": 10,
+  "min_macro_f1_gain": 0.01,
+  "max_class_recall_loss": 0.05,
+  "min_class_support": 30,
+  "confidence": 0.9,
+  "n_boot": 1000,
+  "seed": 0,
+  "cluster": "origin_batch"
+ },
+ "cluster_size": 8,
+ "draws_per_size": 200,
+ "candidates": [
+  {
+   "candidate_seed": 43,
+   "full_hold_sel_macro_f1_gain": -0.01094613640378228,
+   "agreement_with_deployed": 0.8664039408866995,
+   "by_size": {
+    "200": {
+     "false_acceptance_rate": 0.11,
+     "decisions": {
+      "accepted: macro-F1 improved without a per-class recall regression": 22,
+      "insufficient evidence: improvement not confirmed by the cluster bootstrap": 38,
+      "rejected: regression": 107,
+      "rejected: negligible improvement": 33
+     },
+     "gain_sd": 0.03485087605565413,
+     "gain_p05_p95": [
+      -0.0652497993865047,
+      0.060335026330782596
+     ]
+    },
+    "500": {
+     "false_acceptance_rate": 0.09,
+     "decisions": {
+      "rejected: regression": 147,
+      "insufficient evidence: improvement not confirmed by the cluster bootstrap": 32,
+      "accepted: macro-F1 improved without a per-class recall regression": 18,
+      "rejected: negligible improvement": 3
+     },
+     "gain_sd": 0.0254888964730973,
+     "gain_p05_p95": [
+      -0.04076519549491606,
+      0.04372654693010098
+     ]
+    },
+    "1000": {
+     "false_acceptance_rate": 0.0,
+     "decisions": {
+      "rejected: regression": 197,
+      "rejected: negligible improvement": 3
+     },
+     "gain_sd": 0.014622515791456533,
+     "gain_p05_p95": [
+      -0.029033975945866968,
+      0.012974289482279527
+     ]
+    },
+    "2000": {
+     "false_acceptance_rate": 0.0,
+     "decisions": {
+      "rejected: regression": 200
+     },
+     "gain_sd": 0.006990518124889758,
+     "gain_p05_p95": [
+      -0.020905460099957713,
+      -0.000425673240684324
+     ]
+    }
+   }
+  },
+  {
+   "candidate_seed": 44,
+   "full_hold_sel_macro_f1_gain": -0.0019175032284310944,
+   "agreement_with_deployed": 0.8654187192118227,
+   "by_size": {
+    "200": {
+     "false_acceptance_rate": 0.15,
+     "decisions": {
+      "accepted: macro-F1 improved without a per-class recall regression": 30,
+      "insufficient evidence: improvement not confirmed by the cluster bootstrap": 47,
+      "rejected: regression": 97,
+      "rejected: negligible improvement": 26
+     },
+     "gain_sd": 0.027307447233641598,
+     "gain_p05_p95": [
+      -0.04396931870151512,
+      0.04016002647734069
+     ]
+    },
+    "500": {
+     "false_acceptance_rate": 0.105,
+     "decisions": {
+      "rejected: regression": 133,
+      "rejected: negligible improvement": 31,
+      "accepted: macro-F1 improved without a per-class recall regression": 21,
+      "insufficient evidence: improvement not confirmed by the cluster bootstrap": 15
+     },
+     "gain_sd": 0.020440937827693288,
+     "gain_p05_p95": [
+      -0.03181054922224237,
+      0.036151295819445775
+     ]
+    },
+    "1000": {
+     "false_acceptance_rate": 0.0,
+     "decisions": {
+      "rejected: negligible improvement": 11,
+      "rejected: regression": 184,
+      "insufficient evidence: improvement not confirmed by the cluster bootstrap": 5
+     },
+     "gain_sd": 0.013935619977731635,
+     "gain_p05_p95": [
+      -0.02786829331324717,
+      0.01922489673832556
+     ]
+    },
+    "2000": {
+     "false_acceptance_rate": 0.005,
+     "decisions": {
+      "rejected: regression": 183,
+      "rejected: negligible improvement": 11,
+      "insufficient evidence: improvement not confirmed by the cluster bootstrap": 5,
+      "accepted: macro-F1 improved without a per-class recall regression": 1
+     },
+     "gain_sd": 0.005769774769096155,
+     "gain_p05_p95": [
+      -0.006010819932715833,
+      0.011288520241216604
+     ]
+    }
+   }
+  },
+  {
+   "candidate_seed": 45,
+   "full_hold_sel_macro_f1_gain": -0.006912490690235584,
+   "agreement_with_deployed": 0.8707389162561576,
+   "by_size": {
+    "200": {
+     "false_acceptance_rate": 0.08,
+     "decisions": {
+      "rejected: negligible improvement": 27,
+      "rejected: regression": 109,
+      "insufficient evidence: improvement not confirmed by the cluster bootstrap": 48,
+      "accepted: macro-F1 improved without a per-class recall regression": 16
+     },
+     "gain_sd": 0.03146582298221456,
+     "gain_p05_p95": [
+      -0.05541048907111733,
+      0.04441172503110661
+     ]
+    },
+    "500": {
+     "false_acceptance_rate": 0.05,
+     "decisions": {
+      "rejected: regression": 169,
+      "accepted: macro-F1 improved without a per-class recall regression": 10,
+      "rejected: negligible improvement": 10,
+      "insufficient evidence: improvement not confirmed by the cluster bootstrap": 11
+     },
+     "gain_sd": 0.028349785039230958,
+     "gain_p05_p95": [
+      -0.043747897113914976,
+      0.04577906756738145
+     ]
+    },
+    "1000": {
+     "false_acceptance_rate": 0.0,
+     "decisions": {
+      "rejected: regression": 184,
+      "insufficient evidence: improvement not confirmed by the cluster bootstrap": 4,
+      "rejected: negligible improvement": 12
+     },
+     "gain_sd": 0.015856520949716863,
+     "gain_p05_p95": [
+      -0.025408159064397924,
+      0.02340223906978968
+     ]
+    },
+    "2000": {
+     "false_acceptance_rate": 0.0,
+     "decisions": {
+      "rejected: regression": 200
+     },
+     "gain_sd": 0.006126298264165785,
+     "gain_p05_p95": [
+      -0.014004587498370729,
+      0.006833913141418052
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+# ENGINEERING run: exact FAISS through the M2 retrieval contract (arm Rk, retrieval.backend) against R0 (retrieval
+# removed = the B1 component set), on the S0 100K workload and the 400K-stream workloads (batches of 500 and 5,000).
+# REF = 20K TRAIN rows; familiarity recorded per flow, never in the alarm rule. 5 CPUs allotted (FAISS uses 1 thread).
+schema_version: 1
+name: m6-faiss
+family: retrieval_backend
+base: configs/bench/b0-category-100k.yaml
+arms: [Rk]
+set:
+  purpose: engineering
+  artifacts: {root: results/bench/artifacts-linux}
+  retrieval: {configs: [[1, null], [10, null]], exactness_queries: 64}
+  execution:
+    executor: container
+    cpus: 5
+    python: ~/data/pipeline-ablation/env/linux-py312/bin/python
+    container: {image: python:3.12-slim-bookworm}
+axes:
+  workload.spec: [configs/workloads/cesnet-s0-100k.yaml, configs/workloads/cesnet-s0-400k-b500.yaml,
+                  configs/workloads/cesnet-s0-400k-b5000.yaml]
+  retrieval.faiss.strategy: [knn-range, range]
+  run.repeat: [0, 1, 2]
+results: results/bench/m6-faiss

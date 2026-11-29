@@ -28,6 +28,10 @@ Supporting material for [the architecture](../../docs/plans/pipeline-ablation-ar
 | `evidence/m4_20261129/retraining_memory_growth.json` | 12 refit-and-deploy cycles with tracemalloc: no retained forests, allocator plateau (`experiments/retraining_memory_growth.py`) |
 | `evidence/m4_20261129/psi_aggregation_probe.json` | Read-only audit probe: sequential versus merged-count PSI cost by batch size and partition count; bitwise PSI equality (`probes/psi_aggregation_probe.py`) |
 
+| `evidence/m5_20261129/m5_psi_summary.json`, `m5_psi_summary_run1.json` | M5: B0–B4 regression vs M4, B1 / B1m equivalence (72 cells per run), provenance and per batch-size / source / worker performance (`experiments/m5_psi_summary.py`; run 1 worker CPU invalid in 21 cells, run 2 with cgroup CPU) |
+| `evidence/m5_20261129/b1d_store_check_b500.json` | M5: CESNET psi_dev store validated and reduced by `psi_dev`, bitwise equal to B1 on the same platform (`experiments/export_psi_store.py`) |
+| `evidence/m5_20261129/retraining_pilot.json`, `gate_null_probe.json`, `aggregate_*`, `runs_run*.log` | M5: retraining scale pilot (40K / 160K / 400K TRAIN rows, proposed settings); offline gate false-acceptance probe on HOLD-sel (`experiments/gate_null_probe.py`) |
+
 M4 smoke runs (code changed during them; superseded by the clean-commit runs above) are kept locally under
 `results/bench/_superseded-20261129-m4smoke/`.
 

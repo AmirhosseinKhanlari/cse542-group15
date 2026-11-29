@@ -10,7 +10,7 @@ This is the final retrieval-development milestone. It adds no new algorithms. No
 | | `ac3416b` | Five-backend harness (`scalability.py`), guest runner (`scal_guest.py`), `kind: scalability` in the existing detached AWS lifecycle, `mantis_bench` amd64 build |
 | | `5a4f87a` | Experiment inventory; recipe staging compatible with the scheduler |
 | | (this commit) | Local verification evidence, published URIs, documentation |
-| `integration/retrieval-backends` (worktree `../cse542-retrieval-integration`, based on `refactor/pipeline-ablation@6c67e4e`) | `9721b25`, `4c838b9` | Pipeline adapter (`pipeline/kernel/retrieval_backends.py`), backend config, R-family matrix, tests, docs |
+| `integration/retrieval-backends` (worktree `../cse542-retrieval-integration`, based on `refactor/pipeline-ablation@6c67e4e`) | `9721b25`, `4c838b9` | Pipeline adapter (`pipeline/kernel/retrieval_native.py`), backend config, R-family matrix, tests, docs |
 
 ## Backend availability
 
@@ -58,7 +58,7 @@ The dataset manifest SHA-256, file hashes, partitions and provenance are in each
 | Prior checkpoint, 447K, all 1,024 queries (macOS) | 5 arms × 2 feature sets exact (Copilot); single calls equal window answers |
 | x86-64-v3 executable (`eca94058…`) under emulation, 600K | 5 arms × FS-A/B exact (correctness only) |
 | Capped runs, 2M/5M FS-B | every phase either exact or a recorded SIGKILL |
-| Pipeline adapter (`tests.test_retrieval_backends`, 16 tests including the boundary tests) | all five backends pass `verify_against_oracle` with missing and out-of-vocabulary queries; fail-closed paths covered; through the unchanged `Coordinator`, all backends give an identical signal trace equal to the oracle |
+| Pipeline adapter (`tests.test_retrieval_native`, 16 tests including the boundary tests) | all five backends pass `verify_against_oracle` with missing and out-of-vocabulary queries; fail-closed paths covered; through the unchanged `Coordinator`, all backends give an identical signal trace equal to the oracle |
 | Harness, plan and config (`tests.test_retrieval_scalability`, 8) plus existing orchestration (20) | pass |
 | Launcher `preflight` (read-only AWS) | passes; every recipe hash checked in S3 |
 | Copilot's QEMU AMD64 release CLI check | **not completed**: cargo hung under emulation after its debug suites had passed (kstop 5/5, port 9/9, streaming, sha256). Its container `4a86ff5f4a77` is still idle; stopping it was blocked by the permission classifier. Replaced by the x86-64 check above |
@@ -120,6 +120,6 @@ python $S/repository.py fetch familiarity/fold0/w40full-r1/2000000 082f38bdb03f6
 python $S/scalability.py cell --bench mantis_bench --recipe-dir R2M --rows 2000000 --work W --fs B --out OUT --limit 64 --rrr-limit 16
 python -m unittest tests.test_retrieval_scalability tests.test_mantis_orchestration tests.test_aws_contract
 # Pipeline adapter (in ../cse542-retrieval-integration)
-MANTIS_BENCH=<path>/mantis_bench python -m unittest tests.test_retrieval_backends tests.test_retrieval_boundary
+MANTIS_BENCH=<path>/mantis_bench python -m unittest tests.test_retrieval_native tests.test_retrieval_boundary
 # EC2: build, preflight, dry-run, then the approved detached launch — see retrieval-scalability.md section 6
 ```

@@ -306,12 +306,7 @@ class MergeableEngine:
             self.series['task_pickle'].append(time.perf_counter() - t0)
             self.sampled += 1
         t0 = time.perf_counter()
-        if self.pool is None:
-            results = [fn(*args) for fn, args in calls]
-        else:
-            futures = [self.pool.submit(fn, *args) for fn, args in calls]
-            wait(futures)
-            results = [f.result() for f in futures]
+        results = self._map(batch, tasks, calls)
         t1 = time.perf_counter()
         window = self.dev.reduce_window(tasks, results, self.reference, thresholds)
         t2 = time.perf_counter()
@@ -325,6 +320,18 @@ class MergeableEngine:
             self.rows_by_worker[r['pid']] = self.rows_by_worker.get(r['pid'], 0) + r['rows']
         self.messages += 2 * len(tasks)                                 # one task and one result per partition
         return window
+
+    @property
+    def remote(self):
+        """Partitions run outside the coordinator process (communication and synchronization exist)."""
+        return self.pool is not None
+
+    def _map(self, batch, tasks, calls):
+        if self.pool is None:
+            return [fn(*args) for fn, args in calls]
+        futures = [self.pool.submit(fn, *args) for fn, args in calls]
+        wait(futures)
+        return [f.result() for f in futures]
 
     def close(self):
         cpu = None
@@ -352,7 +359,7 @@ class MergeableEngine:
                 'per_batch_seconds': {k: stat(k) for k in ('map_wall', 'worker_compute_sum', 'worker_compute_max',
                                                            'reduce')},
                 'communication_and_sync_seconds': ({'mean': float((map_wall - compute_max).mean())} if len(map_wall)
-                                                   and self.pool is not None else
+                                                   and self.remote else
                                                    {'na': 'not_applicable',
                                                     'reason': 'inline: partitions run serially in the coordinator'}),
                 'rows_by_worker': {str(k): v for k, v in sorted(self.rows_by_worker.items())},
@@ -365,6 +372,132 @@ class MergeableEngine:
                                 'communication_and_sync': 'map_wall - slowest partition compute: IPC, (un)pickling, '
                                                           'scheduling and waiting',
                                 'task_payload': 'pickled task arguments, sampled batches (first 20 and every 50th)'}}
+
+
+# --------------------------------------------------------------------------------------------- B1d: Spark
+
+SPARK_TOPOLOGIES = ('local', 'standalone')
+
+
+class SparkEngine(MergeableEngine):
+    """B1d: the same tasks, worker (`psi_dev.count_shard` over the exported store) and reducer
+    (`psi_dev.reduce_window`) as B1m, with Spark as the transport: one Spark job per batch, one task per partition
+    (the `psi_dev.run_spark` scheme 1x1). `topology: local` runs Spark local mode (`local[cores]`, one JVM, Python
+    workers forked by PySpark) and is an engineering/correctness configuration only; `topology: standalone` attaches
+    to the cluster named by the `SPARK_MASTER_URL` environment variable (AWS; not run from this repository)."""
+
+    def __init__(self, cfg, names, ref_bytes, thresholds, prepared=None, workload=None, batches=0, run_id='run',
+                 event_dir=None):
+        spark_cfg = {'topology': 'local', 'cores': 2, 'workers': 1, 'cores_per_worker': 2, 'executor_memory': '1g',
+                     'driver_memory': '1g', **(cfg.get('spark') or {})}
+        if cfg['source'] != 'store':
+            raise ValueError('Spark aggregation reads the exported psi_dev store (psi_aggregation.source: store)')
+        if spark_cfg['topology'] not in SPARK_TOPOLOGIES:
+            raise ValueError(f'spark.topology must be one of {SPARK_TOPOLOGIES}')
+        self.spark_cfg = spark_cfg
+        self.event_dir = event_dir
+        super().__init__({**cfg, 'executor': 'inline'}, names, ref_bytes, thresholds, prepared=prepared,
+                         workload=workload, batches=batches, run_id=run_id)
+        self.cfg = cfg
+        started = time.perf_counter()
+        self._start_session()
+        self.startup_seconds = time.perf_counter() - started
+
+    def _start_session(self):
+        import os
+        from pyspark.sql import SparkSession
+        c = self.spark_cfg
+        if c['topology'] == 'local':
+            master = f"local[{int(c['cores'])}]"
+            cores_max = int(c['cores'])
+        else:
+            master = os.environ.get('SPARK_MASTER_URL')
+            if not master:
+                raise RuntimeError('spark.topology standalone needs SPARK_MASTER_URL (a running cluster)')
+            cores_max = int(c['workers']) * int(c['cores_per_worker'])
+        conf = {'spark.master': master, 'spark.app.name': f'b1d-{self.run_id}',
+                'spark.executor.processTreeMetrics.enabled': 'true', 'spark.executor.metrics.pollingInterval': '500ms',
+                'spark.executor.memory': c['executor_memory'], 'spark.driver.memory': c['driver_memory'],
+                'spark.pyspark.python': sys.executable, 'spark.ui.showConsoleProgress': 'false',
+                'spark.speculation': 'false', 'spark.cores.max': str(cores_max),
+                'spark.executor.cores': str(c['cores_per_worker']), 'spark.python.worker.reuse': 'true'}
+        for k in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS'):
+            conf[f'spark.executorEnv.{k}'] = '1'
+        if self.event_dir is not None:
+            Path(self.event_dir).mkdir(parents=True, exist_ok=True)
+            conf['spark.eventLog.enabled'] = 'true'
+            conf['spark.eventLog.dir'] = Path(self.event_dir).resolve().as_uri()
+        # Python workers must run this interpreter (the pinned environment), in local mode as on a cluster
+        os.environ['PYSPARK_PYTHON'] = sys.executable
+        os.environ['PYSPARK_DRIVER_PYTHON'] = sys.executable
+        conf['spark.executorEnv.PYSPARK_PYTHON'] = sys.executable
+        builder = SparkSession.builder
+        for k, v in conf.items():
+            builder = builder.config(k, v)
+        self.spark = builder.getOrCreate()
+        sc = self.spark.sparkContext
+        for name in ('psi_dev.py', 'psi_spark.py'):
+            sc.addPyFile(str(REPO / 'spark' / name))
+        sc.addPyFile(str(REPO / 'drift_detection' / 'drift_psi.py'))
+        sc.setJobGroup('b1d', 'PSI partition counts')
+        self.broadcast = sc.broadcast((str(self.prepared), 'local', self.ref_bytes, self.thr_sha, self.names))
+        self.resolved_conf = {k: v for k, v in sc.getConf().getAll()
+                              if k.startswith('spark.') and 'secret' not in k.lower()}
+        # warm-up: one empty job pays for the Python worker start before the first batch
+        sc.parallelize([0], 1).map(lambda x: x).collect()
+
+    @property
+    def remote(self):
+        return True
+
+    def _map(self, batch, tasks, calls):
+        dev, b = self.dev, self.broadcast
+        groups = [[t] for t in tasks]
+        return self.spark.sparkContext.parallelize(groups, len(groups)).flatMap(
+            lambda g: dev._count_group(g, b.value)).collect()
+
+    def _rest(self, path):
+        import urllib.request
+        sc = self.spark.sparkContext
+        with urllib.request.urlopen(f'{sc.uiWebUrl}/api/v1/applications/{sc.applicationId}/{path}', timeout=30) as fh:
+            return json.load(fh)
+
+    def close(self):
+        metrics = {}
+        try:
+            import psi_spark
+            executors = self._rest('allexecutors')
+            metrics['executors'] = [{'id': e.get('id'), 'host': str(e.get('hostPort', '')).split(':')[0],
+                                     'cores': e.get('totalCores'), 'tasks': e.get('totalTasks'),
+                                     'duration_ms': e.get('totalDuration'), 'gc_ms': e.get('totalGCTime'),
+                                     'max_memory_bytes': e.get('maxMemory'),
+                                     'peak_memory_metrics': e.get('peakMemoryMetrics')} for e in executors]
+            totals = psi_spark.stage_totals(self.spark, 'b1d')
+            metrics['stage_totals'] = {k: getattr(totals, k) for k in totals.__dataclass_fields__}
+            stages = self._rest('stages?status=complete')
+            metrics['scheduler_delay_note'] = 'per-task scheduling and fetch delays are in the event log'
+            metrics['jobs'] = len(self._rest('jobs'))
+            metrics['stages'] = len(stages)
+        except Exception as exc:                      # metrics are best effort; never hide the run
+            metrics['error'] = repr(exc)
+        self.spark_metrics = metrics
+        started = time.perf_counter()
+        self.broadcast.unpersist()
+        self.spark.stop()
+        self.teardown_seconds = time.perf_counter() - started
+        self.worker_cpu_seconds = None
+
+    def describe(self, steady_from=0):
+        out = super().describe(steady_from)
+        out.update(executor='spark', workers=self.spark_cfg['workers'] if self.spark_cfg['topology'] == 'standalone'
+                   else self.spark_cfg['cores'], spark={'topology': self.spark_cfg['topology'],
+                                                        'config': self.spark_cfg, 'resolved_conf': self.resolved_conf,
+                                                        'metrics': getattr(self, 'spark_metrics', None),
+                                                        'teardown_seconds': getattr(self, 'teardown_seconds', None),
+                                                        'event_log_dir': str(self.event_dir) if self.event_dir else None})
+        out['definitions']['map_wall'] = ('one Spark job per batch: parallelize + flatMap(count_shard) + collect '
+                                          '(scheduling, Python worker IPC, store reads, binning)')
+        return out
 
 
 class MergeableMixin:

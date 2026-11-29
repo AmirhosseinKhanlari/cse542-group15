@@ -1,226 +1,206 @@
-"""Retrieval backend adapters: configuration mapping and exactness against the pipeline's independent oracle.
-
-The exactness tests need `mantis_bench` from experiment/aws-mantis-bitmap-integration; set MANTIS_BENCH to its
-path (they are skipped otherwise)."""
-import os
-from pathlib import Path
+"""Retrieval backends behind the M2 contract (pipeline/kernel/retrieval_backends.py) and arm Rk: exactness against the
+independent oracle (missing / OOV values, no-valid-feature queries, boundary ties), backend swaps through configuration
+alone, and unchanged surrounding pipeline (predictions, PSI, alarms)."""
+import importlib.util
+import json
+import shutil
 import tempfile
 import unittest
+from pathlib import Path
 
 import numpy as np
 
-from experiments.cesnet_tls22_knn_bench import distance_histogram
-from pipeline.kernel.retrieval import RetrievalRequest, verify_against_oracle
-from pipeline.kernel.retrieval_backends import (BACKENDS, BackendError, RustRetrieval, from_config, sha256_file,
-                                                stage_reference)
+from experiments.cesnet_tls22_knn_bench import distance_histogram, oracle_votes
+from pipeline.kernel import retrieval_backends as rb
+from pipeline.kernel.retrieval import RetrievalRequest, RetrievalUnavailable, verify_against_oracle
 
-BENCH = os.environ.get('MANTIS_BENCH')
-PAIRS = [(b, t) for b, ts in BACKENDS.items() for t in ts]
+HAS_FAISS = importlib.util.find_spec('faiss') is not None
 
 
-def synthetic(rows=70_000, seed=7):
-    """Duplicate-heavy rows spanning several 64-row words and two 64,512-row chunks; 12 features, 2-10 bins."""
+def fixture(seed=0, rows=257, features=13, classes=1):
     rng = np.random.default_rng(seed)
-    counts = np.array([2, 3, 4, 5, 6, 7, 8, 9, 10, 2, 3, 10], np.int64)
-    base = rng.integers(0, counts, size=(rows // 4, len(counts)))
-    reference = np.concatenate([base, base[rng.integers(0, len(base), rows - len(base))]]).astype(np.int8)
-    queries = np.concatenate([reference[rng.integers(0, rows, 24)],                   # exact twins
-                              rng.integers(0, counts, size=(24, len(counts)))]).astype(np.int8)
-    queries[30, 3] = -1                                                              # missing value
-    queries[31, :6] = -1
-    queries[32, 4] = counts[4]                                                       # unseen (out-of-vocabulary) bin
-    return reference, counts, queries
+    counts = rng.integers(2, 6, size=features)
+    ref = np.stack([rng.integers(0, c, size=rows) for c in counts], axis=1).astype(np.int8)
+    ref[rows // 2:] = ref[:rows - rows // 2]                       # half duplicates: massive distance ties
+    q = np.stack([rng.integers(0, c, size=40) for c in counts], axis=1).astype(np.int8)
+    q[rng.random(q.shape) < 0.2] = -1                              # missing
+    oov = rng.random(q.shape) < 0.1
+    q[oov] = (counts[None, :].repeat(len(q), 0)[oov] + 1).astype(np.int8)   # out of vocabulary: never matches
+    q[0] = -1                                                      # no valid feature
+    q[1] = ref[3]                                                  # exact duplicate of a reference row
+    labels = rng.integers(0, classes, size=rows)
+    return ref, counts, q, labels
 
 
-class ConfigTests(unittest.TestCase):
-    def test_disabled_and_none_give_no_backend(self):
-        for cfg in ({'enabled': False, 'backend': 'mantis_plain'}, {'enabled': True, 'backend': 'none'}):
-            self.assertIsNone(from_config(cfg, binaries={}, reference='r', counts='c', work_dir='w'))
-
-    def test_unknown_backend_transport_and_contract_fail_closed(self):
-        with self.assertRaises(BackendError):
-            from_config({'enabled': True, 'backend': 'exact_scan'}, binaries={}, reference='r', counts='c', work_dir='w')
-        with self.assertRaises(BackendError):
-            RustRetrieval('mantis_rrr', 'hst1', {}, 'r', 'c', 'w')
-        with self.assertRaises(BackendError):
-            RustRetrieval('mantis_plain', 'cli', {}, 'r', 'c', 'w', contract_version='0.0')
-
-    def test_hst1_is_not_a_transport_and_cli_is_the_default(self):
-        with self.assertRaises(BackendError):
-            from_config({'enabled': True, 'backend': 'bitmap_kstop', 'transport': 'hst1'}, binaries={}, reference='r',
-                        counts='c', work_dir='w')
-        b = from_config({'enabled': True, 'backend': 'bitmap_kstop'}, binaries={}, reference='r', counts='c', work_dir='w')
-        self.assertEqual((b.transport, b.selector), ('cli', 'ck-stream'))
-        b = from_config({'enabled': True, 'backend': 'mantis_rrr'}, binaries={}, reference='r', counts='c', work_dir='w')
-        self.assertEqual((b.transport, b.selector), ('cli', ('rrr', 'tokens')))
-
-    def test_stage_reference_bins_with_schema_edges(self):
-        edges = {'a': [1.0, 5.0], 'b': [0.5]}
-        X = np.array([[0.0, 0.0], [1.0, 1.0], [7.0, 0.5]])
-        with tempfile.TemporaryDirectory() as tmp:
-            r, c = stage_reference(X, edges, ['a', 'b'], Path(tmp) / 'ref')
-            np.testing.assert_array_equal(np.load(r), [[0, 0], [0, 1], [2, 0]])
-            np.testing.assert_array_equal(np.load(c), [3, 2])
-            with self.assertRaises(BackendError):
-                stage_reference(np.array([[np.nan, 0.0]]), edges, ['a', 'b'], Path(tmp) / 'nan')
+CONFIGS = ((1, None), (3, None), (10, None), (5, 2), (300, None), (1, 0), (2, -1))
 
 
-@unittest.skipUnless(BENCH, 'set MANTIS_BENCH to the mantis_bench executable')
-class ExactnessTests(unittest.TestCase):
+class AdapterExactnessTests(unittest.TestCase):
+    def backends(self, ref, counts, labels=None, classes=None):
+        out = [rb.make('exact_scan', ref, counts, labels, classes)]
+        if HAS_FAISS:
+            out += [rb.make('faiss', ref, counts, labels, classes, encoding=e, strategy=s)
+                    for e, s in (('binary', 'knn-range'), ('binary', 'range'), ('flat-ip', 'knn-range'))]
+        return out
+
+    def test_neutral_class_equals_the_oracle(self):
+        for seed in range(4):
+            ref, counts, q, _ = fixture(seed)
+            oracle = distance_histogram(ref, q)
+            for backend in self.backends(ref, counts):
+                with self.subTest(seed=seed, backend=backend.name, options=backend.options):
+                    backend.open()
+                    result = backend.query(RetrievalRequest(q, CONFIGS, ('d1', 'cells', 'votes')))
+                    verify_against_oracle(result, oracle, list(CONFIGS))
+                    self.assertEqual(result.d1[0], 0)                   # no valid feature: distance 0 to every row
+                    self.assertEqual(result.d1[1], 0)                   # exact duplicate
+                    backend.close()
+
+    def test_per_class_votes_equal_the_oracle_per_class(self):
+        ref, counts, q, labels = fixture(7, classes=4)
+        for backend in self.backends(ref, counts, labels, classes=4):
+            backend.open()
+            votes = backend.query(RetrievalRequest(q, CONFIGS, ('votes',))).votes
+            for c in range(4):
+                oracle = distance_histogram(ref[labels == c], q)
+                total = distance_histogram(ref, q)
+                for i, (k, r) in enumerate(CONFIGS):
+                    r = ref.shape[1] if r is None else r
+                    # per-class counts at the shared cutoff: rows of class c with distance <= cutoff(total)
+                    from experiments.cesnet_tls22_knn_bench import cutoffs
+                    if r < 0:
+                        expected = np.zeros(len(q), np.int64)
+                    else:
+                        t = cutoffs(total, k, r)
+                        expected = np.array([oracle[j, :t[j] + 1].sum() for j in range(len(q))])
+                    np.testing.assert_array_equal(votes[i, :, c], expected, err_msg=f'{backend.name} class {c} {k, r}')
+
+    def test_exactness_gate_runs_at_open_and_fails_closed(self):
+        ref, counts, q, _ = fixture(3)
+        backend = rb.make('exact_scan', ref, counts, exactness_queries=q)
+        backend.open()
+        self.assertTrue(backend.describe()['exactness_check']['passed'])
+
+        class Broken(rb.ExactScanBackend):
+            def _cells(self, queries, configs):
+                cells, timing = super()._cells(queries, configs)
+                cells[:, 0, 0] += 1
+                return cells, timing
+        with self.assertRaises(AssertionError):
+            Broken(ref, counts, exactness_queries=q).open()
+
+    def test_external_backends_are_refused_by_name(self):
+        ref, counts, _, _ = fixture(0)
+        for name in ('ck', 'ck_stream', 'packed', 'mantis_plain', 'mantis_rrr'):
+            with self.assertRaises(RetrievalUnavailable) as caught:
+                rb.make(name, ref, counts)
+            self.assertIn('retrieval workstream', str(caught.exception))
+        with self.assertRaises(RetrievalUnavailable):
+            rb.make('hnsw', ref, counts)                            # no approximate index is offered
+
+
+@unittest.skipUnless(importlib.util.find_spec('tables') and HAS_FAISS, 'PyTables and faiss-cpu needed')
+class RkPipelineTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.TemporaryDirectory()
-        root = Path(cls.tmp.name)
-        cls.reference, cls.counts, cls.queries = synthetic()
-        np.save(root / 'reference.npy', cls.reference)
-        np.save(root / 'counts.npy', cls.counts)
-        cls.oracle = distance_histogram(cls.reference, cls.queries)
-        cls.root = root
-        cls.binaries = {'mantis_bench': (BENCH, sha256_file(BENCH))}
+        from pipeline.kernel import frozen, monitor
+        from pipeline.workload import generate
+        from pipeline.workload.source import HDF5DaySource
+        from tests.test_coordinator_cesnet import MODEL
+        from tests.test_retraining import DRIFT
+        from tests.test_workload_generator import small_spec, write_fixture
+        cls.tmp = Path(tempfile.mkdtemp())
+        write_fixture(cls.tmp / 'x.h5')
+        with HDF5DaySource(cls.tmp / 'x.h5') as src:
+            generate.build(small_spec(), src, cls.tmp / 'w')
+        from pipeline.workload.reader import Workload
+        cls.w = Workload(cls.tmp / 'w')
+        cls.model = frozen.train(cls.tmp / 'w', MODEL, cls.tmp / 'artifacts')
+        forest, record = frozen._load_model(cls.model['path'], cls.w)
+        cls.cal = monitor.calibrate(cls.w, forest, record, DRIFT, cls.tmp / 'artifacts')
+        cls.drift = DRIFT
 
     @classmethod
     def tearDownClass(cls):
-        cls.tmp.cleanup()
+        shutil.rmtree(cls.tmp)
 
-    def backend(self, name, transport, **kw):
-        work = Path(tempfile.mkdtemp(dir=self.root, prefix=f'{name}-{transport}-'))
-        return RustRetrieval(name, transport, self.binaries, self.root / 'reference.npy', self.root / 'counts.npy',
-                             work, **kw)
+    def online(self, name, components, retrieval=None, aggregation=None):
+        from pipeline.kernel import frozen
+        from tests.test_coordinator_cesnet import RUN
+        out = self.tmp / name
+        out.mkdir()
+        return out, frozen.online(self.tmp / 'w', self.model['path'], out, RUN, components=components,
+                                  monitor_dir=self.cal['path'], drift_cfg=self.drift, retrieval_cfg=retrieval,
+                                  aggregation_cfg=aggregation)
 
-    def test_every_backend_and_transport_matches_the_oracle(self):
-        F = self.reference.shape[1]
-        configs = ((1, None), (10, None), (5, 3))
-        for name, transport in PAIRS:
-            with self.subTest(backend=name, transport=transport):
-                b = self.backend(name, transport, oracle_check=(self.queries[:8], self.oracle[:8], ((1, None),)))
-                b.open()
-                try:
-                    result = b.query(RetrievalRequest(self.queries, configs, ('d1', 'cells', 'votes')))
-                    verify_against_oracle(result, self.oracle, configs)
-                    again = b.query(RetrievalRequest(self.queries, configs, ('d1', 'cells', 'votes')))
-                    for x, y in ((result.d1, again.d1), (result.cells, again.cells), (result.votes, again.votes)):
-                        np.testing.assert_array_equal(x, y)                                  # deterministic
-                    only = b.query(RetrievalRequest(self.queries[:4], ((10, F),), ('d1',)))
-                    verify_against_oracle(only, self.oracle[:4], ((10, F),))                 # internal (1, F) added
-                    self.assertIsNone(only.votes)
-                    d = b.describe()
-                    self.assertTrue(d['oracle_check']['passed'])
-                    self.assertEqual(d['rows'], len(self.reference))
-                finally:
-                    b.close()
-                self.assertFalse(b.describe()['opened'])
+    def test_backend_swap_changes_nothing_else(self):
+        rk = {'drift': {'enabled': True, 'mode': 'passive', 'knn': 'record'},
+              'retrieval': {'enabled': True, 'role': 'monitor'}}
+        b1_dir, b1 = self.online('b1', {'drift': {'enabled': True, 'mode': 'passive'}})
+        runs = {}
+        for name, cfg in (('faiss', {'backend': 'faiss', 'configs': [[1, None], [10, None]], 'exactness_queries': 32,
+                                     'faiss': {'encoding': 'binary', 'strategy': 'knn-range', 'threads': 1}}),
+                          ('flatip', {'backend': 'faiss', 'configs': [[1, None], [10, None]], 'exactness_queries': 32,
+                                      'faiss': {'encoding': 'flat-ip', 'strategy': 'range', 'threads': 1}}),
+                          ('scan', {'backend': 'exact_scan', 'configs': [[1, None], [10, None]],
+                                    'exactness_queries': 32})):
+            runs[name] = self.online(f'rk-{name}', rk, retrieval=cfg)
+        reference = runs['scan'][0]
+        events = lambda d: [json.loads(x) for x in (d / 'events.jsonl').read_text().splitlines()]
+        for name, (out, record) in runs.items():
+            self.assertEqual((out / 'familiarity_d1.npy').read_bytes(), (reference / 'familiarity_d1.npy').read_bytes(),
+                             name)
+            strip = lambda e: {k: v for k, v in e['signals'].items() if k != 'knn_seconds'}
+            self.assertEqual([strip(e) for e in events(out)], [strip(e) for e in events(reference)], name)
+            # unrelated components unchanged: predictions, PSI, drift events and alarms equal B1
+            self.assertEqual(record['trace']['prediction_digest'], b1['trace']['prediction_digest'])
+            self.assertEqual((out / 'psi.npy').read_bytes(), (b1_dir / 'psi.npy').read_bytes())
+            self.assertEqual((out / 'drift_events.jsonl').read_bytes(), (b1_dir / 'drift_events.jsonl').read_bytes())
+            self.assertEqual([e['signals']['alarm'] for e in events(out)], [e['signals']['alarm'] for e in events(b1_dir)])
+            self.assertTrue(record['retrieval']['backend']['exactness_check']['passed'])
+            self.assertFalse(record['retrieval']['familiarity']['in_alarm_rule'])
+        d1 = np.load(runs['faiss'][0] / 'familiarity_d1.npy')
+        self.assertTrue((d1 >= 0).all())
+        self.assertGreater(runs['faiss'][1]['retrieval']['backend']['persistent_bytes'], 0)
 
-    def test_all_missing_queries_are_rejected_unless_opted_in(self):
-        q = self.queries[:3].copy()
-        q[1] = -1
-        b = self.backend('mantis_plain', 'cli')
-        b.open()
-        try:
-            with self.assertRaises(BackendError):
-                b.query(RetrievalRequest(q, ((1, None),), ('d1',)))
-        finally:
-            b.close()
-        b = self.backend('mantis_plain', 'cli', all_missing='empty')
-        b.open()
-        try:
-            result = b.query(RetrievalRequest(q, ((1, None),), ('d1', 'votes')))
-            self.assertEqual(result.d1[1], -1)
-            self.assertEqual(result.votes[0, 1, 0], 0)
-        finally:
-            b.close()
+    def test_retrieval_composes_with_mergeable_aggregation(self):
+        rk = {'drift': {'enabled': True, 'mode': 'passive', 'knn': 'record'},
+              'retrieval': {'enabled': True, 'role': 'monitor'}}
+        cfg = {'backend': 'faiss', 'configs': [[1, None]], 'exactness_queries': 16, 'faiss': {'threads': 1}}
+        seq_dir, _ = self.online('rk-seq', rk, retrieval=cfg)
+        par_dir, par = self.online('rk-par', rk, retrieval=cfg,
+                                   aggregation={'mode': 'mergeable', 'executor': 'inline', 'workers': 1,
+                                                'source': 'memory', 'partitions': 3})
+        self.assertEqual((seq_dir / 'psi.npy').read_bytes(), (par_dir / 'psi.npy').read_bytes())
+        self.assertEqual((seq_dir / 'familiarity_d1.npy').read_bytes(), (par_dir / 'familiarity_d1.npy').read_bytes())
+        self.assertEqual(par['drift']['aggregation']['mode'], 'mergeable')
 
-    def test_wrong_binary_digest_and_incomplete_reference_fail_closed(self):
-        b = RustRetrieval('mantis_plain', 'cli', {'mantis_bench': (BENCH, '0' * 64)}, self.root / 'reference.npy',
-                          self.root / 'counts.npy', Path(tempfile.mkdtemp(dir=self.root)))
-        with self.assertRaises(BackendError):
-            b.open()
-        bad = self.reference.copy()
-        bad[5, 2] = -1
-        np.save(self.root / 'bad.npy', bad)
-        b = RustRetrieval('packed', 'cli', self.binaries, self.root / 'bad.npy', self.root / 'counts.npy',
-                          Path(tempfile.mkdtemp(dir=self.root)))
-        with self.assertRaises(BackendError):
-            b.open()
 
-    def test_failed_oracle_check_fails_closed(self):
-        wrong = self.oracle[:4].copy()
-        wrong[:, 0] += 1
-        b = self.backend('mantis_plain', 'cli', oracle_check=(self.queries[:4], wrong, ((1, None),)))
-        with self.assertRaises(AssertionError):
-            b.open()
-        self.assertFalse(b.describe()['opened'])
-        with self.assertRaises(BackendError):
-            b.query(RetrievalRequest(self.queries[:2], ((1, None),), ('d1',)))
+class RetrievalRegistryTests(unittest.TestCase):
+    def test_backend_is_configuration_and_external_backends_are_refused(self):
+        from pipeline.bench.registry import ConfigError, registry, resolve
+        reg = registry()
+        base = {'family': 'retrieval_backend', 'workload': {'path': '/x'}}
+        faiss = resolve({**base, 'arm': 'Rk'}, reg, {})
+        scan = resolve({**base, 'arm': 'Rk', 'retrieval': {'backend': 'exact_scan'}}, reg, {})
+        self.assertTrue(faiss['disposition']['runnable'] and scan['disposition']['runnable'])
+        self.assertNotEqual(faiss['cell_id'], scan['cell_id'])
+        diff = {k for k in faiss if faiss[k] != scan[k]} - {'cell_id', 'config_sha256'}
+        self.assertEqual(diff, {'retrieval'})                     # only the backend setting differs
+        for name in ('ck', 'ck_stream', 'packed', 'mantis_plain', 'mantis_rrr'):
+            cell = resolve({**base, 'arm': 'Rk', 'retrieval': {'backend': name}}, reg, {})
+            self.assertFalse(cell['disposition']['runnable'])
+            self.assertTrue(any('retrieval workstream' in r for r in cell['disposition']['reasons']))
+        with self.assertRaises(ConfigError):
+            resolve({**base, 'arm': 'Rk', 'retrieval': {'backend': 'hnsw'}}, reg, {})
+        # retrieval settings never change cells without retrieval
+        b1 = resolve({'family': 'component_ablation', 'arm': 'B1', 'workload': {'path': '/x'}}, reg, {})
+        b1b = resolve({'family': 'component_ablation', 'arm': 'B1', 'workload': {'path': '/x'},
+                       'retrieval': {'backend': 'exact_scan'}}, reg, {})
+        self.assertEqual(b1['cell_id'], b1b['cell_id'])
+        b1k = resolve({'family': 'retrieval_integration', 'arm': 'B1k', 'workload': {'path': '/x'}}, reg, {})
+        self.assertFalse(b1k['disposition']['runnable'])          # kNN in the alarm rule stays conditional
 
 
 if __name__ == '__main__':
     unittest.main()
-
-
-class _Model:
-    def predict(self, batch):
-        from pipeline.kernel.contracts import Output
-        return Output(np.zeros(len(batch.rows), np.int16), np.zeros(len(batch.rows)))
-
-    def state(self):
-        return {}
-
-    def version_info(self):
-        return {}
-
-    @staticmethod
-    def digest(output):
-        return '00' * 32
-
-
-class _D1Probe:
-    """Test-only monitor: queries the coordinator's retrieval slot with each batch's bins (the M6 familiarity
-    monitor is not implemented; this exercises only the slot and the adapter)."""
-
-    def start(self, model):
-        pass
-
-    def observe(self, batch, output, context):
-        result = context.retrieval.query(RetrievalRequest(batch.X.astype(np.int8), ((1, None), (10, None)),
-                                                          ('d1', 'votes')))
-        return {'d1': result.d1.tolist(), 'votes10': result.votes[1, :, 0].tolist()}
-
-    def model_changed(self, model):
-        pass
-
-
-@unittest.skipUnless(BENCH, 'set MANTIS_BENCH to the mantis_bench executable')
-class CoordinatorTests(ExactnessTests):
-    def test_backend_swap_reproduces_the_signal_trace_through_the_coordinator(self):
-        from experiments.cesnet_tls22_knn_bench import oracle_votes
-        from pipeline.kernel.contracts import Batch
-        from pipeline.kernel.coordinator import Coordinator
-        batches = [Batch(t, 'd', np.arange(t * 12, t * 12 + 12), np.arange(12, dtype=np.uint32),
-                         self.queries[t * 12:t * 12 + 12].astype(np.float32)) for t in range(4)]
-        traces = {}
-        for name, transport in PAIRS:
-            b = self.backend(name, transport)
-            result = Coordinator(batches, _Model(), monitor=_D1Probe(), retrieval=b).run()
-            self.assertFalse(b.describe()['opened'])                      # closed by the coordinator
-            self.assertEqual(result['retrieval']['backend'], name)        # describe() recorded in the run result
-            self.assertEqual(result['retrieval']['calls'], len(batches))
-            traces[name] = [e['signals'] for e in result['events']]
-        first = next(iter(traces.values()))
-        for name, trace in traces.items():
-            self.assertEqual(trace, first, f'{name} changed the signal trace')
-        oracle = self.oracle[:48]
-        d1 = np.where((oracle > 0).any(1), (oracle > 0).argmax(1), -1)
-        self.assertEqual(sum((e['d1'] for e in first), []), d1.tolist())
-        self.assertEqual(sum((e['votes10'] for e in first), []), oracle_votes(oracle, 10, oracle.shape[1] - 1).tolist())
-
-    def test_every_backend_and_transport_matches_the_oracle(self):   # covered by ExactnessTests
-        pass
-
-    def test_all_missing_queries_are_rejected_unless_opted_in(self):
-        pass
-
-    def test_wrong_binary_digest_and_incomplete_reference_fail_closed(self):
-        pass
-
-    def test_failed_oracle_check_fails_closed(self):
-        pass

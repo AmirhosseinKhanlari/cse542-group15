@@ -212,23 +212,24 @@ class FaissKnnIndex:
         per_row = self.dim // 8 if self.encoding == 'binary' else self.dim * 4
         return self.index.ntotal * per_row + self.labels.nbytes
 
-    def retrieve_many(self, queries, configs, stats=None):
-        """`[configuration, query, class]` int64 votes for every configuration from one pass."""
-        stats = FaissStats() if stats is None else stats
-        cfg = _configs(configs, self.features)
-        q = _integer_matrix(queries, 'queries')
-        if q.shape[1] != self.features or (q < -1).any():
-            raise ValueError('expected a fixed-width integer bin matrix (missing = -1)')
-        out = np.zeros((len(cfg), len(q), self.classes), np.int64)
+    def histogram(self, q, cfg, stats):
+        """Exact tie-inclusive `(query, class, distance)` histogram through each active query's cutoff.
+
+        `q`: int64 queries, `cfg`: validated `_configs`. Returns `(active, hist, cutoff)`: the indices of queries with
+        at least one valid feature, `int64 [len(active), classes, width]` row counts per distance (exact for every
+        distance `<= cutoff`, zero above it) and the cutoff `T = max over configurations of min(radius, k-th
+        distance)`. Queries without a valid feature are not in `active`. Shared by `retrieve_many` and the pipeline
+        retrieval adapter (`pipeline.kernel.retrieval_backends`), which derives d1 and cells from it."""
+        empty = (np.empty(0, np.int64), np.zeros((0, self.classes, 1), np.int64), np.empty(0, np.int64))
         radii = np.array([r for _, r in cfg])
         if len(q) == 0 or self.rows == 0 or radii.max() < 0:
-            return out
+            return empty
         started = time.perf_counter_ns()
         codes, v, offset = self._encode_queries(q)
         active = np.flatnonzero(v > 0)  # no valid feature -> zero votes
         stats.encode_ns += time.perf_counter_ns() - started
         if active.size == 0:
-            return out
+            return empty
         rmax = int(radii.max())
         if self.strategy == 'knn-range':
             started = time.perf_counter_ns()
@@ -267,6 +268,20 @@ class FaissKnnIndex:
                 cell = (part[owner] * self.classes + self.labels[ids].astype(np.int64)) * width + d
                 hist += np.bincount(cell, minlength=hist.size).reshape(hist.shape)
                 stats.aggregation_ns += time.perf_counter_ns() - started
+        return active, hist, cutoff
+
+    def retrieve_many(self, queries, configs, stats=None):
+        """`[configuration, query, class]` int64 votes for every configuration from one pass."""
+        stats = FaissStats() if stats is None else stats
+        cfg = _configs(configs, self.features)
+        q = _integer_matrix(queries, 'queries')
+        if q.shape[1] != self.features or (q < -1).any():
+            raise ValueError('expected a fixed-width integer bin matrix (missing = -1)')
+        out = np.zeros((len(cfg), len(q), self.classes), np.int64)
+        active, hist, _ = self.histogram(q, cfg, stats)
+        if active.size == 0:
+            return out
+        width = hist.shape[2]
         started = time.perf_counter_ns()
         prefix = np.cumsum(hist, axis=2)
         ranks = prefix.sum(axis=1)  # rows with distance <= d, all classes

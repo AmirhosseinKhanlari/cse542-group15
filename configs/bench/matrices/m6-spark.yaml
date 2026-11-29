@@ -1,0 +1,22 @@
+# ENGINEERING run: B1d (Spark local mode: one JVM, local[cores], PySpark Python workers) over the exported psi_dev store
+# (8 partitions per batch) against B0 and B1, batches of 500 and 5,000 flows, 5 CPUs allotted to every cell (the JVM,
+# its Python workers and the coordinator share them). Local mode only: no distributed claim.
+schema_version: 1
+name: m6-spark
+family: psi_aggregation
+base: configs/bench/b0-category-100k.yaml
+arms: [B1d]
+set:
+  purpose: engineering
+  artifacts: {root: results/bench/artifacts-linux}
+  psi_aggregation: {executor: spark, source: store, partitions: 8}
+  execution:
+    executor: container
+    cpus: 5
+    python: ~/data/pipeline-ablation/env/linux-py312/bin/python
+    container: {image: cse542/pipeline-jre:py312-jre17}
+axes:
+  workload.spec: [configs/workloads/cesnet-s0-400k-b500.yaml, configs/workloads/cesnet-s0-400k-b5000.yaml]
+  psi_aggregation.spark.cores: [1, 2, 4]
+  run.repeat: [0, 1, 2]
+results: results/bench/m6-spark

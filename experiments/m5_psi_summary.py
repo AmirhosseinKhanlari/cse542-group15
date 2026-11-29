@@ -121,7 +121,12 @@ def main():
                'reduce_ms_p50': med(lambda r, a_: a_['per_batch_seconds']['reduce']['p50'] * 1000
                                     if a_.get('per_batch_seconds') else None),
                'comm_sync_ms_mean': med(lambda r, a_: a_['communication_and_sync_seconds']['mean'] * 1000
-                                        if a_.get('communication_and_sync_seconds') else None),
+                                        if (a_.get('communication_and_sync_seconds') or {}).get('mean') is not None
+                                        else None),
+               'cgroup_cpu_s_steady': med(lambda r, a_: r['online']['steady'].get('cgroup_cpu_seconds')),
+               'cgroup_cpu_ms_per_1k_flows': med(lambda r, a_: r['online']['steady']['cgroup_cpu_seconds']
+                                                 / r['online']['steady']['flows'] * 1e6
+                                                 if r['online']['steady'].get('cgroup_cpu_seconds') else None),
                'task_payload_kib_mean': med(lambda r, a_: a_['task_payload_bytes']['mean'] / 1024
                                             if a_.get('task_payload_bytes') else None),
                'worker_startup_s': med(lambda r, a_: a_.get('startup_seconds')),

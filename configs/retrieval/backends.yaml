@@ -1,4 +1,4 @@
-# Retrieval backend selection for the pipeline's retrieval slot (pipeline/kernel/retrieval_backends.py).
+# Retrieval backend selection for the pipeline's retrieval slot (pipeline/kernel/retrieval_native.py).
 # Selecting a backend never changes the coordinator; arms that use retrieval stay refused by the registry until the
 # pre-registered `retrieval_calibration` condition passes (configs/bench/preregistration.yaml). Nothing here enables
 # retrieval-triggered retraining.
@@ -13,7 +13,7 @@ executable:
   rustflags: -Ctarget-cpu=x86-64-v3
 reference:
   rows: TRAIN ranks < manifest.roles.TRAIN.subroles.REF.rows, rank order (HistoricalReference.reference())
-  binning: drift_psi.bin_indices with the workload schema edges (retrieval_backends.stage_reference)
+  binning: drift_psi.bin_indices with the workload schema edges (retrieval_native.stage_reference)
   artifacts: <artifacts>/indexes/<backend>/<schema_id>/<reference sha256>/
 oracle_check: {queries: 64, configs: [[1, null], [10, null]]}   # fail-closed gate at open (verify_against_oracle)
 all_missing: reject                    # Rust: empty cells (d1 = -1); pipeline oracle: distance 0. Never chosen silently.

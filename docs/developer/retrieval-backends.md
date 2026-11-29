@@ -1,7 +1,7 @@
 # Retrieval backend adapter (integration branch)
 
 **Status (2026-11-29):**
-- **Implemented:** `pipeline/kernel/retrieval_backends.py` implements the M2 `RetrievalBackend` contract for the five exact backends of `experiment/aws-mantis-bitmap-integration`.
+- **Implemented:** `pipeline/kernel/retrieval_native.py` implements the M2 `RetrievalBackend` contract for the five exact backends of `experiment/aws-mantis-bitmap-integration`.
 - **Unchanged:** the coordinator, the registry and `pipeline/kernel/retrieval.py`.
 - **Still refused:** every retrieval arm (B1k, B5, R0–R4). The kNN familiarity monitor (M6) does not exist, and `retrieval_calibration` has not run. Retrieval-triggered retraining is **not** enabled.
 
@@ -40,7 +40,7 @@
 | Labels | one neutral class; APP/CATEGORY in separate sidecars | released by the coordinator with delay |
 | What exactness at 447K/5M shows | backend correctness and cost | **not** end-to-end pipeline effectiveness |
 
-## Verified (`tests/test_retrieval_backends.py`; set `MANTIS_BENCH`)
+## Verified (`tests/test_retrieval_native.py`; set `MANTIS_BENCH`)
 
 | Test | What it checks |
 |---|---|
@@ -49,7 +49,7 @@
 | Fail-closed behavior | Wrong binary digest, incomplete reference, a failed oracle check (backend closed, query refused), all-missing rejection and opt-in |
 | Coordinator | A test-only d1 probe monitor queries `context.retrieval` on four batches. The unchanged `Coordinator` opens and closes each backend and records `describe()`. All five backends give the **same signal trace**, equal to the oracle d1 and k=10 votes |
 
-Run: `MANTIS_BENCH=<path>/mantis_bench python -m unittest tests.test_retrieval_backends tests.test_retrieval_boundary` (16 tests, ~5 s).
+Run: `MANTIS_BENCH=<path>/mantis_bench python -m unittest tests.test_retrieval_native tests.test_retrieval_boundary` (16 tests, ~5 s).
 
 Build `mantis_bench` from `experiment/aws-mantis-bitmap-integration`:
 - **Native, local:** `cargo build --release --locked --manifest-path rust/flow_index/Cargo.toml --bin mantis_bench`.

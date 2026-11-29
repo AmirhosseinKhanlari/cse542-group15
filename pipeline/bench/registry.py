@@ -19,7 +19,9 @@ from pipeline.workload.spec import canonical, sha256_json
 
 FAMILIES = REPO / 'configs' / 'bench' / 'families.yaml'
 PREREGISTRATION = REPO / 'configs' / 'bench' / 'preregistration.yaml'
-IMPLEMENTED_COMPONENTS = {'inference', 'labels', 'drift', 'retraining', 'validation'}
+IMPLEMENTED_COMPONENTS = {'inference', 'labels', 'drift', 'retraining', 'validation', 'retrieval'}
+# retrieval: the slot and the backends of pipeline.kernel.retrieval_backends (faiss, exact_scan). Other backends are
+# refused per cell by name; kNN in the alarm rule (B1k, B5) stays conditional on retrieval_calibration.
 SCHEMA_VERSION = 1
 
 DEFAULT_RUN = {
@@ -58,6 +60,11 @@ DEFAULT_RUN = {
     # The whole section is part of the cell identity only when the effective mode is not sequential.
     'psi_aggregation': {'mode': 'sequential', 'executor': 'process', 'workers': 1, 'source': 'memory',
                         'partitions': 4},
+    # M5/M6: the retrieval backend of arms with the retrieval component (Rk: passive familiarity recording). Part of
+    # the cell identity only when retrieval is enabled. `configs`: (k, r) pairs, r null = all features.
+    'retrieval': {'backend': 'faiss', 'configs': [[1, None]], 'exactness_queries': 64,
+                  'faiss': {'encoding': 'binary', 'strategy': 'knn-range', 'threads': 1, 'range_block': 64,
+                            'max_results': 262144}},
 }
 COMPONENT_DEFAULTS = {'inference': False, 'labels': False,
                       'drift': {'enabled': False, 'mode': 'none', 'knn': False},
@@ -223,7 +230,32 @@ def resolve(config, reg=None, conditions=None):
         raise ConfigError('psi_aggregation.mode needs an enabled drift monitor')
     if mode == 'mergeable' and agg['executor'] == 'spark':
         raise ConfigError("mergeable aggregation runs 'inline' or on a local 'process' pool; spark is B1d")
+    if mode == 'distributed':
+        if agg['executor'] != 'spark' or agg['source'] != 'store':
+            raise ConfigError('distributed aggregation (B1d) needs psi_aggregation.executor spark and source store '
+                              '(Spark workers read the exported psi_dev store)')
+        spark = agg.get('spark') or {}                 # optional key: no default, so B1m identities are unchanged
+        if spark.get('topology', 'local') not in ('local', 'standalone'):
+            raise ConfigError('psi_aggregation.spark.topology must be local or standalone')
     cfg['psi_aggregation_mode'] = mode
+    if components['retrieval']['enabled']:
+        from pipeline.kernel.retrieval_backends import ALIASES, EXTERNAL, IMPLEMENTED
+        arm_backend = ALIASES.get(components['retrieval'].get('backend', 'none'),
+                                  components['retrieval'].get('backend', 'none'))
+        asked = (config.get('retrieval') or {}).get('backend')
+        if arm_backend != 'none':                      # an arm that names its backend (R1-R4) keeps it
+            if asked not in (None, arm_backend):
+                raise ConfigError(f'arm sets retrieval backend {arm_backend}, configuration says {asked}')
+            cfg['retrieval']['backend'] = arm_backend
+        backend = cfg['retrieval']['backend']
+        if backend not in IMPLEMENTED + tuple(EXTERNAL):
+            raise ConfigError(f'retrieval.backend must be one of {IMPLEMENTED + tuple(EXTERNAL)}')
+        for pair in cfg['retrieval']['configs']:
+            if (not isinstance(pair, (list, tuple)) or len(pair) != 2 or not isinstance(pair[0], int) or pair[0] < 1
+                    or not (pair[1] is None or isinstance(pair[1], int))):
+                raise ConfigError('retrieval.configs must be [k, r] pairs (k >= 1, r an integer or null)')
+        if not components['drift']['enabled']:
+            raise ConfigError('retrieval is queried by the drift monitor (the familiarity recorder); enable drift')
     if cfg['purpose'] not in ('engineering', 'final'):
         raise ConfigError("purpose must be 'engineering' or 'final'")
     from pipeline.kernel.gate import MulticlassGateCriteria
@@ -261,9 +293,10 @@ def resolve(config, reg=None, conditions=None):
             refused.append(f'family {fam_name} requires component {req}')
     if cfg['execution']['executor'] == 'aws':
         refused.append('aws executor: export jobs only (no provisioning from this repository)')
-    if cfg['psi_aggregation_mode'] == 'distributed':
-        refused.append('distributed PSI aggregation (B1d) runs on a Spark cluster through spark/psi_dev.py: prepared '
-                       'and exported here (docs/plans/psi-aggregation-integration.md), never provisioned')
+    if components['retrieval']['enabled'] and cfg['retrieval']['backend'] not in __import__(
+            'pipeline.kernel.retrieval_backends', fromlist=['IMPLEMENTED']).IMPLEMENTED:
+        refused.append(f"retrieval backend {cfg['retrieval']['backend']} is not integrated in this repository "
+                       '(owned by the retrieval workstream; docs/developer/retrieval-integration.md)')
     if cfg['purpose'] == 'final' and components['retraining']['enabled']:
         register = load_yaml(PREREGISTRATION) if Path(PREREGISTRATION).exists() else {}
         if register.get('status') != 'frozen':
@@ -289,6 +322,8 @@ def identity(cfg):
                     continue
                 ident.pop(section, None)
     ident.pop('psi_aggregation_mode', None)            # derived
+    if not (components.get('retrieval') or {}).get('enabled'):
+        ident.pop('retrieval', None)                   # retrieval settings matter only when retrieval is enabled
     if cfg.get('psi_aggregation_mode', 'sequential') == 'sequential':
         ident.pop('psi_aggregation', None)            # B1 (sequential) cell ids are unchanged by this section
     return ident

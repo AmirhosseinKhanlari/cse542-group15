@@ -50,11 +50,11 @@
  },
  "pipeline_integration": {
   "branch": "integration/retrieval-backends",
-  "adapter": "pipeline/kernel/retrieval_backends.py",
+  "adapter": "pipeline/kernel/retrieval_native.py",
   "backends": "configs/retrieval/backends.yaml",
   "matrix": "configs/bench/matrices/r-retrieval-backend-100k.yaml",
   "readiness": "refused by the registry until the M6 familiarity monitor and retrieval_calibration exist",
-  "tests": "MANTIS_BENCH=... python -m unittest tests.test_retrieval_backends"
+  "tests": "MANTIS_BENCH=... python -m unittest tests.test_retrieval_native"
  },
  "not_provided": {
   "faiss_exact": "owned by the FAISS integration workstream (common retrieval contract)",
