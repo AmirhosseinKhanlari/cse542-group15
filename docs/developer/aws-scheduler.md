@@ -115,7 +115,11 @@ outcomes (probes, expected refusals) are recorded as met or unmet.
 `RuntimeMaxSec` and `OOMPolicy=continue` (the kernel kills the offending process; the bench runner survives and
 writes a failed `run.json`; the slice's `memory.events oom_kill` marks the job `oom`). The slice contains every
 descendant (Python, JVM, native children) **and** any `systemd-run --scope --slice={slice}` phase the job starts
-(the retrieval harness's per-arm caps), so accounting, limits and cleanup cover them; at the end the slice is
+(the retrieval harness's per-arm caps), so accounting, limits and cleanup cover them. A job is `oom` only when its
+**own** envelope limit fired: the slice's `memory.events` is hierarchical and also counts a process killed by a
+nested phase's lower cap (a recorded R3 outcome), so the classification uses `memory.events.local` `oom` (or
+systemd's `oom-kill` result for the job service) and records the other kills as `nested_oom_kills` (verified in the
+systemd 255 VM; kernels without `.local` count every kill, as before). At the end the slice is
 stopped, which kills anything left behind (recorded as `leftover_pids_killed_at_end`). Which process the kernel
 kills on OOM depends on sizes: if it is the bench runner itself, the attempt keeps logs and envelope records but no
 `run.json` (seen in the local smoke probe). On

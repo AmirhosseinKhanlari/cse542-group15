@@ -47,3 +47,17 @@ counters, dynamic clusters.
   `configs/final-experiments/tools/retrieval_submission.py` (`--work` → `{scratch}`, `--out` → `{results}/out`,
   R3 wrappers gain `--slice={slice}`). Needed: the `mantis_bench` AMD64 build pinned by SHA. The uncommitted
   changes in your worktree at integration time are not in the candidate.
+
+## Status after the final integration (2026-11-29)
+
+`integration/final-candidate` now also contains `experiment/aws-mantis-bitmap-integration@17d07e2`,
+`integration/retrieval-backends@4c838b9` and `refactor/pipeline-ablation@004e64d` (the B2r `--only` fix above is
+kept). Resolved or changed since this handoff:
+- **Retrieval:** the 44-job inventory converts unchanged; the converter escapes harness placeholders (`{arm_dir}`),
+  gives jobs the whole worker CPU and verifies with `configs/final-experiments/tools/verify_retrieval_cell.py`. The
+  scheduler no longer classifies a job `oom` when only a nested per-phase cap fired. Still needed: the AMD64
+  `mantis_bench` build from the approved commit.
+- **Pipeline:** B1d is implemented (Spark local mode or `SPARK_MASTER_URL`); its local mode runs as P1 `p1-m6.yaml`
+  (pinned faiss-cpu/pyspark + OpenJDK 17). A multi-instance Spark run still needs a gang `command` wrapper around
+  `pipeline.bench` (not built). The two `retrieval_backends.py` modules were split: the native adapter is
+  `pipeline/kernel/retrieval_native.py`. The pre-registration is still draft.

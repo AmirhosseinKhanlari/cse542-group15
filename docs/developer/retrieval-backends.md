@@ -1,9 +1,11 @@
-# Retrieval backend adapter (integration branch)
+# Retrieval backend adapter (native `mantis_bench` backends)
 
-**Status (2026-11-29):**
-- **Implemented:** `pipeline/kernel/retrieval_native.py` implements the M2 `RetrievalBackend` contract for the five exact backends of `experiment/aws-mantis-bitmap-integration`.
-- **Unchanged:** the coordinator, the registry and `pipeline/kernel/retrieval.py`.
-- **Still refused:** every retrieval arm (B1k, B5, R0–R4). The kNN familiarity monitor (M6) does not exist, and `retrieval_calibration` has not run. Retrieval-triggered retraining is **not** enabled.
+**Status (2026-11-29, final integration):**
+- **Two adapter modules.** Both workstreams created `pipeline/kernel/retrieval_backends.py`. On `integration/final-candidate` the pipeline workstream's module keeps that path (`exact_scan`, `faiss`; used by the registry and by arm **Rk**, passive familiarity recording, M6). This adapter moved unchanged to **`pipeline/kernel/retrieval_native.py`** (tests: `tests/test_retrieval_native.py`).
+- **Implemented:** `retrieval_native.py` implements the M2 `RetrievalBackend` contract for the five exact backends of `experiment/aws-mantis-bitmap-integration`.
+- **Interchangeable answers (verified):** `tests/test_retrieval_interchange.py` runs the five native backends, `exact_scan` and three FAISS variants on the same tie-heavy fixtures with missing and out-of-vocabulary bins: identical d1 and tie-inclusive votes, and oracle-exact cells through each cutoff. The one contract difference is pinned there: a query with **no valid feature** is at distance 0 for `exact_scan`/`faiss` (the oracle rule) and refused (default) or `d1 = -1` (`all_missing: empty`) here. Cells beyond the cutoff also differ by design (zero for k-stop backends and FAISS; the full histogram for `packed` and `exact_scan`); `verify_against_oracle` compares only through the cutoff.
+- **Not interchangeable in cost:** FAISS builds its index once at `open` and keeps it in process. This adapter spawns `mantis_bench` per `query` call, so Mantis/packed index files are reloaded and Ck is rebuilt from the reference on every batch. End-to-end comparisons of native backends against FAISS in the pipeline are therefore **blocked** (inventory `P2-RETRIEVAL-E2E`) until a persistent session exists; the isolated R1–R4 harness (build once, many queries in one process) is the backend comparison.
+- **Not wired into Rk:** the registry refuses `ck`, `ck_stream`, `packed`, `mantis_plain` and `mantis_rrr` for Rk by name. `B1k` and `B5` (familiarity in the alarm rule, familiarity-triggered retraining) stay conditional on `retrieval_calibration`, which has not run.
 
 ## Backends and transport
 
@@ -15,7 +17,7 @@
 | `mantis_plain` | R3 | Mantis Plain/Tokens index file (`build` / `query --mode heap`) | k-stop |
 | `mantis_rrr` | — | Mantis RRR/Tokens index file | k-stop, compressed decode |
 | `rrr_classes` | R4 | Mantis RRR/class-grouped (one neutral class) | k-stop, compressed decode |
-| `faiss_exact` | — | owned by the FAISS integration workstream; not provided here | — |
+| `faiss` | Rk | not here: `pipeline/kernel/retrieval_backends.py` (`FaissBackend`, exact `IndexBinaryFlat` + range search) | k-stop (cells through the cutoff) |
 
 **Transport.**
 - The transport is `cli`: one `mantis_bench` process per `query` call over `.npy` files, with the executable SHA-256 checked at `open`.
@@ -49,7 +51,7 @@
 | Fail-closed behavior | Wrong binary digest, incomplete reference, a failed oracle check (backend closed, query refused), all-missing rejection and opt-in |
 | Coordinator | A test-only d1 probe monitor queries `context.retrieval` on four batches. The unchanged `Coordinator` opens and closes each backend and records `describe()`. All five backends give the **same signal trace**, equal to the oracle d1 and k=10 votes |
 
-Run: `MANTIS_BENCH=<path>/mantis_bench python -m unittest tests.test_retrieval_native tests.test_retrieval_boundary` (16 tests, ~5 s).
+Run: `MANTIS_BENCH=<path>/mantis_bench python -m unittest tests.test_retrieval_native tests.test_retrieval_boundary tests.test_retrieval_interchange` (the interchange test also needs `faiss-cpu==1.12.0`; ~15 s).
 
 Build `mantis_bench` from `experiment/aws-mantis-bitmap-integration`:
 - **Native, local:** `cargo build --release --locked --manifest-path rust/flow_index/Cargo.toml --bin mantis_bench`.

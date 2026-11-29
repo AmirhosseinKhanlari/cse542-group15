@@ -9,8 +9,12 @@
 # ~5 s scheduler overhead per job; EC2 times are estimates until the smoke test. Costs: scheduler/aws.py estimate
 # (maximum = full timebox); "expected" = expected wall x hourly cluster price.
 schema: 1
-candidate: {branch: integration/final-candidate, scheduler_branch: infra/aws-pipeline-runner,
-            pipeline: refactor/pipeline-ablation@ef152d9, retrieval: experiment/aws-mantis-bitmap-integration@5a4f87a}
+candidate: {branch: integration/final-candidate, scheduler_branch: infra/aws-pipeline-runner@e03ef97,
+            pipeline: refactor/pipeline-ablation@004e64d, retrieval: experiment/aws-mantis-bitmap-integration@17d07e2,
+            retrieval_adapters: integration/retrieval-backends@4c838b9}
+# Engineering vs final: every pipeline matrix here is `purpose: engineering` except e03-*-final (refused by the
+# pipeline until configs/bench/preregistration.yaml is frozen). Retrieval R1-R7 measure systems cost of exact
+# backends (quality is identical by exactness), so they have no engineering/final split.
 s3:
   inputs_pipeline: s3://cse542-g15/datasets/cesnet-tls22/v1/pipeline/<workload_id>/recipe.json
   inputs_retrieval: s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/<rows>/recipe.json
@@ -25,6 +29,9 @@ deployments:
                  alternative: 'configs/mantis-aws-scalability.yaml with scripts/local/mantis-aws-orchestrate.sh (retrieval workstream launcher, max $0.67)'}
   p1-psi-c7i4x: {config: configs/final-experiments/aws/p1-psi-c7i4x.yaml, topology: 't3.small + 1 x c7i.4xlarge',
                  timebox_min: 150, max_usd: 2.19, expected_usd: 0.8, expected_min: 60}
+  p1-m6:        {config: configs/final-experiments/aws/p1-m6.yaml, topology: 't3.small + 1 x c7i.2xlarge',
+                 timebox_min: 240, max_usd: 1.86, expected_usd: 0.8, expected_min: 120,
+                 note: 'expected time is an estimate: no M6 timings are committed by the pipeline workstream yet'}
 
 experiments:
   # ------------------------------------------------------------------------------------------------ P0
@@ -74,8 +81,8 @@ experiments:
     priority: P0
     family: 'psi_aggregation B1d (Spark)'
     comparison: 'distributed PSI aggregation on a Spark cluster'
-    readiness: 'blocked-implementation'
-    blocking: 'the pipeline refuses B1d (registry: prepared, never provisioned here); the Spark run contract (faiss-cpu 1.12.0, pyspark 4.0.1, OpenJDK 17, {primary_host}) is being prepared by the pipeline workstream and is not committed'
+    readiness: 'blocked-implementation (multi-instance); local mode is E06b'
+    blocking: 'B1d is implemented in the pipeline (004e64d: SparkEngine, topology local or standalone via SPARK_MASTER_URL), but pipeline.bench has no multi-node contract and scheduler gangs exist only for command groups. A standalone cluster needs a gang command wrapper (rank 0: Spark master + `pipeline.bench matrix --only CELL` with SPARK_MASTER_URL=spark://{primary_host}:7077; ranks 1..N-1: Spark worker as member_command) and its verification; not built or tested'
     scheduler_support: 'gang jobs (nodes N, member_command, {primary_host}/{rank}/{nodes_csv}), Debian system_packages (openjdk-17-jre-headless), pinned pip packages, intra-group traffic allowed by sg-043ed1ba115c6fa1b, per-node slices; locally tested with a 3-node gang, not with Spark'
     fallback: 'E02 (sequential and mergeable on one instance) is the reliable single-instance comparison'
   - id: E03
@@ -91,7 +98,7 @@ experiments:
     depends_on: [B2r after B3 (waves)]
     expected_min: 10
     readiness: {engineering: ready-after-smoke, final: needs-preregistration}
-    caveat: 'S1 initial calibration fails the proposed HOLD-null admission (15% > 7.5%); final alarm-triggered S1 cells will be refused by the drift admission rule (blocked-admission) unless the pre-registration changes the calibration rule'
+    caveat: 'S1 initial calibration fails the proposed HOLD-null admission (15% > 7.5%); final alarm-triggered S1 cells will be refused by the drift admission rule (blocked-admission) unless the pre-registration changes the calibration rule. M5 proposals (docs/plans/m5-settings-review.md): gate evidence minimum 1000 validation flows (gate null probe: 5-15% false acceptance at 200-500), TRAIN 160K, suspend alarm-triggered updates after a failed recalibration. Engineering runs use the M4 proposed settings and are not effectiveness evidence'
   - id: E05
     priority: P0
     family: 'instrumentation-overhead control'
@@ -110,21 +117,28 @@ experiments:
     comparison: 'five exact backends (Ck, Ck-stream, packed, Mantis Plain/Tokens, RRR/Tokens) at 447K/1M/2M/5M history, FS-A and FS-B, k 1 and 10'
     config: 'experiments/cesnet-tls22/shared/experiment-inventory.json -> submissions/p0-retrieval.yaml (generated)'
     inputs: [w40full-r1 recipes a647a00a... / c7fac4ca... / 082f38bd... / 7331a3b2..., mantis_bench AMD64 binary (to build)]
-    topology: 'p0-retrieval (single dedicated m7i-flex.large; arms sequential, single-threaded)'
-    limits: {cpus: 1, memory_mib: 7168, runtime_s: 7200}
+    topology: 'p0-retrieval (single dedicated m7i-flex.large or m7i.large; arms sequential, single-threaded)'
+    limits: {cpus: 2, memory_mib: 7168, runtime_s: 7200}
     repetitions: '3 (arm order rotated by the harness)'
     jobs: 24
     expected_min: 70
+    outputs: ['{results}/out/<arm>/record.json', work-counters.json, environment.json, summary.json]
+    verify: 'configs/final-experiments/tools/verify_retrieval_cell.py: every arm record present and exact'
     readiness: 'needs-build'
-    blocking: 'build mantis_bench with the retrieval build script and upload it; then generate the submission (README step 5b)'
+    blocking: 'build mantis_bench from the approved commit with the retrieval build script and upload it; then generate the submission (README step 5b). Deferred while the pipeline workstream benchmarks in the shared Colima VM (an emulated amd64 build would perturb them)'
+    controls: 'identical queries (E[:1024]; RRR the first 128), distance semantics, tie-inclusive k in {1,10}, exactness checked against the published oracle per arm; same instance for all arms; cpus = whole worker (no CFS throttling)'
   - id: R3
     priority: P0
     family: 'retrieval memory feasibility'
-    comparison: 'every arm under per-phase caps 128/256/512/1024 MiB at 2M and 5M (FS-B); OOM/timeout outcomes recorded'
-    config: 'inventory block R3 (8 jobs; per-arm systemd scopes placed in the job slice)'
+    comparison: 'every arm under per-phase caps 128/256/512/1024/2048 MiB at 2M and 5M (FS-B); OOM/timeout outcomes recorded'
+    config: 'inventory block R3 (10 jobs; per-arm systemd scopes placed in the job slice)'
     topology: 'p0-retrieval'
-    jobs: 8
+    limits: {cpus: 2, memory_mib: 3072, per_phase_cap_mib: '128..2048', runtime_s: 7200}
+    jobs: 10
+    expected_min: 10
+    verify: 'verify_retrieval_cell.py --capped: each arm exact or killed/timed out by its own cap'
     readiness: 'needs-build'
+    note: 'a phase killed by its own cap is a recorded outcome; the job is `oom` only if its 3 GiB envelope fires (scheduler reads memory.events.local; verified in the systemd 255 VM)'
   # ------------------------------------------------------------------------------------------------ P1
   - id: R4
     priority: P1
@@ -132,6 +146,34 @@ experiments:
     comparison: 'windows 1/8/32/200 at 2M, FS-A/B'
     jobs: 8
     readiness: 'needs-build (in the same generated submission; drop with --blocks R1/R2,R3 to keep P0 only)'
+  - id: E06a
+    priority: P1
+    family: 'retrieval_backend in the pipeline (FAISS)'
+    comparison: 'B1 + passive exact-FAISS familiarity recording (Rk; strategies knn-range and range) vs R0 (= B1 component set): cost of recording d1/votes per flow; alarms unchanged by construction'
+    config: 'configs/final-experiments/matrices/e06-faiss{,-baselines}.yaml (submission p1-m6.yaml)'
+    inputs: [s0-100k, s0-400k-b500, s0-400k-b5000]
+    topology: 'p1-m6, w1 (c7i.2xlarge, as E02)'
+    limits: {cpus: 5, memory_mib: 8192, runtime_s: 2700}
+    repetitions: '3'
+    jobs: 27
+    readiness: 'ready-after-smoke (pending the pipeline workstream M6 engineering evidence)'
+    caveat: 'FAISS keeps its index in process for the whole run. The native backends cannot be swapped in end to end: the native adapter (pipeline/kernel/retrieval_native.py) spawns mantis_bench per batch, reloading the Mantis/packed index file and rebuilding Ck every call, so FAISS-vs-native end-to-end comparisons are blocked (see P2-RETRIEVAL-E2E)'
+  - id: E06s
+    priority: P1
+    family: 'retrieval_backend correctness'
+    comparison: 'Rk with FAISS vs the oracle backend (exact_scan), 6 batches of S0 100K: d1 file and event trace must be byte-identical'
+    config: configs/final-experiments/matrices/e06-retrieval-swap.yaml
+    jobs: 2
+    readiness: 'ready-after-smoke'
+  - id: E06b
+    priority: P1
+    family: 'psi_aggregation B1d, Spark local mode'
+    comparison: 'B1d (Spark local[cores], cores 1/2/4, store source, 8 partitions) vs B0/B1 in the same environment and worker; one instance, so not a distributed result'
+    config: 'configs/final-experiments/matrices/e06-spark-{local,baselines}.yaml'
+    inputs: [s0-400k-b500, s0-400k-b5000]
+    environment: 'configs/runner/requirements-guest-m6.txt + openjdk-17-jre-headless'
+    jobs: 30
+    readiness: 'ready-after-smoke (pending the pipeline workstream M6 evidence; the Spark local-mode test was skipped on the integration Mac: no PySpark/Java)'
   - id: P1-PSI
     priority: P1
     family: 'psi_aggregation replica'
@@ -169,6 +211,11 @@ experiments:
     readiness: 'blocked-implementation (no perf integration in the scheduler or pipeline)'
   - id: P2-RETRIEVAL-PIPELINE
     priority: P2
-    family: 'retrieval_integration (B1k, B5)'
+    family: 'retrieval_integration (B1k, B5: familiarity in the alarm rule / familiarity-triggered retraining)'
     readiness: 'blocked-admission'
-    blocking: 'condition retrieval_calibration has not passed (configs/bench/preregistration.yaml); the adapter is on integration/retrieval-backends (not merged here)'
+    blocking: 'condition retrieval_calibration has not passed (configs/bench/preregistration.yaml); the pipeline refuses B1k/B5. Do not unblock without the pre-registered calibration'
+  - id: P2-RETRIEVAL-E2E
+    priority: P2
+    family: 'end-to-end native retrieval backends in the pipeline (Rk with ck/packed/mantis_plain/mantis_rrr)'
+    readiness: 'blocked-implementation'
+    blocking: 'the registry refuses native backends for Rk. Equivalent reuse semantics need a persistent mantis_bench session (load the index once, answer many batches); the CLI adapter rebuilds Ck and reloads index files per batch, and HST1 serves one session. Answers are verified identical (tests/test_retrieval_interchange.py); costs are not comparable. Isolated R1-R4 remain the backend comparison'
