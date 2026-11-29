@@ -1,6 +1,6 @@
 # Final verification — 2026-11-28
 
-**Decision: exact on the local acceptance workloads; ready for a teammate-reviewed two-host run.**
+**Decision: exact on the local acceptance workloads; single-instance cloud verification pending.**
 No instance was launched, existing resource terminated, dataset uploaded, IAM or security group modified.
 The EC2 comparison and the later multi-host scaling run have no measurements yet.
 
@@ -49,13 +49,7 @@ No model fitting or recalibration. The independent NumPy oracle enumerated all d
 Local private artifacts: `results/aws-mantis-local-TY1vEwgM/` (Git-ignored). `aws-pkg-A/` and `aws-pkg-B/`
 are the deployment-size packages; `full-*` holds their verified run records, and `rehearsal-<feature>-<machine>`
 holds the measurement matrices. Regenerate in new directories with the [runbook](IMPLEMENTATION-PLAN.md).
-Build a **new x86-64-v3 Linux executable** for both EC2 machines; the local arm64 binary is not deployable there.
 
-## Authorization and remaining gates
+## Single-instance verification
 
-Default STS identity lookup returned `NoCredentials`; `aws --profile cse542 sts get-caller-identity` succeeded.
-Identity does not establish launch, data-transfer or teardown authority. No approval for this Mantis run was
-identified under the teammate-owned WA workstream. The owner must approve the workload and transfers, both
-hosts and their private access, budget and expiry; then verify matching EBS and CPU configuration. The [cost
-estimate](COST-ESTIMATE.md) and [permission/cleanup runbook](IMPLEMENTATION-PLAN.md) apply. Validate on the
-actual EC2 pair before drawing performance conclusions or authorizing remote 2/4-worker scaling.
+The new smoke profile uses the first 16 FS-A archived queries and oracle rows. A local x86-64-v3 Docker build passed ELF/toolchain/digest checks; all six epochs ran through the Linux AMD64 runner under emulation, with separate process affinity, GNU time, worker-ready RSS and cgroup peak. Both historical 48-epoch pairs passed the legacy audit. See `tests/test_mantis_orchestration.py` for offline controller lifecycle, evidence and failure checks. No AWS call, cloud timer delivery, IAM permission, live cleanup or native EC2 timing was verified. The [runbook](IMPLEMENTATION-PLAN.md) lists cloud admission gates.

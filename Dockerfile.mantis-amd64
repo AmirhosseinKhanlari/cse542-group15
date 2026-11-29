@@ -1,4 +1,4 @@
-FROM --platform=linux/amd64 rust:1.100.0-bookworm
+FROM --platform=linux/amd64 rust:1.100.0-bookworm@sha256:30a9c647e188457aac6e0bd3f9d73ae725dc3f36e57a2808ba3dde653c7c6db8
 WORKDIR /src
 RUN apt-get update -qq && apt-get install -y --no-install-recommends file binutils && rm -rf /var/lib/apt/lists/*
 COPY rust/flow_index /src/rust/flow_index

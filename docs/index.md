@@ -19,7 +19,7 @@ This is the starting point for teammates. The current project studies **scalable
 | [AWS follow-ups handoff](plans/aws-followups-handoff.md) | What is ready for EC2 from the local follow-ups (new arms, sweep points, per-shard compute, the real 60K reference), the build-flag ablation, a costed run matrix and how to collect comparable results |
 | [Revised AWS Rust integration plan](developer/aws-rust-integration-revised.md) | Current proposed architecture, local correctness gates and prioritized AWS evaluation; no launch authorization |
 | [Distributed Rust retrieval](developer/rust-distributed.md) | Physical shard format, local socket verification and native worker handoff |
-| [AWS bitmap / Mantis A/B handoff](../experiments/aws-mantis-integration/README.md) | Sharded Plain/Tokens worker, exact cutoff proof, local TCP and real-data checks, and the approval-gated two-host benchmark |
+| [AWS bitmap / Mantis A/B handoff](../experiments/aws-mantis-integration/README.md) | Sharded Plain/Tokens worker, exact cutoff proof, local TCP and real-data checks, and the approval-gated single-instance C/Ck/Mt benchmark |
 | [Original AWS Rust integration plan](developer/aws-rust-integration-plan.md) | Astra's historical complete plan; superseded where the revised plan differs |
 | [Status and next steps](plans/next-steps.md) | Status and evidence, dataset v2 status, with earlier proposals retained as history |
 | [Earlier project goal and roadmap](project-roadmap.md) | Historical validation-gated retraining framing and experiments informing the new roadmap |

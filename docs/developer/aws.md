@@ -11,6 +11,8 @@ The AWS layer only wraps the scripts in [`scripts/`](../../scripts/index.md). It
 experiment computes, so a run on EC2 must give the same results as the same commit and inputs locally
 (`scripts/compare.sh` checks this, ignoring timings).
 
+The [Mantis backend runbook](../../experiments/aws-mantis-integration/IMPLEMENTATION-PLAN.md) uses a separate approval-gated launcher, one native AMD64 instance, one-shot AWS-side expiry and checksum-verified per-epoch evidence. Its local rehearsal is not a cloud performance result.
+
 ## How a run flows
 
 ```
