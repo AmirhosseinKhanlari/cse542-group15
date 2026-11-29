@@ -1,0 +1,29 @@
+# Two-instance AWS smoke test of the experiment scheduler (one coordinator, one worker).
+# Small ENGINEERING workloads only: the published S0 10K CESNET workload, M4 arms. Demonstrates: sequential
+# execution, intentional repeats, a pipeline refusal, a dependency (B3 -> B2r), a deliberate OOM, a coordinator
+# restart that resumes without re-running verified jobs, aggregation and terminal manifests.
+schema: 1
+name: runner-smoke-10k
+description: scheduler smoke test (engineering runs; results are not experimental evidence)
+defaults:
+  limits: {memory_mib: 3072, cpus: 1, runtime_seconds: 900}
+  retry: {max_attempts: 2, retry_on: [lost, infrastructure, corrupt]}
+environment: {requirements: configs/runner/requirements-guest.txt, python: '3.12'}
+supported_executors: [local]
+inputs:
+  workload-s0-10k:
+    kind: recipe
+    uri: s3://cse542-g15/datasets/cesnet-tls22/v1/pipeline/3f522bc25ccca8ced49c7c72d1b9e5ab271080cf953b20d63af04f34148a4806/recipe.json
+    sha256: 9d7edfd1489d3bd00abaadb5dc46db911413c4874df196c10d354cf321ce3bff
+    dest: results/runner-inputs/workloads/3f522bc25ccca8ced49c7c72d1b9e5ab271080cf953b20d63af04f34148a4806
+groups:
+  - {name: ablation, matrix: configs/runner/matrices/smoke-ablation-s0-10k.yaml, inputs: [workload-s0-10k]}
+  - name: retraining
+    matrix: configs/runner/matrices/smoke-retraining-s0-10k.yaml
+    inputs: [workload-s0-10k]
+    waves: [[B3], [B2r]]
+  - {name: gate, matrix: configs/runner/matrices/smoke-gate-s0-10k.yaml, inputs: [workload-s0-10k]}
+probes:
+  - {label: oom-probe, group: ablation, arm: B0, index: 0, limits: {memory_mib: 256}, expect: oom}
+test_faults:
+  coordinator_exit_after_verified: 2

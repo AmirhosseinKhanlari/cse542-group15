@@ -1,0 +1,15 @@
+# Scheduler smoke (B3 then B2r (B2r reads the matched B3 cell: a scheduler dependency)).
+# ENGINEERING run on the published S0 10K workload (staged by the scheduler from its recipe; not built from raw HDF5).
+schema_version: 1
+name: smoke-retraining-s0-10k
+family: retraining_trigger
+base: configs/bench/b0-category-100k.yaml
+arms: [B3, B2r]
+set:
+  purpose: engineering
+  artifacts: {root: results/bench/artifacts-runner}
+  execution: {executor: local}
+  workload: {spec: null, source: null, path: results/runner-inputs/workloads/3f522bc25ccca8ced49c7c72d1b9e5ab271080cf953b20d63af04f34148a4806}
+axes:
+  run.repeat: [0]
+results: results/bench/smoke-retraining-s0-10k

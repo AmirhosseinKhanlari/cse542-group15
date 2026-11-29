@@ -1,0 +1,13 @@
+# Deployment settings for local rehearsals and tests (short timers). AWS settings: configs/runner/aws-smoke.yaml.
+poll_seconds: 1
+heartbeat_seconds: 2
+worker_stale_seconds: 60
+coordinator_lost_seconds: 120
+attempt_allowance_seconds: 300
+finalize_reserve_seconds: 30
+stop_wait_seconds: 30
+idle_shutdown_seconds: 0
+log_upload_seconds: 10
+checkpoint_seconds: 10
+sample_seconds: 1.0
+max_runtime_seconds: 3600

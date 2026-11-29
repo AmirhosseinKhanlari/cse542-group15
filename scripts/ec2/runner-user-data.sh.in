@@ -1,0 +1,76 @@
+#!/bin/bash
+# EC2 user data for one coordinator or worker of a scheduler deployment. The launcher (scheduler/aws.py) substitutes
+# the @@...@@ values. Reviewed and versioned; contains no credentials (the instance profile provides S3 access).
+set -euxo pipefail
+umask 022
+
+ROLE=@@ROLE@@
+WORKER_ID=@@WORKER_ID@@
+RUN_ID=@@RUN_ID@@
+export AWS_REGION=@@AWS_REGION@@ AWS_DEFAULT_REGION=@@AWS_REGION@@
+STORE=@@STORE@@
+INFRA_KEY=@@INFRA_KEY@@
+INFRA_SHA=@@INFRA_SHA@@
+INFRA_COMMIT=@@INFRA_COMMIT@@
+DEADLINE_EPOCH=@@DEADLINE_EPOCH@@
+GUEST_DEADLINE_EPOCH=@@GUEST_DEADLINE_EPOCH@@
+MAX_RESTARTS=@@MAX_RESTARTS@@
+export ROLE WORKER_ID RUN_ID STORE INFRA_KEY INFRA_SHA INFRA_COMMIT DEADLINE_EPOCH GUEST_DEADLINE_EPOCH MAX_RESTARTS
+LOG=/var/log/cse542-runner.log
+exec > >(tee -a "$LOG") 2>&1
+NAME=$ROLE${WORKER_ID:+-$WORKER_ID}
+
+bootstrap_finish() {
+    status=$?
+    set +e
+    if [ "$status" -ne 0 ]; then
+        if command -v aws >/dev/null 2>&1; then
+            aws s3 cp "$LOG" "$STORE/logs/bootstrap-$NAME.log" --only-show-errors
+            printf '{"role":"%s","worker_id":"%s","status":"failed","error":"bootstrap exited %s"}\n' \
+                "$ROLE" "$WORKER_ID" "$status" > /tmp/bootstrap-failure.json
+            aws s3 cp /tmp/bootstrap-failure.json "$STORE/logs/bootstrap-failure-$NAME.json" --only-show-errors
+        fi
+        shutdown -h now
+    fi
+    exit "$status"
+}
+trap bootstrap_finish EXIT
+
+# Guest-side deadline, armed before any network-dependent step; a missed calendar time fires at boot.
+cat >/etc/systemd/system/cse542-runner-deadline.service <<'UNIT'
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl poweroff
+UNIT
+cat >/etc/systemd/system/cse542-runner-deadline.timer <<UNIT
+[Timer]
+OnCalendar=@${GUEST_DEADLINE_EPOCH%.*}
+Persistent=true
+AccuracySec=1s
+Unit=cse542-runner-deadline.service
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now cse542-runner-deadline.timer
+test "$(date +%s)" -lt "${DEADLINE_EPOCH%.*}"
+
+apt-get update -y
+DEBIAN_FRONTEND=noninteractive apt-get install -y curl unzip git ca-certificates python3-venv python3-yaml ethtool chrony
+if ! command -v aws >/dev/null 2>&1; then
+    curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/awscliv2.zip
+    unzip -q /tmp/awscliv2.zip -d /tmp
+    /tmp/aws/install
+fi
+
+BASE=/opt/cse542-runner
+mkdir -p "$BASE/infra" "$BASE/work" "$BASE/envs"
+aws s3 cp "$STORE/$INFRA_KEY" "$BASE/infra.tar.gz" --only-show-errors
+echo "$INFRA_SHA  $BASE/infra.tar.gz" | sha256sum -c -
+tar --no-same-owner -xzf "$BASE/infra.tar.gz" -C "$BASE/infra"
+cd "$BASE/infra/repo"
+git config --global --add safe.directory '*'
+test "$(git rev-parse HEAD)" = "$INFRA_COMMIT"
+test -z "$(git status --porcelain)"
+trap - EXIT
+exec bash scripts/ec2/runner-guest.sh

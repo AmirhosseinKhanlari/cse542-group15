@@ -15,7 +15,7 @@ python -m pipeline.bench run configs/bench/b0-category-100k.yaml      # one conf
 python -m pipeline.bench matrix configs/bench/matrices/b0-100k.yaml --dry-run   # plan: run / skip / refuse
 python -m pipeline.bench matrix configs/bench/matrices/b0-100k.yaml             # run; resumes, skips verified
 python -m pipeline.bench matrix MATRIX --retry-failed                 # rerun failed/refused cells (old kept as .attempt-k)
-python -m pipeline.bench matrix MATRIX --only CELL_ID ...             # subset
+python -m pipeline.bench matrix MATRIX --only CELL_ID ...             # subset (B2r still finds its B3 sibling)
 python -m pipeline.bench matrix MATRIX --executor container           # override the executor
 python -m pipeline.bench matrix MATRIX --export-jobs DIR              # job descriptions for an external orchestrator
 python -m pipeline.bench aggregate results/bench/<matrix> ... --out results/bench/_aggregate-<name>

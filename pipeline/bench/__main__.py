@@ -82,6 +82,7 @@ def main(argv=None):
     else:
         matrix, cells = expand(args.config)
         results = args.results or str(REPO / matrix.get('results', f"results/bench/{matrix['name']}"))
+    all_cells = cells                  # B2r resolves its matched sibling among all cells, even under --only
     if args.only:
         cells = [c for c in cells if c['cell_id'] in args.only]
     if args.export_jobs:
@@ -92,8 +93,8 @@ def main(argv=None):
         print(f'results: {results}')
         _print_plan(planned)
         return 0
-    summary = runner.run_matrix(cells, results, retry_failed=args.retry_failed, executor_override=args.executor,
-                                config_path=args.config)
+    summary = runner.run_matrix(all_cells, results, retry_failed=args.retry_failed, executor_override=args.executor,
+                                only=args.only, config_path=args.config)
     failed = [c for c, outcome in summary if not (outcome.startswith('complete verified') or outcome.startswith('skip'))]
     return 1 if failed else 0
 

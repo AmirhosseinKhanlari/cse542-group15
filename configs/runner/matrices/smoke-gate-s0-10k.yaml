@@ -1,0 +1,15 @@
+# Scheduler smoke (B4 records validation-gate decisions (evidence-starved at 10K by design)).
+# ENGINEERING run on the published S0 10K workload (staged by the scheduler from its recipe; not built from raw HDF5).
+schema_version: 1
+name: smoke-gate-s0-10k
+family: validation_gate
+base: configs/bench/b0-category-100k.yaml
+arms: [B4]
+set:
+  purpose: engineering
+  artifacts: {root: results/bench/artifacts-runner}
+  execution: {executor: local}
+  workload: {spec: null, source: null, path: results/runner-inputs/workloads/3f522bc25ccca8ced49c7c72d1b9e5ab271080cf953b20d63af04f34148a4806}
+axes:
+  run.repeat: [0]
+results: results/bench/smoke-gate-s0-10k
