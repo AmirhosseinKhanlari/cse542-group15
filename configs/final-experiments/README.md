@@ -11,7 +11,7 @@ milestone (`experiment/aws-mantis-bitmap-integration@17d07e2`) + native retrieva
 | [`inventory.yaml`](inventory.yaml) | Every experiment: comparison, configs, inputs (S3 + SHA-256), topology, limits, repetitions, dependencies, time, cost, outputs, readiness and blocking reasons |
 | [`submissions/`](submissions/) | Scheduler submissions: `p0-pipeline.yaml` (E01, E02, E03 engineering, E05), `p0-pipeline-final.yaml` (E03 final; refused until the pre-registration is frozen), `p1-psi-replica.yaml`, `p1-m6.yaml` (E06 FAISS familiarity recording, Spark local-mode B1d); `p0-retrieval.yaml` is generated after the binary build |
 | [`matrices/`](matrices/) | AWS variants of the pipeline matrices (published workloads by path, `local` executor); regenerate with `tools/make_pipeline_matrices.py` |
-| [`aws/`](aws/) | Deployments: `p0-pipeline.yaml` (t3.small + 3 × c7i.2xlarge), `p0-retrieval.yaml` (t3.small + 1 × m7i-flex.large), `p1-psi-c7i4x.yaml`, `p1-m6.yaml` (t3.small + 1 × c7i.2xlarge); smoke: [`configs/runner/aws-smoke.yaml`](../runner/aws-smoke.yaml). All `launch_enabled: false` |
+| [`aws/`](aws/) | Deployments: `p0-pipeline.yaml` (t3.small + 3 × c7i.2xlarge), `p0-retrieval.yaml` (t3.small + 1 × m7i.large), `p1-psi-c7i4x.yaml`, `p1-m6.yaml` (t3.small + 1 × c7i.2xlarge); smoke: [`configs/runner/aws-smoke.yaml`](../runner/aws-smoke.yaml). All `launch_enabled: false` |
 | [`tools/retrieval_submission.py`](tools/retrieval_submission.py) | Converts the retrieval workstream's `experiment-inventory.json` (44 jobs) into a scheduler submission once `mantis_bench` is built; escapes harness placeholders (`{arm_dir}`), gives each job the whole 2-vCPU worker, verifies with [`tools/verify_retrieval_cell.py`](tools/verify_retrieval_cell.py) |
 | [`tools/verify_retrieval_cell.py`](tools/verify_retrieval_cell.py) | Strict verify step of a retrieval job: every arm's record present; exact (uncapped) or exact-or-killed-by-its-own-cap (R3) |
 | [`preregistration.md`](preregistration.md) | What must be decided before `purpose: final` runs, and how to freeze it |
@@ -32,7 +32,7 @@ milestone (`experiment/aws-mantis-bitmap-integration@17d07e2`) + native retrieva
 
 **Topology.** Static: one coordinator (t3.small) + fixed workers. P0 pipeline on 3 × c7i.2xlarge (8 vCPU / 16 GiB;
 E02 needs 5 CPUs per job): each comparison pinned to one worker (E02 → w1, E01 → w2, E03 + E05 → w3) so compared
-cells share hardware. Retrieval on 1 × m7i-flex.large, the type of the verified 447K run. B1m's 1/2/4 "workers" are
+cells share hardware. Retrieval on 1 × m7i.large (non-flex; owner decision). B1m's 1/2/4 "workers" are
 processes inside one job; no experiment here is distributed across instances.
 
 **Time and cost** (on-demand us-east-2, price snapshot 2026-11-01; estimates, not bills):
@@ -41,11 +41,11 @@ processes inside one job; no experiment here is distributed across instances.
 | --- | --- | --- | --- | --- |
 | Smoke | ~15 min | ~$0.05 | 80 min, $0.33 | $1 |
 | P0 pipeline | ~60 min | ~$1.2 | 185 min, $3.98 | $5 |
-| P0 retrieval | ~100 min | ~$0.25 | 305 min, $0.94 | $2 |
+| P0 retrieval (m7i.large) | ~100 min | ~$0.26 | 305 min, $0.96 | $2 |
 | P1 PSI replica | ~60 min | ~$0.8 | 155 min, $2.19 | $3 |
 | P1 M6 (FAISS, Spark local) | ~120 min (no M6 timings yet) | ~$0.8 | 245 min, $1.86 | $2 |
-| **Total P0 + smoke** | | **~$1.5** | **$5.25** | |
-| **Total P0 + P1 + smoke** | | **~$3.1** | **$9.30** | |
+| **Total P0 + smoke** | | **~$1.5** | **$5.27** | |
+| **Total P0 + P1 + smoke** | | **~$3.1** | **$9.32** | |
 
 Expected walls use measured local cell times (B1m 400K median 27 s, B4 100K 86 s, ...) plus ~8 min boot
 (packages, environment); EC2 speed is confirmed only by the smoke.
@@ -237,8 +237,8 @@ timebox 75 min (jobs must now start by deadline − reserve − runtime − allo
    rules, plus cgroup-exact job peaks, per-phase caps inside the job slice (now classified correctly), strict
    verification, resume and one results layout. Fallback: the retrieval workstream's own launcher
    (`configs/mantis-aws-scalability.yaml`, builds the binary natively on the instance; same harness).
-6. Instance choices: c7i.2xlarge for PSI (SMT caveat; P1 replica on c7i.4xlarge) and m7i-flex.large for retrieval
-   (flex instances do not guarantee sustained full CPU; m7i.large is the non-flex alternative at $0.1008/h; the
+6. **Decided 2026-11-29:** retrieval runs through the scheduler on m7i.large. Instance choices: c7i.2xlarge for PSI
+   (SMT caveat; P1 replica on c7i.4xlarge); retrieval formerly m7i-flex.large (flex instances do not guarantee sustained full CPU; m7i.large is the non-flex alternative at $0.1008/h; the
    earlier EC2 retrieval numbers came from a flex instance and a build without `-Ctarget-cpu`, so they are not a
    matched baseline either way).
 7. Whether to run P1 M6 (E06) before the pipeline workstream commits its M6 engineering evidence.

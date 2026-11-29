@@ -20,12 +20,12 @@ s3:
   inputs_retrieval: s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/<rows>/recipe.json
   results: s3://cse542-g15/results/pipeline_runner/<run id>/   # output/plans/<plan sha>/..., attempts/, verdicts/
 deployments:
-  smoke:        {config: configs/runner/aws-smoke.yaml, topology: 't3.small + 1 x m7i-flex.large', timebox_min: 60,
-                 max_usd: 0.29, expected_usd: 0.05, expected_min: 15}
+  smoke:        {config: configs/runner/aws-smoke.yaml, topology: 't3.small + 1 x m7i-flex.large', timebox_min: 75,
+                 max_usd: 0.33, expected_usd: 0.05, expected_min: 15}
   p0-pipeline:  {config: configs/final-experiments/aws/p0-pipeline.yaml, topology: 't3.small + 3 x c7i.2xlarge',
                  timebox_min: 180, max_usd: 3.98, expected_usd: 1.2, expected_min: 60}
-  p0-retrieval: {config: configs/final-experiments/aws/p0-retrieval.yaml, topology: 't3.small + 1 x m7i-flex.large',
-                 timebox_min: 300, max_usd: 0.94, expected_usd: 0.25, expected_min: 100,
+  p0-retrieval: {config: configs/final-experiments/aws/p0-retrieval.yaml, topology: 't3.small + 1 x m7i.large',
+                 timebox_min: 300, max_usd: 0.96, expected_usd: 0.26, expected_min: 100,
                  alternative: 'configs/mantis-aws-scalability.yaml with scripts/local/mantis-aws-orchestrate.sh (retrieval workstream launcher, max $0.67)'}
   p1-psi-c7i4x: {config: configs/final-experiments/aws/p1-psi-c7i4x.yaml, topology: 't3.small + 1 x c7i.4xlarge',
                  timebox_min: 150, max_usd: 2.19, expected_usd: 0.8, expected_min: 60}
@@ -117,7 +117,7 @@ experiments:
     comparison: 'five exact backends (Ck, Ck-stream, packed, Mantis Plain/Tokens, RRR/Tokens) at 447K/1M/2M/5M history, FS-A and FS-B, k 1 and 10'
     config: 'experiments/cesnet-tls22/shared/experiment-inventory.json -> submissions/p0-retrieval.yaml (generated)'
     inputs: [w40full-r1 recipes a647a00a... / c7fac4ca... / 082f38bd... / 7331a3b2..., mantis_bench AMD64 binary (to build)]
-    topology: 'p0-retrieval (single dedicated m7i-flex.large or m7i.large; arms sequential, single-threaded)'
+    topology: 'p0-retrieval (single dedicated m7i.large (owner decision 2026-11-29); arms sequential, single-threaded)'
     limits: {cpus: 2, memory_mib: 7168, runtime_s: 7200}
     repetitions: '3 (arm order rotated by the harness)'
     jobs: 24
@@ -204,7 +204,7 @@ experiments:
     family: 'retrieval diagnostics'
     comparison: 'hardware counters (if the probe finds them) and an instrumentation-overhead control'
     jobs: 2
-    readiness: 'needs-build (hardware counters may be unavailable on m7i-flex)'
+    readiness: 'needs-build (hardware counters may be unavailable on m7i.large)'
     caveat: 'through the scheduler, R7-perf wraps every arm in `perf stat` with no availability probe: without linux-tools for the running kernel and exposed counters the job fails. The standalone launcher (scal_guest.py) probes and skips. Run R7 there, or submit R7-reduced only'
   - id: P2-PERF
     priority: P2
