@@ -42,6 +42,9 @@ UNAVAILABLE = {'na': 'unavailable'}
 
 
 def cgroup_dir():
+    envelope = os.environ.get('CSE542_RUNNER_CGROUP')          # the job's slice: includes nested scopes
+    if envelope and (Path(envelope) / 'memory.current').exists():
+        return Path(envelope)
     try:
         for line in Path('/proc/self/cgroup').read_text().splitlines():
             if line.startswith('0::'):

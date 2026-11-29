@@ -63,6 +63,24 @@ def main():
                         'f.flush(); os.fsync(f.fileno()); f.close(); os.remove("/var/tmp/cse542-io-check")')
     check('cgroup io.stat sees fsync-ed writes', (io['io'] or {}).get('wbytes', 0) >= 60 * 2**20,
           wbytes=(io['io'] or {}).get('wbytes'), host_steal=(io['host'] or {}).get('steal_seconds'))
+    scope = ('import os,subprocess,sys\nsubprocess.run(["systemd-run","--scope","--quiet","--collect",'
+             '"--slice="+os.environ["CSE542_RUNNER_SLICE"],sys.executable,"-c",'
+             '"import time\\nb=bytearray({mib}*2**20)\\nfor i in range(0,len(b),4096): b[i]=1\\ntime.sleep(1)"])\n')
+    nested = run(out, 'nested', scope.format(mib=300), memory_mib=1024)
+    check('memory of a nested systemd-run --scope phase counts in the job peak (slice)',
+          nested['termination'] == 'exited' and nested['peak_memory_bytes'] >= 300 * 2**20,
+          peak_mib=nested['peak_memory_bytes'] / 2**20, slice=nested.get('slice'))
+    nested_oom = run(out, 'nestedoom', scope.format(mib=600), memory_mib=256)
+    check('OOM inside a nested scope is classified oom', nested_oom['termination'] == 'oom',
+          oom_kills=nested_oom['oom_kills'], events=nested_oom['memory_events'])
+    escape = ('import os,subprocess\nsubprocess.Popen(["systemd-run","--scope","--quiet","--slice="+'
+              'os.environ["CSE542_RUNNER_SLICE"],"sleep","600"],start_new_session=True,'
+              'stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)\nimport time; time.sleep(1)\n')
+    left = run(out, 'escape', escape)
+    alive = [pid for pid in left.get('leftover_pids_killed_at_end') or [] if Path(f'/proc/{pid}').exists()]
+    check('a daemon the job left behind in its slice is killed at the end',
+          bool(left.get('leftover_pids_killed_at_end')) and not alive,
+          leftover=left.get('leftover_pids_killed_at_end'), still_alive=alive)
     return 0 if all(checks) else 1
 
 

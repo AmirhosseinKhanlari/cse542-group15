@@ -355,14 +355,20 @@ class Worker:
                     except Exception as exc:          # noqa: BLE001 - progress copies are best effort
                         self.log(f'live checkpoint failed: {exc!r}')
 
+    def _unit(self, assignment, name):
+        return 'cse542-job-' + p.sha256_bytes(f"{assignment['job_id']}/{assignment['attempt']}/{self.id}/{name}"
+                                              .encode())[:16]
+
+    def _slice(self, assignment, name):
+        return limits.slice_for(self._unit(assignment, name)) if self.backend == 'systemd' else ''
+
     def _run(self, assignment, adir, context, argv, name, stop_event=None):
         job = assignment['job']
         stop_live = threading.Event()
         live = threading.Thread(target=self._live, args=(assignment, adir, stop_live), daemon=True)
         live.start()
         try:
-            unit = 'cse542-job-' + p.sha256_bytes(f"{job['job_id']}/{assignment['attempt']}/{self.id}/{name}"
-                                                  .encode())[:16]
+            unit = self._unit(assignment, name)
             return limits.run_limited(argv, backend=self.backend, unit=unit, cwd=str(context['repo']),
                                       env=self._env(assignment), log_path=str(adir / 'logs' / f'{name}.log'),
                                       sidecar_path=str(adir / 'logs' / f'{name}-envelope.json'),
@@ -375,7 +381,7 @@ class Worker:
         python, results = context['python'], adir / 'results'
         self.state['state'] = 'running'
         argv = substitute(job['command'], python=python, results=results, scratch=adir / 'scratch',
-                          **node_values(assignment))
+                          slice=self._slice(assignment, 'job'), **node_values(assignment))
         timings['execution_started_at'] = p.utc_iso()
         outcome = self._run(assignment, adir, context, argv, 'job')
         timings['execution_seconds'] = outcome['wall_seconds']
@@ -426,7 +432,8 @@ class Worker:
             holder = {}
             if job.get('member_command'):
                 argv = substitute(job['member_command'], python=context['python'], results=adir / 'results',
-                                  scratch=adir / 'scratch', **node_values(assignment))
+                                  scratch=adir / 'scratch', slice=self._slice(assignment, 'member'),
+                                  **node_values(assignment))
                 thread = threading.Thread(target=lambda: holder.update(
                     outcome=self._run(assignment, adir, context, argv, 'member', stop_event=release)), daemon=True)
                 thread.start()

@@ -79,19 +79,65 @@ def _wrapper(python, sidecar, argv, *, cgroup):
                                                                              else []) + ['--', *argv]
 
 
-def systemd_command(argv, *, unit, cwd, env, log_path, sidecar_path, limits, python):
+SLICE_DIR = Path('/run/systemd/system')
+
+
+def slice_for(unit):
+    """Transient slice of a job unit. Dashes denote slice hierarchy in systemd, so the name has none."""
+    return unit.replace('-', '') + '.slice'
+
+
+def slice_file(limits):
+    """The job envelope: limits live on the slice, so everything placed in it (the job service and any
+    `systemd-run --scope --slice=<slice>` phases the job starts) shares one accounting and one set of limits."""
     cpus = limits.get('cpus', 1)
-    command = ['systemd-run', '--wait', '--collect', f'--unit={unit}', '--service-type=exec',
-               f'--working-directory={cwd}',
-               '-p', 'MemoryAccounting=yes', '-p', f"MemoryMax={limits['memory_mib']}M", '-p', 'MemorySwapMax=0',
-               '-p', 'OOMPolicy=continue', '-p', 'CPUAccounting=yes', '-p', 'IOAccounting=yes', '-p', 'TasksAccounting=yes', '-p', f'CPUQuota={int(round(cpus * 100))}%',
-               '-p', f"RuntimeMaxSec={limits['runtime_seconds']}", '-p', 'TimeoutStopSec=30',
-               '-p', f'StandardOutput=append:{log_path}', '-p', f'StandardError=append:{log_path}']
+    lines = ['[Unit]', 'Description=cse542 runner job envelope', '[Slice]', 'MemoryAccounting=yes',
+             f"MemoryMax={limits['memory_mib']}M", 'MemorySwapMax=0', 'CPUAccounting=yes',
+             f'CPUQuota={int(round(cpus * 100))}%', 'IOAccounting=yes', 'TasksAccounting=yes']
     if limits.get('allowed_cpus') is not None:
-        command += ['-p', f"AllowedCPUs={limits['allowed_cpus']}"]
+        lines.append(f"AllowedCPUs={limits['allowed_cpus']}")
+    return '\n'.join(lines) + '\n'
+
+
+def systemd_command(argv, *, unit, cwd, env, log_path, sidecar_path, limits, python):
+    slice_name = slice_for(unit)
+    command = ['systemd-run', '--wait', '--collect', f'--unit={unit}', f'--slice={slice_name}',
+               '--service-type=exec', f'--working-directory={cwd}',
+               '-p', 'OOMPolicy=continue', '-p', f"RuntimeMaxSec={limits['runtime_seconds']}",
+               '-p', 'TimeoutStopSec=30',
+               '-p', f'StandardOutput=append:{log_path}', '-p', f'StandardError=append:{log_path}']
+    env = {**env, 'CSE542_RUNNER_SLICE': slice_name, 'CSE542_RUNNER_CGROUP': f'/sys/fs/cgroup/{slice_name}'}
     for key, value in sorted(env.items()):
         command.append(f'--setenv={key}={value}')
     return command + ['--', *_wrapper(python, sidecar_path, argv, cgroup=True)]
+
+
+def _slice_pids(slice_name):
+    root = Path('/sys/fs/cgroup') / slice_name
+    pids = []
+    for procs in root.rglob('cgroup.procs') if root.exists() else []:
+        try:
+            pids += [int(x) for x in procs.read_text().split()]
+        except OSError:
+            pass
+    return pids
+
+
+def create_slice(unit, limits):
+    path = SLICE_DIR / slice_for(unit)
+    path.write_text(slice_file(limits))
+    subprocess.run(['systemctl', 'daemon-reload'], check=True, capture_output=True)
+    return path
+
+
+def remove_slice(unit):
+    """Stop the slice (kills anything the job left behind, e.g. an escaped daemon) and remove its definition."""
+    slice_name = slice_for(unit)
+    leftover = _slice_pids(slice_name)
+    subprocess.run(['systemctl', 'stop', slice_name], capture_output=True)
+    (SLICE_DIR / slice_name).unlink(missing_ok=True)
+    subprocess.run(['systemctl', 'daemon-reload'], capture_output=True)
+    return leftover
 
 
 def _outcome(backend, limits, enforced, *, exit_code, signal_number, timed_out, oom_kills, wall, cpu, peak,
@@ -115,6 +161,7 @@ def _outcome(backend, limits, enforced, *, exit_code, signal_number, timed_out, 
 def run_systemd(argv, *, unit, cwd, env, log_path, sidecar_path, limits, python, stop_event=None):
     command = systemd_command(argv, unit=unit, cwd=cwd, env=env, log_path=log_path, sidecar_path=sidecar_path,
                               limits=limits, python=python)
+    create_slice(unit, limits)
     started = time.perf_counter()
     proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     stopped = False
@@ -125,12 +172,12 @@ def run_systemd(argv, *, unit, cwd, env, log_path, sidecar_path, limits, python,
             while proc.poll() is None:
                 if stop_event.wait(1.0):
                     stopped = True
-                    subprocess.run(['systemctl', 'stop', unit], capture_output=True)
+                    subprocess.run(['systemctl', 'stop', slice_for(unit)], capture_output=True)
                     return
         threading.Thread(target=watch, daemon=True).start()
     _, stderr = proc.communicate()
-    proc.stderr_text = stderr
     wall = time.perf_counter() - started
+    leftover = remove_slice(unit)
     summary = parse_systemd_summary(stderr)
     side = _read_sidecar(sidecar_path) or {}
     cg = (side.get('end') or {}).get('cgroup') or {}
@@ -145,7 +192,8 @@ def run_systemd(argv, *, unit, cwd, env, log_path, sidecar_path, limits, python,
     elif exit_code is None and signal_number is None and summary.get('main_code') == 'killed':
         signal_number = getattr(signal, f"SIG{summary['main_status']}", None)
         signal_number = int(signal_number) if signal_number is not None else -1
-    enforced = {'memory': f"cgroup v2 MemoryMax={limits['memory_mib']}M, MemorySwapMax=0, OOMPolicy=continue",
+    enforced = {'memory': f"cgroup v2 slice {slice_for(unit)}: MemoryMax={limits['memory_mib']}M, MemorySwapMax=0; "
+                          'service OOMPolicy=continue',
                 'cpu': f"CPUQuota={int(round(limits.get('cpus', 1) * 100))}%"
                        + (f", AllowedCPUs={limits['allowed_cpus']}" if limits.get('allowed_cpus') is not None else ''),
                 'runtime': f"RuntimeMaxSec={limits['runtime_seconds']}", 'hard': True}
@@ -154,7 +202,7 @@ def run_systemd(argv, *, unit, cwd, env, log_path, sidecar_path, limits, python,
                     cpu=((job_summary.get('cpu') or {}).get('usage_usec') or 0) / 1e6 if (job_summary.get('cpu') or {})
                     .get('usage_usec') is not None else (side.get('child_rusage') or {}).get('cpu_seconds'),
                     peak=cg.get('memory_peak_bytes') or side.get('sampled_peak_rss_bytes'),
-                    peak_source='cgroup memory.peak (exact, job unit)' if cg.get('memory_peak_bytes') else
+                    peak_source='cgroup memory.peak (exact, job slice)' if cg.get('memory_peak_bytes') else
                     'sampled process-tree RSS (wrapper did not finish)',
                     extra={'systemd': {**summary, 'returncode': proc.returncode,
                                        'command': command, 'stderr_tail': stderr[-2000:]},
@@ -162,7 +210,8 @@ def run_systemd(argv, *, unit, cwd, env, log_path, sidecar_path, limits, python,
                            'io': job_summary.get('io'), 'host': job_summary.get('host'),
                            'ena_allowance_exceeded': job_summary.get('ena_allowance_exceeded'),
                            'clock': job_summary.get('clock'), 'cache_condition': job_summary.get('cache_condition'),
-                           'child_rusage': side.get('child_rusage'), 'sampler_final': bool(side.get('final'))})
+                           'child_rusage': side.get('child_rusage'), 'sampler_final': bool(side.get('final')),
+                           'slice': slice_for(unit), 'leftover_pids_killed_at_end': leftover})
 
 
 def _set_affinity(cpus):
