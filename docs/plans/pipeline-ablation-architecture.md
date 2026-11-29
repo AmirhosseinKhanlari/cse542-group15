@@ -819,9 +819,17 @@ Results: [coordinator guide](../developer/coordinator.md) and [M2 measurements](
 - **B0 and B1:** cell ids and outputs are unchanged.
 - Measurements and the engineering-run caveats are in the [retraining guide](../developer/retraining.md) and the [experiment framework](../developer/experiment-framework.md#m4-measurements).
 
+**Update after M5 (2026-11-29).**
+- **Mergeable PSI:** B1m runs on the coordinator. Tasks, the store worker and the reducer are `spark/psi_dev.py`'s; row sources are memory, store and offline bins; executors are inline and 1–4 process workers. It is byte-identical to B1 on 72 real-data cells.
+- **B1d:** prepared (CESNET store export consumed unchanged by `psi_dev`).
+- **Settings infrastructure:** delay and cooldown in synthetic days; suspension after a failed recalibration.
+- **Measurement fixes:** cgroup CPU, and process-pool PIDs from the pool's own table.
+- **Pilots:** the retraining pilot and the gate null probe change two proposals: the gate evidence minimum goes to 1,000 flows, and memory caps are set by training scale ([settings review](m5-settings-review.md)).
+- **Finding:** parallel aggregation does not pay at 500-flow batches unless bins are prepared offline ([PSI aggregation §8](psi-aggregation-integration.md#8-measurements-linux-container-5-cpus-allotted-to-every-cell-3-repeats-medians)).
+
 Remaining milestones, in order, each with its framework slice:
 - **M4:** done (above). `retraining_trigger`, `validation_gate`, `label_policy` and `memory_budget` (retraining arms) are implemented.
-- **M5 (reassigned 2026-11-29):** mergeable and parallel PSI aggregation (B1m with 1, 2 and 4 workers; B1d distributed, AWS later), with B1 kept as the sequential baseline. Family `psi_aggregation`. It reuses `bounded_replay.merged_psi`, `parallel_replay` (tasks, validated reduction, bounded dispatch) and Spark `psi_dev`. See the [audit and plan](psi-aggregation-integration.md). The instrumentation originally planned as M5 was largely delivered with M1.
+- **M5 (done):** mergeable and parallel PSI aggregation (B1m with 1, 2 and 4 workers; B1d distributed, AWS later), with B1 kept as the sequential baseline. Family `psi_aggregation`. It reuses `bounded_replay.merged_psi`, `parallel_replay` (tasks, validated reduction, bounded dispatch) and Spark `psi_dev`. See the [audit and plan](psi-aggregation-integration.md). The instrumentation originally planned as M5 was largely delivered with M1.
 - **M6:** retrieval adapters. `retrieval_backend`; `retrieval_integration` only after the pre-registered calibration.
 - **M7:** parallel map stage (inference and monitor counts in workers; builds on M5). `worker_scaling`.
 

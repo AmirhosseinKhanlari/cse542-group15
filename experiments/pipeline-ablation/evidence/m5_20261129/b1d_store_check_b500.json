@@ -1,0 +1,12 @@
+{
+ "store": "results/bench/b1d-store-b500",
+ "batches": 803,
+ "partitions": 8,
+ "validation": 400000,
+ "batches_compared": 803,
+ "psi_bitwise_equal_to_b1_same_platform": true,
+ "psi_alarm_and_k_equal_to_b1_run": true,
+ "psi_max_abs_diff_to_b1_run": 6.938893903907228e-18,
+ "psi_within_1e_12_of_b1_run": true,
+ "psi_dev_sequential_seconds": 40.57810258300742
+}

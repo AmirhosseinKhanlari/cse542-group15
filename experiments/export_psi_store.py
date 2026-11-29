@@ -51,9 +51,22 @@ def main():
                                              ref_bytes, thresholds, hashes[2], names)
         psi = np.load(Path(a.check_b1) / 'psi.npy')
         events = [json.loads(x) for x in (Path(a.check_b1) / 'events.jsonl').read_text().splitlines()]
-        report['equal_to_b1'] = bool(all(np.array_equal(win['psi'], row, equal_nan=True) and
-                                         win['psi_alarm'] == e['signals']['alarm_psi']
-                                         for win, row, e in zip(windows, psi, events)) and len(windows) == len(psi))
+        # Bitwise check on THIS platform: B1's own path (bin_indices + psi_from_bins) recomputed here. The recorded B1
+        # run may come from another platform, where numpy.log can differ in the last unit (seen: <= 7e-18 between
+        # macOS and Linux), so against it the PSI is compared with a tolerance and the alarm decisions exactly.
+        import pandas as pd
+        from pipeline.workload.ingest import open_stream
+        reference = drift_psi.load_reference(out / 'reference.json')
+        same, decisions, diff = 0, 0, 0.0
+        for win, b, row, e in zip(windows, open_stream(w, names), psi, events):
+            local = drift_psi.psi_from_bins(reference, drift_psi.bin_indices(reference, pd.DataFrame(b.X, columns=names)))
+            same += bool(np.array_equal(win['psi'], local, equal_nan=True))
+            decisions += (win['psi_alarm'] == e['signals']['alarm_psi'] and win['k'] == e['signals']['psi_k'])
+            diff = max(diff, float(np.nanmax(np.abs(win['psi'] - row))))
+        n = len(windows)
+        report.update(batches_compared=n, psi_bitwise_equal_to_b1_same_platform=same == n == len(psi),
+                      psi_alarm_and_k_equal_to_b1_run=decisions == n, psi_max_abs_diff_to_b1_run=diff,
+                      psi_within_1e_12_of_b1_run=diff <= 1e-12)
         report['psi_dev_sequential_seconds'] = timing['wall_s']
     print(json.dumps(report, indent=1))
 

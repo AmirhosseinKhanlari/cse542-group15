@@ -1,0 +1,340 @@
+[
+ {
+  "cell": "B3-5138e8ce5341",
+  "arm": "B3",
+  "spec": "configs/workloads/cesnet-s0-100k.yaml",
+  "verified": true,
+  "commit": {
+   "commit": "ef152d9c4f76cf6cedbf2175cd34a7418acd165a",
+   "dirty": false
+  },
+  "train_rows": 40000,
+  "initial_fit_seconds": 2.2187666529935086,
+  "delay_batches": 3,
+  "cooldown_batches": 6,
+  "suspension": null,
+  "summary": {
+   "candidates_fitted": 3,
+   "decisions_by_reason": {
+    "deployed: no gate": 3
+   },
+   "fit_seconds": 6.8301546500006225,
+   "materialize_seconds": 0.2504781269817613,
+   "max_training_matrix_bytes": 17717100,
+   "opportunities": 3,
+   "opportunities_skipped_no_new_labels": 0,
+   "peak_update_rss_bytes": 390455296,
+   "publish_seconds": 0.22089728999708313,
+   "swap_seconds": 0.0016046809905674309,
+   "update_wall_seconds": 7.563293008002802,
+   "updates_attempted": 3,
+   "updates_deployed": 3,
+   "updates_rejected": 0,
+   "validation_seconds": 0.0
+  },
+  "fit_seconds": [
+   2.4027090390009107,
+   2.2221060229931027,
+   2.205339588006609
+  ],
+  "max_training_matrix_bytes": 17717100,
+  "candidate_pickle_bytes": 19013332,
+  "peak_update_rss_bytes": 390455296,
+  "process_peak_bytes": 389849088,
+  "anon_peak_bytes_last_update": 290947072,
+  "recalibration_holdout_rates": [
+   0.035,
+   0.04,
+   0.105
+  ],
+  "stall_share": 0.9027100841971386
+ },
+ {
+  "cell": "B3-9522d5f34e23",
+  "arm": "B3",
+  "spec": "configs/workloads/cesnet-s0-train160k.yaml",
+  "verified": true,
+  "commit": {
+   "commit": "ef152d9c4f76cf6cedbf2175cd34a7418acd165a",
+   "dirty": false
+  },
+  "train_rows": 160000,
+  "initial_fit_seconds": 8.438527427992085,
+  "delay_batches": 3,
+  "cooldown_batches": 6,
+  "suspension": null,
+  "summary": {
+   "candidates_fitted": 3,
+   "decisions_by_reason": {
+    "deployed: no gate": 3
+   },
+   "fit_seconds": 26.080224479999742,
+   "materialize_seconds": 0.796805291029159,
+   "max_training_matrix_bytes": 70386600,
+   "opportunities": 3,
+   "opportunities_skipped_no_new_labels": 0,
+   "peak_update_rss_bytes": 648597504,
+   "publish_seconds": 0.20691613599774428,
+   "swap_seconds": 0.00033889901533257216,
+   "update_wall_seconds": 27.634771608994924,
+   "updates_attempted": 3,
+   "updates_deployed": 3,
+   "updates_rejected": 0,
+   "validation_seconds": 0.0
+  },
+  "fit_seconds": [
+   8.665440377997584,
+   8.834822279997752,
+   8.579961822004407
+  ],
+  "max_training_matrix_bytes": 70386600,
+  "candidate_pickle_bytes": 19013338,
+  "peak_update_rss_bytes": 648597504,
+  "process_peak_bytes": 647880704,
+  "anon_peak_bytes_last_update": 549015552,
+  "recalibration_holdout_rates": [
+   0.05,
+   0.04,
+   0.08
+  ],
+  "stall_share": 0.9652747465499647
+ },
+ {
+  "cell": "B3-bff786fcbcfc",
+  "arm": "B3",
+  "spec": "configs/workloads/cesnet-s0-train400k.yaml",
+  "verified": true,
+  "commit": {
+   "commit": "ef152d9c4f76cf6cedbf2175cd34a7418acd165a",
+   "dirty": false
+  },
+  "train_rows": 400000,
+  "initial_fit_seconds": 21.059894236997934,
+  "delay_batches": 3,
+  "cooldown_batches": 6,
+  "suspension": null,
+  "summary": {
+   "candidates_fitted": 10,
+   "decisions_by_reason": {
+    "deployed: no gate": 10
+   },
+   "fit_seconds": 222.6336173870077,
+   "materialize_seconds": 6.01192251300381,
+   "max_training_matrix_bytes": 176010300,
+   "opportunities": 10,
+   "opportunities_skipped_no_new_labels": 0,
+   "peak_update_rss_bytes": 1121890304,
+   "publish_seconds": 0.7097685470071156,
+   "swap_seconds": 0.001685071998508647,
+   "update_wall_seconds": 232.19372835401737,
+   "updates_attempted": 10,
+   "updates_deployed": 10,
+   "updates_rejected": 0,
+   "validation_seconds": 0.0
+  },
+  "fit_seconds": [
+   22.811451501998818,
+   22.22640133900859,
+   22.27049918100238,
+   21.72945955999603,
+   22.74960979500611,
+   21.81962936700438,
+   21.793285915991873,
+   22.13636591100658,
+   22.270449713993003,
+   22.82646510199993
+  ],
+  "max_training_matrix_bytes": 176010300,
+  "candidate_pickle_bytes": 19013338,
+  "peak_update_rss_bytes": 1121890304,
+  "process_peak_bytes": 1121193984,
+  "anon_peak_bytes_last_update": 1022042112,
+  "recalibration_holdout_rates": [
+   0.065,
+   0.07,
+   0.045,
+   0.04,
+   0.055,
+   0.075,
+   0.05,
+   0.065,
+   0.055,
+   0.08
+  ],
+  "stall_share": 0.995402208895566
+ },
+ {
+  "cell": "B4-03226e0c445f",
+  "arm": "B4",
+  "spec": "configs/workloads/cesnet-s0-train160k.yaml",
+  "verified": true,
+  "commit": {
+   "commit": "ef152d9c4f76cf6cedbf2175cd34a7418acd165a",
+   "dirty": false
+  },
+  "train_rows": 160000,
+  "initial_fit_seconds": 8.438527427992085,
+  "delay_batches": 3,
+  "cooldown_batches": 6,
+  "suspension": null,
+  "summary": {
+   "candidates_fitted": 9,
+   "decisions_by_reason": {
+    "accepted: macro-F1 improved without a per-class recall regression": 2,
+    "insufficient evidence: too few validation_flows": 5,
+    "insufficient evidence: too few validation_flows, clusters": 2,
+    "rejected: negligible improvement": 4,
+    "rejected: regression": 3
+   },
+   "fit_seconds": 78.06534307701804,
+   "materialize_seconds": 1.9493284719937947,
+   "max_training_matrix_bytes": 70691886,
+   "opportunities": 16,
+   "opportunities_skipped_no_new_labels": 0,
+   "peak_update_rss_bytes": 664440832,
+   "publish_seconds": 0.13260508500388823,
+   "swap_seconds": 4.675399395637214e-05,
+   "update_wall_seconds": 81.19097807299113,
+   "updates_attempted": 16,
+   "updates_deployed": 2,
+   "updates_rejected": 14,
+   "validation_seconds": 0.08779980300460011
+  },
+  "fit_seconds": [
+   8.51679251799942,
+   8.537435942009324,
+   8.777419043006375,
+   8.529033817001618,
+   8.438124963999144,
+   9.394367681001313,
+   8.607185865999782,
+   8.610576870996738,
+   8.654406375004328
+  ],
+  "max_training_matrix_bytes": 70691886,
+  "candidate_pickle_bytes": 19013338,
+  "peak_update_rss_bytes": 664440832,
+  "process_peak_bytes": 663564288,
+  "anon_peak_bytes_last_update": 564412416,
+  "recalibration_holdout_rates": [
+   0.05,
+   0.05
+  ],
+  "stall_share": 0.9867140247621765
+ },
+ {
+  "cell": "B4-495500e07423",
+  "arm": "B4",
+  "spec": "configs/workloads/cesnet-s0-train400k.yaml",
+  "verified": true,
+  "commit": {
+   "commit": "ef152d9c4f76cf6cedbf2175cd34a7418acd165a",
+   "dirty": false
+  },
+  "train_rows": 400000,
+  "initial_fit_seconds": 21.059894236997934,
+  "delay_batches": 3,
+  "cooldown_batches": 6,
+  "suspension": null,
+  "summary": {
+   "candidates_fitted": 9,
+   "decisions_by_reason": {
+    "insufficient evidence: improvement not confirmed by the cluster bootstrap": 2,
+    "insufficient evidence: too few validation_flows": 3,
+    "insufficient evidence: too few validation_flows, clusters": 3,
+    "rejected: negligible improvement": 1,
+    "rejected: regression": 6
+   },
+   "fit_seconds": 197.89630946700345,
+   "materialize_seconds": 4.98142656199343,
+   "max_training_matrix_bytes": 175811886,
+   "opportunities": 15,
+   "opportunities_skipped_no_new_labels": 0,
+   "peak_update_rss_bytes": 1131470848,
+   "publish_seconds": 0.0,
+   "swap_seconds": 0.0,
+   "update_wall_seconds": 204.9538199299859,
+   "updates_attempted": 15,
+   "updates_deployed": 0,
+   "updates_rejected": 15,
+   "validation_seconds": 0.10813601102563553
+  },
+  "fit_seconds": [
+   22.16527440000209,
+   22.147179161998793,
+   22.135987731991918,
+   22.55134608100343,
+   22.141149324001162,
+   21.91919485499966,
+   21.686385166001855,
+   21.90706854200107,
+   21.24272420500347
+  ],
+  "max_training_matrix_bytes": 175811886,
+  "candidate_pickle_bytes": 19013338,
+  "peak_update_rss_bytes": 1131470848,
+  "process_peak_bytes": 1130643456,
+  "anon_peak_bytes_last_update": 1031712768,
+  "recalibration_holdout_rates": null,
+  "stall_share": 0.9946036048713008
+ },
+ {
+  "cell": "B4-cb66a90a7e45",
+  "arm": "B4",
+  "spec": "configs/workloads/cesnet-s0-100k.yaml",
+  "verified": true,
+  "commit": {
+   "commit": "ef152d9c4f76cf6cedbf2175cd34a7418acd165a",
+   "dirty": false
+  },
+  "train_rows": 40000,
+  "initial_fit_seconds": 2.2187666529935086,
+  "delay_batches": 3,
+  "cooldown_batches": 6,
+  "suspension": null,
+  "summary": {
+   "candidates_fitted": 9,
+   "decisions_by_reason": {
+    "accepted: macro-F1 improved without a per-class recall regression": 1,
+    "insufficient evidence: improvement not confirmed by the cluster bootstrap": 1,
+    "insufficient evidence: too few validation_flows": 4,
+    "insufficient evidence: too few validation_flows, clusters": 1,
+    "rejected: negligible improvement": 2,
+    "rejected: regression": 5
+   },
+   "fit_seconds": 20.722768921026727,
+   "materialize_seconds": 0.6290995669987751,
+   "max_training_matrix_bytes": 18131886,
+   "opportunities": 14,
+   "opportunities_skipped_no_new_labels": 0,
+   "peak_update_rss_bytes": 392568832,
+   "publish_seconds": 0.06392035199678503,
+   "swap_seconds": 3.990993718616664e-06,
+   "update_wall_seconds": 22.217534568015253,
+   "updates_attempted": 14,
+   "updates_deployed": 1,
+   "updates_rejected": 13,
+   "validation_seconds": 0.08922894898569211
+  },
+  "fit_seconds": [
+   2.224733629002003,
+   2.209020230002352,
+   2.3624646150128683,
+   2.3722072529926663,
+   2.293330236003385,
+   2.259657489004894,
+   2.290264636001666,
+   2.3461034420033684,
+   2.364987391003524
+  ],
+  "max_training_matrix_bytes": 18131886,
+  "candidate_pickle_bytes": 19013332,
+  "peak_update_rss_bytes": 392568832,
+  "process_peak_bytes": 392560640,
+  "anon_peak_bytes_last_update": 292593664,
+  "recalibration_holdout_rates": [
+   0.045
+  ],
+  "stall_share": 0.9533464028750337
+ }
+]
