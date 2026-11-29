@@ -15,8 +15,16 @@ def sha(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
+def recipe_path(root):
+    """`repository.py fetch` keeps the recipe inside the directory; the scheduler's staging keeps it as a sibling."""
+    inside, sibling = root / 'repository-recipe.json', root.parent / f'{root.name}.repository-recipe.json'
+    if inside.exists() == sibling.exists():
+        raise ValueError(f'expected exactly one of {inside} and {sibling}')
+    return inside if inside.exists() else sibling
+
+
 def verify_local(root):
-    repo = json.loads((root / 'repository-recipe.json').read_text())
+    repo = json.loads(recipe_path(root).read_text())
     manifest_path = root / 'manifest.json'
     manifest = json.loads(manifest_path.read_text())
     allowed = repo['files']
@@ -121,7 +129,7 @@ def assemble(root, rows, out, chunk_rows=65_536):
             raise ValueError(f'oracle-{fs}: summed partials differ from the manifest digest')
         np.save(out / f'oracle-{fs}.npy', total)
     receipt = dict(rows=rows, feature_sets={fs: dict(columns=schema['feature_sets'][fs], counts=schema['counts'][fs]) for fs in ('A','B')},
-                   dataset_manifest_sha256=sha(root / 'manifest.json'), repository_recipe_sha256=sha(root / 'repository-recipe.json'),
+                   dataset_manifest_sha256=sha(root / 'manifest.json'), repository_recipe_sha256=sha(recipe_path(root)),
                    files={p.name: {'bytes': p.stat().st_size, 'sha256': sha(p)} for p in sorted(out.iterdir()) if p.is_file()})
     (out / 'staging-manifest.json').write_text(json.dumps(receipt, indent=2, sort_keys=True) + '\n')
     print(json.dumps(receipt, indent=2))

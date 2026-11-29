@@ -65,23 +65,46 @@ echo "$INPUT_SHA  $INPUT_DIR/SHA256SUMS" | sha256sum -c -
 
 aws s3 cp "$S3_URI/artifact/build.json" "$ARTIFACT_DIR/build.json" --only-show-errors
 test "$(sha256 "$ARTIFACT_DIR/build.json")" = "$BUILD_SHA"
-aws s3 cp "$S3_URI/artifact/flow_distributed" "$ARTIFACT_DIR/flow_distributed" --only-show-errors
-test "$(sha256 "$ARTIFACT_DIR/flow_distributed")" = "$EXPECTED_BINARY_SHA"
-readelf -h "$ARTIFACT_DIR/flow_distributed" | grep 'Machine:.*X86-64'
-chmod 755 "$ARTIFACT_DIR/flow_distributed"
 python3 -m venv "$INPUT_DIR/venv"
 "$INPUT_DIR/venv/bin/pip" install -r "$ROOT/experiments/aws-mantis-integration/requirements.txt"
-mem=$("$INPUT_DIR/venv/bin/python" -c 'import yaml,sys; print(int(yaml.safe_load(open(sys.argv[1]))["benchmark"]["memory_max_mib"]))' "$INPUT_DIR/config.yaml")
+read -r KIND BIN MEM < <("$INPUT_DIR/venv/bin/python" -c '
+import yaml, sys
+c = yaml.safe_load(open(sys.argv[1]))
+b = c["benchmark"]
+print(b.get("kind", "hst1"), c["build"].get("binary", "flow_distributed"), int(b.get("memory_max_mib", 0)))' "$INPUT_DIR/config.yaml")
+aws s3 cp "$S3_URI/artifact/$BIN" "$ARTIFACT_DIR/$BIN" --only-show-errors
+test "$(sha256 "$ARTIFACT_DIR/$BIN")" = "$EXPECTED_BINARY_SHA"
+readelf -h "$ARTIFACT_DIR/$BIN" | grep 'Machine:.*X86-64'
+chmod 755 "$ARTIFACT_DIR/$BIN"
+if [[ $KIND == scalability ]]; then
+  # Retrieval scalability: inputs are published dataset recipes (fetched and SHA-checked by the runner); every
+  # arm phase gets its own transient cgroup with MemoryMax and no swap (systemd-run --scope inside the runner).
+  "$INPUT_DIR/venv/bin/pip" install -r "$ROOT/experiments/cesnet-tls22/shared/requirements-guest.txt"
+  # Optional diagnostics only: the runner probes which counters exist and skips perf cells without them.
+  DEBIAN_FRONTEND=noninteractive apt-get install -y linux-tools-common "linux-tools-$(uname -r)" \
+    || echo "perf is unavailable; diagnostic perf cells will be recorded as skipped"
+  "$INPUT_DIR/venv/bin/python" "$ROOT/experiments/cesnet-tls22/shared/scal_guest.py" \
+    --config "$INPUT_DIR/config.yaml" \
+    --binary "$ARTIFACT_DIR/$BIN" \
+    --work "/home/ubuntu/mantis-work/$RUN_ID" \
+    --out "$RUN_DIR" \
+    --run-id "$RUN_ID" \
+    --deadline-epoch "$DEADLINE_EPOCH" \
+    --s3-uri "$S3_URI/output" \
+    --expected-commit "$COMMIT" \
+    --expected-binary-sha "$EXPECTED_BINARY_SHA"
+  exit 0
+fi
 systemd-run --wait --pipe --collect --working-directory="$ROOT" \
   --setenv="AWS_REGION=$AWS_REGION" \
-  -p MemoryAccounting=yes -p "MemoryMax=${mem}M" -p MemorySwapMax=0 \
+  -p MemoryAccounting=yes -p "MemoryMax=${MEM}M" -p MemorySwapMax=0 \
   "$INPUT_DIR/venv/bin/python" "$ROOT/experiments/aws-mantis-integration/bench.py" \
   --config "$INPUT_DIR/config.yaml" \
   --source-root "$ROOT" \
   --out "$RUN_DIR" \
   --package-dir "A=$INPUT_DIR/pkg-A" \
   --package-dir "B=$INPUT_DIR/pkg-B" \
-  --binary "$ARTIFACT_DIR/flow_distributed" \
+  --binary "$ARTIFACT_DIR/$BIN" \
   --build-manifest "$ARTIFACT_DIR/build.json" \
   --run-id "$RUN_ID" \
   --deadline-epoch "$DEADLINE_EPOCH" \

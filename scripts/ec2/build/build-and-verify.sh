@@ -29,7 +29,8 @@ if ! git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null; then
   exit 71
 fi
 cd "$ROOT"
-CONFIG=$ROOT/configs/mantis-aws-ab.yaml
+CONFIG=${MANTIS_CONFIG:-$ROOT/configs/mantis-aws-ab.yaml}
+case $CONFIG in /*) ;; *) CONFIG=$ROOT/$CONFIG ;; esac
 [[ -f $CONFIG ]] || { echo "FAIL: missing $CONFIG" >&2; exit 71; }
 
 # Each value is a line (the compiler version contains spaces). Compatible with Bash 3.
@@ -39,13 +40,16 @@ CONFIG=$ROOT/configs/mantis-aws-ab.yaml
   read -r TOOLCHAIN
   read -r RUSTFLAGS
   read -r BASE_IMAGE
+  read -r BIN
 } < <(python3 - "$CONFIG" <<'PYTHON'
 import sys, yaml
 build = yaml.safe_load(open(sys.argv[1]))['build']
 for key in ('platform', 'dockerfile', 'toolchain', 'rustflags', 'base_image'):
     print(build[key])
+print(build.get('binary', 'flow_distributed'))
 PYTHON
 )
+[[ $BIN == flow_distributed || $BIN == mantis_bench ]] || { echo "FAIL: build.binary must be flow_distributed or mantis_bench" >&2; exit 72; }
 [[ $PLATFORM == linux/amd64 ]] || { echo "FAIL: build.platform must be linux/amd64" >&2; exit 72; }
 [[ -f $DOCKERFILE ]] || { echo "FAIL: missing Dockerfile $DOCKERFILE" >&2; exit 71; }
 grep -Fxq "FROM --platform=$PLATFORM $BASE_IMAGE" "$DOCKERFILE" || {
@@ -83,7 +87,7 @@ print(hashlib.sha256(open(sys.argv[1], 'rb').read()).hexdigest())
 PY
 )
 
-IMAGE="cse542/flow-distributed:${BUILD_COMMIT:0:12}-linux-amd64"
+IMAGE="cse542/${BIN//_/-}:${BUILD_COMMIT:0:12}-linux-amd64"
 echo "Building $IMAGE from $BUILD_COMMIT (platform $PLATFORM)"
 docker build --platform "$PLATFORM" -f "$DOCKERFILE" -t "$IMAGE" .
 IMAGE_ID=$(docker image inspect "$IMAGE" --format '{{.Id}}')
@@ -98,12 +102,12 @@ test "$(docker run --rm --platform "$PLATFORM" --entrypoint printenv "$IMAGE" RU
 }
 docker run --rm --platform "$PLATFORM" --entrypoint sh "$IMAGE" -ec '
   test "$(uname -m)" = x86_64
-  file /src/rust/flow_index/target/release/flow_distributed
-  readelf -h /src/rust/flow_index/target/release/flow_distributed | grep "Machine:.*X86-64"
+  file /src/rust/flow_index/target/release/$BIN
+  readelf -h /src/rust/flow_index/target/release/$BIN | grep "Machine:.*X86-64"
 ' | tee "$OUT/executable.txt"
 
 CONTAINER_SHA=$(docker run --rm --platform "$PLATFORM" --entrypoint sha256sum "$IMAGE" \
-  /src/rust/flow_index/target/release/flow_distributed | awk '{print $1}')
+  /src/rust/flow_index/target/release/$BIN | awk '{print $1}')
 [[ ${#CONTAINER_SHA} == 64 ]] || { echo 'FAIL: could not hash the image executable' >&2; exit 72; }
 
 CID=$(docker create --platform "$PLATFORM" "$IMAGE")
@@ -111,9 +115,9 @@ cleanup() {
   docker rm -f "$CID" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
-docker cp "$CID:/src/rust/flow_index/target/release/flow_distributed" "$OUT/flow_distributed"
-chmod 755 "$OUT/flow_distributed"
-HOST_SHA=$(python3 - "$OUT/flow_distributed" <<'PY'
+docker cp "$CID:/src/rust/flow_index/target/release/$BIN" "$OUT/$BIN"
+chmod 755 "$OUT/$BIN"
+HOST_SHA=$(python3 - "$OUT/$BIN" <<'PY'
 import hashlib, sys
 print(hashlib.sha256(open(sys.argv[1], 'rb').read()).hexdigest())
 PY
@@ -124,19 +128,19 @@ PY
 }
 
 if [[ $LOCAL == 0 ]]; then
-  "$OUT/flow_distributed" --help >/dev/null
+  "$OUT/$BIN" --help >/dev/null
 elif [[ -n ${MANTIS_LOCAL_BINFMT:-} ]]; then
   # tonistiigi's binfmt build preserves argv[0]; supply the executable and argv[0].
   docker run --rm --init --platform "$PLATFORM" -v "$MANTIS_LOCAL_BINFMT:/emulator:ro" \
-    --entrypoint /emulator "$IMAGE" /src/rust/flow_index/target/release/flow_distributed flow_distributed --help >/dev/null
+    --entrypoint /emulator "$IMAGE" /src/rust/flow_index/target/release/$BIN $BIN --help >/dev/null
 else
-  docker run --rm --init --platform "$PLATFORM" --entrypoint /src/rust/flow_index/target/release/flow_distributed \
+  docker run --rm --init --platform "$PLATFORM" --entrypoint /src/rust/flow_index/target/release/$BIN \
     "$IMAGE" --help >/dev/null
 fi
 
 ARCHIVE_SHA=
 if [[ $KEEP_ARCHIVE == 1 ]]; then
-  ARCHIVE=$OUT/flow-distributed-linux-amd64.tar
+  ARCHIVE=$OUT/${BIN//_/-}-linux-amd64.tar
   docker save "$IMAGE" -o "$ARCHIVE"
   ARCHIVE_SHA=$(python3 - "$ARCHIVE" <<'PY'
 import hashlib, sys
@@ -146,7 +150,7 @@ PY
 fi
 
 export ROOT OUT IMAGE IMAGE_ID IMAGE_PLATFORM BUILD_COMMIT DIRTY CONFIG_SHA DOCKERFILE_SHA
-export TOOLCHAIN RUSTFLAGS BASE_IMAGE HOST_SHA ARCHIVE_SHA
+export TOOLCHAIN RUSTFLAGS BASE_IMAGE HOST_SHA ARCHIVE_SHA BIN
 python3 - "$OUT/build.json" <<'PY'
 import datetime, json, os, platform, sys
 clean = os.environ['DIRTY'] == '0'
@@ -163,8 +167,9 @@ manifest = {
     'base_image': os.environ['BASE_IMAGE'],
     'rustc_version': os.environ['TOOLCHAIN'],
     'rustflags': os.environ['RUSTFLAGS'],
+    'executable': os.environ['BIN'],
     'executable_sha256': os.environ['HOST_SHA'],
-    'executable_bytes': os.path.getsize(os.path.join(os.environ['OUT'], 'flow_distributed')),
+    'executable_bytes': os.path.getsize(os.path.join(os.environ['OUT'], os.environ['BIN'])),
     'archive_sha256': os.environ['ARCHIVE_SHA'] or None,
     'built_at_utc': datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat(),
     'build_host': platform.platform(),
@@ -174,4 +179,4 @@ with open(sys.argv[1], 'x') as handle:
     handle.write('\n')
 print(json.dumps(manifest, indent=2, sort_keys=True))
 PY
-echo "PASS: $HOST_SHA  $OUT/flow_distributed"
+echo "PASS: $HOST_SHA  $OUT/$BIN"

@@ -7,6 +7,7 @@ This is the starting point for teammates. The current project studies **scalable
 | Guide | What it covers |
 | --- | --- |
 | [Shared CESNET-TLS22 repository](developer/cesnet-shared.md) | Versioned private S3 datasets, retrieval subsets and native classification workload manifests |
+| [Retrieval scalability](developer/retrieval-scalability.md) | Five exact backends over nested 447K-5M references: methodology, artifact schema, local verification, detached EC2 plan with runtime/cost estimate |
 | [Retrieval scalability handoff](../experiments/cesnet-tls22/shared/HANDOFF.md) | Local checkpoint, dataset/S3 status, packed/Ck commands, test evidence and prioritized next steps |
 | [Research roadmap and evidence status](plans/research-roadmap.md) | **Authoritative project roadmap (2026-11-28):** research organization (A retrieval, B adaptive, C Android exploratory, D AWS), decisions with rationale, evidence status, priorities and claims to avoid |
 | [Consolidated research review handoff](research/REVIEW-START-HERE.md) | **Fable/groupmate review snapshot:** project history, actual architecture/status, contributions, evidence provenance, limitations and future experiments; not a production release or main-branch integration |

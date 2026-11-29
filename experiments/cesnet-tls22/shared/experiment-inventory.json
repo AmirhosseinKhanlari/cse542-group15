@@ -1,0 +1,2123 @@
+{
+ "schema": 1,
+ "name": "retrieval-final",
+ "source_branch": "experiment/aws-mantis-bitmap-integration",
+ "dataset": {
+  "release": "w40full-r1",
+  "recipes": {
+   "447000": {
+    "sha256": "a647a00a76e81f6b1e5e77fa6da2bed8ec32230233ff5bc76d40c3cc11e62768",
+    "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/447000/recipe.json"
+   },
+   "1000000": {
+    "sha256": "c7fac4cae40732b09dce04ed5c5967190d52fcc09ee3369ad4bfdfd261c68d5f",
+    "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/1000000/recipe.json"
+   },
+   "2000000": {
+    "sha256": "082f38bdb03f6cbbe401db494deb1e75fe4ba715730ee73ca51fcd4221a6fbf8",
+    "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/2000000/recipe.json"
+   },
+   "5000000": {
+    "sha256": "7331a3b277d9a6496d4e640803f5912c967e846eeba4a9ddb4fffc31adc8945e",
+    "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/5000000/recipe.json"
+   }
+  },
+  "eligible_historical_rows": 33932973,
+  "unavailable_sizes": []
+ },
+ "executable": {
+  "name": "mantis_bench",
+  "build": "MANTIS_CONFIG=configs/mantis-aws-scalability.yaml bash scripts/ec2/build/build-and-verify.sh \"$PWD\" OUT  (writes OUT/build.json, executable_sha256)",
+  "platform": "linux/amd64",
+  "rustflags": "-Ctarget-cpu=x86-64-v3",
+  "toolchain": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "threads": 1,
+  "dependencies": "none (Rust std only)"
+ },
+ "environment": {
+  "python": "3.12",
+  "requirements": "experiments/cesnet-tls22/shared/requirements-guest.txt",
+  "per_phase_caps": "systemd-run --scope (root, cgroup v2); docker --memory locally"
+ },
+ "detached_single_instance": {
+  "config": "configs/mantis-aws-scalability.yaml",
+  "runner": "experiments/cesnet-tls22/shared/scal_guest.py",
+  "launch": "docs/developer/retrieval-scalability.md",
+  "expected_hours": 1.6,
+  "deadline_hours": 5,
+  "max_cost_usd": 0.67,
+  "readiness": "ready; launch_enabled false pending owner approval"
+ },
+ "pipeline_integration": {
+  "branch": "integration/retrieval-backends",
+  "adapter": "pipeline/kernel/retrieval_backends.py",
+  "backends": "configs/retrieval/backends.yaml",
+  "matrix": "configs/bench/matrices/r-retrieval-backend-100k.yaml",
+  "readiness": "refused by the registry until the M6 familiarity monitor and retrieval_calibration exist",
+  "tests": "MANTIS_BENCH=... python -m unittest tests.test_retrieval_backends"
+ },
+ "not_provided": {
+  "faiss_exact": "owned by the FAISS integration workstream (common retrieval contract)",
+  "hst1_transport": "one coordinator session per worker; no persistent adapter transport"
+ },
+ "jobs": [
+  {
+   "id": "R12-447000-A-rep0",
+   "block": "R1/R2",
+   "size": 447000,
+   "feature_set": "A",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-447000": {
+     "kind": "recipe",
+     "sha256": "a647a00a76e81f6b1e5e77fa6da2bed8ec32230233ff5bc76d40c3cc11e62768",
+     "dest": "results/retrieval/recipes/w40full-r1/447000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/447000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/447000 --rows 447000 --work results/retrieval/work --fs A --out results/retrieval/runs/R12-447000-A-rep0 --limit 1024 --rrr-limit 128 --window 200 --warmup 64 --singles 128 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R12-447000-A-rep0/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R12-447000-A-rep0/work-counters.json",
+    "environment": "results/retrieval/runs/R12-447000-A-rep0/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R12-447000-A-rep0 --json results/retrieval/runs/R12-447000-A-rep0/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R12-447000-A-rep1",
+   "block": "R1/R2",
+   "size": 447000,
+   "feature_set": "A",
+   "arms": [
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr",
+    "ck"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-447000": {
+     "kind": "recipe",
+     "sha256": "a647a00a76e81f6b1e5e77fa6da2bed8ec32230233ff5bc76d40c3cc11e62768",
+     "dest": "results/retrieval/recipes/w40full-r1/447000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/447000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/447000 --rows 447000 --work results/retrieval/work --fs A --out results/retrieval/runs/R12-447000-A-rep1 --limit 1024 --rrr-limit 128 --window 200 --warmup 64 --singles 128 --ks 1,10 --arms ck-stream,packed,plain,rrr,ck",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R12-447000-A-rep1/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R12-447000-A-rep1/work-counters.json",
+    "environment": "results/retrieval/runs/R12-447000-A-rep1/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R12-447000-A-rep1 --json results/retrieval/runs/R12-447000-A-rep1/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R12-447000-A-rep2",
+   "block": "R1/R2",
+   "size": 447000,
+   "feature_set": "A",
+   "arms": [
+    "packed",
+    "plain",
+    "rrr",
+    "ck",
+    "ck-stream"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-447000": {
+     "kind": "recipe",
+     "sha256": "a647a00a76e81f6b1e5e77fa6da2bed8ec32230233ff5bc76d40c3cc11e62768",
+     "dest": "results/retrieval/recipes/w40full-r1/447000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/447000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/447000 --rows 447000 --work results/retrieval/work --fs A --out results/retrieval/runs/R12-447000-A-rep2 --limit 1024 --rrr-limit 128 --window 200 --warmup 64 --singles 128 --ks 1,10 --arms packed,plain,rrr,ck,ck-stream",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R12-447000-A-rep2/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R12-447000-A-rep2/work-counters.json",
+    "environment": "results/retrieval/runs/R12-447000-A-rep2/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R12-447000-A-rep2 --json results/retrieval/runs/R12-447000-A-rep2/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R12-447000-B-rep0",
+   "block": "R1/R2",
+   "size": 447000,
+   "feature_set": "B",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-447000": {
+     "kind": "recipe",
+     "sha256": "a647a00a76e81f6b1e5e77fa6da2bed8ec32230233ff5bc76d40c3cc11e62768",
+     "dest": "results/retrieval/recipes/w40full-r1/447000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/447000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/447000 --rows 447000 --work results/retrieval/work --fs B --out results/retrieval/runs/R12-447000-B-rep0 --limit 1024 --rrr-limit 128 --window 200 --warmup 64 --singles 128 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R12-447000-B-rep0/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R12-447000-B-rep0/work-counters.json",
+    "environment": "results/retrieval/runs/R12-447000-B-rep0/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R12-447000-B-rep0 --json results/retrieval/runs/R12-447000-B-rep0/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R12-447000-B-rep1",
+   "block": "R1/R2",
+   "size": 447000,
+   "feature_set": "B",
+   "arms": [
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr",
+    "ck"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-447000": {
+     "kind": "recipe",
+     "sha256": "a647a00a76e81f6b1e5e77fa6da2bed8ec32230233ff5bc76d40c3cc11e62768",
+     "dest": "results/retrieval/recipes/w40full-r1/447000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/447000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/447000 --rows 447000 --work results/retrieval/work --fs B --out results/retrieval/runs/R12-447000-B-rep1 --limit 1024 --rrr-limit 128 --window 200 --warmup 64 --singles 128 --ks 1,10 --arms ck-stream,packed,plain,rrr,ck",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R12-447000-B-rep1/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R12-447000-B-rep1/work-counters.json",
+    "environment": "results/retrieval/runs/R12-447000-B-rep1/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R12-447000-B-rep1 --json results/retrieval/runs/R12-447000-B-rep1/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R12-447000-B-rep2",
+   "block": "R1/R2",
+   "size": 447000,
+   "feature_set": "B",
+   "arms": [
+    "packed",
+    "plain",
+    "rrr",
+    "ck",
+    "ck-stream"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-447000": {
+     "kind": "recipe",
+     "sha256": "a647a00a76e81f6b1e5e77fa6da2bed8ec32230233ff5bc76d40c3cc11e62768",
+     "dest": "results/retrieval/recipes/w40full-r1/447000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/447000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/447000 --rows 447000 --work results/retrieval/work --fs B --out results/retrieval/runs/R12-447000-B-rep2 --limit 1024 --rrr-limit 128 --window 200 --warmup 64 --singles 128 --ks 1,10 --arms packed,plain,rrr,ck,ck-stream",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R12-447000-B-rep2/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R12-447000-B-rep2/work-counters.json",
+    "environment": "results/retrieval/runs/R12-447000-B-rep2/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R12-447000-B-rep2 --json results/retrieval/runs/R12-447000-B-rep2/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R12-1000000-A-rep0",
+   "block": "R1/R2",
+   "size": 1000000,
+   "feature_set": "A",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-1000000": {
+     "kind": "recipe",
+     "sha256": "c7fac4cae40732b09dce04ed5c5967190d52fcc09ee3369ad4bfdfd261c68d5f",
+     "dest": "results/retrieval/recipes/w40full-r1/1000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/1000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/1000000 --rows 1000000 --work results/retrieval/work --fs A --out results/retrieval/runs/R12-1000000-A-rep0 --limit 1024 --rrr-limit 128 --window 200 --warmup 64 --singles 128 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R12-1000000-A-rep0/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R12-1000000-A-rep0/work-counters.json",
+    "environment": "results/retrieval/runs/R12-1000000-A-rep0/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R12-1000000-A-rep0 --json results/retrieval/runs/R12-1000000-A-rep0/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R12-1000000-A-rep1",
+   "block": "R1/R2",
+   "size": 1000000,
+   "feature_set": "A",
+   "arms": [
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr",
+    "ck"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-1000000": {
+     "kind": "recipe",
+     "sha256": "c7fac4cae40732b09dce04ed5c5967190d52fcc09ee3369ad4bfdfd261c68d5f",
+     "dest": "results/retrieval/recipes/w40full-r1/1000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/1000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/1000000 --rows 1000000 --work results/retrieval/work --fs A --out results/retrieval/runs/R12-1000000-A-rep1 --limit 1024 --rrr-limit 128 --window 200 --warmup 64 --singles 128 --ks 1,10 --arms ck-stream,packed,plain,rrr,ck",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R12-1000000-A-rep1/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R12-1000000-A-rep1/work-counters.json",
+    "environment": "results/retrieval/runs/R12-1000000-A-rep1/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R12-1000000-A-rep1 --json results/retrieval/runs/R12-1000000-A-rep1/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R12-1000000-A-rep2",
+   "block": "R1/R2",
+   "size": 1000000,
+   "feature_set": "A",
+   "arms": [
+    "packed",
+    "plain",
+    "rrr",
+    "ck",
+    "ck-stream"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-1000000": {
+     "kind": "recipe",
+     "sha256": "c7fac4cae40732b09dce04ed5c5967190d52fcc09ee3369ad4bfdfd261c68d5f",
+     "dest": "results/retrieval/recipes/w40full-r1/1000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/1000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/1000000 --rows 1000000 --work results/retrieval/work --fs A --out results/retrieval/runs/R12-1000000-A-rep2 --limit 1024 --rrr-limit 128 --window 200 --warmup 64 --singles 128 --ks 1,10 --arms packed,plain,rrr,ck,ck-stream",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R12-1000000-A-rep2/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R12-1000000-A-rep2/work-counters.json",
+    "environment": "results/retrieval/runs/R12-1000000-A-rep2/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R12-1000000-A-rep2 --json results/retrieval/runs/R12-1000000-A-rep2/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R12-1000000-B-rep0",
+   "block": "R1/R2",
+   "size": 1000000,
+   "feature_set": "B",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-1000000": {
+     "kind": "recipe",
+     "sha256": "c7fac4cae40732b09dce04ed5c5967190d52fcc09ee3369ad4bfdfd261c68d5f",
+     "dest": "results/retrieval/recipes/w40full-r1/1000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/1000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/1000000 --rows 1000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R12-1000000-B-rep0 --limit 1024 --rrr-limit 128 --window 200 --warmup 64 --singles 128 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R12-1000000-B-rep0/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R12-1000000-B-rep0/work-counters.json",
+    "environment": "results/retrieval/runs/R12-1000000-B-rep0/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R12-1000000-B-rep0 --json results/retrieval/runs/R12-1000000-B-rep0/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R12-1000000-B-rep1",
+   "block": "R1/R2",
+   "size": 1000000,
+   "feature_set": "B",
+   "arms": [
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr",
+    "ck"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-1000000": {
+     "kind": "recipe",
+     "sha256": "c7fac4cae40732b09dce04ed5c5967190d52fcc09ee3369ad4bfdfd261c68d5f",
+     "dest": "results/retrieval/recipes/w40full-r1/1000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/1000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/1000000 --rows 1000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R12-1000000-B-rep1 --limit 1024 --rrr-limit 128 --window 200 --warmup 64 --singles 128 --ks 1,10 --arms ck-stream,packed,plain,rrr,ck",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R12-1000000-B-rep1/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R12-1000000-B-rep1/work-counters.json",
+    "environment": "results/retrieval/runs/R12-1000000-B-rep1/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R12-1000000-B-rep1 --json results/retrieval/runs/R12-1000000-B-rep1/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R12-1000000-B-rep2",
+   "block": "R1/R2",
+   "size": 1000000,
+   "feature_set": "B",
+   "arms": [
+    "packed",
+    "plain",
+    "rrr",
+    "ck",
+    "ck-stream"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-1000000": {
+     "kind": "recipe",
+     "sha256": "c7fac4cae40732b09dce04ed5c5967190d52fcc09ee3369ad4bfdfd261c68d5f",
+     "dest": "results/retrieval/recipes/w40full-r1/1000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/1000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/1000000 --rows 1000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R12-1000000-B-rep2 --limit 1024 --rrr-limit 128 --window 200 --warmup 64 --singles 128 --ks 1,10 --arms packed,plain,rrr,ck,ck-stream",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R12-1000000-B-rep2/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R12-1000000-B-rep2/work-counters.json",
+    "environment": "results/retrieval/runs/R12-1000000-B-rep2/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R12-1000000-B-rep2 --json results/retrieval/runs/R12-1000000-B-rep2/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R12-2000000-A-rep0",
+   "block": "R1/R2",
+   "size": 2000000,
+   "feature_set": "A",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-2000000": {
+     "kind": "recipe",
+     "sha256": "082f38bdb03f6cbbe401db494deb1e75fe4ba715730ee73ca51fcd4221a6fbf8",
+     "dest": "results/retrieval/recipes/w40full-r1/2000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/2000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/2000000 --rows 2000000 --work results/retrieval/work --fs A --out results/retrieval/runs/R12-2000000-A-rep0 --limit 1024 --rrr-limit 128 --window 200 --warmup 64 --singles 128 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R12-2000000-A-rep0/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R12-2000000-A-rep0/work-counters.json",
+    "environment": "results/retrieval/runs/R12-2000000-A-rep0/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R12-2000000-A-rep0 --json results/retrieval/runs/R12-2000000-A-rep0/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R12-2000000-A-rep1",
+   "block": "R1/R2",
+   "size": 2000000,
+   "feature_set": "A",
+   "arms": [
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr",
+    "ck"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-2000000": {
+     "kind": "recipe",
+     "sha256": "082f38bdb03f6cbbe401db494deb1e75fe4ba715730ee73ca51fcd4221a6fbf8",
+     "dest": "results/retrieval/recipes/w40full-r1/2000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/2000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/2000000 --rows 2000000 --work results/retrieval/work --fs A --out results/retrieval/runs/R12-2000000-A-rep1 --limit 1024 --rrr-limit 128 --window 200 --warmup 64 --singles 128 --ks 1,10 --arms ck-stream,packed,plain,rrr,ck",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R12-2000000-A-rep1/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R12-2000000-A-rep1/work-counters.json",
+    "environment": "results/retrieval/runs/R12-2000000-A-rep1/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R12-2000000-A-rep1 --json results/retrieval/runs/R12-2000000-A-rep1/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R12-2000000-A-rep2",
+   "block": "R1/R2",
+   "size": 2000000,
+   "feature_set": "A",
+   "arms": [
+    "packed",
+    "plain",
+    "rrr",
+    "ck",
+    "ck-stream"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-2000000": {
+     "kind": "recipe",
+     "sha256": "082f38bdb03f6cbbe401db494deb1e75fe4ba715730ee73ca51fcd4221a6fbf8",
+     "dest": "results/retrieval/recipes/w40full-r1/2000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/2000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/2000000 --rows 2000000 --work results/retrieval/work --fs A --out results/retrieval/runs/R12-2000000-A-rep2 --limit 1024 --rrr-limit 128 --window 200 --warmup 64 --singles 128 --ks 1,10 --arms packed,plain,rrr,ck,ck-stream",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R12-2000000-A-rep2/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R12-2000000-A-rep2/work-counters.json",
+    "environment": "results/retrieval/runs/R12-2000000-A-rep2/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R12-2000000-A-rep2 --json results/retrieval/runs/R12-2000000-A-rep2/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R12-2000000-B-rep0",
+   "block": "R1/R2",
+   "size": 2000000,
+   "feature_set": "B",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-2000000": {
+     "kind": "recipe",
+     "sha256": "082f38bdb03f6cbbe401db494deb1e75fe4ba715730ee73ca51fcd4221a6fbf8",
+     "dest": "results/retrieval/recipes/w40full-r1/2000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/2000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/2000000 --rows 2000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R12-2000000-B-rep0 --limit 1024 --rrr-limit 128 --window 200 --warmup 64 --singles 128 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R12-2000000-B-rep0/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R12-2000000-B-rep0/work-counters.json",
+    "environment": "results/retrieval/runs/R12-2000000-B-rep0/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R12-2000000-B-rep0 --json results/retrieval/runs/R12-2000000-B-rep0/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R12-2000000-B-rep1",
+   "block": "R1/R2",
+   "size": 2000000,
+   "feature_set": "B",
+   "arms": [
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr",
+    "ck"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-2000000": {
+     "kind": "recipe",
+     "sha256": "082f38bdb03f6cbbe401db494deb1e75fe4ba715730ee73ca51fcd4221a6fbf8",
+     "dest": "results/retrieval/recipes/w40full-r1/2000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/2000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/2000000 --rows 2000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R12-2000000-B-rep1 --limit 1024 --rrr-limit 128 --window 200 --warmup 64 --singles 128 --ks 1,10 --arms ck-stream,packed,plain,rrr,ck",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R12-2000000-B-rep1/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R12-2000000-B-rep1/work-counters.json",
+    "environment": "results/retrieval/runs/R12-2000000-B-rep1/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R12-2000000-B-rep1 --json results/retrieval/runs/R12-2000000-B-rep1/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R12-2000000-B-rep2",
+   "block": "R1/R2",
+   "size": 2000000,
+   "feature_set": "B",
+   "arms": [
+    "packed",
+    "plain",
+    "rrr",
+    "ck",
+    "ck-stream"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-2000000": {
+     "kind": "recipe",
+     "sha256": "082f38bdb03f6cbbe401db494deb1e75fe4ba715730ee73ca51fcd4221a6fbf8",
+     "dest": "results/retrieval/recipes/w40full-r1/2000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/2000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/2000000 --rows 2000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R12-2000000-B-rep2 --limit 1024 --rrr-limit 128 --window 200 --warmup 64 --singles 128 --ks 1,10 --arms packed,plain,rrr,ck,ck-stream",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R12-2000000-B-rep2/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R12-2000000-B-rep2/work-counters.json",
+    "environment": "results/retrieval/runs/R12-2000000-B-rep2/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R12-2000000-B-rep2 --json results/retrieval/runs/R12-2000000-B-rep2/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R12-5000000-A-rep0",
+   "block": "R1/R2",
+   "size": 5000000,
+   "feature_set": "A",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-5000000": {
+     "kind": "recipe",
+     "sha256": "7331a3b277d9a6496d4e640803f5912c967e846eeba4a9ddb4fffc31adc8945e",
+     "dest": "results/retrieval/recipes/w40full-r1/5000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/5000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/5000000 --rows 5000000 --work results/retrieval/work --fs A --out results/retrieval/runs/R12-5000000-A-rep0 --limit 1024 --rrr-limit 128 --window 200 --warmup 64 --singles 128 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R12-5000000-A-rep0/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R12-5000000-A-rep0/work-counters.json",
+    "environment": "results/retrieval/runs/R12-5000000-A-rep0/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R12-5000000-A-rep0 --json results/retrieval/runs/R12-5000000-A-rep0/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R12-5000000-A-rep1",
+   "block": "R1/R2",
+   "size": 5000000,
+   "feature_set": "A",
+   "arms": [
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr",
+    "ck"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-5000000": {
+     "kind": "recipe",
+     "sha256": "7331a3b277d9a6496d4e640803f5912c967e846eeba4a9ddb4fffc31adc8945e",
+     "dest": "results/retrieval/recipes/w40full-r1/5000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/5000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/5000000 --rows 5000000 --work results/retrieval/work --fs A --out results/retrieval/runs/R12-5000000-A-rep1 --limit 1024 --rrr-limit 128 --window 200 --warmup 64 --singles 128 --ks 1,10 --arms ck-stream,packed,plain,rrr,ck",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R12-5000000-A-rep1/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R12-5000000-A-rep1/work-counters.json",
+    "environment": "results/retrieval/runs/R12-5000000-A-rep1/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R12-5000000-A-rep1 --json results/retrieval/runs/R12-5000000-A-rep1/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R12-5000000-A-rep2",
+   "block": "R1/R2",
+   "size": 5000000,
+   "feature_set": "A",
+   "arms": [
+    "packed",
+    "plain",
+    "rrr",
+    "ck",
+    "ck-stream"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-5000000": {
+     "kind": "recipe",
+     "sha256": "7331a3b277d9a6496d4e640803f5912c967e846eeba4a9ddb4fffc31adc8945e",
+     "dest": "results/retrieval/recipes/w40full-r1/5000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/5000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/5000000 --rows 5000000 --work results/retrieval/work --fs A --out results/retrieval/runs/R12-5000000-A-rep2 --limit 1024 --rrr-limit 128 --window 200 --warmup 64 --singles 128 --ks 1,10 --arms packed,plain,rrr,ck,ck-stream",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R12-5000000-A-rep2/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R12-5000000-A-rep2/work-counters.json",
+    "environment": "results/retrieval/runs/R12-5000000-A-rep2/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R12-5000000-A-rep2 --json results/retrieval/runs/R12-5000000-A-rep2/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R12-5000000-B-rep0",
+   "block": "R1/R2",
+   "size": 5000000,
+   "feature_set": "B",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-5000000": {
+     "kind": "recipe",
+     "sha256": "7331a3b277d9a6496d4e640803f5912c967e846eeba4a9ddb4fffc31adc8945e",
+     "dest": "results/retrieval/recipes/w40full-r1/5000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/5000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/5000000 --rows 5000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R12-5000000-B-rep0 --limit 1024 --rrr-limit 128 --window 200 --warmup 64 --singles 128 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R12-5000000-B-rep0/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R12-5000000-B-rep0/work-counters.json",
+    "environment": "results/retrieval/runs/R12-5000000-B-rep0/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R12-5000000-B-rep0 --json results/retrieval/runs/R12-5000000-B-rep0/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R12-5000000-B-rep1",
+   "block": "R1/R2",
+   "size": 5000000,
+   "feature_set": "B",
+   "arms": [
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr",
+    "ck"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-5000000": {
+     "kind": "recipe",
+     "sha256": "7331a3b277d9a6496d4e640803f5912c967e846eeba4a9ddb4fffc31adc8945e",
+     "dest": "results/retrieval/recipes/w40full-r1/5000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/5000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/5000000 --rows 5000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R12-5000000-B-rep1 --limit 1024 --rrr-limit 128 --window 200 --warmup 64 --singles 128 --ks 1,10 --arms ck-stream,packed,plain,rrr,ck",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R12-5000000-B-rep1/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R12-5000000-B-rep1/work-counters.json",
+    "environment": "results/retrieval/runs/R12-5000000-B-rep1/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R12-5000000-B-rep1 --json results/retrieval/runs/R12-5000000-B-rep1/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R12-5000000-B-rep2",
+   "block": "R1/R2",
+   "size": 5000000,
+   "feature_set": "B",
+   "arms": [
+    "packed",
+    "plain",
+    "rrr",
+    "ck",
+    "ck-stream"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-5000000": {
+     "kind": "recipe",
+     "sha256": "7331a3b277d9a6496d4e640803f5912c967e846eeba4a9ddb4fffc31adc8945e",
+     "dest": "results/retrieval/recipes/w40full-r1/5000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/5000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/5000000 --rows 5000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R12-5000000-B-rep2 --limit 1024 --rrr-limit 128 --window 200 --warmup 64 --singles 128 --ks 1,10 --arms packed,plain,rrr,ck,ck-stream",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R12-5000000-B-rep2/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R12-5000000-B-rep2/work-counters.json",
+    "environment": "results/retrieval/runs/R12-5000000-B-rep2/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R12-5000000-B-rep2 --json results/retrieval/runs/R12-5000000-B-rep2/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R3-2000000-B-cap128",
+   "block": "R3",
+   "size": 2000000,
+   "feature_set": "B",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-2000000": {
+     "kind": "recipe",
+     "sha256": "082f38bdb03f6cbbe401db494deb1e75fe4ba715730ee73ca51fcd4221a6fbf8",
+     "dest": "results/retrieval/recipes/w40full-r1/2000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/2000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 3072,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 128,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/2000000 --rows 2000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R3-2000000-B-cap128 --limit 64 --rrr-limit 16 --window 32 --warmup 0 --singles 8 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr --cap-label 128MiB",
+   "per_phase_cap_wrapper": "--wrap 'systemd-run --scope --quiet --collect -p MemoryMax=128M -p MemorySwapMax=0 --'",
+   "outputs": {
+    "records": "results/retrieval/runs/R3-2000000-B-cap128/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R3-2000000-B-cap128/work-counters.json",
+    "environment": "results/retrieval/runs/R3-2000000-B-cap128/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R3-2000000-B-cap128 --json results/retrieval/runs/R3-2000000-B-cap128/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R3-2000000-B-cap256",
+   "block": "R3",
+   "size": 2000000,
+   "feature_set": "B",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-2000000": {
+     "kind": "recipe",
+     "sha256": "082f38bdb03f6cbbe401db494deb1e75fe4ba715730ee73ca51fcd4221a6fbf8",
+     "dest": "results/retrieval/recipes/w40full-r1/2000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/2000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 3072,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 256,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/2000000 --rows 2000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R3-2000000-B-cap256 --limit 64 --rrr-limit 16 --window 32 --warmup 0 --singles 8 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr --cap-label 256MiB",
+   "per_phase_cap_wrapper": "--wrap 'systemd-run --scope --quiet --collect -p MemoryMax=256M -p MemorySwapMax=0 --'",
+   "outputs": {
+    "records": "results/retrieval/runs/R3-2000000-B-cap256/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R3-2000000-B-cap256/work-counters.json",
+    "environment": "results/retrieval/runs/R3-2000000-B-cap256/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R3-2000000-B-cap256 --json results/retrieval/runs/R3-2000000-B-cap256/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R3-2000000-B-cap512",
+   "block": "R3",
+   "size": 2000000,
+   "feature_set": "B",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-2000000": {
+     "kind": "recipe",
+     "sha256": "082f38bdb03f6cbbe401db494deb1e75fe4ba715730ee73ca51fcd4221a6fbf8",
+     "dest": "results/retrieval/recipes/w40full-r1/2000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/2000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 3072,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 512,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/2000000 --rows 2000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R3-2000000-B-cap512 --limit 64 --rrr-limit 16 --window 32 --warmup 0 --singles 8 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr --cap-label 512MiB",
+   "per_phase_cap_wrapper": "--wrap 'systemd-run --scope --quiet --collect -p MemoryMax=512M -p MemorySwapMax=0 --'",
+   "outputs": {
+    "records": "results/retrieval/runs/R3-2000000-B-cap512/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R3-2000000-B-cap512/work-counters.json",
+    "environment": "results/retrieval/runs/R3-2000000-B-cap512/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R3-2000000-B-cap512 --json results/retrieval/runs/R3-2000000-B-cap512/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R3-2000000-B-cap1024",
+   "block": "R3",
+   "size": 2000000,
+   "feature_set": "B",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-2000000": {
+     "kind": "recipe",
+     "sha256": "082f38bdb03f6cbbe401db494deb1e75fe4ba715730ee73ca51fcd4221a6fbf8",
+     "dest": "results/retrieval/recipes/w40full-r1/2000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/2000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 3072,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 1024,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/2000000 --rows 2000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R3-2000000-B-cap1024 --limit 64 --rrr-limit 16 --window 32 --warmup 0 --singles 8 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr --cap-label 1024MiB",
+   "per_phase_cap_wrapper": "--wrap 'systemd-run --scope --quiet --collect -p MemoryMax=1024M -p MemorySwapMax=0 --'",
+   "outputs": {
+    "records": "results/retrieval/runs/R3-2000000-B-cap1024/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R3-2000000-B-cap1024/work-counters.json",
+    "environment": "results/retrieval/runs/R3-2000000-B-cap1024/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R3-2000000-B-cap1024 --json results/retrieval/runs/R3-2000000-B-cap1024/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R3-5000000-B-cap128",
+   "block": "R3",
+   "size": 5000000,
+   "feature_set": "B",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-5000000": {
+     "kind": "recipe",
+     "sha256": "7331a3b277d9a6496d4e640803f5912c967e846eeba4a9ddb4fffc31adc8945e",
+     "dest": "results/retrieval/recipes/w40full-r1/5000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/5000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 3072,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 128,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/5000000 --rows 5000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R3-5000000-B-cap128 --limit 64 --rrr-limit 16 --window 32 --warmup 0 --singles 8 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr --cap-label 128MiB",
+   "per_phase_cap_wrapper": "--wrap 'systemd-run --scope --quiet --collect -p MemoryMax=128M -p MemorySwapMax=0 --'",
+   "outputs": {
+    "records": "results/retrieval/runs/R3-5000000-B-cap128/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R3-5000000-B-cap128/work-counters.json",
+    "environment": "results/retrieval/runs/R3-5000000-B-cap128/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R3-5000000-B-cap128 --json results/retrieval/runs/R3-5000000-B-cap128/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R3-5000000-B-cap256",
+   "block": "R3",
+   "size": 5000000,
+   "feature_set": "B",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-5000000": {
+     "kind": "recipe",
+     "sha256": "7331a3b277d9a6496d4e640803f5912c967e846eeba4a9ddb4fffc31adc8945e",
+     "dest": "results/retrieval/recipes/w40full-r1/5000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/5000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 3072,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 256,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/5000000 --rows 5000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R3-5000000-B-cap256 --limit 64 --rrr-limit 16 --window 32 --warmup 0 --singles 8 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr --cap-label 256MiB",
+   "per_phase_cap_wrapper": "--wrap 'systemd-run --scope --quiet --collect -p MemoryMax=256M -p MemorySwapMax=0 --'",
+   "outputs": {
+    "records": "results/retrieval/runs/R3-5000000-B-cap256/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R3-5000000-B-cap256/work-counters.json",
+    "environment": "results/retrieval/runs/R3-5000000-B-cap256/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R3-5000000-B-cap256 --json results/retrieval/runs/R3-5000000-B-cap256/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R3-5000000-B-cap512",
+   "block": "R3",
+   "size": 5000000,
+   "feature_set": "B",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-5000000": {
+     "kind": "recipe",
+     "sha256": "7331a3b277d9a6496d4e640803f5912c967e846eeba4a9ddb4fffc31adc8945e",
+     "dest": "results/retrieval/recipes/w40full-r1/5000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/5000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 3072,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 512,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/5000000 --rows 5000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R3-5000000-B-cap512 --limit 64 --rrr-limit 16 --window 32 --warmup 0 --singles 8 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr --cap-label 512MiB",
+   "per_phase_cap_wrapper": "--wrap 'systemd-run --scope --quiet --collect -p MemoryMax=512M -p MemorySwapMax=0 --'",
+   "outputs": {
+    "records": "results/retrieval/runs/R3-5000000-B-cap512/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R3-5000000-B-cap512/work-counters.json",
+    "environment": "results/retrieval/runs/R3-5000000-B-cap512/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R3-5000000-B-cap512 --json results/retrieval/runs/R3-5000000-B-cap512/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R3-5000000-B-cap1024",
+   "block": "R3",
+   "size": 5000000,
+   "feature_set": "B",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-5000000": {
+     "kind": "recipe",
+     "sha256": "7331a3b277d9a6496d4e640803f5912c967e846eeba4a9ddb4fffc31adc8945e",
+     "dest": "results/retrieval/recipes/w40full-r1/5000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/5000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 3072,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 1024,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/5000000 --rows 5000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R3-5000000-B-cap1024 --limit 64 --rrr-limit 16 --window 32 --warmup 0 --singles 8 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr --cap-label 1024MiB",
+   "per_phase_cap_wrapper": "--wrap 'systemd-run --scope --quiet --collect -p MemoryMax=1024M -p MemorySwapMax=0 --'",
+   "outputs": {
+    "records": "results/retrieval/runs/R3-5000000-B-cap1024/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R3-5000000-B-cap1024/work-counters.json",
+    "environment": "results/retrieval/runs/R3-5000000-B-cap1024/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R3-5000000-B-cap1024 --json results/retrieval/runs/R3-5000000-B-cap1024/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R4-2000000-A-w1",
+   "block": "R4",
+   "size": 2000000,
+   "feature_set": "A",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-2000000": {
+     "kind": "recipe",
+     "sha256": "082f38bdb03f6cbbe401db494deb1e75fe4ba715730ee73ca51fcd4221a6fbf8",
+     "dest": "results/retrieval/recipes/w40full-r1/2000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/2000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/2000000 --rows 2000000 --work results/retrieval/work --fs A --out results/retrieval/runs/R4-2000000-A-w1 --limit 512 --rrr-limit 64 --window 1 --warmup 16 --singles 0 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R4-2000000-A-w1/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R4-2000000-A-w1/work-counters.json",
+    "environment": "results/retrieval/runs/R4-2000000-A-w1/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R4-2000000-A-w1 --json results/retrieval/runs/R4-2000000-A-w1/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R4-2000000-A-w8",
+   "block": "R4",
+   "size": 2000000,
+   "feature_set": "A",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-2000000": {
+     "kind": "recipe",
+     "sha256": "082f38bdb03f6cbbe401db494deb1e75fe4ba715730ee73ca51fcd4221a6fbf8",
+     "dest": "results/retrieval/recipes/w40full-r1/2000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/2000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/2000000 --rows 2000000 --work results/retrieval/work --fs A --out results/retrieval/runs/R4-2000000-A-w8 --limit 512 --rrr-limit 64 --window 8 --warmup 16 --singles 0 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R4-2000000-A-w8/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R4-2000000-A-w8/work-counters.json",
+    "environment": "results/retrieval/runs/R4-2000000-A-w8/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R4-2000000-A-w8 --json results/retrieval/runs/R4-2000000-A-w8/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R4-2000000-A-w32",
+   "block": "R4",
+   "size": 2000000,
+   "feature_set": "A",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-2000000": {
+     "kind": "recipe",
+     "sha256": "082f38bdb03f6cbbe401db494deb1e75fe4ba715730ee73ca51fcd4221a6fbf8",
+     "dest": "results/retrieval/recipes/w40full-r1/2000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/2000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/2000000 --rows 2000000 --work results/retrieval/work --fs A --out results/retrieval/runs/R4-2000000-A-w32 --limit 512 --rrr-limit 64 --window 32 --warmup 16 --singles 0 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R4-2000000-A-w32/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R4-2000000-A-w32/work-counters.json",
+    "environment": "results/retrieval/runs/R4-2000000-A-w32/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R4-2000000-A-w32 --json results/retrieval/runs/R4-2000000-A-w32/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R4-2000000-A-w200",
+   "block": "R4",
+   "size": 2000000,
+   "feature_set": "A",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-2000000": {
+     "kind": "recipe",
+     "sha256": "082f38bdb03f6cbbe401db494deb1e75fe4ba715730ee73ca51fcd4221a6fbf8",
+     "dest": "results/retrieval/recipes/w40full-r1/2000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/2000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/2000000 --rows 2000000 --work results/retrieval/work --fs A --out results/retrieval/runs/R4-2000000-A-w200 --limit 512 --rrr-limit 64 --window 200 --warmup 16 --singles 0 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R4-2000000-A-w200/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R4-2000000-A-w200/work-counters.json",
+    "environment": "results/retrieval/runs/R4-2000000-A-w200/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R4-2000000-A-w200 --json results/retrieval/runs/R4-2000000-A-w200/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R4-2000000-B-w1",
+   "block": "R4",
+   "size": 2000000,
+   "feature_set": "B",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-2000000": {
+     "kind": "recipe",
+     "sha256": "082f38bdb03f6cbbe401db494deb1e75fe4ba715730ee73ca51fcd4221a6fbf8",
+     "dest": "results/retrieval/recipes/w40full-r1/2000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/2000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/2000000 --rows 2000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R4-2000000-B-w1 --limit 512 --rrr-limit 64 --window 1 --warmup 16 --singles 0 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R4-2000000-B-w1/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R4-2000000-B-w1/work-counters.json",
+    "environment": "results/retrieval/runs/R4-2000000-B-w1/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R4-2000000-B-w1 --json results/retrieval/runs/R4-2000000-B-w1/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R4-2000000-B-w8",
+   "block": "R4",
+   "size": 2000000,
+   "feature_set": "B",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-2000000": {
+     "kind": "recipe",
+     "sha256": "082f38bdb03f6cbbe401db494deb1e75fe4ba715730ee73ca51fcd4221a6fbf8",
+     "dest": "results/retrieval/recipes/w40full-r1/2000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/2000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/2000000 --rows 2000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R4-2000000-B-w8 --limit 512 --rrr-limit 64 --window 8 --warmup 16 --singles 0 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R4-2000000-B-w8/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R4-2000000-B-w8/work-counters.json",
+    "environment": "results/retrieval/runs/R4-2000000-B-w8/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R4-2000000-B-w8 --json results/retrieval/runs/R4-2000000-B-w8/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R4-2000000-B-w32",
+   "block": "R4",
+   "size": 2000000,
+   "feature_set": "B",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-2000000": {
+     "kind": "recipe",
+     "sha256": "082f38bdb03f6cbbe401db494deb1e75fe4ba715730ee73ca51fcd4221a6fbf8",
+     "dest": "results/retrieval/recipes/w40full-r1/2000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/2000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/2000000 --rows 2000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R4-2000000-B-w32 --limit 512 --rrr-limit 64 --window 32 --warmup 16 --singles 0 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R4-2000000-B-w32/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R4-2000000-B-w32/work-counters.json",
+    "environment": "results/retrieval/runs/R4-2000000-B-w32/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R4-2000000-B-w32 --json results/retrieval/runs/R4-2000000-B-w32/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R4-2000000-B-w200",
+   "block": "R4",
+   "size": 2000000,
+   "feature_set": "B",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-2000000": {
+     "kind": "recipe",
+     "sha256": "082f38bdb03f6cbbe401db494deb1e75fe4ba715730ee73ca51fcd4221a6fbf8",
+     "dest": "results/retrieval/recipes/w40full-r1/2000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/2000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/2000000 --rows 2000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R4-2000000-B-w200 --limit 512 --rrr-limit 64 --window 200 --warmup 16 --singles 0 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R4-2000000-B-w200/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R4-2000000-B-w200/work-counters.json",
+    "environment": "results/retrieval/runs/R4-2000000-B-w200/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R4-2000000-B-w200 --json results/retrieval/runs/R4-2000000-B-w200/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R7-2000000-B-perf",
+   "block": "R7",
+   "size": 2000000,
+   "feature_set": "B",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready if perf counters are available (probe first)",
+   "inputs": {
+    "recipe-2000000": {
+     "kind": "recipe",
+     "sha256": "082f38bdb03f6cbbe401db494deb1e75fe4ba715730ee73ca51fcd4221a6fbf8",
+     "dest": "results/retrieval/recipes/w40full-r1/2000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/2000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/2000000 --rows 2000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R7-2000000-B-perf --limit 256 --rrr-limit 32 --window 200 --warmup 16 --singles 64 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr --wrap 'perf stat -x , --append -o {arm_dir}/perf-stat.csv -e cycles,instructions,LLC-loads,LLC-load-misses,dTLB-load-misses,branches,branch-misses,context-switches,page-faults --'",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R7-2000000-B-perf/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R7-2000000-B-perf/work-counters.json",
+    "environment": "results/retrieval/runs/R7-2000000-B-perf/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R7-2000000-B-perf --json results/retrieval/runs/R7-2000000-B-perf/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  },
+  {
+   "id": "R7-2000000-B-reduced",
+   "block": "R7",
+   "size": 2000000,
+   "feature_set": "B",
+   "arms": [
+    "ck",
+    "ck-stream",
+    "packed",
+    "plain",
+    "rrr"
+   ],
+   "readiness": "ready",
+   "inputs": {
+    "recipe-2000000": {
+     "kind": "recipe",
+     "sha256": "082f38bdb03f6cbbe401db494deb1e75fe4ba715730ee73ca51fcd4221a6fbf8",
+     "dest": "results/retrieval/recipes/w40full-r1/2000000",
+     "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/familiarity/fold0/w40full-r1/2000000/recipe.json"
+    },
+    "mantis_bench": {
+     "kind": "object",
+     "uri": "SET AT BUILD: s3 copy of build-and-verify.sh output",
+     "sha256": "SET AT BUILD",
+     "dest": "results/retrieval/bin/mantis_bench",
+     "mode": "0755",
+     "elf_machine": "X86-64"
+    }
+   },
+   "limits": {
+    "memory_mib": 7168,
+    "cpus": 1,
+    "per_phase_memory_cap_mib": 6144,
+    "runtime_seconds": 7200
+   },
+   "command": "python experiments/cesnet-tls22/shared/scalability.py cell --bench results/retrieval/bin/mantis_bench --recipe-dir results/retrieval/recipes/w40full-r1/2000000 --rows 2000000 --work results/retrieval/work --fs B --out results/retrieval/runs/R7-2000000-B-reduced --limit 256 --rrr-limit 32 --window 200 --warmup 16 --singles 0 --ks 1,10 --arms ck,ck-stream,packed,plain,rrr",
+   "per_phase_cap_wrapper": null,
+   "outputs": {
+    "records": "results/retrieval/runs/R7-2000000-B-reduced/<arm>/record.json",
+    "work_counters": "results/retrieval/runs/R7-2000000-B-reduced/work-counters.json",
+    "environment": "results/retrieval/runs/R7-2000000-B-reduced/environment.json"
+   },
+   "verify": "python experiments/cesnet-tls22/shared/scalability.py summarize results/retrieval/runs/R7-2000000-B-reduced --json results/retrieval/runs/R7-2000000-B-reduced/summary.json  # every arm exact or a recorded outcome",
+   "exit_codes": {
+    "0": "all answered arms exact",
+    "3": "exactness failure (result invalid)",
+    "other": "harness error"
+   }
+  }
+ ]
+}
