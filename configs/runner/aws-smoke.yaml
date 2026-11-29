@@ -15,7 +15,7 @@ run:
   purchase_option: on-demand
   s3_bucket: cse542-g15
   s3_prefix: results/pipeline_runner    # + /<run id>; reserved with a conditional write, never reused
-  max_runtime_minutes: 60               # fixed deployment deadline (launch + 60 min); submissions cannot extend it
+  max_runtime_minutes: 75               # fixed deployment deadline (launch + 75 min); submissions cannot extend it
   termination_grace_minutes: 5          # cloud expiry fires at deadline + 5 min; guest poweroff at deadline + 1 min
   max_restarts: 5                       # crash restarts of the coordinator / worker process per instance
   max_cost_usd: 1.00                    # authorization ceiling; preflight refuses a larger estimate
@@ -32,7 +32,7 @@ deployment:                             # scheduler/deployment.py settings for t
   worker_stale_seconds: 300
   coordinator_lost_seconds: 1200
   attempt_allowance_seconds: 900
-  finalize_reserve_seconds: 300
+  finalize_reserve_seconds: 900   # > worker_stale_seconds (300): a lost last attempt is detected before the deadline
   stop_wait_seconds: 300
   idle_shutdown_seconds: 0              # terminate as soon as the queue drains
   log_upload_seconds: 60

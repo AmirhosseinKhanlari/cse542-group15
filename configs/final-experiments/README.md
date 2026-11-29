@@ -39,13 +39,13 @@ processes inside one job; no experiment here is distributed across instances.
 
 | Deployment | Expected wall | Expected cost | Maximum (timebox) | Ceiling in config |
 | --- | --- | --- | --- | --- |
-| Smoke | ~15 min | ~$0.05 | 65 min, $0.29 | $1 |
+| Smoke | ~15 min | ~$0.05 | 80 min, $0.33 | $1 |
 | P0 pipeline | ~60 min | ~$1.2 | 185 min, $3.98 | $5 |
 | P0 retrieval | ~100 min | ~$0.25 | 305 min, $0.94 | $2 |
 | P1 PSI replica | ~60 min | ~$0.8 | 155 min, $2.19 | $3 |
 | P1 M6 (FAISS, Spark local) | ~120 min (no M6 timings yet) | ~$0.8 | 245 min, $1.86 | $2 |
-| **Total P0 + smoke** | | **~$1.5** | **$5.21** | |
-| **Total P0 + P1 + smoke** | | **~$3.1** | **$9.26** | |
+| **Total P0 + smoke** | | **~$1.5** | **$5.25** | |
+| **Total P0 + P1 + smoke** | | **~$3.1** | **$9.30** | |
 
 Expected walls use measured local cell times (B1m 400K median 27 s, B4 100K 86 s, ...) plus ~8 min boot
 (packages, environment); EC2 speed is confirmed only by the smoke.
@@ -195,6 +195,30 @@ Evidence: `experiments/pipeline-runner/evidence/local_20261129/`.
 | AWS dry runs (read-only) | P0 pipeline (4 instances, max $3.98) and P1 M6 (2 instances, max $1.86): `RunInstances --dry-run` OK |
 | Not established | EC2 bootstrap and guest scripts, instance-profile credentials, systemd on EC2, expiry delivery, self-termination, EC2 timings; AMD64 `mantis_bench` from this commit (build deferred, see 5b) |
 
+## Known scheduler risks (independent pre-launch review, 2026-11-29; no blocker found)
+
+Fixed in configuration: `finalize_reserve_seconds` 900 (was 300 = `worker_stale_seconds`, so a worker lost on the
+last admissible job was detected only at the deadline, ~60 s before the guest poweroff); P1 M6
+`attempt_allowance_seconds` 1800 (its first job builds the pyspark/faiss environment and installs the JRE); smoke
+timebox 75 min (jobs must now start by deadline − reserve − runtime − allowance). Open, watch in the smoke:
+
+- **Coordinator crash-loop on unexpected exceptions** (only test faults are caught; supervise restarts 5× then the
+  coordinator powers off without `output/terminal.json`; workers exit after 20 min of silence). Results already
+  verified stay on S3 and are importable with `--resume-from`; `collect` needs the terminal record. Do not pass
+  `--resume-from` URIs the instance profile cannot read.
+- **Slow non-execution phases** (environment build, staging, upload) count against `attempt_allowance_seconds` +
+  `worker_stale_seconds` (1,200 s; 2,100 s for M6); beyond that a healthy attempt is declared `lost` and its retry
+  may queue behind it. Check `environment_s` / `staging_s` in the smoke report.
+- **Cloud expiry delivery is not observable** (no Lambda log permissions, no dead-letter queue); in a normal run the
+  guest timer terminates first, so the smoke cannot prove the backstop.
+- A crashed worker's still-running transient unit is not stopped on worker restart; a coordinator-side
+  `pipeline.bench verify` failure is classified `corrupt` (retried once); coordinator environment/verify/aggregate
+  steps have no timeout.
+- `t3.small` coordinators use unlimited CPU credits (surplus not in the estimate); P1 M6 has $0.14 headroom.
+- Partial launch: if a worker's `RunInstances` fails, later workers are not launched and the run continues
+  short-handed; run `cleanup --expiry-teardown` for that run id after any failed `expiry-setup` or `launch`.
+- The instance profile can write anywhere in the bucket; create-only is enforced by the scheduler code, not IAM.
+
 ## Decisions for the owner
 
 1. Approve the smoke budget ($1 ceiling, ~$0.05 expected) and the run-scoped expiry setup: per run, two new IAM
@@ -202,6 +226,10 @@ Evidence: `experiments/pipeline-runner/evidence/local_20261129/`.
    this run's function version) and one Lambda; deleted by `cleanup --expiry-teardown`.
 2. Instances reuse the existing security group `sg-043ed1ba115c6fa1b` (`cse542-spark`, unchanged; it also allows
    SSH from anywhere, but no key pair is attached) and instance profile `cse542-ec2` (S3 on the bucket only).
+   **No inbound rule is needed** for any submission here (all traffic is outbound; no `nodes > 1` job). Recommended
+   but needs your approval (it creates a resource): a new group with no inbound rules (a self-referencing rule only
+   for future gang jobs) and `security_group` pointed at it; the open SSH rule is still reachable via EC2 Instance
+   Connect for principals allowed to push keys.
 3. Approve the P0 budgets ($5 pipeline, $2 retrieval ceilings) after the smoke.
 4. Freeze the pre-registration ([`preregistration.md`](preregistration.md)) before E03 final; the S1 calibration
    currently fails the proposed admission rule.

@@ -41,8 +41,8 @@ deployment:
   heartbeat_seconds: 30
   worker_stale_seconds: 300
   coordinator_lost_seconds: 1200
-  attempt_allowance_seconds: 900
-  finalize_reserve_seconds: 300
+  attempt_allowance_seconds: 1800   # first job builds the pyspark/faiss env + apt JRE
+  finalize_reserve_seconds: 900   # > worker_stale_seconds (300): a lost last attempt is detected before the deadline
   stop_wait_seconds: 300
   idle_shutdown_seconds: 0
   log_upload_seconds: 60

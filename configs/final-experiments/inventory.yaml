@@ -205,6 +205,7 @@ experiments:
     comparison: 'hardware counters (if the probe finds them) and an instrumentation-overhead control'
     jobs: 2
     readiness: 'needs-build (hardware counters may be unavailable on m7i-flex)'
+    caveat: 'through the scheduler, R7-perf wraps every arm in `perf stat` with no availability probe: without linux-tools for the running kernel and exposed counters the job fails. The standalone launcher (scal_guest.py) probes and skips. Run R7 there, or submit R7-reduced only'
   - id: P2-PERF
     priority: P2
     comparison: 'perf hardware counters for pipeline jobs'
