@@ -79,7 +79,7 @@ the same command with `B ... "$OUT_B"` exercise both measurement roles without I
 
 Scripts are separated by execution environment:
 
-- `scripts/local/mantis-aws-orchestrate.sh` provides the local provisioning and exact-ID cleanup entry point.
+- `scripts/local/mantis-aws-orchestrate.sh` provides AWS preflight, dry-run and exact-ID cleanup. Its `--launch` intentionally fails closed until an external watchdog and the complete concurrent build/transfer/benchmark/S3 collection workflow are wired and validated.
 - `scripts/ec2/common/run-mantis-ab.sh --single C|Ck|Mt ...` selects one currently implemented backend; `--ab-role A|B ...` selects the two-host C/Ck versus Mt arm lists from configuration. `Mr` is explicitly reserved and rejected (RRR is not implemented).
 - `configs/mantis-aws-ab.yaml` holds supported selectors and reserved future worker counts; the current `epoch.py` benchmark harness only admits one worker. Multi-worker execution needs a separate harness extension before it is runnable.
 - `scripts/ec2/common/prepare-host.sh` is identical on both hosts: Ubuntu/Docker architecture and expiry checks.
@@ -96,7 +96,7 @@ Before benchmark startup all of these must pass:
 5. The private S3 checksum readback matches the image archive SHA-256.
 6. Both guest timers are active and `DisableApiTermination=false`; exact instance IDs are tagged and no extra host was launched.
 
-Any failure exits before a worker or coordinator starts. Build once on B, transfer the saved image only by private S3, load it on A, and verify both host and image metadata. Ck-vs-Mt is the primary comparison; C-vs-Mt is reported separately.
+Any failure exits before a worker or coordinator starts. Build once on B, transfer the saved image only by private S3, load it on A, and verify both host and image metadata. Ck-vs-Mt is the primary comparison; C-vs-Mt is reported separately. **Current status:** the per-host selector and build gates exist, but no end-to-end command yet starts the two role scripts concurrently, transfers the image through S3, collects/uploads the complete run, or starts an independent external termination watchdog. The local `--launch` therefore refuses to create resources. Do not manually launch until those gates are implemented and tested.
 
 Backend selection examples after transfer/setup:
 

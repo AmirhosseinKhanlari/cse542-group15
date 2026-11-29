@@ -6,19 +6,19 @@ if [[ $(uname -s) != Linux || $(uname -m) != x86_64 ]]; then
   exit 70
 fi
 sudo apt-get update -qq
-DEBIAN_FRONTEND=noninteractive sudo apt-get install -y docker.io docker-buildx jq git python3-pip python3-numpy python3-psutil python3-yaml awscli time file binutils
+DEBIAN_FRONTEND=noninteractive sudo apt-get install -y docker.io jq git python3-pip python3-numpy python3-psutil python3-yaml awscli time file binutils
 sudo systemctl enable --now docker
 sudo usermod -aG docker ubuntu
 
-docker info --format '{{.Architecture}}'
-test "$(docker info --format '{{.Architecture}}')" = x86_64
+sudo docker info --format '{{.Architecture}}'
+test "$(sudo docker info --format '{{.Architecture}}')" = x86_64
 
 grep -q '^PRETTY_NAME="Ubuntu 24\.04\.[0-9]* LTS"$' /etc/os-release
 cat >/tmp/mantis-expiry.timer <<'EOF'
 [Unit]
 Description=Mantis AWS A/B two-hour ceiling
 [Timer]
-OnBootSec=7200
+OnBootSec=6600
 Persistent=true
 Unit=mantis-expiry.service
 [Install]

@@ -18,7 +18,7 @@ pub=open(os.path.expanduser('~/.ssh/id_ed25519.pub')).read().strip()
 timer='''[Unit]
 Description=Mantis two-hour ceiling
 [Timer]
-OnBootSec=7200
+OnBootSec=6600
 Persistent=true
 Unit=mantis-expiry.service
 [Install]
@@ -30,7 +30,7 @@ Description=Mantis terminate by guest poweroff
 Type=oneshot
 ExecStart=/usr/bin/systemctl poweroff
 '''
-cloud={"ssh_authorized_keys":[pub],"package_update":True,"packages":["docker.io","docker-buildx","jq","python3-pip","python3-numpy","python3-psutil","git","time","awscli"],"write_files":[{"path":"/etc/systemd/system/mantis-expiry.timer","permissions":"0644","content":timer},{"path":"/etc/systemd/system/mantis-expiry.service","permissions":"0644","content":service}],"runcmd":[["systemctl","daemon-reload"],["systemctl","enable","--now","docker"],["usermod","-aG","docker","ubuntu"],["systemctl","enable","--now","mantis-expiry.timer"]]}
+cloud={"ssh_authorized_keys":[pub],"package_update":True,"packages":["docker.io","jq","python3-pip","python3-numpy","python3-psutil","python3-yaml","git","time","awscli"],"write_files":[{"path":"/etc/systemd/system/mantis-expiry.timer","permissions":"0644","content":timer},{"path":"/etc/systemd/system/mantis-expiry.service","permissions":"0644","content":service}],"runcmd":[["systemctl","daemon-reload"],["systemctl","enable","--now","docker"],["usermod","-aG","docker","ubuntu"],["systemctl","enable","--now","mantis-expiry.timer"]]}
 print("#cloud-config")
 print(json.dumps(cloud))
 PY
