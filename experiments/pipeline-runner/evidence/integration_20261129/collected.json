@@ -1,0 +1,40 @@
+{
+ "collected_at": "2026-11-29T22:02:47.362557Z",
+ "full": true,
+ "ok": true,
+ "plans": [
+  {
+   "counts": {
+    "oom": 1,
+    "refused": 2,
+    "verified": 7
+   },
+   "name": "runner-smoke-10k",
+   "plan_sha256": "64d8017414f233ba6dbf022cd6e7db237381a963e762fb29dcc9746823083464",
+   "seq": 1,
+   "status": "completed",
+   "verified_attempts_checked": 7
+  }
+ ],
+ "problems": [],
+ "store": "/Users/kalvinliang/data/pipeline-runner/local-runs/smoke-integration-d2a48ef/store",
+ "terminal": {
+  "coordinator_incarnation": 2,
+  "deadline": "2026-11-29T23:00:44.521539Z",
+  "finished_at": "2026-11-29T22:02:46.143463Z",
+  "open_attempts_at_finish": [],
+  "plans": [
+   {
+    "name": "runner-smoke-10k",
+    "plan_sha256": "64d8017414f233ba6dbf022cd6e7db237381a963e762fb29dcc9746823083464",
+    "seq": 1,
+    "status": "completed",
+    "terminal_key": "output/plans/64d8017414f233ba6dbf022cd6e7db237381a963e762fb29dcc9746823083464/terminal.json"
+   }
+  ],
+  "reason": "queue drained",
+  "run_id": "smoke-integration-d2a48ef",
+  "schema": "cse542.runner/1",
+  "status": "completed"
+ }
+}

@@ -171,8 +171,10 @@ Evidence: `experiments/pipeline-runner/evidence/local_20261129/`.
 
 | Check | Result |
 | --- | --- |
-| Scheduler unit + deployment tests (`tests/test_scheduler*.py`) | 22 tests pass on the scheduler branch; 66 tests pass on the integration candidate together with `test_bench_runner`, `test_psi_aggregation`, `test_retraining`, `test_mantis_orchestration`; `drift_detection/test_drift_psi.py` 20/20 |
-| Pipeline-backed local smoke (real `pipeline.bench`, S0 10K staged from its S3 recipe) | 10/10 expectations met; coordinator crash injected and resumed; `collect --full` verified |
+| Scheduler unit + deployment tests (`tests/test_scheduler*.py`) | 22 pass; on the integration candidate 67 pass together with `test_bench_runner`, `test_psi_aggregation`, `test_retraining`, `test_mantis_orchestration`; `drift_detection/test_drift_psi.py` 20/20 |
+| Pipeline-backed local smoke (real `pipeline.bench`, S0 10K staged from its S3 recipe) | on the scheduler branch and on the candidate (`d2a48ef`, plan `64d80174…`): 10/10 expectations met; coordinator crash injected and resumed; `collect --full` verified (`experiments/pipeline-runner/evidence/integration_20261129/`) |
+| Plans built from the candidate (deterministic) | smoke `64d80174…` (10 jobs), P0 pipeline `d0b6f979…` (117), P0 final `20cd1d50…` (12, all refused while the pre-registration is draft), P1 replica `08ac6b11…` (78); environment `03c3e3aafa4e9a2a`. Hashes change with any commit |
+| AWS dry run of the P0 pipeline deployment | coordinator + 3 × c7i.2xlarge `RunInstances --dry-run` OK; estimate $3.98 max |
 | Linux systemd/cgroup v2 (Ubuntu 24.04 VM, systemd 255 = EC2 AMI) | 9/9: exact 200 MiB peak, busy/idle CPU, CPUQuota throttling, child OOM, timeout, io.stat, nested-scope memory and OOM in the job slice, escaped daemon killed; toy deployment with the systemd worker |
 | Real S3 protocol (toy jobs, Mac processes) | conditional writes, checksummed uploads, listing, verification; found and fixed a listing bug |
 | AWS read-only preflight + `RunInstances --dry-run` (smoke config) | both instances OK (AMI x86_64, subnet AZ, offerings, SG, instance profile) |

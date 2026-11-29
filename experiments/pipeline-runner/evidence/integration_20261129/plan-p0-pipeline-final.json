@@ -1,0 +1,2211 @@
+{
+ "description": null,
+ "environment": {
+  "key": "03c3e3aafa4e9a2a",
+  "packages": [
+   "boto3==1.44.13",
+   "botocore==1.44.13",
+   "joblib==1.6.0",
+   "numpy==1.26.4",
+   "pandas==2.3.3",
+   "psutil==7.2.2",
+   "pyarrow==23.0.1",
+   "PyYAML==6.0.2",
+   "scikit-learn==1.7.2",
+   "scipy==1.15.2",
+   "tables==3.11.1",
+   "threadpoolctl==3.8.0"
+  ],
+  "python": "3.12",
+  "requirements": "configs/runner/requirements-guest.txt",
+  "system_packages": []
+ },
+ "inputs": {
+  "s0-100k": {
+   "dest": "results/runner-inputs/workloads/165ae9a97ebaeebc82f7f8d8acef6edc9d7fa6aa8b537717322673b492056438",
+   "kind": "recipe",
+   "sha256": "d649c1e63c72039ba873f20fd4034a36942ecb45608feda189135d37a60a812a",
+   "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/pipeline/165ae9a97ebaeebc82f7f8d8acef6edc9d7fa6aa8b537717322673b492056438/recipe.json"
+  },
+  "s0-400k-b500": {
+   "dest": "results/runner-inputs/workloads/5fefe5a71600198b854d94e166132a7c50f42b3e76ed99308ed65ffa836509cd",
+   "kind": "recipe",
+   "sha256": "4511d1ba235ec65049ce1f66e6f81a88b888c73f89f4b2735bcbd555bfbfebc8",
+   "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/pipeline/5fefe5a71600198b854d94e166132a7c50f42b3e76ed99308ed65ffa836509cd/recipe.json"
+  },
+  "s0-400k-b5000": {
+   "dest": "results/runner-inputs/workloads/023aa7152a669aa0c07c8cd0802cea0aa755c59937fb7978eb2241dc09d40eb6",
+   "kind": "recipe",
+   "sha256": "0218f03d7d411771733f1952f29ea9480c6c867baba8d70e3f528dbb5d069d83",
+   "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/pipeline/023aa7152a669aa0c07c8cd0802cea0aa755c59937fb7978eb2241dc09d40eb6/recipe.json"
+  },
+  "s1-100k": {
+   "dest": "results/runner-inputs/workloads/ca30e7914b4e8c6a59192f9e0a79353195ee19bb521e076a7e8f51358e22113c",
+   "kind": "recipe",
+   "sha256": "c7d2b0a5f36d5c0ce76be19d1cc6c93e9a120d7198c9ed5c26179a6d83b926c8",
+   "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/pipeline/ca30e7914b4e8c6a59192f9e0a79353195ee19bb521e076a7e8f51358e22113c/recipe.json"
+  }
+ },
+ "jobs": [
+  {
+   "arm": "B2",
+   "cell_id": "B2-4e3576fb609b",
+   "command": [
+    "{python}",
+    "-m",
+    "pipeline.bench",
+    "matrix",
+    "configs/final-experiments/matrices/e03-trigger-final.yaml",
+    "--only",
+    "B2-4e3576fb609b",
+    "--results",
+    "{results}"
+   ],
+   "config": {
+    "arm": "B2",
+    "artifacts": {},
+    "components": {
+     "drift": {
+      "enabled": true,
+      "knn": false,
+      "mode": "passive"
+     },
+     "inference": true,
+     "labels": true,
+     "retraining": {
+      "enabled": true,
+      "trigger": "schedule",
+      "withhold_validation": false
+     },
+     "retrieval": {
+      "backend": "none",
+      "enabled": false,
+      "prebuilt": true,
+      "role": "none"
+     },
+     "validation": {
+      "enabled": false
+     }
+    },
+    "drift": {
+     "alpha": 0.05,
+     "calibration": {
+      "seed": 0,
+      "windows": 200
+     },
+     "confidence": 0.8,
+     "q_feat": 0.99
+    },
+    "execution": {
+     "budget_phases": [
+      "online"
+     ],
+     "container": {
+      "image": "python:3.12-slim-bookworm"
+     },
+     "cpus": null,
+     "executor": "local",
+     "memory_budget_mib": null
+    },
+    "family": "retraining_trigger",
+    "labels": {
+     "backend": "memory",
+     "chunk_rows": 8192,
+     "delay_days": 0.25,
+     "validation_fraction": 0.3
+    },
+    "model": {
+     "artifact_sha256": null,
+     "feature_set": "B",
+     "max_model_bytes": 67108864,
+     "n_estimators": 20,
+     "n_jobs": 1,
+     "params": {
+      "max_leaf_nodes": 2048
+     },
+     "seed": 42,
+     "task": "CATEGORY",
+     "train_rows": null
+    },
+    "purpose": "final",
+    "retraining": {
+     "admission": {
+      "holdout_null_max_factor": 1.5,
+      "on_recalibration_failure": "suspend"
+     },
+     "cache_base": false,
+     "cooldown_after": "attempt",
+     "cooldown_batches": 20,
+     "cooldown_days": 0.5,
+     "keep_published": false,
+     "kind": "full_refit",
+     "oracle": {
+      "lag_batches": 0
+     },
+     "random_matched": {
+      "count": null,
+      "match_arm": "B3",
+      "min_gap": null,
+      "seed": 0
+     },
+     "recalibration_holdout_check": true,
+     "schedule": {
+      "interval_batches": null
+     },
+     "selection": {
+      "kind": "base_plus_released",
+      "max_released_rows": null
+     }
+    },
+    "run": {
+     "ingestion": {
+      "strategy": "materialized_stream"
+     },
+     "max_batches": null,
+     "repeat": 0,
+     "warmup_batches": 5
+    },
+    "schema_version": 1,
+    "workload": {
+     "path": "results/runner-inputs/workloads/165ae9a97ebaeebc82f7f8d8acef6edc9d7fa6aa8b537717322673b492056438",
+     "source": null,
+     "spec": null
+    }
+   },
+   "config_sha256": "4e3576fb609b34413973bbe8b6d9a87ffb3d0f711c504573243b4d2a343ca6bb",
+   "expect": null,
+   "expected_disposition": "refused",
+   "family": "retraining_trigger",
+   "group": "e03-trigger-final",
+   "inputs": [
+    "s0-100k",
+    "s1-100k"
+   ],
+   "instrumentation": "L1",
+   "job_id": "B2-4e3576fb609b.60bca3d0c5",
+   "kind": "bench",
+   "label": null,
+   "limits": {
+    "cpus": 1,
+    "memory_mib": 4096,
+    "runtime_seconds": 1800
+   },
+   "member_command": null,
+   "needs": [],
+   "nodes": 1,
+   "refusal_reasons": [
+    "purpose final: the pre-registration is not frozen (configs/bench/preregistration.yaml); final comparative runs wait for reviewed settings"
+   ],
+   "result_dir": null,
+   "retry": {
+    "max_attempts": 2,
+    "retry_on": [
+     "corrupt",
+     "infrastructure",
+     "lost"
+    ]
+   },
+   "source": {
+    "kind": "matrix",
+    "path": "configs/final-experiments/matrices/e03-trigger-final.yaml",
+    "sha256": "b34ea3a30c2f2ae3e4edc63244e8a25b343879e103a4881b46d7adf859177643"
+   },
+   "verify_command": [
+    "{python}",
+    "-m",
+    "pipeline.bench",
+    "verify",
+    "{cell_dir}"
+   ],
+   "wave": 0,
+   "workers": [
+    "w3"
+   ]
+  },
+  {
+   "arm": "B2",
+   "cell_id": "B2-45db9891ab46",
+   "command": [
+    "{python}",
+    "-m",
+    "pipeline.bench",
+    "matrix",
+    "configs/final-experiments/matrices/e03-trigger-final.yaml",
+    "--only",
+    "B2-45db9891ab46",
+    "--results",
+    "{results}"
+   ],
+   "config": {
+    "arm": "B2",
+    "artifacts": {},
+    "components": {
+     "drift": {
+      "enabled": true,
+      "knn": false,
+      "mode": "passive"
+     },
+     "inference": true,
+     "labels": true,
+     "retraining": {
+      "enabled": true,
+      "trigger": "schedule",
+      "withhold_validation": false
+     },
+     "retrieval": {
+      "backend": "none",
+      "enabled": false,
+      "prebuilt": true,
+      "role": "none"
+     },
+     "validation": {
+      "enabled": false
+     }
+    },
+    "drift": {
+     "alpha": 0.05,
+     "calibration": {
+      "seed": 0,
+      "windows": 200
+     },
+     "confidence": 0.8,
+     "q_feat": 0.99
+    },
+    "execution": {
+     "budget_phases": [
+      "online"
+     ],
+     "container": {
+      "image": "python:3.12-slim-bookworm"
+     },
+     "cpus": null,
+     "executor": "local",
+     "memory_budget_mib": null
+    },
+    "family": "retraining_trigger",
+    "labels": {
+     "backend": "memory",
+     "chunk_rows": 8192,
+     "delay_days": 0.25,
+     "validation_fraction": 0.3
+    },
+    "model": {
+     "artifact_sha256": null,
+     "feature_set": "B",
+     "max_model_bytes": 67108864,
+     "n_estimators": 20,
+     "n_jobs": 1,
+     "params": {
+      "max_leaf_nodes": 2048
+     },
+     "seed": 42,
+     "task": "CATEGORY",
+     "train_rows": null
+    },
+    "purpose": "final",
+    "retraining": {
+     "admission": {
+      "holdout_null_max_factor": 1.5,
+      "on_recalibration_failure": "suspend"
+     },
+     "cache_base": false,
+     "cooldown_after": "attempt",
+     "cooldown_batches": 20,
+     "cooldown_days": 0.5,
+     "keep_published": false,
+     "kind": "full_refit",
+     "oracle": {
+      "lag_batches": 0
+     },
+     "random_matched": {
+      "count": null,
+      "match_arm": "B3",
+      "min_gap": null,
+      "seed": 0
+     },
+     "recalibration_holdout_check": true,
+     "schedule": {
+      "interval_batches": null
+     },
+     "selection": {
+      "kind": "base_plus_released",
+      "max_released_rows": null
+     }
+    },
+    "run": {
+     "ingestion": {
+      "strategy": "materialized_stream"
+     },
+     "max_batches": null,
+     "repeat": 0,
+     "warmup_batches": 5
+    },
+    "schema_version": 1,
+    "workload": {
+     "path": "results/runner-inputs/workloads/ca30e7914b4e8c6a59192f9e0a79353195ee19bb521e076a7e8f51358e22113c",
+     "source": null,
+     "spec": null
+    }
+   },
+   "config_sha256": "45db9891ab46f6b3fd87f9768731cbd5907c61db73b5071f7b08e8ac7909a733",
+   "expect": null,
+   "expected_disposition": "refused",
+   "family": "retraining_trigger",
+   "group": "e03-trigger-final",
+   "inputs": [
+    "s0-100k",
+    "s1-100k"
+   ],
+   "instrumentation": "L1",
+   "job_id": "B2-45db9891ab46.fbc02c720e",
+   "kind": "bench",
+   "label": null,
+   "limits": {
+    "cpus": 1,
+    "memory_mib": 4096,
+    "runtime_seconds": 1800
+   },
+   "member_command": null,
+   "needs": [],
+   "nodes": 1,
+   "refusal_reasons": [
+    "purpose final: the pre-registration is not frozen (configs/bench/preregistration.yaml); final comparative runs wait for reviewed settings"
+   ],
+   "result_dir": null,
+   "retry": {
+    "max_attempts": 2,
+    "retry_on": [
+     "corrupt",
+     "infrastructure",
+     "lost"
+    ]
+   },
+   "source": {
+    "kind": "matrix",
+    "path": "configs/final-experiments/matrices/e03-trigger-final.yaml",
+    "sha256": "b34ea3a30c2f2ae3e4edc63244e8a25b343879e103a4881b46d7adf859177643"
+   },
+   "verify_command": [
+    "{python}",
+    "-m",
+    "pipeline.bench",
+    "verify",
+    "{cell_dir}"
+   ],
+   "wave": 0,
+   "workers": [
+    "w3"
+   ]
+  },
+  {
+   "arm": "B3",
+   "cell_id": "B3-282aee856a0b",
+   "command": [
+    "{python}",
+    "-m",
+    "pipeline.bench",
+    "matrix",
+    "configs/final-experiments/matrices/e03-trigger-final.yaml",
+    "--only",
+    "B3-282aee856a0b",
+    "--results",
+    "{results}"
+   ],
+   "config": {
+    "arm": "B3",
+    "artifacts": {},
+    "components": {
+     "drift": {
+      "enabled": true,
+      "knn": false,
+      "mode": "active"
+     },
+     "inference": true,
+     "labels": true,
+     "retraining": {
+      "enabled": true,
+      "trigger": "drift",
+      "withhold_validation": false
+     },
+     "retrieval": {
+      "backend": "none",
+      "enabled": false,
+      "prebuilt": true,
+      "role": "none"
+     },
+     "validation": {
+      "enabled": false
+     }
+    },
+    "drift": {
+     "alpha": 0.05,
+     "calibration": {
+      "seed": 0,
+      "windows": 200
+     },
+     "confidence": 0.8,
+     "q_feat": 0.99
+    },
+    "execution": {
+     "budget_phases": [
+      "online"
+     ],
+     "container": {
+      "image": "python:3.12-slim-bookworm"
+     },
+     "cpus": null,
+     "executor": "local",
+     "memory_budget_mib": null
+    },
+    "family": "retraining_trigger",
+    "labels": {
+     "backend": "memory",
+     "chunk_rows": 8192,
+     "delay_days": 0.25,
+     "validation_fraction": 0.3
+    },
+    "model": {
+     "artifact_sha256": null,
+     "feature_set": "B",
+     "max_model_bytes": 67108864,
+     "n_estimators": 20,
+     "n_jobs": 1,
+     "params": {
+      "max_leaf_nodes": 2048
+     },
+     "seed": 42,
+     "task": "CATEGORY",
+     "train_rows": null
+    },
+    "purpose": "final",
+    "retraining": {
+     "admission": {
+      "holdout_null_max_factor": 1.5,
+      "on_recalibration_failure": "suspend"
+     },
+     "cache_base": false,
+     "cooldown_after": "attempt",
+     "cooldown_batches": 20,
+     "cooldown_days": 0.5,
+     "keep_published": false,
+     "kind": "full_refit",
+     "oracle": {
+      "lag_batches": 0
+     },
+     "random_matched": {
+      "count": null,
+      "match_arm": "B3",
+      "min_gap": null,
+      "seed": 0
+     },
+     "recalibration_holdout_check": true,
+     "schedule": {
+      "interval_batches": null
+     },
+     "selection": {
+      "kind": "base_plus_released",
+      "max_released_rows": null
+     }
+    },
+    "run": {
+     "ingestion": {
+      "strategy": "materialized_stream"
+     },
+     "max_batches": null,
+     "repeat": 0,
+     "warmup_batches": 5
+    },
+    "schema_version": 1,
+    "workload": {
+     "path": "results/runner-inputs/workloads/165ae9a97ebaeebc82f7f8d8acef6edc9d7fa6aa8b537717322673b492056438",
+     "source": null,
+     "spec": null
+    }
+   },
+   "config_sha256": "282aee856a0b5b68c2d25406cd879e8a9ce90de7f1b4449d371177e93f47d4b7",
+   "expect": null,
+   "expected_disposition": "refused",
+   "family": "retraining_trigger",
+   "group": "e03-trigger-final",
+   "inputs": [
+    "s0-100k",
+    "s1-100k"
+   ],
+   "instrumentation": "L1",
+   "job_id": "B3-282aee856a0b.ed53685c7e",
+   "kind": "bench",
+   "label": null,
+   "limits": {
+    "cpus": 1,
+    "memory_mib": 4096,
+    "runtime_seconds": 1800
+   },
+   "member_command": null,
+   "needs": [],
+   "nodes": 1,
+   "refusal_reasons": [
+    "purpose final: the pre-registration is not frozen (configs/bench/preregistration.yaml); final comparative runs wait for reviewed settings"
+   ],
+   "result_dir": null,
+   "retry": {
+    "max_attempts": 2,
+    "retry_on": [
+     "corrupt",
+     "infrastructure",
+     "lost"
+    ]
+   },
+   "source": {
+    "kind": "matrix",
+    "path": "configs/final-experiments/matrices/e03-trigger-final.yaml",
+    "sha256": "b34ea3a30c2f2ae3e4edc63244e8a25b343879e103a4881b46d7adf859177643"
+   },
+   "verify_command": [
+    "{python}",
+    "-m",
+    "pipeline.bench",
+    "verify",
+    "{cell_dir}"
+   ],
+   "wave": 0,
+   "workers": [
+    "w3"
+   ]
+  },
+  {
+   "arm": "B3",
+   "cell_id": "B3-e0b51eaf9984",
+   "command": [
+    "{python}",
+    "-m",
+    "pipeline.bench",
+    "matrix",
+    "configs/final-experiments/matrices/e03-trigger-final.yaml",
+    "--only",
+    "B3-e0b51eaf9984",
+    "--results",
+    "{results}"
+   ],
+   "config": {
+    "arm": "B3",
+    "artifacts": {},
+    "components": {
+     "drift": {
+      "enabled": true,
+      "knn": false,
+      "mode": "active"
+     },
+     "inference": true,
+     "labels": true,
+     "retraining": {
+      "enabled": true,
+      "trigger": "drift",
+      "withhold_validation": false
+     },
+     "retrieval": {
+      "backend": "none",
+      "enabled": false,
+      "prebuilt": true,
+      "role": "none"
+     },
+     "validation": {
+      "enabled": false
+     }
+    },
+    "drift": {
+     "alpha": 0.05,
+     "calibration": {
+      "seed": 0,
+      "windows": 200
+     },
+     "confidence": 0.8,
+     "q_feat": 0.99
+    },
+    "execution": {
+     "budget_phases": [
+      "online"
+     ],
+     "container": {
+      "image": "python:3.12-slim-bookworm"
+     },
+     "cpus": null,
+     "executor": "local",
+     "memory_budget_mib": null
+    },
+    "family": "retraining_trigger",
+    "labels": {
+     "backend": "memory",
+     "chunk_rows": 8192,
+     "delay_days": 0.25,
+     "validation_fraction": 0.3
+    },
+    "model": {
+     "artifact_sha256": null,
+     "feature_set": "B",
+     "max_model_bytes": 67108864,
+     "n_estimators": 20,
+     "n_jobs": 1,
+     "params": {
+      "max_leaf_nodes": 2048
+     },
+     "seed": 42,
+     "task": "CATEGORY",
+     "train_rows": null
+    },
+    "purpose": "final",
+    "retraining": {
+     "admission": {
+      "holdout_null_max_factor": 1.5,
+      "on_recalibration_failure": "suspend"
+     },
+     "cache_base": false,
+     "cooldown_after": "attempt",
+     "cooldown_batches": 20,
+     "cooldown_days": 0.5,
+     "keep_published": false,
+     "kind": "full_refit",
+     "oracle": {
+      "lag_batches": 0
+     },
+     "random_matched": {
+      "count": null,
+      "match_arm": "B3",
+      "min_gap": null,
+      "seed": 0
+     },
+     "recalibration_holdout_check": true,
+     "schedule": {
+      "interval_batches": null
+     },
+     "selection": {
+      "kind": "base_plus_released",
+      "max_released_rows": null
+     }
+    },
+    "run": {
+     "ingestion": {
+      "strategy": "materialized_stream"
+     },
+     "max_batches": null,
+     "repeat": 0,
+     "warmup_batches": 5
+    },
+    "schema_version": 1,
+    "workload": {
+     "path": "results/runner-inputs/workloads/ca30e7914b4e8c6a59192f9e0a79353195ee19bb521e076a7e8f51358e22113c",
+     "source": null,
+     "spec": null
+    }
+   },
+   "config_sha256": "e0b51eaf99843d9610bf2972b1bf419649edd138be25a55fb15b060a8758fdd5",
+   "expect": null,
+   "expected_disposition": "refused",
+   "family": "retraining_trigger",
+   "group": "e03-trigger-final",
+   "inputs": [
+    "s0-100k",
+    "s1-100k"
+   ],
+   "instrumentation": "L1",
+   "job_id": "B3-e0b51eaf9984.a8561f28e9",
+   "kind": "bench",
+   "label": null,
+   "limits": {
+    "cpus": 1,
+    "memory_mib": 4096,
+    "runtime_seconds": 1800
+   },
+   "member_command": null,
+   "needs": [],
+   "nodes": 1,
+   "refusal_reasons": [
+    "purpose final: the pre-registration is not frozen (configs/bench/preregistration.yaml); final comparative runs wait for reviewed settings"
+   ],
+   "result_dir": null,
+   "retry": {
+    "max_attempts": 2,
+    "retry_on": [
+     "corrupt",
+     "infrastructure",
+     "lost"
+    ]
+   },
+   "source": {
+    "kind": "matrix",
+    "path": "configs/final-experiments/matrices/e03-trigger-final.yaml",
+    "sha256": "b34ea3a30c2f2ae3e4edc63244e8a25b343879e103a4881b46d7adf859177643"
+   },
+   "verify_command": [
+    "{python}",
+    "-m",
+    "pipeline.bench",
+    "verify",
+    "{cell_dir}"
+   ],
+   "wave": 0,
+   "workers": [
+    "w3"
+   ]
+  },
+  {
+   "arm": "B-orc",
+   "cell_id": "B-orc-d6dccf5eb137",
+   "command": [
+    "{python}",
+    "-m",
+    "pipeline.bench",
+    "matrix",
+    "configs/final-experiments/matrices/e03-trigger-final.yaml",
+    "--only",
+    "B-orc-d6dccf5eb137",
+    "--results",
+    "{results}"
+   ],
+   "config": {
+    "arm": "B-orc",
+    "artifacts": {},
+    "components": {
+     "drift": {
+      "enabled": false,
+      "knn": false,
+      "mode": "none"
+     },
+     "inference": true,
+     "labels": true,
+     "retraining": {
+      "enabled": true,
+      "trigger": "oracle_onset",
+      "withhold_validation": false
+     },
+     "retrieval": {
+      "backend": "none",
+      "enabled": false,
+      "prebuilt": true,
+      "role": "none"
+     },
+     "validation": {
+      "enabled": false
+     }
+    },
+    "drift": {
+     "alpha": 0.05,
+     "calibration": {
+      "seed": 0,
+      "windows": 200
+     },
+     "confidence": 0.8,
+     "q_feat": 0.99
+    },
+    "execution": {
+     "budget_phases": [
+      "online"
+     ],
+     "container": {
+      "image": "python:3.12-slim-bookworm"
+     },
+     "cpus": null,
+     "executor": "local",
+     "memory_budget_mib": null
+    },
+    "family": "retraining_trigger",
+    "labels": {
+     "backend": "memory",
+     "chunk_rows": 8192,
+     "delay_days": 0.25,
+     "validation_fraction": 0.3
+    },
+    "model": {
+     "artifact_sha256": null,
+     "feature_set": "B",
+     "max_model_bytes": 67108864,
+     "n_estimators": 20,
+     "n_jobs": 1,
+     "params": {
+      "max_leaf_nodes": 2048
+     },
+     "seed": 42,
+     "task": "CATEGORY",
+     "train_rows": null
+    },
+    "purpose": "final",
+    "retraining": {
+     "admission": {
+      "holdout_null_max_factor": 1.5,
+      "on_recalibration_failure": "suspend"
+     },
+     "cache_base": false,
+     "cooldown_after": "attempt",
+     "cooldown_batches": 20,
+     "cooldown_days": 0.5,
+     "keep_published": false,
+     "kind": "full_refit",
+     "oracle": {
+      "lag_batches": 0
+     },
+     "random_matched": {
+      "count": null,
+      "match_arm": "B3",
+      "min_gap": null,
+      "seed": 0
+     },
+     "recalibration_holdout_check": true,
+     "schedule": {
+      "interval_batches": null
+     },
+     "selection": {
+      "kind": "base_plus_released",
+      "max_released_rows": null
+     }
+    },
+    "run": {
+     "ingestion": {
+      "strategy": "materialized_stream"
+     },
+     "max_batches": null,
+     "repeat": 0,
+     "warmup_batches": 5
+    },
+    "schema_version": 1,
+    "workload": {
+     "path": "results/runner-inputs/workloads/165ae9a97ebaeebc82f7f8d8acef6edc9d7fa6aa8b537717322673b492056438",
+     "source": null,
+     "spec": null
+    }
+   },
+   "config_sha256": "d6dccf5eb137d33abfb869a8d606f19f95a4905d86202890deb8772d471d6f66",
+   "expect": null,
+   "expected_disposition": "refused",
+   "family": "retraining_trigger",
+   "group": "e03-trigger-final",
+   "inputs": [
+    "s0-100k",
+    "s1-100k"
+   ],
+   "instrumentation": "L1",
+   "job_id": "B-orc-d6dccf5eb137.d28fc375e3",
+   "kind": "bench",
+   "label": null,
+   "limits": {
+    "cpus": 1,
+    "memory_mib": 4096,
+    "runtime_seconds": 1800
+   },
+   "member_command": null,
+   "needs": [],
+   "nodes": 1,
+   "refusal_reasons": [
+    "purpose final: the pre-registration is not frozen (configs/bench/preregistration.yaml); final comparative runs wait for reviewed settings"
+   ],
+   "result_dir": null,
+   "retry": {
+    "max_attempts": 2,
+    "retry_on": [
+     "corrupt",
+     "infrastructure",
+     "lost"
+    ]
+   },
+   "source": {
+    "kind": "matrix",
+    "path": "configs/final-experiments/matrices/e03-trigger-final.yaml",
+    "sha256": "b34ea3a30c2f2ae3e4edc63244e8a25b343879e103a4881b46d7adf859177643"
+   },
+   "verify_command": [
+    "{python}",
+    "-m",
+    "pipeline.bench",
+    "verify",
+    "{cell_dir}"
+   ],
+   "wave": 0,
+   "workers": [
+    "w3"
+   ]
+  },
+  {
+   "arm": "B-orc",
+   "cell_id": "B-orc-4ba991998955",
+   "command": [
+    "{python}",
+    "-m",
+    "pipeline.bench",
+    "matrix",
+    "configs/final-experiments/matrices/e03-trigger-final.yaml",
+    "--only",
+    "B-orc-4ba991998955",
+    "--results",
+    "{results}"
+   ],
+   "config": {
+    "arm": "B-orc",
+    "artifacts": {},
+    "components": {
+     "drift": {
+      "enabled": false,
+      "knn": false,
+      "mode": "none"
+     },
+     "inference": true,
+     "labels": true,
+     "retraining": {
+      "enabled": true,
+      "trigger": "oracle_onset",
+      "withhold_validation": false
+     },
+     "retrieval": {
+      "backend": "none",
+      "enabled": false,
+      "prebuilt": true,
+      "role": "none"
+     },
+     "validation": {
+      "enabled": false
+     }
+    },
+    "drift": {
+     "alpha": 0.05,
+     "calibration": {
+      "seed": 0,
+      "windows": 200
+     },
+     "confidence": 0.8,
+     "q_feat": 0.99
+    },
+    "execution": {
+     "budget_phases": [
+      "online"
+     ],
+     "container": {
+      "image": "python:3.12-slim-bookworm"
+     },
+     "cpus": null,
+     "executor": "local",
+     "memory_budget_mib": null
+    },
+    "family": "retraining_trigger",
+    "labels": {
+     "backend": "memory",
+     "chunk_rows": 8192,
+     "delay_days": 0.25,
+     "validation_fraction": 0.3
+    },
+    "model": {
+     "artifact_sha256": null,
+     "feature_set": "B",
+     "max_model_bytes": 67108864,
+     "n_estimators": 20,
+     "n_jobs": 1,
+     "params": {
+      "max_leaf_nodes": 2048
+     },
+     "seed": 42,
+     "task": "CATEGORY",
+     "train_rows": null
+    },
+    "purpose": "final",
+    "retraining": {
+     "admission": {
+      "holdout_null_max_factor": 1.5,
+      "on_recalibration_failure": "suspend"
+     },
+     "cache_base": false,
+     "cooldown_after": "attempt",
+     "cooldown_batches": 20,
+     "cooldown_days": 0.5,
+     "keep_published": false,
+     "kind": "full_refit",
+     "oracle": {
+      "lag_batches": 0
+     },
+     "random_matched": {
+      "count": null,
+      "match_arm": "B3",
+      "min_gap": null,
+      "seed": 0
+     },
+     "recalibration_holdout_check": true,
+     "schedule": {
+      "interval_batches": null
+     },
+     "selection": {
+      "kind": "base_plus_released",
+      "max_released_rows": null
+     }
+    },
+    "run": {
+     "ingestion": {
+      "strategy": "materialized_stream"
+     },
+     "max_batches": null,
+     "repeat": 0,
+     "warmup_batches": 5
+    },
+    "schema_version": 1,
+    "workload": {
+     "path": "results/runner-inputs/workloads/ca30e7914b4e8c6a59192f9e0a79353195ee19bb521e076a7e8f51358e22113c",
+     "source": null,
+     "spec": null
+    }
+   },
+   "config_sha256": "4ba9919989554d618c609ec3513a0ac56a56d34c88abaeba4c782d0a7fb69747",
+   "expect": null,
+   "expected_disposition": "refused",
+   "family": "retraining_trigger",
+   "group": "e03-trigger-final",
+   "inputs": [
+    "s0-100k",
+    "s1-100k"
+   ],
+   "instrumentation": "L1",
+   "job_id": "B-orc-4ba991998955.0baa0385e0",
+   "kind": "bench",
+   "label": null,
+   "limits": {
+    "cpus": 1,
+    "memory_mib": 4096,
+    "runtime_seconds": 1800
+   },
+   "member_command": null,
+   "needs": [],
+   "nodes": 1,
+   "refusal_reasons": [
+    "purpose final: the pre-registration is not frozen (configs/bench/preregistration.yaml); final comparative runs wait for reviewed settings"
+   ],
+   "result_dir": null,
+   "retry": {
+    "max_attempts": 2,
+    "retry_on": [
+     "corrupt",
+     "infrastructure",
+     "lost"
+    ]
+   },
+   "source": {
+    "kind": "matrix",
+    "path": "configs/final-experiments/matrices/e03-trigger-final.yaml",
+    "sha256": "b34ea3a30c2f2ae3e4edc63244e8a25b343879e103a4881b46d7adf859177643"
+   },
+   "verify_command": [
+    "{python}",
+    "-m",
+    "pipeline.bench",
+    "verify",
+    "{cell_dir}"
+   ],
+   "wave": 0,
+   "workers": [
+    "w3"
+   ]
+  },
+  {
+   "arm": "B2r",
+   "cell_id": "B2r-2ae91b4dc722",
+   "command": [
+    "{python}",
+    "-m",
+    "pipeline.bench",
+    "matrix",
+    "configs/final-experiments/matrices/e03-trigger-final.yaml",
+    "--only",
+    "B2r-2ae91b4dc722",
+    "--results",
+    "{results}"
+   ],
+   "config": {
+    "arm": "B2r",
+    "artifacts": {},
+    "components": {
+     "drift": {
+      "enabled": true,
+      "knn": false,
+      "mode": "passive"
+     },
+     "inference": true,
+     "labels": true,
+     "retraining": {
+      "enabled": true,
+      "trigger": "random_matched",
+      "withhold_validation": false
+     },
+     "retrieval": {
+      "backend": "none",
+      "enabled": false,
+      "prebuilt": true,
+      "role": "none"
+     },
+     "validation": {
+      "enabled": false
+     }
+    },
+    "drift": {
+     "alpha": 0.05,
+     "calibration": {
+      "seed": 0,
+      "windows": 200
+     },
+     "confidence": 0.8,
+     "q_feat": 0.99
+    },
+    "execution": {
+     "budget_phases": [
+      "online"
+     ],
+     "container": {
+      "image": "python:3.12-slim-bookworm"
+     },
+     "cpus": null,
+     "executor": "local",
+     "memory_budget_mib": null
+    },
+    "family": "retraining_trigger",
+    "labels": {
+     "backend": "memory",
+     "chunk_rows": 8192,
+     "delay_days": 0.25,
+     "validation_fraction": 0.3
+    },
+    "model": {
+     "artifact_sha256": null,
+     "feature_set": "B",
+     "max_model_bytes": 67108864,
+     "n_estimators": 20,
+     "n_jobs": 1,
+     "params": {
+      "max_leaf_nodes": 2048
+     },
+     "seed": 42,
+     "task": "CATEGORY",
+     "train_rows": null
+    },
+    "purpose": "final",
+    "retraining": {
+     "admission": {
+      "holdout_null_max_factor": 1.5,
+      "on_recalibration_failure": "suspend"
+     },
+     "cache_base": false,
+     "cooldown_after": "attempt",
+     "cooldown_batches": 20,
+     "cooldown_days": 0.5,
+     "keep_published": false,
+     "kind": "full_refit",
+     "oracle": {
+      "lag_batches": 0
+     },
+     "random_matched": {
+      "count": null,
+      "match_arm": "B3",
+      "min_gap": null,
+      "seed": 0
+     },
+     "recalibration_holdout_check": true,
+     "schedule": {
+      "interval_batches": null
+     },
+     "selection": {
+      "kind": "base_plus_released",
+      "max_released_rows": null
+     }
+    },
+    "run": {
+     "ingestion": {
+      "strategy": "materialized_stream"
+     },
+     "max_batches": null,
+     "repeat": 0,
+     "warmup_batches": 5
+    },
+    "schema_version": 1,
+    "workload": {
+     "path": "results/runner-inputs/workloads/165ae9a97ebaeebc82f7f8d8acef6edc9d7fa6aa8b537717322673b492056438",
+     "source": null,
+     "spec": null
+    }
+   },
+   "config_sha256": "2ae91b4dc722e2ec640628c6d70c4b75db9266bb22297f27fc09a159decdf12d",
+   "expect": null,
+   "expected_disposition": "refused",
+   "family": "retraining_trigger",
+   "group": "e03-trigger-final",
+   "inputs": [
+    "s0-100k",
+    "s1-100k"
+   ],
+   "instrumentation": "L1",
+   "job_id": "B2r-2ae91b4dc722.1701c6e56a",
+   "kind": "bench",
+   "label": null,
+   "limits": {
+    "cpus": 1,
+    "memory_mib": 4096,
+    "runtime_seconds": 1800
+   },
+   "member_command": null,
+   "needs": [
+    "B2-4e3576fb609b.60bca3d0c5",
+    "B2-45db9891ab46.fbc02c720e",
+    "B3-282aee856a0b.ed53685c7e",
+    "B3-e0b51eaf9984.a8561f28e9",
+    "B-orc-d6dccf5eb137.d28fc375e3",
+    "B-orc-4ba991998955.0baa0385e0"
+   ],
+   "nodes": 1,
+   "refusal_reasons": [
+    "purpose final: the pre-registration is not frozen (configs/bench/preregistration.yaml); final comparative runs wait for reviewed settings"
+   ],
+   "result_dir": null,
+   "retry": {
+    "max_attempts": 2,
+    "retry_on": [
+     "corrupt",
+     "infrastructure",
+     "lost"
+    ]
+   },
+   "source": {
+    "kind": "matrix",
+    "path": "configs/final-experiments/matrices/e03-trigger-final.yaml",
+    "sha256": "b34ea3a30c2f2ae3e4edc63244e8a25b343879e103a4881b46d7adf859177643"
+   },
+   "verify_command": [
+    "{python}",
+    "-m",
+    "pipeline.bench",
+    "verify",
+    "{cell_dir}"
+   ],
+   "wave": 1,
+   "workers": [
+    "w3"
+   ]
+  },
+  {
+   "arm": "B2r",
+   "cell_id": "B2r-ccfa97148921",
+   "command": [
+    "{python}",
+    "-m",
+    "pipeline.bench",
+    "matrix",
+    "configs/final-experiments/matrices/e03-trigger-final.yaml",
+    "--only",
+    "B2r-ccfa97148921",
+    "--results",
+    "{results}"
+   ],
+   "config": {
+    "arm": "B2r",
+    "artifacts": {},
+    "components": {
+     "drift": {
+      "enabled": true,
+      "knn": false,
+      "mode": "passive"
+     },
+     "inference": true,
+     "labels": true,
+     "retraining": {
+      "enabled": true,
+      "trigger": "random_matched",
+      "withhold_validation": false
+     },
+     "retrieval": {
+      "backend": "none",
+      "enabled": false,
+      "prebuilt": true,
+      "role": "none"
+     },
+     "validation": {
+      "enabled": false
+     }
+    },
+    "drift": {
+     "alpha": 0.05,
+     "calibration": {
+      "seed": 0,
+      "windows": 200
+     },
+     "confidence": 0.8,
+     "q_feat": 0.99
+    },
+    "execution": {
+     "budget_phases": [
+      "online"
+     ],
+     "container": {
+      "image": "python:3.12-slim-bookworm"
+     },
+     "cpus": null,
+     "executor": "local",
+     "memory_budget_mib": null
+    },
+    "family": "retraining_trigger",
+    "labels": {
+     "backend": "memory",
+     "chunk_rows": 8192,
+     "delay_days": 0.25,
+     "validation_fraction": 0.3
+    },
+    "model": {
+     "artifact_sha256": null,
+     "feature_set": "B",
+     "max_model_bytes": 67108864,
+     "n_estimators": 20,
+     "n_jobs": 1,
+     "params": {
+      "max_leaf_nodes": 2048
+     },
+     "seed": 42,
+     "task": "CATEGORY",
+     "train_rows": null
+    },
+    "purpose": "final",
+    "retraining": {
+     "admission": {
+      "holdout_null_max_factor": 1.5,
+      "on_recalibration_failure": "suspend"
+     },
+     "cache_base": false,
+     "cooldown_after": "attempt",
+     "cooldown_batches": 20,
+     "cooldown_days": 0.5,
+     "keep_published": false,
+     "kind": "full_refit",
+     "oracle": {
+      "lag_batches": 0
+     },
+     "random_matched": {
+      "count": null,
+      "match_arm": "B3",
+      "min_gap": null,
+      "seed": 0
+     },
+     "recalibration_holdout_check": true,
+     "schedule": {
+      "interval_batches": null
+     },
+     "selection": {
+      "kind": "base_plus_released",
+      "max_released_rows": null
+     }
+    },
+    "run": {
+     "ingestion": {
+      "strategy": "materialized_stream"
+     },
+     "max_batches": null,
+     "repeat": 0,
+     "warmup_batches": 5
+    },
+    "schema_version": 1,
+    "workload": {
+     "path": "results/runner-inputs/workloads/ca30e7914b4e8c6a59192f9e0a79353195ee19bb521e076a7e8f51358e22113c",
+     "source": null,
+     "spec": null
+    }
+   },
+   "config_sha256": "ccfa971489218953abde943ed6d68bb9471f95730bc371f1891522ef6044405e",
+   "expect": null,
+   "expected_disposition": "refused",
+   "family": "retraining_trigger",
+   "group": "e03-trigger-final",
+   "inputs": [
+    "s0-100k",
+    "s1-100k"
+   ],
+   "instrumentation": "L1",
+   "job_id": "B2r-ccfa97148921.80541e3bae",
+   "kind": "bench",
+   "label": null,
+   "limits": {
+    "cpus": 1,
+    "memory_mib": 4096,
+    "runtime_seconds": 1800
+   },
+   "member_command": null,
+   "needs": [
+    "B2-4e3576fb609b.60bca3d0c5",
+    "B2-45db9891ab46.fbc02c720e",
+    "B3-282aee856a0b.ed53685c7e",
+    "B3-e0b51eaf9984.a8561f28e9",
+    "B-orc-d6dccf5eb137.d28fc375e3",
+    "B-orc-4ba991998955.0baa0385e0"
+   ],
+   "nodes": 1,
+   "refusal_reasons": [
+    "purpose final: the pre-registration is not frozen (configs/bench/preregistration.yaml); final comparative runs wait for reviewed settings"
+   ],
+   "result_dir": null,
+   "retry": {
+    "max_attempts": 2,
+    "retry_on": [
+     "corrupt",
+     "infrastructure",
+     "lost"
+    ]
+   },
+   "source": {
+    "kind": "matrix",
+    "path": "configs/final-experiments/matrices/e03-trigger-final.yaml",
+    "sha256": "b34ea3a30c2f2ae3e4edc63244e8a25b343879e103a4881b46d7adf859177643"
+   },
+   "verify_command": [
+    "{python}",
+    "-m",
+    "pipeline.bench",
+    "verify",
+    "{cell_dir}"
+   ],
+   "wave": 1,
+   "workers": [
+    "w3"
+   ]
+  },
+  {
+   "arm": "B4u",
+   "cell_id": "B4u-d3d87d39a9c4",
+   "command": [
+    "{python}",
+    "-m",
+    "pipeline.bench",
+    "matrix",
+    "configs/final-experiments/matrices/e03-gate-final.yaml",
+    "--only",
+    "B4u-d3d87d39a9c4",
+    "--results",
+    "{results}"
+   ],
+   "config": {
+    "arm": "B4u",
+    "artifacts": {},
+    "components": {
+     "drift": {
+      "enabled": true,
+      "knn": false,
+      "mode": "active"
+     },
+     "inference": true,
+     "labels": true,
+     "retraining": {
+      "enabled": true,
+      "trigger": "drift",
+      "withhold_validation": true
+     },
+     "retrieval": {
+      "backend": "none",
+      "enabled": false,
+      "prebuilt": true,
+      "role": "none"
+     },
+     "validation": {
+      "enabled": false
+     }
+    },
+    "drift": {
+     "alpha": 0.05,
+     "calibration": {
+      "seed": 0,
+      "windows": 200
+     },
+     "confidence": 0.8,
+     "q_feat": 0.99
+    },
+    "execution": {
+     "budget_phases": [
+      "online"
+     ],
+     "container": {
+      "image": "python:3.12-slim-bookworm"
+     },
+     "cpus": null,
+     "executor": "local",
+     "memory_budget_mib": null
+    },
+    "family": "validation_gate",
+    "labels": {
+     "backend": "memory",
+     "chunk_rows": 8192,
+     "delay_days": 0.25,
+     "validation_fraction": 0.3
+    },
+    "model": {
+     "artifact_sha256": null,
+     "feature_set": "B",
+     "max_model_bytes": 67108864,
+     "n_estimators": 20,
+     "n_jobs": 1,
+     "params": {
+      "max_leaf_nodes": 2048
+     },
+     "seed": 42,
+     "task": "CATEGORY",
+     "train_rows": null
+    },
+    "purpose": "final",
+    "retraining": {
+     "admission": {
+      "holdout_null_max_factor": 1.5,
+      "on_recalibration_failure": "suspend"
+     },
+     "cache_base": false,
+     "cooldown_after": "attempt",
+     "cooldown_batches": 20,
+     "cooldown_days": 0.5,
+     "keep_published": false,
+     "kind": "full_refit",
+     "oracle": {
+      "lag_batches": 0
+     },
+     "random_matched": {
+      "count": null,
+      "match_arm": "B3",
+      "min_gap": null,
+      "seed": 0
+     },
+     "recalibration_holdout_check": true,
+     "schedule": {
+      "interval_batches": null
+     },
+     "selection": {
+      "kind": "base_plus_released",
+      "max_released_rows": null
+     }
+    },
+    "run": {
+     "ingestion": {
+      "strategy": "materialized_stream"
+     },
+     "max_batches": null,
+     "repeat": 0,
+     "warmup_batches": 5
+    },
+    "schema_version": 1,
+    "workload": {
+     "path": "results/runner-inputs/workloads/165ae9a97ebaeebc82f7f8d8acef6edc9d7fa6aa8b537717322673b492056438",
+     "source": null,
+     "spec": null
+    }
+   },
+   "config_sha256": "d3d87d39a9c400f9b415f6eacc42cacc977fe6de2281d5dfcec719f93ebc240e",
+   "expect": null,
+   "expected_disposition": "refused",
+   "family": "validation_gate",
+   "group": "e03-gate-final",
+   "inputs": [
+    "s0-100k",
+    "s1-100k"
+   ],
+   "instrumentation": "L1",
+   "job_id": "B4u-d3d87d39a9c4.f3e63cdf8f",
+   "kind": "bench",
+   "label": null,
+   "limits": {
+    "cpus": 1,
+    "memory_mib": 4096,
+    "runtime_seconds": 1800
+   },
+   "member_command": null,
+   "needs": [],
+   "nodes": 1,
+   "refusal_reasons": [
+    "purpose final: the pre-registration is not frozen (configs/bench/preregistration.yaml); final comparative runs wait for reviewed settings"
+   ],
+   "result_dir": null,
+   "retry": {
+    "max_attempts": 2,
+    "retry_on": [
+     "corrupt",
+     "infrastructure",
+     "lost"
+    ]
+   },
+   "source": {
+    "kind": "matrix",
+    "path": "configs/final-experiments/matrices/e03-gate-final.yaml",
+    "sha256": "7b9d94c64b1f8022e471826728d3cd2b993aac14608628b0303c7fdfcfee95b1"
+   },
+   "verify_command": [
+    "{python}",
+    "-m",
+    "pipeline.bench",
+    "verify",
+    "{cell_dir}"
+   ],
+   "wave": 0,
+   "workers": [
+    "w3"
+   ]
+  },
+  {
+   "arm": "B4u",
+   "cell_id": "B4u-1f2ea7d44a6c",
+   "command": [
+    "{python}",
+    "-m",
+    "pipeline.bench",
+    "matrix",
+    "configs/final-experiments/matrices/e03-gate-final.yaml",
+    "--only",
+    "B4u-1f2ea7d44a6c",
+    "--results",
+    "{results}"
+   ],
+   "config": {
+    "arm": "B4u",
+    "artifacts": {},
+    "components": {
+     "drift": {
+      "enabled": true,
+      "knn": false,
+      "mode": "active"
+     },
+     "inference": true,
+     "labels": true,
+     "retraining": {
+      "enabled": true,
+      "trigger": "drift",
+      "withhold_validation": true
+     },
+     "retrieval": {
+      "backend": "none",
+      "enabled": false,
+      "prebuilt": true,
+      "role": "none"
+     },
+     "validation": {
+      "enabled": false
+     }
+    },
+    "drift": {
+     "alpha": 0.05,
+     "calibration": {
+      "seed": 0,
+      "windows": 200
+     },
+     "confidence": 0.8,
+     "q_feat": 0.99
+    },
+    "execution": {
+     "budget_phases": [
+      "online"
+     ],
+     "container": {
+      "image": "python:3.12-slim-bookworm"
+     },
+     "cpus": null,
+     "executor": "local",
+     "memory_budget_mib": null
+    },
+    "family": "validation_gate",
+    "labels": {
+     "backend": "memory",
+     "chunk_rows": 8192,
+     "delay_days": 0.25,
+     "validation_fraction": 0.3
+    },
+    "model": {
+     "artifact_sha256": null,
+     "feature_set": "B",
+     "max_model_bytes": 67108864,
+     "n_estimators": 20,
+     "n_jobs": 1,
+     "params": {
+      "max_leaf_nodes": 2048
+     },
+     "seed": 42,
+     "task": "CATEGORY",
+     "train_rows": null
+    },
+    "purpose": "final",
+    "retraining": {
+     "admission": {
+      "holdout_null_max_factor": 1.5,
+      "on_recalibration_failure": "suspend"
+     },
+     "cache_base": false,
+     "cooldown_after": "attempt",
+     "cooldown_batches": 20,
+     "cooldown_days": 0.5,
+     "keep_published": false,
+     "kind": "full_refit",
+     "oracle": {
+      "lag_batches": 0
+     },
+     "random_matched": {
+      "count": null,
+      "match_arm": "B3",
+      "min_gap": null,
+      "seed": 0
+     },
+     "recalibration_holdout_check": true,
+     "schedule": {
+      "interval_batches": null
+     },
+     "selection": {
+      "kind": "base_plus_released",
+      "max_released_rows": null
+     }
+    },
+    "run": {
+     "ingestion": {
+      "strategy": "materialized_stream"
+     },
+     "max_batches": null,
+     "repeat": 0,
+     "warmup_batches": 5
+    },
+    "schema_version": 1,
+    "workload": {
+     "path": "results/runner-inputs/workloads/ca30e7914b4e8c6a59192f9e0a79353195ee19bb521e076a7e8f51358e22113c",
+     "source": null,
+     "spec": null
+    }
+   },
+   "config_sha256": "1f2ea7d44a6cb3a577fa0343daf40c7705ee43987096eddf4c962f143c90eaa5",
+   "expect": null,
+   "expected_disposition": "refused",
+   "family": "validation_gate",
+   "group": "e03-gate-final",
+   "inputs": [
+    "s0-100k",
+    "s1-100k"
+   ],
+   "instrumentation": "L1",
+   "job_id": "B4u-1f2ea7d44a6c.78c20362c6",
+   "kind": "bench",
+   "label": null,
+   "limits": {
+    "cpus": 1,
+    "memory_mib": 4096,
+    "runtime_seconds": 1800
+   },
+   "member_command": null,
+   "needs": [],
+   "nodes": 1,
+   "refusal_reasons": [
+    "purpose final: the pre-registration is not frozen (configs/bench/preregistration.yaml); final comparative runs wait for reviewed settings"
+   ],
+   "result_dir": null,
+   "retry": {
+    "max_attempts": 2,
+    "retry_on": [
+     "corrupt",
+     "infrastructure",
+     "lost"
+    ]
+   },
+   "source": {
+    "kind": "matrix",
+    "path": "configs/final-experiments/matrices/e03-gate-final.yaml",
+    "sha256": "7b9d94c64b1f8022e471826728d3cd2b993aac14608628b0303c7fdfcfee95b1"
+   },
+   "verify_command": [
+    "{python}",
+    "-m",
+    "pipeline.bench",
+    "verify",
+    "{cell_dir}"
+   ],
+   "wave": 0,
+   "workers": [
+    "w3"
+   ]
+  },
+  {
+   "arm": "B4",
+   "cell_id": "B4-e6812c52ce42",
+   "command": [
+    "{python}",
+    "-m",
+    "pipeline.bench",
+    "matrix",
+    "configs/final-experiments/matrices/e03-gate-final.yaml",
+    "--only",
+    "B4-e6812c52ce42",
+    "--results",
+    "{results}"
+   ],
+   "config": {
+    "arm": "B4",
+    "artifacts": {},
+    "components": {
+     "drift": {
+      "enabled": true,
+      "knn": false,
+      "mode": "active"
+     },
+     "inference": true,
+     "labels": true,
+     "retraining": {
+      "enabled": true,
+      "trigger": "drift",
+      "withhold_validation": true
+     },
+     "retrieval": {
+      "backend": "none",
+      "enabled": false,
+      "prebuilt": true,
+      "role": "none"
+     },
+     "validation": {
+      "enabled": true
+     }
+    },
+    "drift": {
+     "alpha": 0.05,
+     "calibration": {
+      "seed": 0,
+      "windows": 200
+     },
+     "confidence": 0.8,
+     "q_feat": 0.99
+    },
+    "execution": {
+     "budget_phases": [
+      "online"
+     ],
+     "container": {
+      "image": "python:3.12-slim-bookworm"
+     },
+     "cpus": null,
+     "executor": "local",
+     "memory_budget_mib": null
+    },
+    "family": "validation_gate",
+    "labels": {
+     "backend": "memory",
+     "chunk_rows": 8192,
+     "delay_days": 0.25,
+     "validation_fraction": 0.3
+    },
+    "model": {
+     "artifact_sha256": null,
+     "feature_set": "B",
+     "max_model_bytes": 67108864,
+     "n_estimators": 20,
+     "n_jobs": 1,
+     "params": {
+      "max_leaf_nodes": 2048
+     },
+     "seed": 42,
+     "task": "CATEGORY",
+     "train_rows": null
+    },
+    "purpose": "final",
+    "retraining": {
+     "admission": {
+      "holdout_null_max_factor": 1.5,
+      "on_recalibration_failure": "suspend"
+     },
+     "cache_base": false,
+     "cooldown_after": "attempt",
+     "cooldown_batches": 20,
+     "cooldown_days": 0.5,
+     "keep_published": false,
+     "kind": "full_refit",
+     "oracle": {
+      "lag_batches": 0
+     },
+     "random_matched": {
+      "count": null,
+      "match_arm": "B3",
+      "min_gap": null,
+      "seed": 0
+     },
+     "recalibration_holdout_check": true,
+     "schedule": {
+      "interval_batches": null
+     },
+     "selection": {
+      "kind": "base_plus_released",
+      "max_released_rows": null
+     }
+    },
+    "run": {
+     "ingestion": {
+      "strategy": "materialized_stream"
+     },
+     "max_batches": null,
+     "repeat": 0,
+     "warmup_batches": 5
+    },
+    "schema_version": 1,
+    "validation": {
+     "criteria": {
+      "cluster": "origin_batch",
+      "confidence": 0.9,
+      "max_class_recall_loss": 0.05,
+      "min_class_support": 30,
+      "min_clusters": 10,
+      "min_macro_f1_gain": 0.01,
+      "min_validation_flows": 200,
+      "n_boot": 1000,
+      "seed": 0
+     }
+    },
+    "workload": {
+     "path": "results/runner-inputs/workloads/165ae9a97ebaeebc82f7f8d8acef6edc9d7fa6aa8b537717322673b492056438",
+     "source": null,
+     "spec": null
+    }
+   },
+   "config_sha256": "e6812c52ce42e9b29b0a4ffbb98b46c83c060fea5d101ca42c42b4379a32c2b3",
+   "expect": null,
+   "expected_disposition": "refused",
+   "family": "validation_gate",
+   "group": "e03-gate-final",
+   "inputs": [
+    "s0-100k",
+    "s1-100k"
+   ],
+   "instrumentation": "L1",
+   "job_id": "B4-e6812c52ce42.9aa227b6b1",
+   "kind": "bench",
+   "label": null,
+   "limits": {
+    "cpus": 1,
+    "memory_mib": 4096,
+    "runtime_seconds": 1800
+   },
+   "member_command": null,
+   "needs": [],
+   "nodes": 1,
+   "refusal_reasons": [
+    "purpose final: the pre-registration is not frozen (configs/bench/preregistration.yaml); final comparative runs wait for reviewed settings"
+   ],
+   "result_dir": null,
+   "retry": {
+    "max_attempts": 2,
+    "retry_on": [
+     "corrupt",
+     "infrastructure",
+     "lost"
+    ]
+   },
+   "source": {
+    "kind": "matrix",
+    "path": "configs/final-experiments/matrices/e03-gate-final.yaml",
+    "sha256": "7b9d94c64b1f8022e471826728d3cd2b993aac14608628b0303c7fdfcfee95b1"
+   },
+   "verify_command": [
+    "{python}",
+    "-m",
+    "pipeline.bench",
+    "verify",
+    "{cell_dir}"
+   ],
+   "wave": 0,
+   "workers": [
+    "w3"
+   ]
+  },
+  {
+   "arm": "B4",
+   "cell_id": "B4-70e1e9c9755a",
+   "command": [
+    "{python}",
+    "-m",
+    "pipeline.bench",
+    "matrix",
+    "configs/final-experiments/matrices/e03-gate-final.yaml",
+    "--only",
+    "B4-70e1e9c9755a",
+    "--results",
+    "{results}"
+   ],
+   "config": {
+    "arm": "B4",
+    "artifacts": {},
+    "components": {
+     "drift": {
+      "enabled": true,
+      "knn": false,
+      "mode": "active"
+     },
+     "inference": true,
+     "labels": true,
+     "retraining": {
+      "enabled": true,
+      "trigger": "drift",
+      "withhold_validation": true
+     },
+     "retrieval": {
+      "backend": "none",
+      "enabled": false,
+      "prebuilt": true,
+      "role": "none"
+     },
+     "validation": {
+      "enabled": true
+     }
+    },
+    "drift": {
+     "alpha": 0.05,
+     "calibration": {
+      "seed": 0,
+      "windows": 200
+     },
+     "confidence": 0.8,
+     "q_feat": 0.99
+    },
+    "execution": {
+     "budget_phases": [
+      "online"
+     ],
+     "container": {
+      "image": "python:3.12-slim-bookworm"
+     },
+     "cpus": null,
+     "executor": "local",
+     "memory_budget_mib": null
+    },
+    "family": "validation_gate",
+    "labels": {
+     "backend": "memory",
+     "chunk_rows": 8192,
+     "delay_days": 0.25,
+     "validation_fraction": 0.3
+    },
+    "model": {
+     "artifact_sha256": null,
+     "feature_set": "B",
+     "max_model_bytes": 67108864,
+     "n_estimators": 20,
+     "n_jobs": 1,
+     "params": {
+      "max_leaf_nodes": 2048
+     },
+     "seed": 42,
+     "task": "CATEGORY",
+     "train_rows": null
+    },
+    "purpose": "final",
+    "retraining": {
+     "admission": {
+      "holdout_null_max_factor": 1.5,
+      "on_recalibration_failure": "suspend"
+     },
+     "cache_base": false,
+     "cooldown_after": "attempt",
+     "cooldown_batches": 20,
+     "cooldown_days": 0.5,
+     "keep_published": false,
+     "kind": "full_refit",
+     "oracle": {
+      "lag_batches": 0
+     },
+     "random_matched": {
+      "count": null,
+      "match_arm": "B3",
+      "min_gap": null,
+      "seed": 0
+     },
+     "recalibration_holdout_check": true,
+     "schedule": {
+      "interval_batches": null
+     },
+     "selection": {
+      "kind": "base_plus_released",
+      "max_released_rows": null
+     }
+    },
+    "run": {
+     "ingestion": {
+      "strategy": "materialized_stream"
+     },
+     "max_batches": null,
+     "repeat": 0,
+     "warmup_batches": 5
+    },
+    "schema_version": 1,
+    "validation": {
+     "criteria": {
+      "cluster": "origin_batch",
+      "confidence": 0.9,
+      "max_class_recall_loss": 0.05,
+      "min_class_support": 30,
+      "min_clusters": 10,
+      "min_macro_f1_gain": 0.01,
+      "min_validation_flows": 200,
+      "n_boot": 1000,
+      "seed": 0
+     }
+    },
+    "workload": {
+     "path": "results/runner-inputs/workloads/ca30e7914b4e8c6a59192f9e0a79353195ee19bb521e076a7e8f51358e22113c",
+     "source": null,
+     "spec": null
+    }
+   },
+   "config_sha256": "70e1e9c9755a86156186fb14a988d486042d15b779fa630cc8e3b191f9954442",
+   "expect": null,
+   "expected_disposition": "refused",
+   "family": "validation_gate",
+   "group": "e03-gate-final",
+   "inputs": [
+    "s0-100k",
+    "s1-100k"
+   ],
+   "instrumentation": "L1",
+   "job_id": "B4-70e1e9c9755a.f2f5571339",
+   "kind": "bench",
+   "label": null,
+   "limits": {
+    "cpus": 1,
+    "memory_mib": 4096,
+    "runtime_seconds": 1800
+   },
+   "member_command": null,
+   "needs": [],
+   "nodes": 1,
+   "refusal_reasons": [
+    "purpose final: the pre-registration is not frozen (configs/bench/preregistration.yaml); final comparative runs wait for reviewed settings"
+   ],
+   "result_dir": null,
+   "retry": {
+    "max_attempts": 2,
+    "retry_on": [
+     "corrupt",
+     "infrastructure",
+     "lost"
+    ]
+   },
+   "source": {
+    "kind": "matrix",
+    "path": "configs/final-experiments/matrices/e03-gate-final.yaml",
+    "sha256": "7b9d94c64b1f8022e471826728d3cd2b993aac14608628b0303c7fdfcfee95b1"
+   },
+   "verify_command": [
+    "{python}",
+    "-m",
+    "pipeline.bench",
+    "verify",
+    "{cell_dir}"
+   ],
+   "wave": 0,
+   "workers": [
+    "w3"
+   ]
+  }
+ ],
+ "name": "p0-pipeline-final",
+ "order": {
+  "mode": "plan"
+ },
+ "pipeline": {
+  "commit": "d2a48ef9c0d1e3d9c9470dc6f0134b7760f26e60",
+  "contract": "pipeline.bench/1",
+  "dirty": false
+ },
+ "protocol": "cse542.runner/1",
+ "resume_from": [],
+ "schema": "cse542.runner.plan/1",
+ "submission": {
+  "path": "configs/final-experiments/submissions/p0-pipeline-final.yaml",
+  "sha256": "1efe1a36e6c24c781a0ed9f0499aaa27e147af9a6c1c9d7d2d0e4e6f1fb6fcdb"
+ },
+ "supported_executors": [
+  "local"
+ ],
+ "test_faults": {}
+}

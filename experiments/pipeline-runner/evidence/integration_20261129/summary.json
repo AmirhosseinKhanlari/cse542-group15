@@ -1,0 +1,67 @@
+{
+ "aggregate": {
+  "exit_code": 0,
+  "roots": 10,
+  "stderr": ""
+ },
+ "code": {
+  "commit": "d2a48ef9c0d1e3d9c9470dc6f0134b7760f26e60",
+  "key": "code/d2a48ef9c0d1e3d9c9470dc6f0134b7760f26e60.tar.gz",
+  "sha256": "a67de63a4189d4281fbbbd1a855880c690602744c07d21707f79cf1c5b925aef"
+ },
+ "coordinator_incarnation": 2,
+ "counts": {
+  "oom": 1,
+  "refused": 2,
+  "verified": 7
+ },
+ "definitions": {
+  "benchmark": "phase_online_s (steady-state replay: online_steady_s) + phase_evaluate_s",
+  "est_worker_usd": "configured price x (finish - pickup) x nodes; an estimate, not a bill",
+  "offline_pipeline": "phase_workload_s + phase_train_s + phase_calibrate_s (inside execution_s)",
+  "preparation": "environment_s + staging_s + hydrate_s (dataset download and verification)",
+  "scheduler_overhead": "dispatch_latency_s + upload_s + verification_latency_s"
+ },
+ "environment": {
+  "key": "03c3e3aafa4e9a2a",
+  "packages": [
+   "boto3==1.44.13",
+   "botocore==1.44.13",
+   "joblib==1.6.0",
+   "numpy==1.26.4",
+   "pandas==2.3.3",
+   "psutil==7.2.2",
+   "pyarrow==23.0.1",
+   "PyYAML==6.0.2",
+   "scikit-learn==1.7.2",
+   "scipy==1.15.2",
+   "tables==3.11.1",
+   "threadpoolctl==3.8.0"
+  ],
+  "python": "3.12",
+  "requirements": "configs/runner/requirements-guest.txt",
+  "system_packages": []
+ },
+ "finalized_at": "2026-11-29T22:02:46.030051Z",
+ "pipeline": {
+  "commit": "d2a48ef9c0d1e3d9c9470dc6f0134b7760f26e60",
+  "contract": "pipeline.bench/1",
+  "dirty": false
+ },
+ "plan_name": "runner-smoke-10k",
+ "plan_sha256": "64d8017414f233ba6dbf022cd6e7db237381a963e762fb29dcc9746823083464",
+ "queue_seq": 1,
+ "status": "completed",
+ "totals": {
+  "dispatch_latency_s": 10.051740407943726,
+  "environment_s": 0.7808997920365073,
+  "est_worker_usd": 0,
+  "execution_s": 94.25851012498606,
+  "hydrate_s": 0.02256716607371345,
+  "staging_s": 6.277638040017337,
+  "upload_s": 0.08166383398929611,
+  "verification_latency_s": 5.32520055770874,
+  "worker_busy_s": 103.4292619228363
+ },
+ "unmet_expectations": []
+}

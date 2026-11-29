@@ -1,0 +1,144 @@
+{
+ "checked_at": "2026-11-29T22:00:17.179339Z",
+ "config_sha256": "38f4aa6ea2891e57e954c9e238c7e02dda04f0e7e02cc0dc0515ef56741557f8",
+ "deadlines_if_launched_now": {
+  "cloud_expiry_epoch": "2026-11-30T01:05:22.197045Z",
+  "deadline_epoch": "2026-11-30T01:00:22.197045Z",
+  "guest_deadline_epoch": "2026-11-30T01:01:22.197045Z",
+  "launch_epoch": "2026-11-29T22:00:22.197045Z"
+ },
+ "dry_run": [
+  {
+   "detail": "aws: [ERROR]: An error occurred (DryRunOperation) when calling the RunInstances operation: Request would have succeeded, but DryRun flag is set.",
+   "dry_run_ok": true,
+   "instance_type": "t3.small",
+   "role": "coordinator",
+   "worker_id": null
+  },
+  {
+   "detail": "aws: [ERROR]: An error occurred (DryRunOperation) when calling the RunInstances operation: Request would have succeeded, but DryRun flag is set.",
+   "dry_run_ok": true,
+   "instance_type": "c7i.2xlarge",
+   "role": "worker",
+   "worker_id": "w1"
+  },
+  {
+   "detail": "aws: [ERROR]: An error occurred (DryRunOperation) when calling the RunInstances operation: Request would have succeeded, but DryRun flag is set.",
+   "dry_run_ok": true,
+   "instance_type": "c7i.2xlarge",
+   "role": "worker",
+   "worker_id": "w2"
+  },
+  {
+   "detail": "aws: [ERROR]: An error occurred (DryRunOperation) when calling the RunInstances operation: Request would have succeeded, but DryRun flag is set.",
+   "dry_run_ok": true,
+   "instance_type": "c7i.2xlarge",
+   "role": "worker",
+   "worker_id": "w3"
+  }
+ ],
+ "estimate": {
+  "ancillary_allowance_usd": 0.5,
+  "compute_storage_ipv4_usd": 3.4754,
+  "instances": [
+   {
+    "hourly_usd": 0.02799,
+    "instance_type": "t3.small",
+    "role": "coordinator",
+    "root_volume_gib": 20,
+    "usd": 0.0863,
+    "worker_id": null
+   },
+   {
+    "hourly_usd": 0.36638,
+    "instance_type": "c7i.2xlarge",
+    "role": "worker",
+    "root_volume_gib": 40,
+    "usd": 1.1297,
+    "worker_id": "w1"
+   },
+   {
+    "hourly_usd": 0.36638,
+    "instance_type": "c7i.2xlarge",
+    "role": "worker",
+    "root_volume_gib": 40,
+    "usd": 1.1297,
+    "worker_id": "w2"
+   },
+   {
+    "hourly_usd": 0.36638,
+    "instance_type": "c7i.2xlarge",
+    "role": "worker",
+    "root_volume_gib": 40,
+    "usd": 1.1297,
+    "worker_id": "w3"
+   }
+  ],
+  "max_cost_usd": 5.0,
+  "minutes": 185,
+  "prices": {
+   "purchase_option": "on-demand",
+   "source": "AWS Pricing API, us-east-2 Linux on-demand shared tenancy, effective 2026-11-01 (read 2026-11-29)"
+  },
+  "total_usd": 3.9754,
+  "within_budget": true
+ },
+ "expiry_plan": {
+  "creates": [
+   "IAM role p0-pipeline-dryrun-1-expiry-exec (terminate only instances tagged Project=cse542-pipeline-runner, RunId=p0-pipeline-dryrun-1, Role coordinator|worker)",
+   "IAM role p0-pipeline-dryrun-1-expiry-scheduler (invoke only the published version of p0-pipeline-dryrun-1-expiry)",
+   "Lambda p0-pipeline-dryrun-1-expiry (scripts/ec2/deadline_lambda.py, reviewed CodeSha256)"
+  ],
+  "modifies_existing": "nothing",
+  "schedules": [
+   "runner-26589db050ad761ddd1dbd7717011ab1",
+   "runner-4e51256e7ed3f157ac6e855c27c12f30",
+   "runner-2a537e52b76d077fd8e30caa6ed9f69a",
+   "runner-f92011853b69c2e7bcada9e898e9019f"
+  ]
+ },
+ "image": {
+  "Architecture": "x86_64",
+  "CreationDate": "2026-11-20T11:09:31.000Z",
+  "ImageId": "ami-09cdee81def788c75",
+  "Name": "ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-20261120"
+ },
+ "infra_commit": "d2a48ef9c0d1e3d9c9470dc6f0134b7760f26e60",
+ "instances": [
+  {
+   "client_token": "runner-26589db050ad761ddd1dbd7717011ab1",
+   "instance_type": "t3.small",
+   "role": "coordinator",
+   "worker_id": null
+  },
+  {
+   "client_token": "runner-4e51256e7ed3f157ac6e855c27c12f30",
+   "instance_type": "c7i.2xlarge",
+   "role": "worker",
+   "worker_id": "w1"
+  },
+  {
+   "client_token": "runner-2a537e52b76d077fd8e30caa6ed9f69a",
+   "instance_type": "c7i.2xlarge",
+   "role": "worker",
+   "worker_id": "w2"
+  },
+  {
+   "client_token": "runner-f92011853b69c2e7bcada9e898e9019f",
+   "instance_type": "c7i.2xlarge",
+   "role": "worker",
+   "worker_id": "w3"
+  }
+ ],
+ "plans": [
+  {
+   "commit": "d2a48ef9c0d1e3d9c9470dc6f0134b7760f26e60",
+   "environment": "03c3e3aafa4e9a2a",
+   "jobs": 117,
+   "sha256": "d0b6f9795c280abe88545f6da69bebbcbeb25d1b4c22f6a7cb9fe57170cc927a",
+   "submission": "configs/final-experiments/submissions/p0-pipeline.yaml"
+  }
+ ],
+ "run_id": "p0-pipeline-dryrun-1",
+ "store": "s3://cse542-g15/results/pipeline_runner/p0-pipeline-dryrun-1"
+}
