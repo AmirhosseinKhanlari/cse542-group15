@@ -76,3 +76,10 @@ Next steps (planned design):
 | 07:58 | 3 | full suite 626 = 617 + 9 new; one new error (env --base-python parsing) fixed; remaining non-passing = baseline set | `5929f9e` |
 | 08:00 | 5 | run-002/run-003 configs + protocol (acceptance criteria fixed before results); v2 tables regenerate byte-identically from archived artifacts | `5929f9e` |
 | 08:00 | 5 | **EC2 preflight launched** (uv bootstrap check; smoke plan, 1 worker, max $1.0, guest deadline 09:16) | `repro-preflight-202611300800` |
+| 08:10 | 5 | preflight **passed**: 10/10 outcomes as expected (7 verified, OOM probe, 2 B1k refusals by design); job records carry pip freeze (48) + lock sha; cleaned up | `repro-preflight-202611300800` |
+| 08:11 | 6 | tag **`repro-launch-v2` = `dc335cc`** (launch commit for Runs 2 and 3) | `dc335cc` |
+| 08:11 | 6 | first launch attempt refused by the launcher (driver left a `.venv` symlink in the launch worktree); nothing reached AWS; driver fixed | branch tip |
+| 08:13–08:16 | 6 | **Run 2 launched** (budget gate: 2.60 spent + 9.40 worst case = 12.00 of 35): `run002-systems-202611300811`, `run002-retraining-202611300812`, `run002-p1-202611300814`, `run002-retrieval-202611300815`; Spark queued until 10 vCPU free | `dc335cc` |
+
+Run 2 commands: `SPENT=<usd> configs/reproducibility/campaign.sh run-002 status|launch-spark|collect|analyze`
+(state in `results/reproducibility/run-002/runs.txt`; launch records in `~/projects/cse542/cse542-repro-launch/results/aws-runner/`).
