@@ -173,6 +173,82 @@ instance.
   Each run's deadline column bounds it. Everything should be complete well before the 2026-12-01 01:00 UTC deadline,
   leaving time for one resume per deployment.
 
+## 6a. Monitoring log (2026-11-30, from 02:58 UTC)
+
+### Retrieval: infrastructure failure, fixed and relaunched
+
+- **`final-retrieval-202611300247` failed in staging.** Every job ended `infrastructure` after 2 attempts (43 of 43,
+  drained at 03:06 UTC; instances terminated; no verified job).
+  - `scheduler/inputs.py` checked the pinned `mantis_bench` with `readelf -h`, but the worker bootstrap
+    (`scripts/ec2/runner-user-data.sh.in`) installs no binutils, so staging raised `FileNotFoundError: 'readelf'`.
+  - The EC2 smokes never staged a native binary. Only this deployment has an `elf_machine` input.
+  - Failure records (hash-verified): `results/aws-runner/final-retrieval-202611300247/nonverified/`.
+- **Fix `18fd13d`:** the ELF header's `e_machine` is parsed in Python. It accepts the pinned binary `eca94058…` and
+  rejects a Mach-O arm64 build (`tests/test_scheduler_inputs.py`). No experiment code, matrix or setting changed.
+- **Relaunch `final-retrieval-202611300321`:** same config, launched at 03:21 UTC from `18fd13d`. This is the one run
+  that does not pin `78cd301`; the difference is only the staging check.
+  - Guest deadline 08:22 UTC, cloud expiry 08:26 UTC, `max_cost_usd` $1.0 (estimate $0.69), SG
+    `sg-0ace28509181040e0`.
+  - `RESUME_FROM` was not used because the old run had nothing verified to import.
+  - First jobs verified within 5 minutes.
+  - The old run still needs `cleanup --expiry-teardown` and deletion of SG `sg-0d09ab7bfe5a0cecb`.
+
+### Budget cells: the cap is enforced; the in-process check misfires (reporting only, no rerun)
+
+- **Finding.** Under the systemd backend, `memory_budget_enforced` (`pipeline/bench/runner.py:303`) reads
+  `/sys/fs/cgroup/memory.max` (`experiments/cesnet_tls22_memory._cgroup`). That path is the host root cgroup, not the
+  job's, so the check is always false.
+  - Every **completed** external-budget cell gets verdict `failed`: 40 cells (systems 13, P1 12, retraining 15).
+  - The smokes never exercised the check. No budget cell has dependents, so nothing is blocked.
+- **Enforcement is real** (`job-outcome.json`, read from the job slice), for every budget attempt so far:
+  - `memory.limit` equals the budget, `swap_limit` is `0`, and `enforced.memory` shows `MemoryMax=<budget>M,
+    MemorySwapMax=0`.
+  - B0/B1 at 192/256/384 MiB are OOM-killed at the cap (`memory.peak` = cap).
+  - Cells at 512/768/1,024 MiB complete with no OOM kill (slice peak 456–460 MiB).
+- **OOM probe `oom-probe-ec2` = `oom`** (128 MiB slice, 2 OOM kills): the positive control passes.
+- **Recovery is offline, with no rerun:** `python -m experiments.reverify_budget <run id> results/aws-runner/<run
+  id>/nonverified`.
+  - It downloads and hash-verifies every non-verified final attempt; `collect --full` fetches verified attempts only.
+  - It writes `reverification.json` with `envelope_verified` per budget cell, using the rule in the module docstring.
+    Only the one misfiring check is replaced; every other check must pass, and `run.json` is not edited.
+  - Analysis must include `envelope_verified` cells explicitly: `pipeline/bench/aggregate.py` drops unverified
+    cells.
+  - Systems so far: 6 `failed` → `envelope_verified` (B0/B1 at 512/768/1,024 MiB), plus 7 `oom` (B0/B1 at
+    192/256/384 MiB and the probe).
+  - P1 `Rk` at 1,024 MiB: same pattern (complete, 906 MiB slice peak).
+- **Affected fields, all cells under the systemd backend.** The in-process `cgroup` blocks of `run.json` and of the
+  phase records are host-wide or null, not job-scoped:
+  - `memory.online.cgroup_*` (for example 701 MB anon / 6.3 GB file at exit), `host.cgroup_memory_max`, `*cgroup_peak_bytes`, and
+    the phase `cgroup.cpu_seconds`.
+  - Use `job-outcome.json` instead: `memory.peak` (exact), `cpu.usage_usec`, `cpu.nr_throttled`.
+  - §8 item 2 ("cgroup CPU per 1,000 flows") must take CPU from the envelope.
+  - Process measurements (VmHWM, `ru_maxrss`, sampled RSS), quality, latency and predictions are unaffected.
+
+### First-hour checks (03:10–03:26 UTC, 103 attempts)
+
+| Check | Result |
+|---|---|
+| Workload builds | All built from the pinned XS file. **`cesnet-scale-s0-4m`: 125 s, peak 1,298 MiB** (< 3 GiB). The others took 38–66 s with peaks ≤ 646 MiB. Each workload spec has one manifest across all workers (bitwise reproducible) |
+| `model.sha256` within a family on a worker | Identical. **Across workers** the same `model_key` gives different pickle bytes, but the predictions are identical (`prediction_digest` `670a9de9…` on three workers over 1M rows). Use `prediction_digest`, not `model.sha256`, for cross-worker identity. This also applies to §9 step 5 |
+| CPU | `CPUQuota=200%` on every job. Max host steal 0.06 s; throttling in 1 of 103 jobs |
+| Memory | `memory.max` and `MemorySwapMax=0` appear in every budget envelope (above) |
+| Expected refusals | S1 fold 2: `B3-8297ffcd468d` and `B4u-540317d7d691` (HOLD-null 0.09 > 1.5 × α). Reported; never re-run. 5 B2r jobs are `blocked` behind them |
+| E2b frontier | B0/B1 `oom` at 192/256/384 MiB; lowest workable cap 512 MiB |
+
+### Tests at `18fd13d`
+
+`python3 -m unittest discover -s tests`: 541 run, 46 skipped, **5 not passing, none from this change.**
+- `test_aws_contract` (2) and `test_retraining.test_m4_arms_through_the_runner` also fail at the untouched launch
+  tag `78cd301`.
+- `test_retrieval_scaling` (2 errors) refused local admission (3.27 GiB free, 4.5 GiB needed).
+- `drift_detection/test_drift_psi.py`: 20/20.
+
+### Queue and vCPU
+
+- `final-spark-cluster` (10 vCPU) is still queued. Retrieval terminated at 03:06, but the relaunch took 4 vCPU
+  first (owner priority).
+- In use: 26 of 32. Launch Spark from the tag as in §6 as soon as systems terminates (8 vCPU free).
+
 ## 7. Known limitations (report them; they are not failures)
 
 - **Effectiveness scope:** effectiveness claims come only from E5. It covers one week of CESNET-TLS22 XS with a
