@@ -1,4 +1,7 @@
 # Consolidated experiment inventory for the final evaluation (integration candidate integration/final-candidate).
+# SUPERSEDED FOR FINAL RUNS (2026-11-30): the final matrix is configs/final-experiments/final/README.md and
+# final/summary.json (generated from configs/bench/final/inventory.json). The entries below remain the engineering
+# package (published 100K/400K workloads) and the retrieval R-blocks, which the final matrix reuses unchanged.
 # Readiness values:
 #   ready-after-smoke     verified locally / inputs published; waits only for the approved AWS smoke test
 #   needs-preregistration the pipeline refuses the cells until configs/bench/preregistration.yaml is frozen

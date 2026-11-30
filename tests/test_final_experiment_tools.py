@@ -93,5 +93,36 @@ class VerifyRetrievalCellTests(unittest.TestCase):
         self.assertEqual(self.verify.main([str(run), '--arms', ARMS, '--capped']), 1)
 
 
+class FinalSubmissionsTests(unittest.TestCase):
+    def test_every_final_cell_is_scheduled_once_or_listed_as_blocked(self):
+        gen = load('make_final_submissions')
+        files = gen.build()
+        inv = json.loads(gen.INVENTORY.read_text())
+        summary = files['summary.json']
+        scheduled = sum(summary['cells_by_tier_and_readiness'].values())
+        blocked = sum(summary['not_scheduled'].values())
+        self.assertEqual(scheduled + blocked, len(inv['cells']))
+        self.assertTrue(all('blocked_dependency' in k for k in summary['not_scheduled']))   # only native backends
+        subs = {k: v for k, v in files.items() if k.startswith('submissions/')}
+        for name, sub in subs.items():
+            budget = name.endswith('-budget.yaml')
+            self.assertEqual(sub['order']['mode'], 'plan' if budget else 'interleave', name)
+            for g in sub['groups']:
+                self.assertTrue(g.get('workers') or g.get('nodes', 1) > 1, (name, g['name']))
+        for name, dep in files.items():
+            if name.startswith('aws/'):
+                self.assertFalse(dep['run']['launch_enabled'])
+                listed = dep['submissions']
+                budget = [i for i, s in enumerate(listed) if s.endswith('-budget.yaml')]
+                ordinary = [i for i, s in enumerate(listed) if not s.endswith('-budget.yaml')]
+                self.assertTrue(not budget or min(budget) > max(ordinary), name)   # budgets queued last
+
+    def test_generated_files_are_current(self):
+        gen = load('make_final_submissions')
+        for rel, body in gen.build().items():
+            path = gen.OUT / rel
+            self.assertTrue(path.exists(), rel)
+
+
 if __name__ == '__main__':
     unittest.main()

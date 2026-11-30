@@ -1,0 +1,80 @@
+{
+ "generated_from": "configs/bench/final/inventory.json",
+ "cells_by_tier_and_readiness": {
+  "P0 / ready": 160,
+  "P0-after-freeze / blocked_preregistration": 80,
+  "P0-after-freeze / ready": 8,
+  "P1 / ready": 40,
+  "P2 / blocked_scheduler_change": 12
+ },
+ "not_scheduled": {
+  "e4-retrieval / blocked_dependency": 25,
+  "e4b-fixed-memory / blocked_dependency": 36
+ },
+ "estimated_node_hours_by_worker": {
+  "final-aggregation w1 P0": 1.83,
+  "final-aggregation w1 P1": 2.88,
+  "final-aggregation w2 P0": 1.83,
+  "final-aggregation w2 P1": 0.62,
+  "final-retraining w1 P0-after-freeze": 1.47,
+  "final-retraining w2 P0-after-freeze": 2.76,
+  "final-retraining w3 P0-after-freeze": 3.71,
+  "final-spark-cluster gang P2": 7.0,
+  "final-systems w1 P0": 1.23,
+  "final-systems w1 P1": 0.38,
+  "final-systems w2 P0": 1.31,
+  "final-systems w2 P1": 2.63,
+  "final-systems w3 P0": 1.6
+ },
+ "deployments": {
+  "final-systems-p0": {
+   "busiest_worker_hours": 1.6,
+   "timebox_minutes": 284,
+   "hourly_usd": 0.3232,
+   "expected_usd": 0.61,
+   "expected_elapsed_hours": 1.9,
+   "max_cost_usd": 3.0
+  },
+  "final-aggregation-p0": {
+   "busiest_worker_hours": 1.83,
+   "timebox_minutes": 320,
+   "hourly_usd": 0.7348,
+   "expected_usd": 1.57,
+   "expected_elapsed_hours": 2.13,
+   "max_cost_usd": 6.0
+  },
+  "final-systems": {
+   "busiest_worker_hours": 3.94,
+   "timebox_minutes": 635,
+   "hourly_usd": 0.3232,
+   "expected_usd": 1.37,
+   "expected_elapsed_hours": 4.24,
+   "max_cost_usd": 5.0
+  },
+  "final-aggregation": {
+   "busiest_worker_hours": 4.71,
+   "timebox_minutes": 751,
+   "hourly_usd": 0.7348,
+   "expected_usd": 3.68,
+   "expected_elapsed_hours": 5.01,
+   "max_cost_usd": 12.0
+  },
+  "final-retraining": {
+   "busiest_worker_hours": 3.71,
+   "timebox_minutes": 601,
+   "hourly_usd": 0.3232,
+   "expected_usd": 1.3,
+   "expected_elapsed_hours": 4.01,
+   "max_cost_usd": 5.0
+  },
+  "final-spark-cluster": {
+   "busiest_worker_hours": 1.75,
+   "timebox_minutes": 307,
+   "hourly_usd": 0.424,
+   "expected_usd": 0.87,
+   "expected_elapsed_hours": 2.05,
+   "max_cost_usd": 4.0
+  }
+ },
+ "estimate_basis": "pipeline workstream laptop rates (inventory rates_used); sizing only, not results"
+}
