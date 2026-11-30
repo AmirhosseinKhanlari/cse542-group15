@@ -1,0 +1,53 @@
+# Feature-set comparison (experiments/feature_set_comparison.py): does a Random Forest on nine published
+# flow features catch more adware than the saved 57-feature forest, when both are tuned to the same
+# benign false-positive budget on validation? Exploratory: the replay has been examined before.
+#
+# Inputs (dataset, saved model, app groups) and the historical 0.20 threshold come from `base`, the frozen
+# v3 setup. The replay rows are the existing Step 1 plan, read from `step1_run` and verified; the plan is
+# never rebuilt for scoring. The drift detector and update strategies are not used.
+# Values listed under `placeholders` have NOT been agreed by the team.
+
+base: configs/drift_experiment.yaml
+
+placeholders:
+  - comparison.material_benign_fpr_difference
+
+features:
+  # Attributed to the public implementation below (README, "Choosing features below"), not to the
+  # CICAndMal2017 paper. Names must match pipeline.partitioning.FEATURE_COLUMNS exactly.
+  source: https://github.com/locnguyen21/Android-Malware-Dectection
+  source_commit: bc381827d7a5e248689cf75d7a6b4f1737e2b5bc
+  names:
+    - Total Length of Bwd Packets
+    - Fwd Packet Length Std
+    - Bwd Packet Length Min
+    - Bwd Packet Length Std
+    - Flow IAT Max
+    - Fwd IAT Min
+    - Init_Win_bytes_forward
+    - Init_Win_bytes_backward
+    - min_seg_size_forward
+
+threshold_selection:
+  max_validation_benign_fpr: 0.10   # flag at most 10% of benign validation flows (P(adware) > threshold)
+
+step1_run:                          # the existing Step 1 run whose replay plan is scored
+  directory: results/update_comparison_20261120_final
+  expected_batches: 130
+  expected_flows: 130000
+  # Frozen keep baseline on this plan: the saved forest at 0.20, [[TN, FP], [FN, TP]].
+  # The run stops before reporting if the historical model does not reproduce it.
+  expected_keep_confusion: [[67039, 40078], [7059, 15824]]
+
+checks:
+  baseline_refit: true              # refit the 57-feature forest on the same rows and check whether its validation
+                                    # scores equal the saved forest's; a difference is reported with the answer
+                                    # (one more 100-tree fit, ~22 s on 24 cores; ~1.2 GB more memory)
+
+comparison:
+  material_benign_fpr_difference: 0.01   # PLACEHOLDER: a replay benign false-positive rate higher by at least
+                                         # this much (1 point) makes "more adware caught" a tradeoff
+  bootstrap: 2000                   # app (package) resamples for the difference CIs
+
+fit:
+  n_jobs: -1                        # cores for fitting and scoring; does not change the fitted trees
