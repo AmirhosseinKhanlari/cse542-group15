@@ -302,6 +302,52 @@ instance.
   - Before launch, every instance of the finished runs was confirmed terminated. Only retrieval and P1 were live
     (10 vCPU).
 
+## 6b. Disconnect and resume (state saved 2026-11-30 05:10 UTC)
+
+**Nothing on AWS depends on the Mac.** Each run's coordinator (t3.small) schedules the jobs, and the workers upload
+verified results to S3. The Mac only monitored. Three independent stops, verified at 05:09 UTC for every live
+instance:
+1. The coordinator terminates its cluster when the queue drains.
+2. At the guest deadline, the instance shuts itself down (`InstanceInitiatedShutdownBehavior=terminate`, checked on
+   all 10 instances).
+3. At cloud expiry, an EventBridge schedule per instance (self-deleting) invokes the run-scoped Lambda, which
+   terminates instances tagged with that run.
+
+| Run (active at 05:10) | State at 05:10 UTC | Expected finish | Guest deadline | Cloud expiry (schedules) | Ceiling | SG |
+|---|---|---|---|---|---|---|
+| `final-retrieval-202611300321` | 38 verified, 1 running, 4 pending | ≈05:25–05:45 | 08:22 | 08:27 (2) | $1.0 | `sg-0ace28509181040e0` |
+| `final-spark-202611300500` | 2 cells (1 running) | ≈05:25–05:40 | 07:32 | 07:37 (5) | $1.8 | `sg-0c315ccb87ab5f843` |
+| `final-p1-202611300251` | 18 verified + 7 envelope-recoverable, 1 running, 4 pending | ≈06:30 | 10:12 | 10:18 (3) | $2.4 | `sg-07d131199172693b2` |
+
+**Done and cleaned up:**
+- `final-systems-p0-202611300248` and `final-retraining-202611300250`: collected, verified, torn down.
+- Superseded runs, kept as outcome records: `final-retrieval-202611300247` and `final-spark-202611300428`.
+
+**Pending after reconnect.** Nothing needs re-running. **Do not run `launch_final.sh` again:** every approved
+deployment has been launched, and relaunching would duplicate experiments.
+
+```sh
+cd ~/projects/cse542/cse542-final-integration && git checkout experiment/final-evaluation && git pull --ff-only
+T=configs/final-experiments/tools/resume_final.sh      # never launches; idempotent
+$T status      # job counts, live instances, schedules (read-only)
+$T collect     # for each TERMINAL active run: collect --full, final_collect (hash-verified), cleanup, delete SG
+$T analyze     # after all three are collected: CAL d1 (any new Rk workload), tables, PSI+kNN, matrix audit
+$T publish     # only if STATUS.json is complete: create-only upload to s3://cse542-g15/results/final-evaluation/v1/
+```
+
+- **Then:**
+  - fill the status in [final-results-handoff](final-results-handoff.md) §1 (run ids, counts, the audit summary);
+  - commit `docs/` and the compact summary tables, and push;
+  - do the dependency cleanup that was requested after the experiments.
+- **If a run is past its cloud expiry and still shows instances:** run `$T collect` anyway. Cleanup re-checks
+  termination and reports anything left. Never delete S3 results.
+- **If a run ended with `infrastructure` jobs:** resume per §4 (`RESUME_FROM`, a new run id, only with the vCPU
+  available). That is allowed within $35, but report it first.
+- **Local state:**
+  - `results/aws-runner/<run id>/` (approved configs, launch records, SG ids);
+  - `results/final-evaluation/{collected,workloads,cal-d1,tables}/` (git-ignored, rebuildable);
+  - snapshot `results/aws-runner/STATE-20261130T0510Z.json`.
+
 ## 7. Known limitations (report them; they are not failures)
 
 - **Effectiveness scope:** effectiveness claims come only from E5. It covers one week of CESNET-TLS22 XS with a
