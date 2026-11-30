@@ -1,4 +1,6 @@
-# E5 trigger comparison on S0: B2 (schedule) and B2r (matched random; list B3 first: the B3 cell must be complete).
+# E5 trigger comparison on S0: B2 is a FIXED-SCHEDULE baseline (full refit after the last batch of each STREAM day,
+# 6 refits; not count-matched); B2r is matched random timing (B3's realized attempts; list B3 first). Extra B2r
+# timing seeds: e5-trigger-s0-b2r-seeds. B3 keeps post-update suspension (point estimate).
 schema_version: 1
 name: e5-trigger-s0
 family: retraining_trigger

@@ -102,7 +102,11 @@ class FinalSubmissionsTests(unittest.TestCase):
         scheduled = sum(summary['cells_by_tier_and_readiness'].values())
         blocked = sum(summary['not_scheduled'].values())
         self.assertEqual(scheduled + blocked, len(inv['cells']))
-        self.assertTrue(all('blocked_dependency' in k for k in summary['not_scheduled']))   # only native backends
+        # not scheduled: native backends (blocked) and the cells deliberately deferred by the final review
+        # (Spark local at batch 500 with 1 / 2 cores; Spark standalone gangs outside the P2-minimal subset)
+        deferred = ('e3-aggregation-spark-local / ready', 'e3-aggregation-spark-cluster / blocked_scheduler_change')
+        self.assertTrue(all('blocked_dependency' in k or k in deferred for k in summary['not_scheduled']),
+                        summary['not_scheduled'])
         subs = {k: v for k, v in files.items() if k.startswith('submissions/')}
         for name, sub in subs.items():
             budget = name.endswith('-budget.yaml')

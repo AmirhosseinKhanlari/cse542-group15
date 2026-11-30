@@ -15,10 +15,10 @@ set:
   retrieval: {configs: [[1, null], [10, null]], exactness_queries: 256}
   execution: {executor: local, cpus: 2, budget_enforcer: external, memory_budget_mib: 1024}
 axes:
-  retrieval.backend: [faiss, packed, ck_stream, mantis_plain]
+  retrieval.backend: [faiss]                # native backends stay blocked (per-batch subprocess); FAISS only
   model.n_estimators: [20, 40]
   model.params.max_leaf_nodes: [2048, 4096]
-  run.repeat: [0, 1, 2]
+  model.seed: [42, 43, 44]                  # seeds, not repeats: capacity effects vs seed noise
 results: results/bench/final/e4b-fixed-memory
 
 experiment:

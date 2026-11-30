@@ -4,7 +4,7 @@ scheduler submission, once the AMD64 `mantis_bench` binary is built and uploaded
     python configs/final-experiments/tools/retrieval_submission.py \
         --binary-uri s3://cse542-g15/results/pipeline_runner/_artifacts/mantis_bench/<sha>/mantis_bench \
         --binary-sha <executable_sha256 from build.json> \
-        --out configs/final-experiments/submissions/p0-retrieval.yaml [--blocks R1/R2,R3,R4,R7]
+        --out configs/final-experiments/submissions/p0-retrieval.yaml [--blocks R1/R2,R3,R4,R7] [--exclude ID,...]
 
 Mapping (the harness and its exactness rules are unchanged): each inventory job becomes a `command` group whose id
 is the inventory id; `--work` moves to `{scratch}` (assembled multi-GB references are never uploaded), `--out` to
@@ -93,13 +93,14 @@ def main():
     parser.add_argument('--binary-sha', required=True)
     parser.add_argument('--out', required=True)
     parser.add_argument('--blocks', default='R1/R2,R3,R4,R7')
+    parser.add_argument('--exclude', default='', help='comma-separated job ids to leave out (e.g. R7-2000000-B-perf)')
     parser.add_argument('--cpus', type=float, default=2, help='CPU quota per job (default: the whole 2-vCPU worker)')
     args = parser.parse_args()
     inv = json.loads(INVENTORY.read_text())
     blocks = set(args.blocks.split(','))
     groups, inputs = [], {}
     for job in inv['jobs']:
-        if job['block'] not in blocks:
+        if job['block'] not in blocks or job['id'] in set(filter(None, args.exclude.split(','))):
             continue
         group, job_inputs = convert(job, {'uri': args.binary_uri, 'sha256': args.binary_sha}, args.cpus)
         for name, spec in job_inputs.items():

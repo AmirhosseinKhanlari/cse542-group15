@@ -46,3 +46,11 @@ groups:
   arms:
   - B0
   - B1
+probes:
+- label: oom-probe-ec2
+  group: e2-memory-budget-b0-b1
+  arm: B0
+  index: 0
+  limits:
+    memory_mib: 128
+  expect: oom

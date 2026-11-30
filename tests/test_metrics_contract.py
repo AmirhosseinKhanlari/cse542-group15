@@ -136,6 +136,8 @@ class FinalConfigurationTests(unittest.TestCase):
         from pipeline.bench.registry import expand
         files = sorted(glob.glob(str(REPO / 'configs/bench/final/e*.yaml')))
         self.assertGreaterEqual(len(files), 15)
+        from pipeline.bench.registry import PREREGISTRATION, load_yaml
+        frozen = load_yaml(PREREGISTRATION).get('status') == 'frozen'
         ids = []
         for path in files:
             _, cells = expand(path, conditions={})
@@ -143,8 +145,8 @@ class FinalConfigurationTests(unittest.TestCase):
             for c in cells:
                 self.assertEqual(c['execution']['executor'], 'local', path)       # the AWS scheduler contract
                 self.assertEqual(c['purpose'], 'final', path)
-                if c['components']['retraining']['enabled']:
-                    self.assertFalse(c['disposition']['runnable'], (path, c['cell_id']))   # draft register
+                if c['components']['retraining']['enabled']:      # refused exactly while the register is draft
+                    self.assertEqual(c['disposition']['runnable'], frozen, (path, c['cell_id']))
             ids += [c['cell_id'] for c in cells]
         inventory = json.loads((REPO / 'configs/bench/final/inventory.json').read_text())
         self.assertEqual(sorted(ids), sorted(c['cell_id'] for c in inventory['cells']))

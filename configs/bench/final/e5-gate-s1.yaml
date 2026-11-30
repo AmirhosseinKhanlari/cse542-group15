@@ -4,6 +4,12 @@ name: e5-gate-s1
 family: validation_gate
 base: configs/bench/final/base.yaml
 arms: [B4u, B4]
+set:
+  # Gate family only (frozen pre-registration): post-update suspension disabled for B4u AND B4. A rejected B4
+  # candidate triggers no recalibration, so with `suspend` B4u would be checked after every deployment and B4 only
+  # after accepted ones. `continue` isolates the gate decision under a symmetric policy; it does not establish
+  # operational safety. Initial calibration admission still applies. B3 (trigger family) keeps `suspend`.
+  retraining: {admission: {on_recalibration_failure: continue}}
 axes:
   workload.spec: [configs/workloads/cesnet-final-s1f0.yaml, configs/workloads/cesnet-final-s1f1.yaml,
                   configs/workloads/cesnet-final-s1f2.yaml, configs/workloads/cesnet-final-s1f3.yaml,

@@ -51,14 +51,23 @@ PLAN = [
     ('final-p0-aggregation', 'final-aggregation', 'w1', 'e3-aggregation-mergeable', {'workload': B500}),
     ('final-p0-aggregation', 'final-aggregation', 'w2', 'e3-aggregation-baselines', {'workload': B5000}),
     ('final-p0-aggregation', 'final-aggregation', 'w2', 'e3-aggregation-mergeable', {'workload': B5000}),
-    # ---------------------------------------------------------------- P1: additional evidence, same deployments
-    ('final-p1-systems', 'final-systems', 'w1', 'e2-label-store', {}),
-    ('final-p1-budget', 'final-systems', 'w2', 'e4b-fixed-memory', {'refused': 'skip'}),
-    ('final-p1-aggregation', 'final-aggregation', 'w1', 'e3-aggregation-spark-local', {'workload': B500}),
+    # sequential offline-bins baseline (inline executor): matched baseline for B1m process speedup (final review G1)
+    ('final-p0-aggregation', 'final-aggregation', 'w1', 'e3-aggregation-inline', {'workload': B500}),
+    ('final-p0-aggregation', 'final-aggregation', 'w2', 'e3-aggregation-inline', {'workload': B5000}),
+    # ---------------------------------------------------------------- P1: Spark local queued behind P0 (same instances);
+    # batch 500 trimmed to 4 cores (the per-batch framework overhead dominates; final review)
+    ('final-p1-aggregation', 'final-aggregation', 'w1', 'e3-aggregation-spark-local',
+     {'workload': B500, 'axes': {'psi_aggregation.spark.cores': 4}}),
     ('final-p1-aggregation', 'final-aggregation', 'w2', 'e3-aggregation-spark-local', {'workload': B5000}),
+    # ---------------------------------------------------------------- P1 systems: own deployment (self-contained families)
+    ('final-p1-systems', 'final-p1', 'w1', 'e2-label-store', {}),
+    ('final-p1-systems', 'final-p1', 'w1', 'e4b-train-size-b0', {}),
+    ('final-p1-systems', 'final-p1', 'w1', 'e4-retrieval-s1', {}),      # PSI + kNN offline analysis (S1)
+    ('final-p1-budget', 'final-p1', 'w2', 'e4b-fixed-memory', {'refused': 'skip'}),
     # ---------------------------------------------------------------- after the pre-registration is frozen
     ('final-retraining', 'final-retraining', 'w1', 'e5-retraining-s0', {}),
     ('final-retraining', 'final-retraining', 'w1', 'e5-trigger-s0', {'waves': [['B2', 'B3'], ['B2r']]}),
+    ('final-retraining', 'final-retraining', 'w1', 'e5-trigger-s0-b2r-seeds', {'waves': [['B3'], ['B2r']]}),
     ('final-retraining', 'final-retraining', 'w2', 'e5-retraining-s1',
      {'waves': [['B0', 'B-orc', 'B2', 'B3'], ['B2r']]}),
     ('final-retraining', 'final-retraining', 'w2', 'e5-gate-s1', {}),
@@ -68,18 +77,18 @@ PLAN = [
     ('final-retraining-budget', 'final-retraining', 'w3', 'e2-memory-budget', {'arms': ['B3', 'B4']}),
     ('final-retraining-budget', 'final-retraining', 'w3', 'e4b-fixed-memory-retraining', {}),
 ]
+# max_cost_usd: the scheduler's own estimate at the full timebox (python -m scheduler.aws --config CFG estimate), rounded
+# up. Owner-approved aggregate authorization: $35, of which about $10 is reserved for recovery and reruns.
 DEPLOYMENTS = {
-    'final-systems-p0': {'workers': {'w1': 'm7i.large', 'w2': 'm7i.large', 'w3': 'm7i.large'}, 'root_gib': 60,
+    'final-systems-p0': {'max_cost_usd': 2.3, 'workers': {'w1': 'm7i.large', 'w2': 'm7i.large', 'w3': 'm7i.large'}, 'root_gib': 60,
                          'submissions': ['final-p0-systems', 'final-p0-budget']},
-    'final-aggregation-p0': {'workers': {'w1': 'c7i.2xlarge', 'w2': 'c7i.2xlarge'}, 'root_gib': 60,
-                             'submissions': ['final-p0-aggregation']},
-    'final-systems': {'workers': {'w1': 'm7i.large', 'w2': 'm7i.large', 'w3': 'm7i.large'}, 'root_gib': 60,
-                      'submissions': ['final-p0-systems', 'final-p1-systems', 'final-p0-budget', 'final-p1-budget']},
-    'final-aggregation': {'workers': {'w1': 'c7i.2xlarge', 'w2': 'c7i.2xlarge'}, 'root_gib': 60,
+    'final-p1': {'max_cost_usd': 2.4, 'workers': {'w1': 'm7i.large', 'w2': 'm7i.large'}, 'root_gib': 60,
+                 'submissions': ['final-p1-systems', 'final-p1-budget']},
+    'final-aggregation': {'max_cost_usd': 6.9, 'workers': {'w1': 'c7i.2xlarge', 'w2': 'c7i.2xlarge'}, 'root_gib': 60,
                           'submissions': ['final-p0-aggregation', 'final-p1-aggregation']},
-    'final-retraining': {'workers': {'w1': 'm7i.large', 'w2': 'm7i.large', 'w3': 'm7i.large'}, 'root_gib': 60,
+    'final-retraining': {'max_cost_usd': 3.7, 'workers': {'w1': 'm7i.large', 'w2': 'm7i.large', 'w3': 'm7i.large'}, 'root_gib': 60,
                          'submissions': ['final-retraining', 'final-retraining-budget']},
-    'final-spark-cluster': {'workers': {f'w{i}': 'm7i.large' for i in range(1, 5)}, 'root_gib': 60,
+    'final-spark-cluster': {'max_cost_usd': 1.8, 'workers': {f'w{i}': 'm7i.large' for i in range(1, 5)}, 'root_gib': 60,
                             'submissions': ['final-p2-spark-cluster']},
 }
 TIER = {'final-p0-systems': 'P0', 'final-p0-budget': 'P0', 'final-p1-budget': 'P1',
@@ -93,6 +102,8 @@ def selected(cells, matrix, f):
         out = [c for c in out if c['arm'] in f['arms']]
     if f.get('workload'):
         out = [c for c in out if c['axes'].get('workload.spec') == f['workload']]
+    for key, value in (f.get('axes') or {}).items():
+        out = [c for c in out if c['axes'].get(key) == value]
     return out
 
 
@@ -105,7 +116,7 @@ def group(matrix_file, name, worker, chosen, all_in_matrix, f):
          'limits': {'runtime_seconds': runtime}, 'limits_by_arm': {a: {'memory_mib': m} for a, m in sorted(memory.items())}}
     if f.get('arms'):
         g['arms'] = f['arms']
-    if f.get('workload'):
+    if f.get('workload') or f.get('axes'):
         g['only'] = sorted(c['cell_id'] for c in chosen)
     if f.get('refused'):
         g['refused'] = f['refused']
@@ -114,12 +125,20 @@ def group(matrix_file, name, worker, chosen, all_in_matrix, f):
     return g
 
 
+SPARK_CLUSTER = {'workload.spec': B5000, 'run.repeat': 0}   # P2-minimal: 2 gangs (1+1, 1+3) at 5,000-flow batches
+
+
+def spark_cluster_cells(cells):
+    return [c for c in cells if c['matrix'] == 'e3-aggregation-spark-cluster'
+            and all(c['axes'].get(k) == v for k, v in SPARK_CLUSTER.items())]
+
+
 def spark_cluster_groups(cells):
     """One gang command group per standalone-cluster cell: rank 0 starts the master and runs the cell; ranks
     1..W run a Spark worker attached to {primary_host}. PYTHON is the job's environment Python (the scripts default
     to the system python3, which has no pyspark)."""
     out = []
-    for c in sorted((c for c in cells if c['matrix'] == 'e3-aggregation-spark-cluster'), key=lambda c: c['cell_id']):
+    for c in sorted(spark_cluster_cells(cells), key=lambda c: c['cell_id']):
         workers = c['axes']['psi_aggregation.spark.workers']
         out.append({'name': c['cell_id'], 'id': c['cell_id'], 'nodes': 1 + workers, 'inputs': ['xs-raw'],
                     'command': ['env', 'PYTHON={python}', 'bash', 'scripts/spark_gang_primary.sh', str(workers), '--',
@@ -134,6 +153,12 @@ def spark_cluster_groups(cells):
     return out
 
 
+# EC2 positive control for job-level OOM classification (final review G3): a copy of the first B0 budget cell under
+# 128 MiB; it runs last on w1 (plan order), after the workload and model exist (EC2 B0 10K job peak: 235 MiB).
+PROBES = {'final-p0-budget': [{'label': 'oom-probe-ec2', 'group': 'e2-memory-budget-b0-b1', 'arm': 'B0', 'index': 0,
+                               'limits': {'memory_mib': 128}, 'expect': 'oom'}]}
+
+
 def submission(name, groups, note):
     # memory-budget submissions keep plan order and are queued after the ordinary ones of their deployment (the
     # coordinator assigns by queue sequence, then plan order; one job per worker), so every budget cell finds its
@@ -145,7 +170,7 @@ def submission(name, groups, note):
                            'configs/bench/final/inventory.json.',
             'defaults': {'limits': {'memory_mib': 3072, 'cpus': 2, 'runtime_seconds': 3600}, 'retry': RETRY},
             'environment': ENVIRONMENT, 'supported_executors': ['local'], 'order': order,
-            'inputs': {'xs-raw': XS}, 'groups': groups}
+            'inputs': {'xs-raw': XS}, 'groups': groups, **({'probes': PROBES[name]} if name in PROBES else {})}
 
 
 def deployment(name, spec, minutes, cost_cap):
@@ -193,8 +218,8 @@ def build():
             used.add(c['cell_id'])
     gang = spark_cluster_groups(cells)
     subs['final-p2-spark-cluster'] = gang
-    for c in cells:
-        if c['matrix'] == 'e3-aggregation-spark-cluster':
+    for c in spark_cluster_cells(cells):
+        if True:
             load[('final-spark-cluster', 'gang', 'P2')] += c['estimated_runtime_seconds'] * c['topology']['nodes'] / 3600
             counted[('P2', c['readiness'])] += 1
             used.add(c['cell_id'])
@@ -204,15 +229,18 @@ def build():
              'final-p0-aggregation': 'P0 PSI aggregation: E3 sequential vs mergeable, split by batch size.',
              'final-p0-budget': 'P0 memory budgets: E2b B0/B1 at 192-1,024 MiB (queued after final-p0-systems: '
                                 'artifacts pre-staged on w1 by E1).',
-             'final-p1-budget': 'P1: E4b fixed 1,024 MiB x forest capacity, FAISS only (queued after the ordinary '
-                                'submissions; the base model is pre-staged on w2 by E4).',
+             'final-p1-budget': 'P1: E4b fixed 1,024 MiB x forest capacity x model seeds 42-44, FAISS only (whole-job '
+                                'feasibility: forests are trained inside the budgeted job).',
              'final-retraining-budget': 'Post-freeze memory budgets with retraining: E2b B3/B4, E4b retraining '
                                         '(queued after final-retraining; refused until the freeze).',
-             'final-p1-systems': 'P1: E2a label store memory vs disk.',
-             'final-p1-aggregation': 'P1: E3 B1d Spark local mode (single instance; not distributed).',
+             'final-p1-systems': 'P1: E2a label store memory vs disk; E4b TRAIN 400K frozen-model quality (B0, 3 seeds); '
+                                 'E4 passive FAISS familiarity on S1 folds 0-4 (PSI + kNN offline analysis).',
+             'final-p1-aggregation': 'P1: E3 B1d Spark local mode (single instance; not distributed); queued behind '
+                                     'final-p0-aggregation on the same instances.',
              'final-retraining': 'Post-freeze: every retraining cell (E5, E2b/E4b/E6/E7 retraining); refused by the '
                                  'pipeline until configs/bench/preregistration.yaml is frozen.',
-             'final-p2-spark-cluster': 'P2: E3 B1d on a static Spark standalone cluster (gangs of 2 and 4 nodes); '
+             'final-p2-spark-cluster': 'P2-minimal: E3 B1d on a static Spark standalone cluster, 5,000-flow batches, '
+                                       'rep 0 (gangs of 2 and 4 nodes); '
                                        'needs a security group that allows traffic between gang members.'}
     files, summary_loads = {}, {}
     for name, groups in subs.items():
@@ -228,17 +256,17 @@ def build():
             if d == base and t in tiers:
                 loads[w] += h
         if dep == 'final-spark-cluster':        # 4-node gangs run alone; two 2-node gangs share the 4 workers
-            gang = [c for c in cells if c['matrix'] == 'e3-aggregation-spark-cluster']
+            gang = spark_cluster_cells(cells)
             loads = {'gang': sum(c['estimated_runtime_seconds'] / 3600 * (1 if c['topology']['nodes'] == 4 else 0.5)
                                  for c in gang)}
         busiest = max(loads.values() or [1])
         # 2.5 x the busiest worker's estimate + boot/finalize; every job also has its own runtime limit
         # (3 x its estimate + 15 min), so this bounds the deployment, not the jobs
-        minutes = int(max(150, 60 * 2.5 * busiest + 45))
+        minutes = spec.get('minutes') or int(max(150, 60 * 2.5 * busiest + 45))
         summary_loads[dep] = {'busiest_worker_hours': round(busiest, 2), 'timebox_minutes': minutes,
                               'hourly_usd': None}
         hourly = PRICES['t3.small'][0] + sum(PRICES[t][0] for t in spec['workers'].values())
-        cap = round(hourly * minutes / 60 * 1.25 + 1, 0)
+        cap = spec.get('max_cost_usd') or round(hourly * minutes / 60 * 1.25 + 1, 0)
         summary_loads[dep].update(hourly_usd=round(hourly, 4), expected_usd=round(hourly * (busiest + 0.3), 2),
                                   expected_elapsed_hours=round(busiest + 0.3, 2), max_cost_usd=cap)
         files[f'aws/{dep}.yaml'] = deployment(dep, spec, minutes, cap)

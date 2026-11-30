@@ -1,0 +1,21 @@
+# E4b companion (static, frozen model): training-data size vs quality. B0 with an initial forest trained on 400K TRAIN
+# rows, model seeds 42-44; the 160K comparison is e5-retraining-s0 B0 (same seeds, same STREAM rows: check row_uid).
+# Training data is the capacity knob whose memory scale (about 2.1 KiB per training row) matches the retrieval
+# savings measured in R1-R3; forest size is capped at 64 MiB per model. Separate measurement, not a reallocation.
+schema_version: 1
+name: e4b-train-size-b0
+family: frozen_baseline
+base: configs/bench/final/base.yaml
+arms: [B0]
+set:
+  workload: {spec: configs/workloads/cesnet-scale-s0-train400k.yaml}
+axes:
+  model.seed: [42, 43, 44]
+results: results/bench/final/e4b-train-size
+
+experiment:
+  hypothesis: A frozen forest trained on 400K TRAIN rows differs from the 160K forest by more than seed noise; its
+    training peak is the memory price.
+  comparison_arms: B0 TRAIN 400K x seeds 42-44 (vs e5-retraining-s0 B0, TRAIN 160K, same seeds)
+  controlled: same STREAM and evaluation-only rows, capacity 20 trees x 2048 leaves, evaluation-only metrics
+  metrics: evaluation-only macro-F1 / accuracy, model bytes, training fit seconds and peak RSS

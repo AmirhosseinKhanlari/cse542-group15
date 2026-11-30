@@ -9,7 +9,9 @@ arms: [B3]
 set:
   execution: {executor: local, cpus: 2, budget_enforcer: external, memory_budget_mib: 1024}
 axes:
-  workload.spec: [configs/workloads/cesnet-final-s0.yaml, configs/workloads/cesnet-scale-s0-train400k.yaml]
+  # 400K only: the 160K point is e6-scalability B3 1M / e2-memory-budget B3@1024 (identical configurations;
+  # duplicates removed, final review 2026-11-29)
+  workload.spec: [configs/workloads/cesnet-scale-s0-train400k.yaml]
   run.repeat: [0, 1, 2]
 results: results/bench/final/e4b-fixed-memory-retraining
 

@@ -16,7 +16,7 @@ run:
   max_runtime_minutes: 284
   termination_grace_minutes: 5
   max_restarts: 5
-  max_cost_usd: 3.0
+  max_cost_usd: 2.3
   ancillary_allowance_usd: 0.5
   launch_enabled: false
 coordinator:

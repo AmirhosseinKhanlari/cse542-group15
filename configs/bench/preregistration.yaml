@@ -1,38 +1,48 @@
-# Pre-registration register (architecture section 12, decision 7). Status: DRAFT — nothing below is frozen.
-# Before any FINAL comparative experiment, the team fixes every `value: null`, sets `status: frozen` with a date,
-# and commits this file. Run records store this file's SHA-256 (reproducibility.preregistration_sha256), so every
-# result shows which version of the register it ran under. Changing a frozen value requires a new dated entry.
+# Pre-registration register (architecture section 12, decision 7). Status: FROZEN on 2026-11-30 (UTC) for the final
+# evaluation (branch experiment/final-evaluation). Every value below was chosen from TRAIN / CAL / HOLD data and
+# engineering runs only (docs/plans/m5-settings-review.md), never from STREAM evaluation outcomes; the review that
+# fixed the remaining decisions is docs/plans/final-experiment-review.md. Run records store this file's SHA-256
+# (reproducibility.preregistration_sha256). Changing a frozen value requires a new dated entry and a new commit.
 schema_version: 1
-status: draft
-frozen_on: null
+status: frozen
+frozen_on: '2026-11-30'
 
-# M4 / M5 (2026-11-29): `proposed` fields hold recommendations for review (docs/plans/m5-settings-review.md, which
-# supersedes m4-experimental-settings.md where they differ). They are NOT frozen values: every `value` stays null and
-# the runner refuses `purpose: final` while status is draft.
 values:
-  label_budget_per_batch: {value: null, proposed: '5% of STREAM flows (25 of 500; 10% of eligible)', note: workload labels.per_batch; M1 workloads use placeholder 25}
-  label_delay_batches: {value: null, proposed: '0.25 synthetic day (labels.delay_days: 0.25), converted per workload', note: workload labels.delay_batches; M1 placeholder 10}
-  label_eligible_fraction: {value: null, note: STREAM eligible share; M1 placeholder 0.5}
-  drift_alpha: {value: null, note: drift_psi.calibrate alpha (B1+)}
-  drift_q_feat: {value: null, note: drift_psi.calibrate per-feature quantile (B1+)}
-  drift_confidence: {value: null, note: uncertainty cut-off on the max class probability (B1+; M3 used the detector default 0.8)}
-  drift_calibration_windows: {value: null, proposed: 'keep the M3 rule (one CAL day per window, without replacement) and enforce drift_admission; one pre-registered alternative evaluated on HOLD-null only', note: 'null-window rule and count (M3 used 200 windows, one CAL day each, without replacement; the S1 HOLD-null check suggests this needs a decision)'}
-  drift_flag_rate: {value: null, note: 'binary flag rate is held neutral in M3 (alpha/3 unused); keep or re-split alpha'}
-  cooldown_batches: {value: null, proposed: '0.5 synthetic day (retraining.cooldown_days: 0.5) = 2 x delay', note: AlarmPolicy cooldown (B3+)}
-  cooldown_after: {value: null, proposed: attempt, note: 'deployed (existing semantics) or attempt (a rejected fit also restarts the cooldown)'}
-  gate_min_macro_f1_gain: {value: null, proposed: '0.01, and cluster-bootstrap 90% lower bound > 0; check against the HOLD-sel minimum detectable gain first', note: multi-class gate (B4)}
-  gate_max_class_recall_loss: {value: null, proposed: '0.05 on classes with >= 30 validation flows', note: multi-class gate (B4)}
-  gate_evidence_minimum: {value: null, proposed: '1000 validation flows, 10 clusters (gate null probe: 5-15% false acceptance at 200-500 flows, <= 0.5% at 1000-2000)', note: multi-class gate precheck}
-  gate_bootstrap_cluster: {value: null, proposed: origin_batch, note: 'no client identity; none (flow-level) as sensitivity'}
-  drift_admission: {value: null, proposed: 'HOLD-null alarm rate <= 1.5 x alpha at calibration (enforced for alarm-triggered final runs); after every recalibration: suspend alarm-triggered updates on failure (retraining.admission.on_recalibration_failure: suspend); point estimate vs CP lower bound is open', note: 'M4/M5 runner'}
-  primary_task: {value: null, proposed: 'CATEGORY (21 classes); APP optional secondary (model about 129 MB > 64 MiB budget)', note: no unseen-class claims from CATEGORY}
-  final_scale: {value: null, proposed: 'TRAIN 160K (refit about 9 s, process peak about 620 MiB), STREAM full W-41 eligible share or 1M cap', note: m5 retraining pilot}
-  repetitions: {value: null, proposed: '3 engineering pilots, 5 headline systems comparisons, 3 seeds for effectiveness intervals', note: quality is deterministic per seed}
-  random_matched: {value: null, proposed: "B3's realized attempted updates, uniform positions with gap >= cooldown, 3 seeds", note: B2r}
-  evaluation_partitions: {value: null, note: role days, caps and the STREAM eligible / evaluation-only split}
-  classifier_budget: {value: null, proposed: 'max_model_bytes 64 MiB per model version; system cap by training scale: 360 MiB at 40K TRAIN, 768 MiB at 160K, 1.5 GiB at 400K (m5 pilot peak + 25-40%); confirm with a cap sweep at the chosen scale', note: model.max_model_bytes and capacity parameters chosen on HOLD-sel}
-  quality_margins: {value: null, note: non-inferiority margins for selective-updating claims}
+  primary_task: {value: CATEGORY, key: model.task, note: '21 classes; APP excluded (20-tree model about 129 MB > 64 MiB); no unseen-class claims'}
+  final_scale: {value: 'TRAIN 160000 rows; STREAM 1000000-row cap; 500-flow batches', key: 'workload roles.TRAIN.cap, roles.STREAM.cap, batches.flows', note: 'TRAIN 400K only in e6-retraining-scale, e4b-fixed-memory-retraining, e4b-train-size-b0'}
+  label_budget_per_batch: {value: '25 of 500 flows (5% of STREAM flows, 10% of eligible)', key: workload labels.per_batch, note: 'one fixed label plan, labels.seed 20261128'}
+  label_eligible_fraction: {value: 0.5, key: workload roles.STREAM.eligible_fraction, note: 'the other half is evaluation-only and never labelled; all quality metrics use evaluation-only rows'}
+  label_delay_batches: {value: '0.25 synthetic day (about 71 batches at 1M)', key: labels.delay_days}
+  validation_fraction: {value: 0.3, key: labels.validation_fraction, note: 'B4u and B4 never train on the validation share'}
+  drift_alpha: {value: 0.05, key: drift.alpha}
+  drift_q_feat: {value: 0.99, key: drift.q_feat}
+  drift_confidence: {value: 0.8, key: drift.confidence}
+  drift_calibration_windows: {value: '200 CAL null windows, one CAL day each, without replacement, seed 0 (M3 rule)', key: drift.calibration, note: 'no alternative calibration rule is evaluated for the final runs'}
+  drift_flag_rate: {value: 'neutral (held at 0; its alpha/3 share is unused)', key: '-'}
+  cooldown_batches: {value: '0.5 synthetic day (about 143 batches at 1M)', key: retraining.cooldown_days}
+  cooldown_after: {value: attempt, key: retraining.cooldown_after}
+  drift_admission: {value: 'initial HOLD-null point rate <= 1.5 x alpha (7.5%), enforced for purpose final; S1 folds that fail are refused (fold 0: 15%)', key: retraining.admission.holdout_null_max_factor}
+  suspension: {value: 'point estimate: suspend alarm-triggered updates once a post-update HOLD-null rate exceeds 7.5% (on_recalibration_failure: suspend) for B3 and every non-gate retraining cell; gate matrices e5-retraining-s0 and e5-gate-s1 use continue for B4u AND B4', key: retraining.admission.on_recalibration_failure, note: 'Clopper-Pearson not implemented. Limitations: every check reuses the same 200 HOLD-null windows from one HOLD day (D20211008) and PSI thresholds never change, so checks are not independent and do not estimate a rate over future null days. continue isolates the gate decision under a symmetric policy; it does not establish operational safety'}
+  gate_min_macro_f1_gain: {value: '0.01, and the 90% one-sided cluster-bootstrap lower bound > 0 (1,000 resamples, seed 0)', key: 'validation.criteria.min_macro_f1_gain, confidence, n_boot'}
+  gate_max_class_recall_loss: {value: '0.05 on classes with >= 30 validation flows', key: 'validation.criteria.max_class_recall_loss, min_class_support'}
+  gate_evidence_minimum: {value: '1000 validation flows and 10 clusters', key: 'validation.criteria.min_validation_flows, min_clusters'}
+  gate_bootstrap_cluster: {value: origin_batch, key: validation.criteria.cluster, note: 'day-block sensitivity reported, not decided'}
+  random_matched: {value: "count = B3's realized updates_attempted; min gap = cooldown; positions uniform in [delay, batches-2]; timing seeds 0 (e5-trigger-s0), 1 and 2 (e5-trigger-s0-b2r-seeds) for each model seed on S0; seed 0 only on S1", key: retraining.random_matched}
+  fixed_schedule_baseline: {value: 'B2 = full refit after the last batch of each STREAM day (6 refits); not count-matched', key: retraining.schedule.interval_batches null}
+  evaluation_partitions: {value: 'TRAIN Oct 4/5/6/9; CAL Oct 7/10; HOLD Oct 8 (null half: calibration checks; sel half: in-week reference); STREAM Oct 11-17; metrics on STREAM evaluation-only rows only', key: workload roles}
+  classifier_budget: {value: '64 MiB per model version; 20 trees x 2048 leaves; n_jobs 1; E5 memory measured under the 4 GiB job envelope (not enforced); caps swept only in E2b (192-1024 MiB)', key: 'model.max_model_bytes, model.n_estimators, model.params.max_leaf_nodes'}
+  model_seeds: {value: 'S0 effectiveness 42, 43, 44; S1 42 x folds 0-4', key: model.seed}
+  repetitions: {value: '5 headline systems comparisons; 3 for E6, E4b, Spark; quality is deterministic per seed', key: run.repeat}
+  quality_margins: {value: 'primary endpoint evaluation-only macro-F1 (CATEGORY), paired by row_uid; per seed a 95% paired batch-block bootstrap stratified by STREAM day; improves/harms only if all 3 seeds exclude 0 in the same direction; non-inferior if every lower bound > -0.01; otherwise inconclusive; leave-one-day-out sensitivity', key: '- (offline analysis)'}
+  primary_contrasts: {value: 'S0: B4 vs B4u (gate); B3 vs B2r (timing at matched count; no significant advantage presumed); B2, B3, B4u, B4 vs B0. S1: B2 and B-orc vs B0; alarm arms only on admitted folds; before/after onset', key: '-'}
+  psi_knn_question: {value: 'Original hypothesis, kept as an explicit research question: does kNN familiarity (d1) carry information about classification degradation beyond PSI? Answered OFFLINE and threshold-free from the passive Rk(faiss) artifacts: e4-retrieval (S0, REF 160K; repeats are byte-identical, use repeat 0) and e4-retrieval-s1 (S1 folds 0-4, REF 20K): psi.npy, events.jsonl signals (psi_k, uncertain, knn_d1_*), familiarity_d1.npy, predictions.npy, max_probability.npy, row_uid.npy, evaluation_batches.npz and the workload evaluation labels', key: '- (offline analysis)', note: 'see analysis_psi_knn'}
+  analysis_psi_knn: {value: 'Batch level: evaluation-only error rate per batch predicted from B1 signals (psi_k, PSI mean and max, uncertainty share) (PSI-only), from d1 statistics alone (kNN-only control: mean, p90, share of flows with d1 above the CAL 0.99 quantile of d1) and from both (PSI + kNN); each also with the max-probability uncertainty share as a cheap baseline; leave-one-day-out cross-validation over the 7 STREAM days; report R2 and the paired AUROC for flagging worst-decile batches (S0) and post-onset degradation (S1, per fold) for each model, with day-block (S0) or fold (S1) bootstrap CIs; the primary contrast is PSI + kNN vs PSI-only. Flow level: AUROC of d1 vs 1 - max_probability, and of both combined, for misclassification on evaluation-only rows. No threshold is fitted on STREAM; no online or retraining benefit is claimed from this analysis', key: '- (offline analysis)'}
+  outcome_categories: {value: '(a) insufficient calibration: retrieval_calibration not run or failed -> no admissible online role, B1k/B5 not run, B5 = B4 by definition; (b) no demonstrated predictive benefit: the offline analysis finds no incremental information beyond PSI / max-probability; (c) negative retraining result: only if a calibrated B5 ran and did not beat B4 (not available in this evaluation). Report them separately', key: '-'}
 
 # Conditions that admit conditional arms. Only `status: passed` (with evidence) admits them.
 conditions:
+  # Rule: architecture section 6.4 (kNN batch rule, thresholds fitted on CAL only, HOLD-null realized false-alarm rate
+  # <= 1.5 x nominal with a Clopper-Pearson bound). Not run before this freeze. The check is computable offline (d1 of
+  # CAL and HOLD-null windows with the exact FAISS backend); B1k / B5 would additionally need the kNN alarm signal and
+  # trigger in the coordinator (not implemented). Earlier attempt: 6.0% vs PSI 1.2% false alarms (transfer failure).
   retrieval_calibration: {status: not_run, evidence: null}

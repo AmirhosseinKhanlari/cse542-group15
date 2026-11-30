@@ -1,5 +1,26 @@
 # Integration handoff: retrieval backends and the AWS scheduler (final pipeline, 2026-11-29)
 
+> **Final evaluation (2026-11-30): this page is the design record.**
+> - The executable, frozen matrix is [`configs/final-experiments/final/README.md`](../../configs/final-experiments/final/README.md).
+> - The review that changed it is [final-experiment-review](../plans/final-experiment-review.md).
+> - Launch state is in [final-evaluation-handoff](../plans/final-evaluation-handoff.md).
+>
+> Changes since this page was written:
+> - The pre-registration is frozen.
+> - New `e3-aggregation-inline` (sequential offline-bins baseline).
+> - E4b is FAISS only, with model seeds 42–44.
+> - New `e4b-train-size-b0` (TRAIN 400K, B0) and `e4-retrieval-s1` (passive FAISS familiarity on S1).
+> - Gate matrices use `on_recalibration_failure: continue`.
+> - New `e5-trigger-s0-b2r-seeds` (B2r timing seeds 1–2).
+> - The 160K duplicates were removed from `e6-retraining-scale` and `e4b-fixed-memory-retraining`.
+>
+> The inventory now holds 22 matrices and 349 cells.
+
+> Handoff items now resolved:
+> - Every listed blocker except the native adapters (per-batch subprocess, still blocked) and `retrieval_calibration`.
+> - Gang `{primary_host}` substitution and job limits from `execution.*` are implemented in the scheduler.
+
+
 **For:**
 - the retrieval agent (`../cse542-aws-mantis-bitmap-integration`, branch `experiment/aws-mantis-bitmap-integration`);
 - the AWS scheduler agent (`../cse542-aws-pipeline-runner`, branch `infra/aws-pipeline-runner`, based on this branch's `6c67e4e`).

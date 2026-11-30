@@ -1,0 +1,24 @@
+# E4 on injected drift (S1 folds 0-4): passive exact FAISS familiarity recording (Rk), never in the alarm rule
+# (retrieval_calibration not run). Purpose: aligned per-flow d1, per-batch PSI / uncertainty signals, predictions and
+# evaluation-only correctness on a stream with an injected unseen-app onset, for the pre-registered offline PSI + kNN
+# analysis (configs/bench/preregistration.yaml analysis_psi_knn). REF = the workload's 20K REF rows (TRAIN ranks).
+# Familiarity is identical across repeats (exact backend), so one cell per fold.
+schema_version: 1
+name: e4-retrieval-s1
+family: retrieval_backend
+base: configs/bench/final/base.yaml
+arms: [Rk]
+set:
+  retrieval: {backend: faiss, configs: [[1, null], [10, null]], exactness_queries: 256}
+axes:
+  workload.spec: [configs/workloads/cesnet-final-s1f0.yaml, configs/workloads/cesnet-final-s1f1.yaml,
+                  configs/workloads/cesnet-final-s1f2.yaml, configs/workloads/cesnet-final-s1f3.yaml,
+                  configs/workloads/cesnet-final-s1f4.yaml]
+results: results/bench/final/e4-retrieval-s1
+
+experiment:
+  hypothesis: Passive kNN familiarity (d1) carries information about classification degradation after an injected
+    unseen-app onset beyond PSI and max-probability (offline, threshold-free); no online benefit is claimed.
+  comparison_arms: Rk(faiss) on S1 folds 0-4 (offline comparison of d1 vs B1 signals within the same cells)
+  controlled: same workloads, models and PSI monitor as the S1 E5 cells; familiarity never in the alarm rule
+  metrics: familiarity_d1, psi.npy, signals, predictions, max_probability, evaluation_batches; query / kernel seconds

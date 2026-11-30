@@ -1,0 +1,20 @@
+# E5 trigger comparison, extra matched-random timing draws: B2r with retraining.random_matched.seed 1 and 2 (seed 0 is
+# in e5-trigger-s0), so each model seed has three independent random timings. B2r reads the realized update count of
+# the B3 cell with the SAME axes in this matrix, so B3 is repeated here (identical quality to e5-trigger-s0's B3 for the
+# same model seed; the random_matched seed is part of B3's configuration identity only). List B3 first.
+schema_version: 1
+name: e5-trigger-s0-b2r-seeds
+family: retraining_trigger
+base: configs/bench/final/base.yaml
+arms: [B3, B2r]
+axes:
+  model.seed: [42, 43, 44]
+  retraining.random_matched.seed: [1, 2]
+results: results/bench/final/e5-retraining
+
+experiment:
+  hypothesis: Drift-triggered timing (B3) is compared with matched random timing (B2r) over three random draws per
+    model seed; no significant timing advantage is presumed.
+  comparison_arms: B3, B2r (matched to B3; random_matched seeds 1, 2) x model seeds 42-44
+  controlled: as e5-trigger-s0
+  metrics: as e5-trigger-s0

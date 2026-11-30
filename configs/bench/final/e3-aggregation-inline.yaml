@@ -1,0 +1,23 @@
+# E3 Aggregation: mergeable PSI counted INLINE (no worker processes) from offline bins: the best sequential
+# implementation and the matched baseline for the speedup / efficiency of B1m process workers (same partitions,
+# windows, reference, thresholds and CPU allotment). B1 -> inline bins isolates the offline pre-binning gain;
+# inline bins -> process bins {1, 2, 4} isolates parallel execution (final review 2026-11-29, G1).
+schema_version: 1
+name: e3-aggregation-inline
+family: psi_aggregation
+base: configs/bench/final/base.yaml
+arms: [B1m]
+set:
+  execution: {executor: local, cpus: 5}
+  psi_aggregation: {executor: inline, partitions: 4, source: bins}
+axes:
+  workload.spec: [configs/workloads/cesnet-final-s0.yaml, configs/workloads/cesnet-final-s0-b5000.yaml]
+  run.repeat: [0, 1, 2, 3, 4]
+results: results/bench/final/e3-aggregation
+
+experiment:
+  hypothesis: Counting offline bins sequentially isolates the pre-binning gain from parallelism; it is the baseline for
+    speedup and efficiency of B1m process workers.
+  comparison_arms: B1m inline bins x batch {500, 5000} (vs B1 and vs B1m process bins 1 / 2 / 4)
+  controlled: 4 partitions per batch, 5 CPUs, identical windows, reference, thresholds
+  metrics: monitor ms/batch, reduce+PSI, CPU per flow, process memory, byte equality with B1

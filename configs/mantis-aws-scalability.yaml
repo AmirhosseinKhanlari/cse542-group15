@@ -52,7 +52,9 @@ benchmark:
   arms: [ck, ck-stream, packed, plain, rrr]
   ks: [1, 10]                          # radius = all features; tie-inclusive
   reps: 3                              # arm order rotated per (size, feature set, rep)
-  query: {window: 200, warmup: 64, singles: 128, limit: 1024, rrr_limit: 128}
+  # 1,000 queries = 5 full 200-query windows (no partial last window); RRR answers the first 200 = one full window
+  # (final review 2026-11-29: mantis_bench windows step over the first --limit queries with a partial last call)
+  query: {window: 200, warmup: 64, singles: 128, limit: 1000, rrr_limit: 200}
   chunk_rows: 64512
   mantis_batch: 8
   arm_memory_max_mib: 6144             # not binding for headline cells; R3 sets binding caps
@@ -70,10 +72,12 @@ benchmark:
     feature_sets: [A, B]
     arms: [ck, ck-stream, packed, plain, rrr]
     windows: [1, 8, 32, 200]
-    query: {warmup: 16, singles: 0, limit: 512, rrr_limit: 64}
+    # 800 = a multiple of every window (1, 8, 32, 200): all calls are full windows, and every arm (RRR included)
+    # answers the SAME 800 queries, so R4 is the matched-query backend comparison at 2M
+    query: {warmup: 16, singles: 0, limit: 800, rrr_limit: 800}
   # R7: hardware counters (if the probe finds them) and an instrumentation-overhead control (singles off).
   diagnostics:
     size: 2000000
     feature_sets: [B]
     arms: [ck, ck-stream, packed, plain, rrr]
-    query: {window: 200, warmup: 16, singles: 64, limit: 256, rrr_limit: 32}
+    query: {window: 200, warmup: 16, singles: 64, limit: 1000, rrr_limit: 200}   # same query plan as R1/R2

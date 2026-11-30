@@ -163,3 +163,37 @@ groups:
   - B1m-e39fda5e7513
   - B1m-e85ad23bd2ff
   - B1m-f27752db8f17
+- name: e3-aggregation-inline-b500
+  matrix: configs/bench/final/e3-aggregation-inline.yaml
+  inputs:
+  - xs-raw
+  workers:
+  - w1
+  limits:
+    runtime_seconds: 1365
+  limits_by_arm:
+    B1m:
+      memory_mib: 3072
+  only:
+  - B1m-7dd390491867
+  - B1m-7de56e2eeb64
+  - B1m-c17dd6ed07fe
+  - B1m-ef0d8269ec83
+  - B1m-f6920297198e
+- name: e3-aggregation-inline-b5000
+  matrix: configs/bench/final/e3-aggregation-inline.yaml
+  inputs:
+  - xs-raw
+  workers:
+  - w2
+  limits:
+    runtime_seconds: 1365
+  limits_by_arm:
+    B1m:
+      memory_mib: 3072
+  only:
+  - B1m-0b04c4da71f1
+  - B1m-299fd84b6fda
+  - B1m-43b143067ff8
+  - B1m-453109adca93
+  - B1m-c11ab1a9fcd9

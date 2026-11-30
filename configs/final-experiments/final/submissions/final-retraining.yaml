@@ -65,6 +65,22 @@ groups:
   - - B2
     - B3
   - - B2r
+- name: e5-trigger-s0-b2r-seeds
+  matrix: configs/bench/final/e5-trigger-s0-b2r-seeds.yaml
+  inputs:
+  - xs-raw
+  workers:
+  - w1
+  limits:
+    runtime_seconds: 1923
+  limits_by_arm:
+    B2r:
+      memory_mib: 4096
+    B3:
+      memory_mib: 4096
+  waves:
+  - - B3
+  - - B2r
 - name: e5-retraining-s1
   matrix: configs/bench/final/e5-retraining-s1.yaml
   inputs:

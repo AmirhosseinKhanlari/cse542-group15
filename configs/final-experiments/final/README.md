@@ -1,158 +1,108 @@
-# Consolidated final AWS experiment matrix (for review before launch)
+# Final AWS evaluation matrix (frozen, 2026-11-30)
 
-**Status 2026-11-30: proposed; nothing launched except the scheduler smoke.** Branch `integration/final-candidate`.
-Sources: the pipeline workstream's final matrices (`configs/bench/final/`, `inventory.json`: 19 matrices, 361 cells,
-`refactor/pipeline-ablation@61232e7`, feature freeze), the retrieval workstream's 44-job inventory
-(`experiments/cesnet-tls22/shared/experiment-inventory.json`, `17d07e2`) and the scheduler (`infra/aws-pipeline-runner`
-plus integration fixes). Generated files: `submissions/` (9), `aws/` (6), `summary.json` (`tools/make_final_submissions.py`);
-retrieval: `../submissions/p0-retrieval.yaml` (34) and `p1-retrieval.yaml` (10), pinned to `mantis_bench`
-`eca94058…`. Every submission below builds a plan from this commit.
+**Status:** approved by the owner on 2026-11-30 after the independent review
+([`docs/plans/final-experiment-review.md`](../../../docs/plans/final-experiment-review.md)). The pre-registration is
+**frozen** (`configs/bench/preregistration.yaml`). The branch is `experiment/final-evaluation`.
 
-## 1. Tiers
+Launch state, run ids and monitoring commands are in
+[`docs/plans/final-evaluation-handoff.md`](../../../docs/plans/final-evaluation-handoff.md).
 
-Estimates: per-cell runtimes are the pipeline workstream's laptop rates (`inventory.json rates_used`) and the retrieval
-workstream's EC2-scaled estimate; sizing only. Elapsed = busiest pinned worker + ~20 min boot/finalize. Costs from
-`scheduler.aws estimate` (maximum = full timebox) and expected = elapsed × cluster hourly price.
+**Sources:**
+- Pipeline: `configs/bench/final/` and `configs/bench/final/inventory.json` (22 matrices, 344 cells).
+- Retrieval: `experiments/cesnet-tls22/shared/experiment-inventory.json` (44 jobs, of which 43 are scheduled; R7-perf
+  is dropped).
+- Generated files: `submissions/` and `aws/` (`tools/make_final_submissions.py`), plus `../submissions/p0-retrieval.yaml`
+  (`tools/retrieval_submission.py`, `mantis_bench` `eca94058…`).
 
-| Tier | Experiments (cells) | Deployment (instances) | Est. node-h | Elapsed | Expected | Max |
-| --- | --- | --- | --- | --- | --- | --- |
-| **P0** essential | E1 ingestion raw vs prepared (20); E2b memory budgets B0/B1 at 192–1,024 MiB (12); E4 exact FAISS familiarity vs R0 (10); E6 stream scalability 250K/1M/4M B0/B1 (18); E7 observer overhead L0/L1 (20) | `final-systems-p0` (t3.small + 3 × m7i.large) | 4.1 | ~1.9 h | $0.61 | $2.26 |
-| **P0** | E3 sequential vs mergeable PSI (B0, B1, B1m memory/bins × 1/2/4 workers), batches 500 / 5,000 (80) | `final-aggregation-p0` (t3.small + 2 × c7i.2xlarge; one batch size per worker) | 3.7 | ~2.1 h | $1.57 | $4.64 |
-| **P0** | R1/R2 five native backends × 447K–5M × FS-A/B × 3 reps (24); R3 per-phase caps 128–2,048 MiB at 2M/5M (10) | `p0-retrieval` (t3.small + 1 × m7i.large) | 1.5 | ~1.6 h | $0.26 | $0.96 |
-| **P0 total** | **194 jobs** | 3 deployments in parallel | **9.3** | **~2.1 h** | **~$2.4** | **$7.9** |
-| **P1** additional | E2a label store memory vs disk (10); E4b fixed 1,024 MiB × forest capacity, FAISS only (12) | added to the systems deployment (`final-systems` = P0 + P1) | +3.0 | systems → ~4.2 h | +$0.8 | $4.39 (whole) |
-| **P1** | E3 B1d Spark **local mode** 1/2/4 cores (18) | added to the aggregation deployment (`final-aggregation`) | +3.5 | aggregation → ~5.0 h | +$2.1 | $10.14 (whole) |
-| **P1** | R4 batch size windows 1/8/32/200 (8); R7-reduced diagnostics (1) | `p1-retrieval.yaml` into a retrieval deployment | +0.2 | +15 min | +$0.05 | — |
-| **After freeze** (P0 effectiveness) | E5 retraining/trigger/gate S0 + S1 folds 0–4 (53 incl. 8 B0 controls); retraining cells of E2b (12), E4b (6), E6 (15), E7 (2) | `final-retraining` (t3.small + 3 × m7i.large) | 7.9 | ~4.0 h | $1.30 | $4.19 |
-| **P2** optional | E3 B1d on a static Spark standalone cluster, 1+1 and 1+3 nodes (12 gangs) | `final-spark-cluster` (t3.small + 4 × m7i.large) | 7.0 | ~2.1 h | $0.87 | $2.98 |
-| **P2** | R7-perf hardware counters (1) | standalone retrieval launcher (probes `perf`) | — | — | — | — |
-| **Blocked** | E4 native backends in the pipeline (25); E4b native backends (36); B1k / B5 (familiarity alarms and familiarity-triggered retraining) | — | (13.4) | — | — | — |
+Estimates are the inventory's laptop sizing rates; worst case is the scheduler's estimate at the full timebox.
 
-**All runnable tiers:** ≈ 31 node-hours (the pipeline workstream's 43 include the 13.4 blocked native-backend hours),
-≈ $7.5 expected, ≈ $26 worst case if every timebox is exhausted. Run concurrently, P0 + P1 finish in ≈ 5 h; the
-post-freeze deployment adds ≈ 4 h whenever it starts.
+## 1. Deployments
 
-## 2. Reconciliation with the earlier launch package and the retrieval inventory
+**Budget:** owner authorization $35 in total (a maximum, not a target). That covers about $10 reserved for
+failures, recovery and selective reruns, plus the configured worst cases below (sum $18.1). Results are due Monday
+2026-11-30, 20:00 EST.
 
-| Earlier entry | Disposition |
-| --- | --- |
-| E01 baselines (100K), E02 PSI aggregation (400K), p1-psi-replica | **Superseded** by E1/E6/E7 and E3 at final scale (same arms, final workloads, more repeats). Keep as engineering fallback only (published workloads; no raw-file dependency) |
-| E03 engineering retraining (100K, proposed settings) | Optional pre-freeze **engineering rehearsal** of the retraining path on EC2 (10 min); never effectiveness evidence |
-| E05 scheduler instrumentation L0/L1/L2 | **Kept (P1, optional):** it measures the scheduler sampler's overhead, which E7 (the pipeline's own instrumentation levels) does not |
-| E06 M6 FAISS / Spark local | **Superseded** by E4 and E3 spark-local |
-| Retrieval R1/R2, R3 (34) | P0, unchanged inventory; strict verify; whole-worker CPU; m7i.large |
-| Retrieval R4, R7 (10) | P1 / P2 (R7-perf has no `perf` probe under the scheduler) |
-| Retrieval R5 (mechanism isolation) | Contained in R1/R2 (paired arms); no separate jobs |
-| Retrieval R6 / E4 native backends | **Blocked**: the native adapter spawns `mantis_bench` per batch (index reloaded, Ck rebuilt); the pipeline workstream's contract explicitly rejects per-batch processes. Answers are verified identical (`tests/test_retrieval_interchange.py`); costs are not comparable |
+| Order | Deployment (config) | Contents | Instances (vCPU) | Est. busiest worker | Expected | Worst case = `max_cost_usd` |
+|---|---|---|---|---|---|---|
+| 1 | `p0-retrieval` (`../aws/p0-retrieval.yaml`) | R1/R2 (24), R3 (10), R4 (8, promoted), R7-reduced (1) | t3.small + m7i.large (4) | ≈2.0 h | ≈$0.30 | $0.96 / $1.0 |
+| 2 | `final-systems-p0` | E1 (20); E2b B0/B1 (12) + EC2 OOM probe; E4 R0 + FAISS (10); E6 B0/B1 (18); E7 (20) | t3.small + 3 × m7i.large (8) | 1.6 h | $0.61 | $2.26 / $2.3 |
+| 3 | `final-aggregation` | E3 baselines (20), mergeable (60), **inline bins (10)**; then Spark local trimmed (12) on the same instances | t3.small + 2 × c7i.2xlarge (18) | 3.0 h | $2.43 | $6.89 / $6.9 |
+| 4 | `final-retraining` | E5 (63 incl. 12 extra B2r timing seeds and 8 B0 controls); E2b B3/B4 (12); E6 B3 (9); E6 retraining-scale 400K (3); E4b retraining 400K (3); E7 L1/L2 (2) | t3.small + 3 × m7i.large (8) | 3.1 h | $1.11 | $3.67 / $3.7 |
+| 5 | `final-p1` | E2a (10); E4b TRAIN 400K B0 × 3 seeds (3); **E4 passive FAISS familiarity on S1 folds 0–4 (5)**; E4b FAISS × 4 capacities × 3 seeds (12) | t3.small + 2 × m7i.large (6) | 2.6 h | $0.65 | $2.37 / $2.4 |
+| 6 | `final-spark-cluster` (P2-minimal) | E3 B1d standalone, 5,000-flow batches, rep 0: gangs 1+1 and 1+3 | t3.small + 4 × m7i.large (10) | 0.4 h | $0.17 | $1.73 / $1.8 |
 
-No experiment is counted twice: the final submissions are generated only from `configs/bench/final/`, the retrieval
-ones only from the retrieval inventory.
+**Totals:** ≈23.5 worker node-hours, ≈$5.3 expected, $17.9 worst case at full timeboxes, with ≈$10 recovery reserve
+inside the $35 authorization.
 
-## 3. Matched controls (how the plan enforces them)
+**On-demand Standard vCPU quota is 32** (`L-1216C47A`, checked 2026-11-30, nothing running), so the launches are
+staggered:
+- Deployments 1–3 run together (30 vCPU).
+- 4 starts when `final-systems-p0` has terminated.
+- 5 starts when the retrieval deployment has terminated.
+- 6 starts when the aggregation deployment has terminated.
 
-- **One worker per comparison:** every family's cells are pinned to one worker (`workers: [wN]`); E3 is split only by
-  batch size, and comparisons are within a batch size. Retrieval runs every arm of a cell in one process sequence on
-  one instance.
-- **Same environment for every final cell:** `configs/runner/requirements-guest-m6.txt` (guest pins + faiss-cpu
-  1.12.0 + pyspark 4.0.1) and OpenJDK 17; the environment key is part of every job id.
-- **Same workload content and initial model per comparison:** the first cell of a workload on a worker builds the
-  workload from the pinned raw file and trains the content-addressed model; later cells reuse them (one checkout per
-  commit per worker). Forests are reproducible on the same platform; `run.json` records `reproducibility.model.sha256`
-  so the offline analysis can check that compared cells share the artifact.
-- **Limits are part of the identity:** memory-budget cells get a job memory limit equal to their
-  `execution.memory_budget_mib` and CPU quota equal to `execution.cpus` (scheduler `cell_limits`, tested); the run
-  verifies `memory.max`.
-- **Order:** ordinary cells are interleaved with a fixed seed (542), so arms and repeats are not run in blocks.
-  Memory-budget cells are separate `*-budget` submissions (plan order) queued after the ordinary ones of their
-  deployment; the coordinator assigns by queue sequence, then plan order, one job per worker, so every budget cell
-  starts only after the ordinary cells of its pinned worker, which built and cached its workload and model (E1 → E2b
-  on w1, E4 → E4b on w2, E6/E7 retraining → E2b/E4b retraining on w3). Verify `reproducibility.model.sha256` in the
-  P0 results before relying on this for P1.
-- **Dependencies:** B2r runs in a later wave than its B3 (E5 trigger S0, E5 retraining S1); a refused or failed B3
-  makes B2r record its own refusal.
+## 2. What changed from the reviewed candidate (`fdb0c6a`)
 
-## 4. Required preparation (before any final launch)
+| Change | Why | Files |
+|---|---|---|
+| R1/R2: 1,000 queries (5 full windows), RRR 200 (one full window). R4: all arms, including RRR, answer the same 800 queries (full windows for 1/8/32/200). R7-reduced uses the R1/R2 query plan; R7-perf dropped | `mantis_bench` steps windows over the first `--limit` queries with a partial last call, so RRR's old `w200` was one 64-query call | `configs/mantis-aws-scalability.yaml`, retrieval inventory, `../submissions/p0-retrieval.yaml` (`p1-retrieval.yaml` removed) |
+| `e3-aggregation-inline` (B1m, `executor: inline`, `source: bins`) | Best sequential baseline: B1 → inline bins isolates pre-binning; inline → process bins {1,2,4} isolates parallelism | `configs/bench/final/e3-aggregation-inline.yaml` |
+| OOM probe `oom-probe-ec2` (first B0 budget cell at 128 MiB, `expect: oom`) | No EC2 job-level `oom` had been observed. E2b/E4b OOM outcomes are not treated as fully verified until it passes | `submissions/final-p0-budget.yaml` |
+| Spark local trimmed (batch 500: 4 cores only) and queued behind P0 in `final-aggregation` | Confirms the ≈0.5 s/batch overhead on the same instances as B1/B1m | `submissions/final-p1-aggregation.yaml` |
+| Gate matrices (`e5-retraining-s0`, `e5-gate-s1`): `on_recalibration_failure: continue` | A rejected B4 never recalibrates, so suspension exposure was asymmetric. This isolates the gate under a symmetric policy; it does **not** establish operational safety. B3 keeps `suspend` | E5 matrices |
+| `e5-trigger-s0-b2r-seeds` (B2r timing seeds 1, 2; B3 repeated for matching) | Three random timings per model seed (seed 0 is in `e5-trigger-s0`) | new matrix |
+| `e6-retraining-scale` and `e4b-fixed-memory-retraining` restricted to TRAIN 400K | Removes the 5 duplicated configurations (the 160K points exist in E6 / E2b) | matrices |
+| E4b: FAISS only, `model.seed: [42,43,44]` instead of `run.repeat`. New `e4b-train-size-b0` (B0 at TRAIN 400K × 3 seeds) | Quality differences can now be compared against seed noise; adds the training-data-size knob | matrices |
+| Pre-registration frozen, including the pre-registered PSI + kNN offline analysis | §3 | `configs/bench/preregistration.yaml` |
+| Explicit `max_cost_usd` per deployment (= the scheduler's worst-case estimate); P1 systems moved to its own deployment; combined P0+P1 systems deployment removed | Each deployment's ceiling equals its own worst case | `tools/make_final_submissions.py`, `aws/` |
+| `e4-retrieval-s1` (Rk FAISS, S1 folds 0–4, 5 cells, in `final-p1` on its idle worker) | Aligned d1 / PSI / predictions on injected drift for the PSI + kNN offline analysis | new matrix |
 
-| Item | Status | Proposed action |
-| --- | --- | --- |
-| Raw CESNET-TLS22 XS HDF5 (1,290,987,618 B, SHA-256 `b8292b40…0fdd`), named by every final cell | **Not in S3** (only on this Mac); every final submission pins `s3://cse542-g15/datasets/cesnet-tls22/v1/raw/CESNET-TLS22-XS.h5` | **Decision:** copy the public file (CC BY 4.0, CESNET datazoo) into the private bucket with a SHA-256 checksum, create-only. From this Mac (1.29 GB upload) or by an EC2 fetch from the datazoo URL followed by the same checksummed copy |
-| 11 final workloads (TRAIN 160K/400K, STREAM 250K/1M/4M, REF 20K/160K, S1 folds 0–4) | Not built or published | Built on first use by the first cell of each workload on each worker (bitwise reproducible across platforms); optionally publish recipes afterwards for later runs |
-| Initial models | Not trained | Trained on first use per worker on the final instance type (content-addressed), reused by the rest |
-| Monitor calibrations, prepared PSI inputs | — | Recomputed and reused by key (seconds) |
-| `mantis_bench` | **Done:** `eca94058…`, uploaded, pinned | — |
-| Pre-registration | Draft | §6 |
+## 3. Frozen settings (summary; the register is authoritative)
 
-## 5. E4b review: can retrieval memory savings buy forest capacity under one enforced budget?
+| Group | Settings |
+|---|---|
+| Task and scale | CATEGORY; TRAIN 160K (400K only in the scale cells); STREAM 1M cap; 500-flow batches |
+| Labels | 5% of flows (25/500), eligible share 0.5, delay 0.25 day, validation share 0.3 |
+| Retraining | Cooldown 0.5 day after every attempt |
+| Gate | Δmacro-F1 ≥ 0.01 with 90% cluster-bootstrap lower bound > 0; recall loss ≤ 0.05 (≥ 30 flows); ≥ 1,000 validation flows and 10 clusters; clusters = origin batch |
+| Drift | α 0.05, q_feat 0.99, confidence 0.8, 200 CAL windows |
+| Admission | Initial HOLD-null point rate ≤ 7.5%. S1 fold 0 (15%) stays refused |
+| Suspension | Point estimate, `suspend` (trigger family). It is limited: every check reuses the same 200 windows of one HOLD day, so checks are not independent |
+| B2r | B3's realized attempts; timing seeds 0, 1, 2 on S0, seed 0 on S1 |
+| B2 | Fixed schedule (end of each STREAM day; 6 refits; not count-matched) |
+| Seeds | S0 effectiveness: 42–44 |
+| Budgets | 64 MiB per model |
+| Quality rule | Paired, day-stratified block bootstrap; a claim requires all 3 seeds to agree; −0.01 non-inferiority margin |
 
-**Not measurably, with the implemented system, and the remaining E4b cells answer a narrower question.**
-- **Implemented backends:** only FAISS (and the oracle) run in the pipeline. The native backends are blocked (§2), so
-  E4b runs 12 FAISS cells (4 capacities × 3 repeats) and none of the backend comparison it was designed for.
-- **Effect size at the pipeline's scale:** REF = 160K TRAIN rows. FAISS is ~10 MB there (1.3 MB per 20K rows,
-  measured); the native indexes would be ~6–9 MiB (scaled from 447K). One capacity step (+20 trees or ×2 leaves) costs
-  ~19 MB of forest; the 160K retraining peak is 618 MiB. Index differences are an order of magnitude below a capacity
-  step, so the hypothesis is uninformative at this scale even if the native backends were integrated. Index memory
-  matters only at multi-million-row histories (5M FS-B: RRR 176 vs Ck-stream 291 vs materialized Ck 1,051 MiB), which
-  no pipeline workload has.
-- **Model budget:** 40 trees × 4,096 leaves is ≈ 76 MB (4 × the measured 19.0 MB), above the 64 MiB `max_model_bytes`;
-  the pipeline raises `ModelBudgetError`, so those 3 cells record a deterministic failure, not a capacity result.
-- **Whole-job budget:** only the 20 × 2,048 model is pre-staged (by E4 on the same worker). The other capacities are
-  trained inside the 1,024 MiB job, so E4b measures whole-job (train + online + evaluate) feasibility, not the
-  online-phase budget the pipeline's memory family defines. Label it so.
-- **What E4b does provide (P1):** forest capacity vs accuracy and throughput, and whole-job feasibility, at a fixed
-  1,024 MiB with FAISS familiarity recording. Report the retrieval memory side separately from R1–R3 (447K–5M, enforced
-  per-phase caps), and present any combination only as explicit budget arithmetic labelled as a projection
-  (`docs/plans/fixed-memory-capacity-assessment.md`).
-- **Not done (would be new work):** a persistent native session (Rust serving mode + adapter + verification + rebuild)
-  and a pipeline workload with a multi-million-row historical reference.
+**No significant B3-vs-B2r timing advantage is presumed.**
 
-## 6. Pre-registration: proposed settings and admission requirements (team decision)
+**PSI + kNN** (original hypothesis):
+- `retrieval_calibration` stays `not_run`, so B1k and B5 are not run. The §6.4 check is computable offline from CAL and
+  HOLD-null d1; running B1k/B5 would additionally need the kNN alarm signal and trigger implemented in the coordinator.
+- The pre-registered, threshold-free offline analysis (`analysis_psi_knn`) uses the passive Rk artifacts: S0 from
+  `e4-retrieval`, S1 folds from `e4-retrieval-s1`. It compares PSI-only, kNN-only and PSI+kNN predictors of
+  degradation, each with and without max-probability.
+- Outcomes are reported as one of: (a) insufficient calibration, (b) no demonstrated predictive benefit, or (c) a
+  negative retraining result.
 
-`configs/bench/preregistration.yaml` is **draft**; the pipeline refuses every final retraining cell until it is frozen
-(80 cells refused in `final-retraining` today). Proposed values (`docs/plans/m5-settings-review.md`; chosen from
-TRAIN/CAL/HOLD and engineering runs only, never from STREAM evaluation rows):
+## 4. Matched controls
 
-| Setting | Proposed | Note |
-| --- | --- | --- |
-| Primary task | CATEGORY (21 classes) | APP optional (model ~129 MB > budget) |
-| Scale | TRAIN 160K, STREAM 1M cap (final workloads) | 400K only in E6/E4b retraining scale cells |
-| Label budget / delay | 5% of STREAM flows; delay 0.25 synthetic day | Validation share 30% (1.5% of flows) |
-| Cooldown | 0.5 synthetic day, restarted after every attempt | Equalizes B4/B4u fitting opportunities |
-| Gate | macro-F1 gain ≥ 0.01 with cluster-bootstrap 90% lower bound > 0; per-class recall loss ≤ 0.05 (classes ≥ 30 flows); **evidence minimum 1,000 validation flows, 10 clusters**; clusters = label-origin batch | Null probe: 5–15% false acceptance at 200–500 flows, ≤ 0.5% at 1,000–2,000 |
-| Model budget | 64 MiB per model version | Rules out E4b 40 × 4,096 |
-| Memory caps | 768 MiB for retraining arms at 160K (peak 618 + 25%); 1.5 GiB at 400K | Confirm with the E2b sweep |
-| Repetitions | 5 for headline systems comparisons; 3 model seeds for effectiveness intervals | Quality is deterministic per seed |
-| Drift (B1+) | α 0.05, q_feat 0.99, confidence 0.8, 200 calibration windows | M3 defaults in the final base |
+- **Hardware:** each family's comparisons run on one pinned worker (E3 is split by batch size). Every final cell uses
+  one guest environment (`configs/runner/requirements-guest-m6.txt` + OpenJDK 17).
+- **Workload and model:** content-addressed. The first cell on a worker builds both; check
+  `reproducibility.model.sha256` within each comparison.
+- **Order:** interleaved with seed 542. Budget cells and the probe run in plan order, after their worker's ordinary
+  cells.
+- **Matching:** B2r runs in a later wave than its B3.
+- **Not scheduled:** native backends in E4/E4b (blocked: per-batch subprocess); Spark local at batch 500 with 1 and
+  2 cores; Spark gangs outside the P2-minimal subset.
+- **Inventory label:** the gang cells still show `blocked_scheduler_change` in the inventory. The scheduler builds
+  gang groups; they have not yet run on EC2.
 
-**Admission requirements (unchanged; never weakened here):**
-- **Initial calibration admission:** alarm-triggered final runs require HOLD-null alarm rate ≤ 1.5 × α. S0 passes
-  (4.5%); **S1 fold 0 fails (15%)**, so S1 alarm-triggered arms are refused at run time and reported as not
-  admissible. Scheduled, random and oracle arms run regardless.
-- **Post-update recalibration:** suspend alarm-triggered updates once a post-update HOLD-null rate exceeds 1.5 × α.
-  **Open decision:** point estimate (as piloted; ~45% chance of a spurious suspension over 10 updates) or the
-  Clopper–Pearson lower bound (conservative alternative).
-- **`retrieval_calibration`: not run.** B1k and B5 stay refused; E4/E4b record familiarity only and never use it for
-  alarms or retraining.
+## 5. Launch
 
-Decisions for the freeze: suspension rule, final TRAIN scale (160K recommended), the 1,000-flow evidence minimum,
-repetitions/seeds; then set `status: frozen` and a date, commit, rebuild `final-retraining`.
+Use `tools/launch_final.sh CONFIG RUN_ID [--gang]` from a clean tree with `AWS_PROFILE=cse542 AWS_REGION=us-east-2`.
+It creates the run-scoped SG, writes the approved copy under `results/aws-runner/<run>/`, then runs dry-run,
+expiry-setup and a detached launch.
 
-## 7. Scheduler compatibility (resolved / open)
-
-| Requirement (pipeline handoff) | State |
-| --- | --- |
-| Local executor, `pipeline.bench` contract, refusals as results | Works; verified on EC2 by the smoke |
-| faiss-cpu, pyspark, OpenJDK 17 | `requirements-guest-m6.txt` + `system_packages` (environment build verified on EC2 for the base pins; the M6 pins are built on first job, allowance 1,800 s) |
-| Budget cells: job limit = `memory_budget_mib`, cpus = `execution.cpus` | **Implemented** (`scheduler/plan.py cell_limits`, tested on `e2-memory-budget`) |
-| Gang `{primary_host}` substitution (handoff "change 2") | Already provided by the scheduler (member and primary commands) |
-| Spark standalone gangs | Generated as `command` groups with `nodes` 2/4 and `member_command` (plan builds); **not run on EC2** |
-| Security group for gangs (handoff "change 3") | **Decision:** the approved run-scoped group has no inbound rules; Spark needs traffic between gang members. Proposed: a run-scoped group whose only inbound rule is all traffic from itself (no external ingress), used only by `final-spark-cluster` |
-| Instance types | m7i.large (2 vCPU) for 2-CPU families and retrieval; c7i.2xlarge (8 vCPU) for 5-CPU E3 cells (4 cores × 2 threads: SMT caveat for 4 workers + coordinator) |
-
-## 8. Launch (after approval; same pattern as the smoke)
-
-Per deployment: create a run-scoped security group (no inbound; for the Spark cluster, self-referencing only), copy
-`aws/<deployment>.yaml` with `launch_enabled: true` and that group, then `dry-run`, `expiry-setup`, `launch`,
-`status`, `collect --full`, `cleanup --expiry-teardown`, delete the group (commands: `../README.md` runbook).
-Recommended order: (1) raw XS copied to S3; (2) P0 three deployments in parallel; (3) inspect P0 (EC2 timings recalibrate
-the P1 and post-freeze timeboxes); (4) P1 as new deployments or the combined `final-systems` / `final-aggregation`;
-(5) freeze → `final-retraining`; (6) P2 only if time allows.
+Status, collect, cleanup and SG deletion are covered in the handoff.

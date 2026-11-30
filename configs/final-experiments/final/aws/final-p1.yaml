@@ -13,10 +13,10 @@ run:
   purchase_option: on-demand
   s3_bucket: cse542-g15
   s3_prefix: results/pipeline_runner
-  max_runtime_minutes: 320
+  max_runtime_minutes: 440
   termination_grace_minutes: 5
   max_restarts: 5
-  max_cost_usd: 6.0
+  max_cost_usd: 2.4
   ancillary_allowance_usd: 0.5
   launch_enabled: false
 coordinator:
@@ -25,15 +25,15 @@ coordinator:
   root_volume_gib: 20
 workers:
 - id: w1
-  instance_type: c7i.2xlarge
-  hourly_price_usd: 0.357
+  instance_type: m7i.large
+  hourly_price_usd: 0.1008
   root_volume_gib: 60
-  memory_mib: 14336
+  memory_mib: 7680
 - id: w2
-  instance_type: c7i.2xlarge
-  hourly_price_usd: 0.357
+  instance_type: m7i.large
+  hourly_price_usd: 0.1008
   root_volume_gib: 60
-  memory_mib: 14336
+  memory_mib: 7680
 volume:
   type: gp3
   iops: 3000
@@ -54,4 +54,5 @@ deployment:
   checkpoint_seconds: 60
   sample_seconds: 1.0
 submissions:
-- configs/final-experiments/final/submissions/final-p0-aggregation.yaml
+- configs/final-experiments/final/submissions/final-p1-systems.yaml
+- configs/final-experiments/final/submissions/final-p1-budget.yaml

@@ -61,9 +61,9 @@ groups:
   - --out
   - '{results}/out'
   - --limit
-  - '1024'
+  - '1000'
   - --rrr-limit
-  - '128'
+  - '200'
   - --window
   - '200'
   - --warmup
@@ -116,9 +116,9 @@ groups:
   - --out
   - '{results}/out'
   - --limit
-  - '1024'
+  - '1000'
   - --rrr-limit
-  - '128'
+  - '200'
   - --window
   - '200'
   - --warmup
@@ -171,9 +171,9 @@ groups:
   - --out
   - '{results}/out'
   - --limit
-  - '1024'
+  - '1000'
   - --rrr-limit
-  - '128'
+  - '200'
   - --window
   - '200'
   - --warmup
@@ -226,9 +226,9 @@ groups:
   - --out
   - '{results}/out'
   - --limit
-  - '1024'
+  - '1000'
   - --rrr-limit
-  - '128'
+  - '200'
   - --window
   - '200'
   - --warmup
@@ -281,9 +281,9 @@ groups:
   - --out
   - '{results}/out'
   - --limit
-  - '1024'
+  - '1000'
   - --rrr-limit
-  - '128'
+  - '200'
   - --window
   - '200'
   - --warmup
@@ -336,9 +336,9 @@ groups:
   - --out
   - '{results}/out'
   - --limit
-  - '1024'
+  - '1000'
   - --rrr-limit
-  - '128'
+  - '200'
   - --window
   - '200'
   - --warmup
@@ -391,9 +391,9 @@ groups:
   - --out
   - '{results}/out'
   - --limit
-  - '1024'
+  - '1000'
   - --rrr-limit
-  - '128'
+  - '200'
   - --window
   - '200'
   - --warmup
@@ -446,9 +446,9 @@ groups:
   - --out
   - '{results}/out'
   - --limit
-  - '1024'
+  - '1000'
   - --rrr-limit
-  - '128'
+  - '200'
   - --window
   - '200'
   - --warmup
@@ -501,9 +501,9 @@ groups:
   - --out
   - '{results}/out'
   - --limit
-  - '1024'
+  - '1000'
   - --rrr-limit
-  - '128'
+  - '200'
   - --window
   - '200'
   - --warmup
@@ -556,9 +556,9 @@ groups:
   - --out
   - '{results}/out'
   - --limit
-  - '1024'
+  - '1000'
   - --rrr-limit
-  - '128'
+  - '200'
   - --window
   - '200'
   - --warmup
@@ -611,9 +611,9 @@ groups:
   - --out
   - '{results}/out'
   - --limit
-  - '1024'
+  - '1000'
   - --rrr-limit
-  - '128'
+  - '200'
   - --window
   - '200'
   - --warmup
@@ -666,9 +666,9 @@ groups:
   - --out
   - '{results}/out'
   - --limit
-  - '1024'
+  - '1000'
   - --rrr-limit
-  - '128'
+  - '200'
   - --window
   - '200'
   - --warmup
@@ -721,9 +721,9 @@ groups:
   - --out
   - '{results}/out'
   - --limit
-  - '1024'
+  - '1000'
   - --rrr-limit
-  - '128'
+  - '200'
   - --window
   - '200'
   - --warmup
@@ -776,9 +776,9 @@ groups:
   - --out
   - '{results}/out'
   - --limit
-  - '1024'
+  - '1000'
   - --rrr-limit
-  - '128'
+  - '200'
   - --window
   - '200'
   - --warmup
@@ -831,9 +831,9 @@ groups:
   - --out
   - '{results}/out'
   - --limit
-  - '1024'
+  - '1000'
   - --rrr-limit
-  - '128'
+  - '200'
   - --window
   - '200'
   - --warmup
@@ -886,9 +886,9 @@ groups:
   - --out
   - '{results}/out'
   - --limit
-  - '1024'
+  - '1000'
   - --rrr-limit
-  - '128'
+  - '200'
   - --window
   - '200'
   - --warmup
@@ -941,9 +941,9 @@ groups:
   - --out
   - '{results}/out'
   - --limit
-  - '1024'
+  - '1000'
   - --rrr-limit
-  - '128'
+  - '200'
   - --window
   - '200'
   - --warmup
@@ -996,9 +996,9 @@ groups:
   - --out
   - '{results}/out'
   - --limit
-  - '1024'
+  - '1000'
   - --rrr-limit
-  - '128'
+  - '200'
   - --window
   - '200'
   - --warmup
@@ -1051,9 +1051,9 @@ groups:
   - --out
   - '{results}/out'
   - --limit
-  - '1024'
+  - '1000'
   - --rrr-limit
-  - '128'
+  - '200'
   - --window
   - '200'
   - --warmup
@@ -1106,9 +1106,9 @@ groups:
   - --out
   - '{results}/out'
   - --limit
-  - '1024'
+  - '1000'
   - --rrr-limit
-  - '128'
+  - '200'
   - --window
   - '200'
   - --warmup
@@ -1161,9 +1161,9 @@ groups:
   - --out
   - '{results}/out'
   - --limit
-  - '1024'
+  - '1000'
   - --rrr-limit
-  - '128'
+  - '200'
   - --window
   - '200'
   - --warmup
@@ -1216,9 +1216,9 @@ groups:
   - --out
   - '{results}/out'
   - --limit
-  - '1024'
+  - '1000'
   - --rrr-limit
-  - '128'
+  - '200'
   - --window
   - '200'
   - --warmup
@@ -1271,9 +1271,9 @@ groups:
   - --out
   - '{results}/out'
   - --limit
-  - '1024'
+  - '1000'
   - --rrr-limit
-  - '128'
+  - '200'
   - --window
   - '200'
   - --warmup
@@ -1326,9 +1326,9 @@ groups:
   - --out
   - '{results}/out'
   - --limit
-  - '1024'
+  - '1000'
   - --rrr-limit
-  - '128'
+  - '200'
   - --window
   - '200'
   - --warmup
@@ -1952,6 +1952,501 @@ groups:
   inputs:
   - mantis_bench
   - recipe-5000000
+  config_files:
+  - configs/mantis-aws-scalability.yaml
+  - experiments/cesnet-tls22/shared/experiment-inventory.json
+  retry:
+    max_attempts: 2
+    retry_on:
+    - lost
+    - infrastructure
+    - corrupt
+- name: R4-2000000-A-w1
+  id: R4-2000000-A-w1
+  arm: R4
+  command:
+  - '{python}'
+  - experiments/cesnet-tls22/shared/scalability.py
+  - cell
+  - --bench
+  - results/retrieval/bin/mantis_bench
+  - --recipe-dir
+  - results/retrieval/recipes/w40full-r1/2000000
+  - --rows
+  - '2000000'
+  - --work
+  - '{scratch}/work'
+  - --fs
+  - A
+  - --out
+  - '{results}/out'
+  - --limit
+  - '800'
+  - --rrr-limit
+  - '800'
+  - --window
+  - '1'
+  - --warmup
+  - '16'
+  - --singles
+  - '0'
+  - --ks
+  - 1,10
+  - --arms
+  - ck,ck-stream,packed,plain,rrr
+  verify:
+  - '{python}'
+  - configs/final-experiments/tools/verify_retrieval_cell.py
+  - '{results}/out'
+  - --arms
+  - ck,ck-stream,packed,plain,rrr
+  limits:
+    memory_mib: 7168
+    runtime_seconds: 7200
+    cpus: 2
+  inputs:
+  - mantis_bench
+  - recipe-2000000
+  config_files:
+  - configs/mantis-aws-scalability.yaml
+  - experiments/cesnet-tls22/shared/experiment-inventory.json
+  retry:
+    max_attempts: 2
+    retry_on:
+    - lost
+    - infrastructure
+    - corrupt
+- name: R4-2000000-A-w8
+  id: R4-2000000-A-w8
+  arm: R4
+  command:
+  - '{python}'
+  - experiments/cesnet-tls22/shared/scalability.py
+  - cell
+  - --bench
+  - results/retrieval/bin/mantis_bench
+  - --recipe-dir
+  - results/retrieval/recipes/w40full-r1/2000000
+  - --rows
+  - '2000000'
+  - --work
+  - '{scratch}/work'
+  - --fs
+  - A
+  - --out
+  - '{results}/out'
+  - --limit
+  - '800'
+  - --rrr-limit
+  - '800'
+  - --window
+  - '8'
+  - --warmup
+  - '16'
+  - --singles
+  - '0'
+  - --ks
+  - 1,10
+  - --arms
+  - ck,ck-stream,packed,plain,rrr
+  verify:
+  - '{python}'
+  - configs/final-experiments/tools/verify_retrieval_cell.py
+  - '{results}/out'
+  - --arms
+  - ck,ck-stream,packed,plain,rrr
+  limits:
+    memory_mib: 7168
+    runtime_seconds: 7200
+    cpus: 2
+  inputs:
+  - mantis_bench
+  - recipe-2000000
+  config_files:
+  - configs/mantis-aws-scalability.yaml
+  - experiments/cesnet-tls22/shared/experiment-inventory.json
+  retry:
+    max_attempts: 2
+    retry_on:
+    - lost
+    - infrastructure
+    - corrupt
+- name: R4-2000000-A-w32
+  id: R4-2000000-A-w32
+  arm: R4
+  command:
+  - '{python}'
+  - experiments/cesnet-tls22/shared/scalability.py
+  - cell
+  - --bench
+  - results/retrieval/bin/mantis_bench
+  - --recipe-dir
+  - results/retrieval/recipes/w40full-r1/2000000
+  - --rows
+  - '2000000'
+  - --work
+  - '{scratch}/work'
+  - --fs
+  - A
+  - --out
+  - '{results}/out'
+  - --limit
+  - '800'
+  - --rrr-limit
+  - '800'
+  - --window
+  - '32'
+  - --warmup
+  - '16'
+  - --singles
+  - '0'
+  - --ks
+  - 1,10
+  - --arms
+  - ck,ck-stream,packed,plain,rrr
+  verify:
+  - '{python}'
+  - configs/final-experiments/tools/verify_retrieval_cell.py
+  - '{results}/out'
+  - --arms
+  - ck,ck-stream,packed,plain,rrr
+  limits:
+    memory_mib: 7168
+    runtime_seconds: 7200
+    cpus: 2
+  inputs:
+  - mantis_bench
+  - recipe-2000000
+  config_files:
+  - configs/mantis-aws-scalability.yaml
+  - experiments/cesnet-tls22/shared/experiment-inventory.json
+  retry:
+    max_attempts: 2
+    retry_on:
+    - lost
+    - infrastructure
+    - corrupt
+- name: R4-2000000-A-w200
+  id: R4-2000000-A-w200
+  arm: R4
+  command:
+  - '{python}'
+  - experiments/cesnet-tls22/shared/scalability.py
+  - cell
+  - --bench
+  - results/retrieval/bin/mantis_bench
+  - --recipe-dir
+  - results/retrieval/recipes/w40full-r1/2000000
+  - --rows
+  - '2000000'
+  - --work
+  - '{scratch}/work'
+  - --fs
+  - A
+  - --out
+  - '{results}/out'
+  - --limit
+  - '800'
+  - --rrr-limit
+  - '800'
+  - --window
+  - '200'
+  - --warmup
+  - '16'
+  - --singles
+  - '0'
+  - --ks
+  - 1,10
+  - --arms
+  - ck,ck-stream,packed,plain,rrr
+  verify:
+  - '{python}'
+  - configs/final-experiments/tools/verify_retrieval_cell.py
+  - '{results}/out'
+  - --arms
+  - ck,ck-stream,packed,plain,rrr
+  limits:
+    memory_mib: 7168
+    runtime_seconds: 7200
+    cpus: 2
+  inputs:
+  - mantis_bench
+  - recipe-2000000
+  config_files:
+  - configs/mantis-aws-scalability.yaml
+  - experiments/cesnet-tls22/shared/experiment-inventory.json
+  retry:
+    max_attempts: 2
+    retry_on:
+    - lost
+    - infrastructure
+    - corrupt
+- name: R4-2000000-B-w1
+  id: R4-2000000-B-w1
+  arm: R4
+  command:
+  - '{python}'
+  - experiments/cesnet-tls22/shared/scalability.py
+  - cell
+  - --bench
+  - results/retrieval/bin/mantis_bench
+  - --recipe-dir
+  - results/retrieval/recipes/w40full-r1/2000000
+  - --rows
+  - '2000000'
+  - --work
+  - '{scratch}/work'
+  - --fs
+  - B
+  - --out
+  - '{results}/out'
+  - --limit
+  - '800'
+  - --rrr-limit
+  - '800'
+  - --window
+  - '1'
+  - --warmup
+  - '16'
+  - --singles
+  - '0'
+  - --ks
+  - 1,10
+  - --arms
+  - ck,ck-stream,packed,plain,rrr
+  verify:
+  - '{python}'
+  - configs/final-experiments/tools/verify_retrieval_cell.py
+  - '{results}/out'
+  - --arms
+  - ck,ck-stream,packed,plain,rrr
+  limits:
+    memory_mib: 7168
+    runtime_seconds: 7200
+    cpus: 2
+  inputs:
+  - mantis_bench
+  - recipe-2000000
+  config_files:
+  - configs/mantis-aws-scalability.yaml
+  - experiments/cesnet-tls22/shared/experiment-inventory.json
+  retry:
+    max_attempts: 2
+    retry_on:
+    - lost
+    - infrastructure
+    - corrupt
+- name: R4-2000000-B-w8
+  id: R4-2000000-B-w8
+  arm: R4
+  command:
+  - '{python}'
+  - experiments/cesnet-tls22/shared/scalability.py
+  - cell
+  - --bench
+  - results/retrieval/bin/mantis_bench
+  - --recipe-dir
+  - results/retrieval/recipes/w40full-r1/2000000
+  - --rows
+  - '2000000'
+  - --work
+  - '{scratch}/work'
+  - --fs
+  - B
+  - --out
+  - '{results}/out'
+  - --limit
+  - '800'
+  - --rrr-limit
+  - '800'
+  - --window
+  - '8'
+  - --warmup
+  - '16'
+  - --singles
+  - '0'
+  - --ks
+  - 1,10
+  - --arms
+  - ck,ck-stream,packed,plain,rrr
+  verify:
+  - '{python}'
+  - configs/final-experiments/tools/verify_retrieval_cell.py
+  - '{results}/out'
+  - --arms
+  - ck,ck-stream,packed,plain,rrr
+  limits:
+    memory_mib: 7168
+    runtime_seconds: 7200
+    cpus: 2
+  inputs:
+  - mantis_bench
+  - recipe-2000000
+  config_files:
+  - configs/mantis-aws-scalability.yaml
+  - experiments/cesnet-tls22/shared/experiment-inventory.json
+  retry:
+    max_attempts: 2
+    retry_on:
+    - lost
+    - infrastructure
+    - corrupt
+- name: R4-2000000-B-w32
+  id: R4-2000000-B-w32
+  arm: R4
+  command:
+  - '{python}'
+  - experiments/cesnet-tls22/shared/scalability.py
+  - cell
+  - --bench
+  - results/retrieval/bin/mantis_bench
+  - --recipe-dir
+  - results/retrieval/recipes/w40full-r1/2000000
+  - --rows
+  - '2000000'
+  - --work
+  - '{scratch}/work'
+  - --fs
+  - B
+  - --out
+  - '{results}/out'
+  - --limit
+  - '800'
+  - --rrr-limit
+  - '800'
+  - --window
+  - '32'
+  - --warmup
+  - '16'
+  - --singles
+  - '0'
+  - --ks
+  - 1,10
+  - --arms
+  - ck,ck-stream,packed,plain,rrr
+  verify:
+  - '{python}'
+  - configs/final-experiments/tools/verify_retrieval_cell.py
+  - '{results}/out'
+  - --arms
+  - ck,ck-stream,packed,plain,rrr
+  limits:
+    memory_mib: 7168
+    runtime_seconds: 7200
+    cpus: 2
+  inputs:
+  - mantis_bench
+  - recipe-2000000
+  config_files:
+  - configs/mantis-aws-scalability.yaml
+  - experiments/cesnet-tls22/shared/experiment-inventory.json
+  retry:
+    max_attempts: 2
+    retry_on:
+    - lost
+    - infrastructure
+    - corrupt
+- name: R4-2000000-B-w200
+  id: R4-2000000-B-w200
+  arm: R4
+  command:
+  - '{python}'
+  - experiments/cesnet-tls22/shared/scalability.py
+  - cell
+  - --bench
+  - results/retrieval/bin/mantis_bench
+  - --recipe-dir
+  - results/retrieval/recipes/w40full-r1/2000000
+  - --rows
+  - '2000000'
+  - --work
+  - '{scratch}/work'
+  - --fs
+  - B
+  - --out
+  - '{results}/out'
+  - --limit
+  - '800'
+  - --rrr-limit
+  - '800'
+  - --window
+  - '200'
+  - --warmup
+  - '16'
+  - --singles
+  - '0'
+  - --ks
+  - 1,10
+  - --arms
+  - ck,ck-stream,packed,plain,rrr
+  verify:
+  - '{python}'
+  - configs/final-experiments/tools/verify_retrieval_cell.py
+  - '{results}/out'
+  - --arms
+  - ck,ck-stream,packed,plain,rrr
+  limits:
+    memory_mib: 7168
+    runtime_seconds: 7200
+    cpus: 2
+  inputs:
+  - mantis_bench
+  - recipe-2000000
+  config_files:
+  - configs/mantis-aws-scalability.yaml
+  - experiments/cesnet-tls22/shared/experiment-inventory.json
+  retry:
+    max_attempts: 2
+    retry_on:
+    - lost
+    - infrastructure
+    - corrupt
+- name: R7-2000000-B-reduced
+  id: R7-2000000-B-reduced
+  arm: R7
+  command:
+  - '{python}'
+  - experiments/cesnet-tls22/shared/scalability.py
+  - cell
+  - --bench
+  - results/retrieval/bin/mantis_bench
+  - --recipe-dir
+  - results/retrieval/recipes/w40full-r1/2000000
+  - --rows
+  - '2000000'
+  - --work
+  - '{scratch}/work'
+  - --fs
+  - B
+  - --out
+  - '{results}/out'
+  - --limit
+  - '1000'
+  - --rrr-limit
+  - '200'
+  - --window
+  - '200'
+  - --warmup
+  - '16'
+  - --singles
+  - '0'
+  - --ks
+  - 1,10
+  - --arms
+  - ck,ck-stream,packed,plain,rrr
+  verify:
+  - '{python}'
+  - configs/final-experiments/tools/verify_retrieval_cell.py
+  - '{results}/out'
+  - --arms
+  - ck,ck-stream,packed,plain,rrr
+  limits:
+    memory_mib: 7168
+    runtime_seconds: 7200
+    cpus: 2
+  inputs:
+  - mantis_bench
+  - recipe-2000000
   config_files:
   - configs/mantis-aws-scalability.yaml
   - experiments/cesnet-tls22/shared/experiment-inventory.json

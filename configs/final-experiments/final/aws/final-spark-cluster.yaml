@@ -13,10 +13,10 @@ run:
   purchase_option: on-demand
   s3_bucket: cse542-g15
   s3_prefix: results/pipeline_runner
-  max_runtime_minutes: 307
+  max_runtime_minutes: 150
   termination_grace_minutes: 5
   max_restarts: 5
-  max_cost_usd: 4.0
+  max_cost_usd: 1.8
   ancillary_allowance_usd: 0.5
   launch_enabled: false
 coordinator:

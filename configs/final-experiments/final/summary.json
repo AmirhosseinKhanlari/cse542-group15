@@ -1,29 +1,29 @@
 {
  "generated_from": "configs/bench/final/inventory.json",
  "cells_by_tier_and_readiness": {
-  "P0 / ready": 160,
-  "P0-after-freeze / blocked_preregistration": 80,
-  "P0-after-freeze / ready": 8,
-  "P1 / ready": 40,
-  "P2 / blocked_scheduler_change": 12
+  "P0 / ready": 170,
+  "P0-after-freeze / ready": 94,
+  "P1 / ready": 42,
+  "P2 / blocked_scheduler_change": 2
  },
  "not_scheduled": {
-  "e4-retrieval / blocked_dependency": 25,
-  "e4b-fixed-memory / blocked_dependency": 36
+  "e3-aggregation-spark-cluster / blocked_scheduler_change": 10,
+  "e3-aggregation-spark-local / ready": 6,
+  "e4-retrieval / blocked_dependency": 25
  },
  "estimated_node_hours_by_worker": {
-  "final-aggregation w1 P0": 1.83,
-  "final-aggregation w1 P1": 2.88,
-  "final-aggregation w2 P0": 1.83,
+  "final-aggregation w1 P0": 2.05,
+  "final-aggregation w1 P1": 0.96,
+  "final-aggregation w2 P0": 2.05,
   "final-aggregation w2 P1": 0.62,
-  "final-retraining w1 P0-after-freeze": 1.47,
+  "final-p1 w1 P1": 0.81,
+  "final-p1 w2 P1": 2.63,
+  "final-retraining w1 P0-after-freeze": 2.61,
   "final-retraining w2 P0-after-freeze": 2.76,
-  "final-retraining w3 P0-after-freeze": 3.71,
-  "final-spark-cluster gang P2": 7.0,
+  "final-retraining w3 P0-after-freeze": 3.14,
+  "final-spark-cluster gang P2": 0.42,
   "final-systems w1 P0": 1.23,
-  "final-systems w1 P1": 0.38,
   "final-systems w2 P0": 1.31,
-  "final-systems w2 P1": 2.63,
   "final-systems w3 P0": 1.6
  },
  "deployments": {
@@ -33,47 +33,39 @@
    "hourly_usd": 0.3232,
    "expected_usd": 0.61,
    "expected_elapsed_hours": 1.9,
-   "max_cost_usd": 3.0
+   "max_cost_usd": 2.3
   },
-  "final-aggregation-p0": {
-   "busiest_worker_hours": 1.83,
-   "timebox_minutes": 320,
-   "hourly_usd": 0.7348,
-   "expected_usd": 1.57,
-   "expected_elapsed_hours": 2.13,
-   "max_cost_usd": 6.0
-  },
-  "final-systems": {
-   "busiest_worker_hours": 3.94,
-   "timebox_minutes": 635,
-   "hourly_usd": 0.3232,
-   "expected_usd": 1.37,
-   "expected_elapsed_hours": 4.24,
-   "max_cost_usd": 5.0
+  "final-p1": {
+   "busiest_worker_hours": 2.63,
+   "timebox_minutes": 440,
+   "hourly_usd": 0.2224,
+   "expected_usd": 0.65,
+   "expected_elapsed_hours": 2.93,
+   "max_cost_usd": 2.4
   },
   "final-aggregation": {
-   "busiest_worker_hours": 4.71,
-   "timebox_minutes": 751,
+   "busiest_worker_hours": 3.01,
+   "timebox_minutes": 496,
    "hourly_usd": 0.7348,
-   "expected_usd": 3.68,
-   "expected_elapsed_hours": 5.01,
-   "max_cost_usd": 12.0
+   "expected_usd": 2.43,
+   "expected_elapsed_hours": 3.31,
+   "max_cost_usd": 6.9
   },
   "final-retraining": {
-   "busiest_worker_hours": 3.71,
-   "timebox_minutes": 601,
+   "busiest_worker_hours": 3.14,
+   "timebox_minutes": 516,
    "hourly_usd": 0.3232,
-   "expected_usd": 1.3,
-   "expected_elapsed_hours": 4.01,
-   "max_cost_usd": 5.0
+   "expected_usd": 1.11,
+   "expected_elapsed_hours": 3.44,
+   "max_cost_usd": 3.7
   },
   "final-spark-cluster": {
-   "busiest_worker_hours": 1.75,
-   "timebox_minutes": 307,
+   "busiest_worker_hours": 0.1,
+   "timebox_minutes": 150,
    "hourly_usd": 0.424,
-   "expected_usd": 0.87,
-   "expected_elapsed_hours": 2.05,
-   "max_cost_usd": 4.0
+   "expected_usd": 0.17,
+   "expected_elapsed_hours": 0.4,
+   "max_cost_usd": 1.8
   }
  },
  "estimate_basis": "pipeline workstream laptop rates (inventory rates_used); sizing only, not results"

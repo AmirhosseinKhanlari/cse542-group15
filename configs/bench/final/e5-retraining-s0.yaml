@@ -6,6 +6,12 @@ name: e5-retraining-s0
 family: validation_gate
 base: configs/bench/final/base.yaml
 arms: [B0, B4u, B4]
+set:
+  # Gate family only (frozen pre-registration): post-update suspension disabled for B4u AND B4. A rejected B4
+  # candidate triggers no recalibration, so with `suspend` B4u would be checked after every deployment and B4 only
+  # after accepted ones. `continue` isolates the gate decision under a symmetric policy; it does not establish
+  # operational safety. Initial calibration admission still applies. B3 (trigger family) keeps `suspend`.
+  retraining: {admission: {on_recalibration_failure: continue}}
 axes:
   model.seed: [42, 43, 44]
 results: results/bench/final/e5-retraining

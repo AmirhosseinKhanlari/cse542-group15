@@ -180,11 +180,11 @@ The only additions are a `kind: scalability` config, recipe-pinned inputs (`inpu
 
 | Block | Cells | Settings |
 |---|---|---|
-| R1/R2 backends × size | 4 sizes × {A, B} × 3 reps × 5 arms | window 200, warmup 64, 128 single calls, 1,024 queries (RRR: first 128); arm order rotated per rep |
+| R1/R2 backends × size | 4 sizes × {A, B} × 3 reps × 5 arms | window 200, warmup 64, 128 single calls, 1,000 queries = 5 full windows (RRR: first 200 = one full window; final evaluation 2026-11-30, previously 1,024 / 128); arm order rotated per rep |
 | R3 memory feasibility | {2M, 5M} × B × caps {128, 256, 512, 1024, 2048} MiB × 5 arms | 64 queries (RRR 16). OOM, timeout and exit are kept as outcomes; no frontier is claimed beyond the tested caps |
-| R4 batch size | 2M × {A, B} × windows {1, 8, 32, 200} × 5 arms | 512 queries (RRR 64), k ∈ {1, 10} |
+| R4 batch size | 2M × {A, B} × windows {1, 8, 32, 200} × 5 arms | **800 queries for every arm, RRR included** (full windows for every window size; matched query set; previously 512 / RRR 64, which made RRR's w200 a single 64-query call), k ∈ {1, 10} |
 | R5 mechanism isolation | contained in R1/R2 (`ck`/`ck-stream`, `plain`/`rrr`, `packed`/k-stop) | — |
-| R7 diagnostics | 2M × B × {perf, reduced} × 5 arms | 256 queries (RRR 32) |
+| R7 diagnostics | 2M × B × {perf, reduced} × 5 arms | R1/R2 query plan (1,000; RRR 200). The final evaluation runs only `reduced`; `perf` is dropped (no `perf` under the scheduler) |
 
 **Runtime and cost estimate.**
 - **Method:** the estimate scales the verified EC2 447K rates (Ck FS-B ≈ 1.15 ms per query) linearly in N. It uses the conservative local cost ratios packed ≈ 2.2× Ck and RRR ≈ 77× Ck per query, and counts the uncounted exactness-cells pass.
