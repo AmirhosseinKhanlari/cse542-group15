@@ -82,6 +82,9 @@ analyze)
     done
     "$PY" -m experiments.final_psi_knn --collection "$OUT/collected" --cal-d1 "$OUT/cal-d1" --workloads results/final-evaluation/workloads --out "$OUT/tables"
     "$PY" -m experiments.final_audit --collection "$OUT/collected" --out "$OUT/tables" || echo "audit flagged rows"
-    "$PY" -m experiments.final_costs --collection "$OUT/collected" --records "$WT/results/aws-runner" --runs "$LABEL-*" --out "$OUT/tables" ;;
+    # deployments that failed in bootstrap were never collected: end-time upper bounds from console logs (progress log)
+    ENDED=(); [[ $RUN == run-003 ]] && ENDED=(--ended run003-spark-202611301322=2026-11-30T13:30:00Z)
+    "$PY" -m experiments.final_costs --collection "$OUT/collected" --records "$WT/results/aws-runner" --runs "$LABEL-*" \
+        --out "$OUT/tables" "${ENDED[@]}" ;;
 *) echo "unknown command $CMD" >&2; exit 2 ;;
 esac

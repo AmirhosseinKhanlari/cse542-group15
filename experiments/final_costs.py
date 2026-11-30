@@ -42,7 +42,11 @@ def main(argv=None):
     ap.add_argument('--start', default='2026-11-30T02:30:00Z')
     ap.add_argument('--runs', default='final-*', help='glob of run ids under --records (reproductions: run002-*)')
     ap.add_argument('--out', default='results/final-evaluation/tables')
+    ap.add_argument('--ended', action='append', default=[], metavar='RUN_ID=ISO_TIME',
+                    help='end time for a deployment that was never collected (no finished_at) and whose instances shut '
+                         'down from inside; use an upper bound from evidence (console log) and record it in the progress log')
     a = ap.parse_args(argv)
+    ended = {k: parse(v) for k, _, v in (spec.partition('=') for spec in a.ended)}
     launched, terminated = {}, {}
     for e in cloudtrail('RunInstances', a.start):
         ev = json.loads(e['CloudTrailEvent'])
@@ -69,6 +73,8 @@ def main(argv=None):
         for iid, info in cands:
             end = terminated.get(iid)
             flag = None
+            if end is None and run in ended:
+                end, flag = ended[run], 'no terminate event, never collected: --ended upper bound (console evidence)'
             if end is None:
                 end = parse(finished) + dt.timedelta(minutes=2) if finished else dt.datetime.now(dt.timezone.utc)
                 flag = 'no terminate event: deployment finished_at + 2 min' if finished else 'still running at build time'

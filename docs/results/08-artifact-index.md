@@ -23,6 +23,8 @@ reproduce_local`. Filter it by `matrix` / `arm` / `cell_id`; `superseded_by` mar
 | Hardware | m7i-flex.large (2 vCPU Xeon 8488C, 8 GiB), t3.small coordinators; `metadata/hardware.json` |
 | Raw input | `s3://cse542-g15/datasets/cesnet-tls22/v1/raw/CESNET-TLS22-XS.h5`, SHA-256 `b8292b40…fdd` |
 | Analysis environment | root `pyproject.toml` + `uv.lock`, groups `aws`, `faiss`, `analysis` (guest pins; the original analysis used the equivalent `envs/final-analysis` project, folded into the root at `final-candidate-v2`) |
+| Reproduction campaigns | Runs 2 and 3: commit `dc335cc` / tag `repro-launch-v2`, `uv.lock`; configs `configs/reproducibility/run-00{2,3}/aws/*.yaml` (`CHANGES.diff` vs Run 1); driver `configs/reproducibility/campaign.sh`; protocol `docs/plans/reproducibility-protocol.md` |
+| Reproduction results | raw: `s3://cse542-g15/results/reproducibility/run-002/`, `run-003/`; comparison package: `s3://cse542-g15/results/reproducibility/comparison/`; summary: [10-reproducibility](10-reproducibility.md), `tables/repro_*.csv` |
 
 ## Key conclusions → evidence
 

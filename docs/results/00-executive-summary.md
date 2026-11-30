@@ -31,7 +31,8 @@ checks pass** ([07](07-execution-cost-audit.md), [`tables/audit_status_counts.cs
    ([03](03-retrieval-and-mantis.md#e4b-fixed-memory-capacity))
 4. **Systems:** materializing the stream gives 3.5× the throughput of raw HDF5 streaming (66.5K vs 18.8K flows/s) and
    pays for itself after 1.3–1.5 replays; B0 throughput is flat from 250K to 4M stream flows (72–80K flows/s);
-   L1 instrumentation costs 7% (B0) / 16% (B1) throughput. ([02](02-systems.md))
+   L1 instrumentation costs 7% (B0) / 16% (B1) throughput in this campaign (B0: 2–8% across three campaigns,
+   host-dependent; [10](10-reproducibility.md)). ([02](02-systems.md))
 5. **Multi-host Spark aggregation works after a fix:** the 1+3 gang reaches 8,142 flows/s vs 3,765 for 1+1 (×2.16 with
    3× the workers), with byte-identical PSI and alarms across gang sizes. ([06](06-distributed-spark.md))
 
@@ -61,6 +62,15 @@ real; 16 cells recovered offline from the job envelope). ([07](07-execution-cost
 **Not evaluated:** E3 single-machine aggregation (deferred: Free-plan instance limits; local multicore measurements are
 reported separately); B1k/B5 (kNN in the alarm rule / retrieval-triggered retraining: calibration not run).
 
+## Reproducibility
+
+The executed matrix (250 jobs) was run **three times** on fresh AWS instances (Runs 2 and 3 from one tagged commit
+and `uv.lock`; ≈ $7.28 in total for all three). Results: predictions byte-identical in 175/175 cells, outcome classes
+identical in 250/250, 1,256/1,256 identity checks (one expected memory-frontier flip), and **all 96 paired claims
+unchanged**. Peak memory reproduces to 0.1% (median). Timing varies with the host (median 5–10% from Run 1, 13–15%
+between Runs 2 and 3). Within-deployment ratios are stable; absolute throughput (±15%) and the E7 overhead (2–8%) are
+not robust and are reported as ranges. ([10](10-reproducibility.md))
+
 ## Contributions, in one paragraph
 
 A reproducible, audited evaluation of an adaptive traffic-classification pipeline: (i) exact categorical kNN retrieval
@@ -69,4 +79,5 @@ third of its memory and a compressed RRR index that trades 30–75× speed for t
 retraining recovers accuracy under injected unseen-app drift, that a fixed schedule is at least as good as drift-triggered
 or gated retraining in these streams, and that synchronous retraining—not inference or retrieval—sets the memory floor;
 (iii) a pre-registered negative result that kNN familiarity adds little predictive information beyond PSI and model
-uncertainty. All numbers are traceable to hash-verified records.
+uncertainty. All numbers are traceable to hash-verified records, and the functional results reproduce exactly in three
+independent AWS campaigns.

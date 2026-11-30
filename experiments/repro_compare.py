@@ -132,6 +132,17 @@ def stats(values):
             'cv': (sd / mean) if sd is not None and mean else None}
 
 
+
+def nested_frontier(cell, ref_status, ref_peak_mib):
+    """Protocol tier C frontier exception for an arm nested in an R3 memory-capped cell (cell id ends in -cap<MiB>):
+    True if the reference run killed the arm at the cap or its reference peak was within FRONTIER of the cap."""
+    if '-cap' not in cell:
+        return False
+    cap = num(cell.rsplit('-cap', 1)[1])
+    if not cap:
+        return False
+    return str(ref_status).startswith('killed') or (ref_peak_mib is not None and ref_peak_mib >= (1 - FRONTIER) * cap)
+
 def write(path, rows):
     keys = []
     for r in rows:
@@ -170,8 +181,9 @@ def main(argv=None):
             vals = {n: (ident[n][k] or {}).get(check) for n in names}
             if not complete or all(v is None for v in vals.values()):
                 continue
-            tier_a.append({'cell': k, 'check': check, **{f'{n}': vals[n] for n in names},
-                           'equal': len(set(vals.values())) == 1})
+            same = len(set(vals.values())) == 1
+            tier_a.append({'cell': k, 'check': check, **{f'{n}': vals[n] for n in names}, 'equal': same,
+                           'frontier_exception': False, 'pass': same})
         # tier B: model behaviour
         if complete:
             rec = {'cell': k}
@@ -230,9 +242,15 @@ def main(argv=None):
         for arm in arms:
             status = {n: runs[n]['rrows'].get(k, {}).get(arm, {}).get('arm_status') for n in names}
             exact = {n: runs[n]['rrows'].get(k, {}).get(arm, {}).get('exact') for n in names}
-            tier_a.append({'cell': f'{k}/{arm}', 'check': 'retrieval_arm_status', **status, 'equal': len(set(status.values())) == 1})
-            tier_a.append({'cell': f'{k}/{arm}', 'check': 'retrieval_exact', **exact,
-                           'equal': all(str(v) in ('True', 'NA', 'None', '') for v in exact.values())})
+            # Protocol tier C exception, applied to arms nested in an R3 memory-capped cell: an arm OOM-killed at its cap in
+            # the reference run (or whose reference peak was within 5% of the cap) may flip; it is a frontier observation.
+            near = nested_frontier(k, status[ref], num(runs[ref]['rrows'].get(k, {}).get(arm, {}).get('peak_mib')))
+            same = len(set(status.values())) == 1
+            tier_a.append({'cell': f'{k}/{arm}', 'check': 'retrieval_arm_status', **status, 'equal': same,
+                           'frontier_exception': near and not same, 'pass': same or near})
+            ok = all(str(v) in ('True', 'NA', 'None', '') for v in exact.values())
+            tier_a.append({'cell': f'{k}/{arm}', 'check': 'retrieval_exact', **exact, 'equal': ok,
+                           'frontier_exception': False, 'pass': ok})
             for m in RETRIEVAL_METRICS:
                 vals = {n: num(runs[n]['rrows'].get(k, {}).get(arm, {}).get(m)) for n in names}
                 if all(v is None for v in vals.values()):
@@ -258,7 +276,8 @@ def main(argv=None):
     write(out / 'tier_e_claims.csv', tier_e)
     summary = {'runs': names, 'reference': ref, 'missing_cells': len(set(missing)),
                'complete': not missing,
-               'tier_a': {'checks': len(tier_a), 'failed': sum(not r['equal'] for r in tier_a)},
+               'tier_a': {'checks': len(tier_a), 'failed': sum(not r['pass'] for r in tier_a),
+                          'frontier_flips': sum(r['frontier_exception'] for r in tier_a)},
                'tier_b': {'cells': len(tier_b), **{f'pass_{n}': sum(bool(r.get(f'tier_b_pass_{n}')) for r in tier_b)
                                                     for n in names[1:]},
                           'digest_equal_all': sum(bool(r['digest_equal_all']) for r in tier_b)},

@@ -1,0 +1,97 @@
+matrix,workload_id,arm,arm_variant,baseline_arm,baseline_variant,metric,claim_run1,claim_run2,claim_run3,point_run1,point_run2,point_run3,same_claim
+e2-memory-budget-b0-b1,66b484711c36,B1,{},B0,{},d_accuracy,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.0,0.0,0.0,True
+e2-memory-budget-b0-b1,66b484711c36,B1,{},B0,{},d_macro_f1,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.0,0.0,0.0,True
+e2-memory-budget-b0-b1,66b484711c36,B1,{},B0,{},d_accuracy,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.0,0.0,0.0,True
+e2-memory-budget-b0-b1,66b484711c36,B1,{},B0,{},d_macro_f1,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.0,0.0,0.0,True
+e2-memory-budget-b0-b1,66b484711c36,B1,{},B0,{},d_accuracy,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.0,0.0,0.0,True
+e2-memory-budget-b0-b1,66b484711c36,B1,{},B0,{},d_macro_f1,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.0,0.0,0.0,True
+e4-retrieval,1a1109a25ce4,Rk,"{""retrieval.backend"": ""faiss""}",R0,{},d_accuracy,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.0,0.0,0.0,True
+e4-retrieval,1a1109a25ce4,Rk,"{""retrieval.backend"": ""faiss""}",R0,{},d_macro_f1,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.0,0.0,0.0,True
+e5-gate-s1,7422e8567cbc,B4u,{},B4,{},d_accuracy,superior (all seeds),superior (all seeds),superior (all seeds),0.01552867546245762,0.01552867546245762,0.01552867546245762,True
+e5-gate-s1,7422e8567cbc,B4u,{},B4,{},d_macro_f1,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.004181872314503843,0.004181872314503843,0.004181872314503843,True
+e5-gate-s1,b516b5ffb596,B4u,{},B4,{},d_accuracy,superior (all seeds),superior (all seeds),superior (all seeds),0.028593213877239898,0.028593213877239898,0.028593213877239898,True
+e5-gate-s1,b516b5ffb596,B4u,{},B4,{},d_macro_f1,superior (all seeds),superior (all seeds),superior (all seeds),0.02161710288336216,0.02161710288336216,0.02161710288336216,True
+e5-gate-s1,be1e9c9bfb44,B4u,{},B4,{},d_accuracy,superior (all seeds),superior (all seeds),superior (all seeds),0.009615634035234022,0.009615634035234022,0.009615634035234022,True
+e5-gate-s1,be1e9c9bfb44,B4u,{},B4,{},d_macro_f1,superior (all seeds),superior (all seeds),superior (all seeds),0.005288958534014232,0.005288958534014232,0.005288958534014232,True
+e5-gate-s1,cf9fa2ccdc1a,B4u,{},B4,{},d_accuracy,superior (all seeds),superior (all seeds),superior (all seeds),0.008786219948971663,0.008786219948971663,0.008786219948971663,True
+e5-gate-s1,cf9fa2ccdc1a,B4u,{},B4,{},d_macro_f1,superior (all seeds),superior (all seeds),superior (all seeds),0.012957445082290686,0.012957445082290686,0.012957445082290686,True
+e5-retraining-s0,66b484711c36,B4,{},B0,{},d_accuracy,superior (all seeds),superior (all seeds),superior (all seeds),0.002908483231316946,0.002908483231316946,0.002908483231316946,True
+e5-retraining-s0,66b484711c36,B4,{},B0,{},d_macro_f1,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.0011927697376755697,0.0011927697376755697,0.0011927697376755697,True
+e5-retraining-s0,66b484711c36,B4u,{},B0,{},d_accuracy,superior (all seeds),superior (all seeds),superior (all seeds),0.007895214773391798,0.007895214773391798,0.007895214773391798,True
+e5-retraining-s0,66b484711c36,B4u,{},B0,{},d_macro_f1,superior (all seeds),superior (all seeds),superior (all seeds),0.006829035184532484,0.006829035184532484,0.006829035184532484,True
+e5-retraining-s0,66b484711c36,B4u,{},B4,{},d_accuracy,superior (all seeds),superior (all seeds),superior (all seeds),0.0049867315420748515,0.0049867315420748515,0.0049867315420748515,True
+e5-retraining-s0,66b484711c36,B4u,{},B4,{},d_macro_f1,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.005636265446856914,0.005636265446856914,0.005636265446856914,True
+e5-retraining-s1,288e84e540ae,B0,{},B-orc,{},d_accuracy,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),-0.0034631153267304926,-0.0034631153267304926,-0.0034631153267304926,True
+e5-retraining-s1,288e84e540ae,B0,{},B-orc,{},d_macro_f1,inferior (all seeds),inferior (all seeds),inferior (all seeds),-0.00810380349056361,-0.00810380349056361,-0.00810380349056361,True
+e5-retraining-s1,288e84e540ae,B2,{},B-orc,{},d_accuracy,superior (all seeds),superior (all seeds),superior (all seeds),0.024926446224904808,0.024926446224904808,0.024926446224904808,True
+e5-retraining-s1,288e84e540ae,B2,{},B-orc,{},d_macro_f1,superior (all seeds),superior (all seeds),superior (all seeds),0.017917924379380668,0.017917924379380668,0.017917924379380668,True
+e5-retraining-s1,288e84e540ae,B2,{},B0,{},d_accuracy,superior (all seeds),superior (all seeds),superior (all seeds),0.0283895615516353,0.0283895615516353,0.0283895615516353,True
+e5-retraining-s1,288e84e540ae,B2,{},B0,{},d_macro_f1,superior (all seeds),superior (all seeds),superior (all seeds),0.026021727869944278,0.026021727869944278,0.026021727869944278,True
+e5-retraining-s1,7422e8567cbc,B0,{},B-orc,{},d_accuracy,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),-0.0051709032416434875,-0.0051709032416434875,-0.0051709032416434875,True
+e5-retraining-s1,7422e8567cbc,B0,{},B-orc,{},d_macro_f1,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),-0.005336665786400241,-0.005336665786400241,-0.005336665786400241,True
+e5-retraining-s1,7422e8567cbc,B2,{},B-orc,{},d_accuracy,superior (all seeds),superior (all seeds),superior (all seeds),0.04143707603482927,0.04143707603482927,0.04143707603482927,True
+e5-retraining-s1,7422e8567cbc,B2,{},B-orc,{},d_macro_f1,superior (all seeds),superior (all seeds),superior (all seeds),0.026492782644343515,0.026492782644343515,0.026492782644343515,True
+e5-retraining-s1,7422e8567cbc,B2,{},B0,{},d_accuracy,superior (all seeds),superior (all seeds),superior (all seeds),0.046607979276472755,0.046607979276472755,0.046607979276472755,True
+e5-retraining-s1,7422e8567cbc,B2,{},B0,{},d_macro_f1,superior (all seeds),superior (all seeds),superior (all seeds),0.031829448430743756,0.031829448430743756,0.031829448430743756,True
+e5-retraining-s1,7422e8567cbc,B3,{},B-orc,{},d_accuracy,superior (all seeds),superior (all seeds),superior (all seeds),0.03384137640623219,0.03384137640623219,0.03384137640623219,True
+e5-retraining-s1,7422e8567cbc,B3,{},B-orc,{},d_macro_f1,superior (all seeds),superior (all seeds),superior (all seeds),0.018118220264240592,0.018118220264240592,0.018118220264240592,True
+e5-retraining-s1,7422e8567cbc,B3,{},B0,{},d_accuracy,superior (all seeds),superior (all seeds),superior (all seeds),0.03901227964787568,0.03901227964787568,0.03901227964787568,True
+e5-retraining-s1,7422e8567cbc,B3,{},B0,{},d_macro_f1,superior (all seeds),superior (all seeds),superior (all seeds),0.023454886050640833,0.023454886050640833,0.023454886050640833,True
+e5-retraining-s1,7422e8567cbc,B3,{},B2,{},d_accuracy,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),-0.007595699628597075,-0.007595699628597075,-0.007595699628597075,True
+e5-retraining-s1,7422e8567cbc,B3,{},B2,{},d_macro_f1,inferior (all seeds),inferior (all seeds),inferior (all seeds),-0.008374562380102923,-0.008374562380102923,-0.008374562380102923,True
+e5-retraining-s1,b516b5ffb596,B0,{},B-orc,{},d_accuracy,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),-0.0037705117636374075,-0.0037705117636374075,-0.0037705117636374075,True
+e5-retraining-s1,b516b5ffb596,B0,{},B-orc,{},d_macro_f1,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),-0.0048373844742736205,-0.0048373844742736205,-0.0048373844742736205,True
+e5-retraining-s1,b516b5ffb596,B2,{},B-orc,{},d_accuracy,superior (all seeds),superior (all seeds),superior (all seeds),0.05703672506402291,0.05703672506402291,0.05703672506402291,True
+e5-retraining-s1,b516b5ffb596,B2,{},B-orc,{},d_macro_f1,superior (all seeds),superior (all seeds),superior (all seeds),0.04306058518574574,0.04306058518574574,0.04306058518574574,True
+e5-retraining-s1,b516b5ffb596,B2,{},B0,{},d_accuracy,superior (all seeds),superior (all seeds),superior (all seeds),0.060807236827660316,0.060807236827660316,0.060807236827660316,True
+e5-retraining-s1,b516b5ffb596,B2,{},B0,{},d_macro_f1,superior (all seeds),superior (all seeds),superior (all seeds),0.04789796966001936,0.04789796966001936,0.04789796966001936,True
+e5-retraining-s1,b516b5ffb596,B3,{},B-orc,{},d_accuracy,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),-0.0013712766445838076,-0.0013712766445838076,-0.0013712766445838076,True
+e5-retraining-s1,b516b5ffb596,B3,{},B-orc,{},d_macro_f1,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),-0.0015567831926507347,-0.0015567831926507347,-0.0015567831926507347,True
+e5-retraining-s1,b516b5ffb596,B3,{},B0,{},d_accuracy,superior (all seeds),superior (all seeds),superior (all seeds),0.0023992351190536,0.0023992351190536,0.0023992351190536,True
+e5-retraining-s1,b516b5ffb596,B3,{},B0,{},d_macro_f1,superior (all seeds),superior (all seeds),superior (all seeds),0.0032806012816228858,0.0032806012816228858,0.0032806012816228858,True
+e5-retraining-s1,b516b5ffb596,B3,{},B2,{},d_accuracy,inferior (all seeds),inferior (all seeds),inferior (all seeds),-0.058408001708606716,-0.058408001708606716,-0.058408001708606716,True
+e5-retraining-s1,b516b5ffb596,B3,{},B2,{},d_macro_f1,inferior (all seeds),inferior (all seeds),inferior (all seeds),-0.04461736837839647,-0.04461736837839647,-0.04461736837839647,True
+e5-retraining-s1,be1e9c9bfb44,B0,{},B-orc,{},d_accuracy,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),-0.00418825811163237,-0.00418825811163237,-0.00418825811163237,True
+e5-retraining-s1,be1e9c9bfb44,B0,{},B-orc,{},d_macro_f1,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),-0.005272605042653478,-0.005272605042653478,-0.005272605042653478,True
+e5-retraining-s1,be1e9c9bfb44,B2,{},B-orc,{},d_accuracy,superior (all seeds),superior (all seeds),superior (all seeds),0.023694885695871415,0.023694885695871415,0.023694885695871415,True
+e5-retraining-s1,be1e9c9bfb44,B2,{},B-orc,{},d_macro_f1,superior (all seeds),superior (all seeds),superior (all seeds),0.025370264642445184,0.025370264642445184,0.025370264642445184,True
+e5-retraining-s1,be1e9c9bfb44,B2,{},B0,{},d_accuracy,superior (all seeds),superior (all seeds),superior (all seeds),0.027883143807503785,0.027883143807503785,0.027883143807503785,True
+e5-retraining-s1,be1e9c9bfb44,B2,{},B0,{},d_macro_f1,superior (all seeds),superior (all seeds),superior (all seeds),0.03064286968509866,0.03064286968509866,0.03064286968509866,True
+e5-retraining-s1,be1e9c9bfb44,B3,{},B-orc,{},d_accuracy,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),-0.005497213481442165,-0.005497213481442165,-0.005497213481442165,True
+e5-retraining-s1,be1e9c9bfb44,B3,{},B-orc,{},d_macro_f1,inferior (all seeds),inferior (all seeds),inferior (all seeds),-0.017603204280602247,-0.017603204280602247,-0.017603204280602247,True
+e5-retraining-s1,be1e9c9bfb44,B3,{},B0,{},d_accuracy,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),-0.0013089553698097944,-0.0013089553698097944,-0.0013089553698097944,True
+e5-retraining-s1,be1e9c9bfb44,B3,{},B0,{},d_macro_f1,inferior (all seeds),inferior (all seeds),inferior (all seeds),-0.01233059923794877,-0.01233059923794877,-0.01233059923794877,True
+e5-retraining-s1,be1e9c9bfb44,B3,{},B2,{},d_accuracy,inferior (all seeds),inferior (all seeds),inferior (all seeds),-0.02919209917731358,-0.02919209917731358,-0.02919209917731358,True
+e5-retraining-s1,be1e9c9bfb44,B3,{},B2,{},d_macro_f1,inferior (all seeds),inferior (all seeds),inferior (all seeds),-0.04297346892304743,-0.04297346892304743,-0.04297346892304743,True
+e5-retraining-s1,cf9fa2ccdc1a,B0,{},B-orc,{},d_accuracy,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),-0.004625692256706948,-0.004625692256706948,-0.004625692256706948,True
+e5-retraining-s1,cf9fa2ccdc1a,B0,{},B-orc,{},d_macro_f1,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),-0.005313402995605898,-0.005313402995605898,-0.005313402995605898,True
+e5-retraining-s1,cf9fa2ccdc1a,B2,{},B-orc,{},d_accuracy,superior (all seeds),superior (all seeds),superior (all seeds),0.03908380548534829,0.03908380548534829,0.03908380548534829,True
+e5-retraining-s1,cf9fa2ccdc1a,B2,{},B-orc,{},d_macro_f1,superior (all seeds),superior (all seeds),superior (all seeds),0.03573646719920598,0.03573646719920598,0.03573646719920598,True
+e5-retraining-s1,cf9fa2ccdc1a,B2,{},B0,{},d_accuracy,superior (all seeds),superior (all seeds),superior (all seeds),0.04370949774205524,0.04370949774205524,0.04370949774205524,True
+e5-retraining-s1,cf9fa2ccdc1a,B2,{},B0,{},d_macro_f1,superior (all seeds),superior (all seeds),superior (all seeds),0.04104987019481188,0.04104987019481188,0.04104987019481188,True
+e5-retraining-s1,cf9fa2ccdc1a,B3,{},B-orc,{},d_accuracy,superior (all seeds),superior (all seeds),superior (all seeds),0.04654041341750215,0.04654041341750215,0.04654041341750215,True
+e5-retraining-s1,cf9fa2ccdc1a,B3,{},B-orc,{},d_macro_f1,superior (all seeds),superior (all seeds),superior (all seeds),0.04294264598848485,0.04294264598848485,0.04294264598848485,True
+e5-retraining-s1,cf9fa2ccdc1a,B3,{},B0,{},d_accuracy,superior (all seeds),superior (all seeds),superior (all seeds),0.051166105674209095,0.051166105674209095,0.051166105674209095,True
+e5-retraining-s1,cf9fa2ccdc1a,B3,{},B0,{},d_macro_f1,superior (all seeds),superior (all seeds),superior (all seeds),0.04825604898409075,0.04825604898409075,0.04825604898409075,True
+e5-retraining-s1,cf9fa2ccdc1a,B3,{},B2,{},d_accuracy,superior (all seeds),superior (all seeds),superior (all seeds),0.007456607932153858,0.007456607932153858,0.007456607932153858,True
+e5-retraining-s1,cf9fa2ccdc1a,B3,{},B2,{},d_macro_f1,superior (all seeds),superior (all seeds),superior (all seeds),0.007206178789278872,0.007206178789278872,0.007206178789278872,True
+e5-trigger-s0,66b484711c36,B2r,{},B2,{},d_accuracy,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.0011715093710770914,0.0011715093710770914,0.0011715093710770914,True
+e5-trigger-s0,66b484711c36,B2r,{},B2,{},d_macro_f1,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.0014976221774190372,0.0014976221774190372,0.0014976221774190372,True
+e5-trigger-s0,66b484711c36,B3,{},B2,{},d_accuracy,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.0011901364366024476,0.0011901364366024476,0.0011901364366024476,True
+e5-trigger-s0,66b484711c36,B3,{},B2,{},d_macro_f1,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.0035162644180809868,0.0035162644180809868,0.0035162644180809868,True
+e5-trigger-s0,66b484711c36,B3,{},B2r,{},d_accuracy,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),1.86270655253562e-05,1.86270655253562e-05,1.86270655253562e-05,True
+e5-trigger-s0,66b484711c36,B3,{},B2r,{},d_macro_f1,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.0020186422406619497,0.0020186422406619497,0.0020186422406619497,True
+e5-trigger-s0-b2r-seeds,66b484711c36,B3,{},B2r,{},d_accuracy,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.00029404153436459374,0.00029404153436459374,0.00029404153436459374,True
+e5-trigger-s0-b2r-seeds,66b484711c36,B3,{},B2r,{},d_macro_f1,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.0019755921318823644,0.0019755921318823644,0.0019755921318823644,True
+e5-trigger-s0-b2r-seeds,66b484711c36,B3,{},B2r,{},d_accuracy,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.00035591000200241307,0.00035591000200241307,0.00035591000200241307,True
+e5-trigger-s0-b2r-seeds,66b484711c36,B3,{},B2r,{},d_macro_f1,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.0011254760983236596,0.0011254760983236596,0.0011254760983236596,True
+e6-scalability-b0-b1,5861787b047a,B1,{},B0,{},d_accuracy,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.0,0.0,0.0,True
+e6-scalability-b0-b1,5861787b047a,B1,{},B0,{},d_macro_f1,no CI,no CI,no CI,0.0,0.0,0.0,True
+e6-scalability-b0-b1,66b484711c36,B1,{},B0,{},d_accuracy,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.0,0.0,0.0,True
+e6-scalability-b0-b1,66b484711c36,B1,{},B0,{},d_macro_f1,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.0,0.0,0.0,True
+e6-scalability-b0-b1,e43f561fc5d7,B1,{},B0,{},d_accuracy,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.0,0.0,0.0,True
+e6-scalability-b0-b1,e43f561fc5d7,B1,{},B0,{},d_macro_f1,no CI,no CI,no CI,0.0,0.0,0.0,True
+e7-diagnostics,66b484711c36,B1,{},B0,{},d_accuracy,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.0,0.0,0.0,True
+e7-diagnostics,66b484711c36,B1,{},B0,{},d_macro_f1,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.0,0.0,0.0,True
+e7-diagnostics,66b484711c36,B1,{},B0,{},d_accuracy,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.0,0.0,0.0,True
+e7-diagnostics,66b484711c36,B1,{},B0,{},d_macro_f1,non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),non-inferior at -0.01 (all seeds),0.0,0.0,0.0,True

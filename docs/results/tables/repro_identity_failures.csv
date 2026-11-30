@@ -1,0 +1,2 @@
+cell,check,run1,run2,run3,equal,frontier_exception,pass
+R3-2000000-B-cap128/packed,retrieval_arm_status,killed (SIGKILL: OOM or cap),killed (SIGKILL: OOM or cap),ok/ok,False,True,True

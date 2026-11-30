@@ -1,0 +1,34 @@
+{
+ "runs": [
+  "run1",
+  "run2",
+  "run3"
+ ],
+ "reference": "run1",
+ "missing_cells": 0,
+ "complete": true,
+ "tier_a": {
+  "checks": 1256,
+  "failed": 0,
+  "frontier_flips": 1
+ },
+ "tier_b": {
+  "cells": 175,
+  "pass_run2": 175,
+  "pass_run3": 175,
+  "digest_equal_all": 175
+ },
+ "tier_c": {
+  "cells": 250,
+  "failed": 0,
+  "frontier_flips": 0
+ },
+ "tier_d": {
+  "comparisons": 3395,
+  "flagged_gt_25pct": 298
+ },
+ "tier_e": {
+  "claims": 96,
+  "changed": 0
+ }
+}

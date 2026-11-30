@@ -50,8 +50,9 @@ def main(argv=None):
     out.mkdir(parents=True, exist_ok=True)
     summary = json.loads((c / 'summary.json').read_text())
     runs = summary['runs']
+    # every unequal identity check: protocol failures (pass False) and frontier observations (frontier_exception True)
     write(out / 'repro_identity_failures.csv', [r for r in read(c / 'tier_a_identity.csv') if r['equal'] != 'True'],
-          ['cell', 'check', *runs, 'equal'])
+          ['cell', 'check', *runs, 'equal', 'frontier_exception', 'pass'])
     tb = read(c / 'tier_b_model.csv')
     write(out / 'repro_model.csv', tb)
     tc = read(c / 'tier_c_outcomes.csv')
@@ -92,14 +93,39 @@ def main(argv=None):
         matplotlib = require('matplotlib', 'analysis', 'figure generation')
         matplotlib.use('Agg')
         import matplotlib.pyplot as plt
-        rows = [v for v in var if v['median_cv'] is not None and v['metric'] in KEY_PIPELINE + KEY_RETRIEVAL]
-        fig, ax = plt.subplots(figsize=(7, 0.22 * len(rows) + 1.2))
-        labels = [f"{v['family']} · {v['metric']}" for v in rows]
-        ax.barh(range(len(rows)), [v['median_cv'] for v in rows], color='C0', label='median CV across runs')
-        ax.scatter([v['max_cv'] for v in rows], range(len(rows)), color='C3', s=10, label='max CV', zorder=3)
-        ax.set_yticks(range(len(rows)), labels, fontsize=6)
-        ax.set(xlabel='coefficient of variation across campaigns (per cell)', title='Performance variability across runs')
-        ax.legend(fontsize=7)
+        from matplotlib.colors import LinearSegmentedColormap
+        # family x metric heatmap of the median per-cell CV across campaigns (one sequential hue, light = stable)
+        cols = [('throughput', ('throughput_flows_per_s', 'qps')), ('latency', ('latency_ms_p95', 'single_p50_ms')),
+                ('CPU / build', ('job_cpu_s', 'build_s')), ('peak memory', ('job_peak_memory_mib', 'peak_mib'))]
+        cv = {(v['family'], v['metric']): v['median_cv'] for v in var if v['median_cv'] is not None}
+        fams = sorted({f for f, _ in cv}, key=lambda f: (f.startswith('R'), f))
+        grid = [[next((cv[(f, m)] for m in ms if (f, m) in cv), None) for _, ms in cols] for f in fams]
+        ramp = LinearSegmentedColormap.from_list('blue', ['#ffffff', '#cce3fd', '#84b9f3', '#338ced', '#1b64be', '#0e3d7e'])
+        vmax = 0.25
+        fig, ax = plt.subplots(figsize=(6.2, 0.26 * len(fams) + 1.4))
+        for y, row in enumerate(grid):
+            for x, val in enumerate(row):
+                if val is None:
+                    ax.add_patch(plt.Rectangle((x, y), 1, 1, facecolor='#efefef', edgecolor='white', linewidth=2))
+                    ax.text(x + 0.5, y + 0.5, 'n/a', ha='center', va='center', fontsize=6, color='#666666')
+                    continue
+                ax.add_patch(plt.Rectangle((x, y), 1, 1, facecolor=ramp(min(val, vmax) / vmax), edgecolor='white',
+                                           linewidth=2))
+                ax.text(x + 0.5, y + 0.5, f'{val:.3f}', ha='center', va='center', fontsize=6.5,
+                        color='white' if val / vmax > 0.55 else '#191919')
+        ax.set_xlim(0, len(cols)); ax.set_ylim(len(fams), 0)
+        ax.set_xticks([x + 0.5 for x in range(len(cols))], [c for c, _ in cols], fontsize=8)
+        ax.xaxis.tick_top()
+        ax.set_yticks([y + 0.5 for y in range(len(fams))], fams, fontsize=7)
+        ax.tick_params(length=0)
+        for side in ax.spines.values():
+            side.set_visible(False)
+        ax.set_title('Run-to-run variability: median per-cell CV across 3 campaigns\n'
+                     '(retrieval families R*: qps, single-query p50, build time, peak MiB)', fontsize=8.5, color='#191919')
+        sm = plt.cm.ScalarMappable(cmap=ramp, norm=plt.Normalize(0, vmax))
+        cb = fig.colorbar(sm, ax=ax, fraction=0.04, pad=0.02)
+        cb.set_label('median CV (capped at 0.25)', fontsize=7, color='#666666')
+        cb.ax.tick_params(labelsize=6)
         fig.tight_layout()
         Path(a.figures).mkdir(parents=True, exist_ok=True)
         fig.savefig(Path(a.figures) / 'repro_variability.png', dpi=120)

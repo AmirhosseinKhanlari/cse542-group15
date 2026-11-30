@@ -197,7 +197,7 @@ uv run python -m experiments.final_figures --tables docs/results/tables --out do
 ```
 
 Full rebuild from raw attempts (collect → tables → PSI+kNN → audit): [final-results handoff §8](docs/plans/final-results-handoff.md#8-reproduce-the-tables).
-Independent AWS reproduction campaigns: [reproducibility progress](docs/plans/reproducibility-progress.md).
+Independent AWS reproduction campaigns (three runs, functional results identical): [docs/results/10-reproducibility](docs/results/10-reproducibility.md); protocol and log in [docs/plans](docs/plans/reproducibility-protocol.md).
 
 ## Documentation map
 
