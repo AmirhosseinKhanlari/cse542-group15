@@ -84,7 +84,8 @@ def stage_store_to_s3(prepared, store_uri, job, attempt, region=None, client=Non
     bucket, _, root = str(store_uri)[len('s3://'):].partition('/')
     prefix = '/'.join(x for x in (root.strip('/'), DISTRIBUTED_INPUT_DIR, job, str(attempt), prepared.name) if x)
     if client is None:
-        import boto3
+        from pipeline.optional import require
+        boto3 = require('boto3', 'aws', 'multi-host Spark staging to S3')
         client = boto3.client('s3', region_name=region)
     files = [(b['worker_file'], b['worker_sha256']) for b in manifest['batches']]
     files.append(('manifest.json', file_sha256(prepared / 'manifest.json')))
@@ -476,7 +477,8 @@ class SparkEngine(MergeableEngine):
 
     def _start_session(self):
         import os
-        from pyspark.sql import SparkSession
+        from pipeline.optional import require
+        SparkSession = require('pyspark.sql', 'spark', 'Spark aggregation (B1d)').SparkSession
         c = self.spark_cfg
         if c['topology'] == 'local':
             master = f"local[{int(c['cores'])}]"

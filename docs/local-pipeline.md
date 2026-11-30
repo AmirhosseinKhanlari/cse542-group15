@@ -6,7 +6,7 @@ This starter connects synthetic traffic, batch replay, a mock classifier, a mock
 
 ## Run
 
-From the repository root, install the project dependencies (`python3 -m pip install -r requirements.txt`), then run:
+From the repository root, install the project dependencies (`uv sync --frozen`; see the root README), then run:
 
 ```sh
 python3 -m experiments.synthetic_demo

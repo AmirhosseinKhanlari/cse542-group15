@@ -52,7 +52,7 @@ about 30 minutes per run on one worker). Skipped runs are listed at the end of `
 | `spark/prepare_psi_data.py` | Builds the benchmark data: reference bins, `x<K>/part-*.parquet`, `manifest.json` (local or `s3://`) |
 | `spark/psi_bench.py` | One Spark application: runs the chosen variants, checks each against S, writes JSON lines |
 | `spark/psi_summary.py` | Markdown table per scale, worker count and variant (median of warm repeats, speedup, cost) |
-| `spark/requirements-spark.txt` | `pyspark==4.0.1`; nodes install it with `experiments/requirements-flow-retrieval.txt` (the handoff's pins) |
+| `uv.lock` groups core + `spark` | `pyspark==4.0.1` and the core pins, rendered into each node's user data by `aws_spark_cluster.sh` (`python -m scheduler pins --groups spark`); the 2026-11-26 campaign used the archived `requirements-spark.txt` + `requirements-flow-retrieval.txt` (`configs/archive/environments/`) |
 | `spark/psi_dev.py` | Development-workload PSI suite: `validate` inputs; `run` sequential reference or Spark workers (handoff section 1) |
 | `spark/psi_dev_summary.py` | Markdown table of a development-workload run (speedups, latency, cost, correctness, per-node memory) |
 | `scripts/aws_spark_cluster.sh` | From CloudShell: `up N` / `status` / `down CLUSTER` |
@@ -97,7 +97,7 @@ aws_spark_cluster.sh up N  ──────▶  master  m7i-flex.large: Spark 
 S3 results/spark/<run>/   ◀──────── results.jsonl, summary.md, cluster.json, run.log
 ```
 
-- Every node: Ubuntu 24.04, Java 17, `/opt/venv` with `spark/requirements-spark.txt`, 30 GiB gp3,
+- Every node: Ubuntu 24.04, Java 17, `/opt/venv` with the locked core + `spark` pins (originally `configs/archive/environments/requirements-spark.txt`), 30 GiB gp3,
   instance profile `cse542-ec2` (S3 access to this bucket only), Shutdown behavior **Terminate**, hard
   power-off after `--hours` (default 4).
 - Workers power off on their own when the master has been unreachable for 10 minutes, so terminating the
@@ -297,7 +297,7 @@ and 4 EC2 worker hosts, against a direct sequential reference on the same instan
   per task: per-window latency) and `16x8` (16 windows per job, one window per task: Spark's per-task cost
   amortised). **Synthetic volume:** replicas 1, 4, 8 repeat whole windows with their own `(replica, window)`
   identities and unchanged boundaries (130, 520, 1,040 windows); labelled synthetic.
-- **Environment:** every node installs `pyspark==4.0.1` plus `experiments/requirements-flow-retrieval.txt`
+- **Environment:** every node installed `pyspark==4.0.1` plus the archived `configs/archive/environments/requirements-flow-retrieval.txt`
   (numpy 1.26.4, pandas 2.3.3, pyarrow 23.0.1, ...), the versions of the Mac trace.
 
 **Local check (sandbox, not a result):** on a synthetic 130-window store in the same format, a standalone
@@ -499,7 +499,7 @@ S3 storage for the benchmark data (x1 and x10, about 1.5 GB) is about $0.04 per 
   `ssm:GetParameter` (for the Ubuntu AMI id).
 - The driver runs on the master, which is billed but does not run executors. S runs on the driver.
 - Repeat 0 includes Python worker start-up and S3 metadata; compare warm medians.
-- The nodes install `spark/requirements-spark.txt` on Python 3.12; the detector itself is not retrained,
+- The nodes installed the archived `configs/archive/environments/requirements-spark.txt` on Python 3.12; the detector itself is not retrained,
   so the scikit-learn version question of the main AWS pipeline does not arise here.
 - Before 2026-11-26 memory was reported only as the highest value over the executors of an application;
   runs since then also record it per executor (node).

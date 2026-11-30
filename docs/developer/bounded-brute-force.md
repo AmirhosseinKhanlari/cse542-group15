@@ -109,7 +109,7 @@ Bounded brute's sampled RSS grows only about 38 MiB from 30k to 240k references 
 
 ## Reproduction
 
-From the repository root, using the `experiments/requirements-flow-retrieval.txt` environment and the verified Git-ignored workload (see the [retrieval benchmark guide](flow-retrieval-benchmark.md)), set thread limits and run each plan into a fresh output directory:
+From the repository root, using the core uv environment (`uv sync --frozen`; the measured runs used the archived `configs/archive/environments/requirements-flow-retrieval.txt`) and the verified Git-ignored workload (see the [retrieval benchmark guide](flow-retrieval-benchmark.md)), set thread limits and run each plan into a fresh output directory:
 
 ```sh
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1

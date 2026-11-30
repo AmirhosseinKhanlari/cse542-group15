@@ -78,12 +78,12 @@ Stage them with a non-budget cell of the same workload first (any E1–E3 cell),
 
 ## 4. Guest environment additions (scheduler `environment`)
 
-The scheduler pins `configs/runner/requirements-guest.txt`. Final cells additionally need:
+The scheduler builds guest environments from `uv.lock` (core + `aws`; originally the archived `configs/archive/environments/requirements-guest.txt`). Final cells additionally need:
 
 | Need | For | Pin |
 | --- | --- | --- |
-| `faiss-cpu` | E4, E4b (retrieval backend `faiss`) | `faiss-cpu==1.12.0` (compatible with numpy 1.26.4; `experiments/requirements-faiss.txt`) |
-| `pyspark` + a JVM | E3 B1d (Spark local and standalone) | `pyspark==4.0.1` (`spark/requirements-spark.txt`) and OpenJDK 17 (`apt-get install openjdk-17-jre-headless`; `docker/pipeline-jre.Dockerfile`; the same as `scripts/aws_spark_node.sh`) |
+| `faiss-cpu` | E4, E4b (retrieval backend `faiss`) | `faiss-cpu==1.12.0` (compatible with numpy 1.26.4; uv group `faiss`) |
+| `pyspark` + a JVM | E3 B1d (Spark local and standalone) | `pyspark==4.0.1` (uv group `spark`) and OpenJDK 17 (`apt-get install openjdk-17-jre-headless`; `docker/pipeline-jre.Dockerfile`; the same as `scripts/aws_spark_node.sh`) |
 
 **Minimal scheduler change 1:** add the two pins to the guest requirements, and install `openjdk-17-jre-headless` in guest bootstrap for hosts that run B1d.
 

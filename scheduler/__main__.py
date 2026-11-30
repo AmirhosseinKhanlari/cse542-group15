@@ -10,7 +10,8 @@
     python -m scheduler cancel --store URI [--reason TEXT]
     python -m scheduler collect --store URI --out DIR [--full]           # verify manifests and checksums, download
     python -m scheduler local SUBMISSION.yaml --root DIR --workers 1 [--python PY] [--settings FILE]
-    python -m scheduler env --requirements FILE --root DIR               # build a pinned environment (guest bootstrap)
+    python -m scheduler env --uv-groups aws --root DIR                   # build the locked environment (guest bootstrap)
+    python -m scheduler pins --groups spark [--only]                     # print locked pins (bootstrap scripts)
 
 URI: ``s3://bucket/prefix/<run id>`` or a local directory.
 """
@@ -205,10 +206,21 @@ def cmd_local(args):
     return 0 if not any(codes) else 1
 
 
+def cmd_pins(args):
+    """Exact pins (one per line) of the core + groups, or only the groups, from uv.lock for the EC2 guest target."""
+    groups = [g for g in args.groups.split(',') if g]
+    print('\n'.join(envs.locked_requirements(args.repo, groups, only_groups=args.only, uv=args.uv)))
+    return 0
+
+
 def cmd_env(args):
     # stdout is exactly one JSON line (runner-guest.sh parses it); progress goes to stderr. The first EC2 smoke that
     # built an environment failed here: "building environment ..." preceded the JSON on stdout.
-    python, key, built = envs.ensure_env(args.root, envs.read_requirements(args.requirements), args.base_python,
+    if args.uv_groups is not None:       # canonical: core + groups of the repository's uv.lock (guest markers)
+        packages = envs.locked_requirements(args.repo, [g for g in args.uv_groups.split(',') if g], uv=args.uv)
+    else:                                # archived pinned file
+        packages = envs.read_requirements(args.requirements)
+    python, key, built = envs.ensure_env(args.root, packages, args.base_python,
                                          log=lambda message: print(message, file=sys.stderr, flush=True))
     print(json.dumps({'python': python, 'key': key, 'built': built}))
     return 0
@@ -252,12 +264,21 @@ def main(argv=None):
                                                                                          default=1)
     s.add_argument('--python'), s.add_argument('--settings'), s.add_argument('--backend', default='watchdog')
     s = sub.add_parser('env')
-    s.add_argument('--requirements', required=True), s.add_argument('--root', required=True)
+    src = s.add_mutually_exclusive_group(required=True)
+    src.add_argument('--uv-groups', help='comma-separated uv.lock dependency groups on top of the core ("" = core)')
+    src.add_argument('--requirements', help='archived pinned requirements file')
+    s.add_argument('--repo', default='.', help='repository holding uv.lock (with --uv-groups)')
+    s.add_argument('--uv', default='uv', help='uv executable (with --uv-groups)')
+    s.add_argument('--root', required=True)
+    s = sub.add_parser('pins', help='print the locked pins of dependency groups (for bootstrap scripts)')
+    s.add_argument('--groups', default='', help='comma-separated uv.lock dependency groups')
+    s.add_argument('--only', action='store_true', help='only the groups, without the core dependencies')
+    s.add_argument('--repo', default='.'), s.add_argument('--uv', default='uv')
     s.add_argument('--base-python')
     args = parser.parse_args(argv)
     handlers = {'plan': cmd_plan, 'deploy': cmd_deploy, 'submit': cmd_submit, 'coordinator': cmd_coordinator,
                 'worker': cmd_worker, 'supervise': cmd_supervise, 'status': cmd_status, 'cancel': cmd_cancel,
-                'collect': cmd_collect, 'local': cmd_local, 'env': cmd_env}
+                'collect': cmd_collect, 'local': cmd_local, 'env': cmd_env, 'pins': cmd_pins}
     try:
         return handlers[args.command](args)
     except (plan_mod.PlanError, deployment.DeploymentError, envs.EnvError) as exc:

@@ -1,3 +1,6 @@
+# ARCHIVAL dependency snapshot - NOT an installation source. Provenance of: Spark PSI development campaign on EC2 (2026-11-26).
+# Install with uv instead (pyproject.toml + uv.lock; README.md). Kept so archived submissions and
+# historical records remain interpretable.
 # Spark on every cluster node (driver, sequential reference and executors must match). The nodes install this
 # file together with experiments/requirements-flow-retrieval.txt, the handoff's pinned versions (numpy 1.26.4,
 # pandas 2.3.3, pyarrow 23.0.1, scipy 1.15.2, psutil 7.2.2, ...), on Python 3.12 (Ubuntu 24.04); Spark 4.0

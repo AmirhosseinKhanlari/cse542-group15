@@ -1,0 +1,6 @@
+# ARCHIVAL dependency snapshot - NOT an installation source. Provenance of: final retrieval-scalability harness guests (2026-11-30); = uv group retrieval-harness (only).
+# Install with uv instead (pyproject.toml + uv.lock; README.md). Kept so archived submissions and
+# historical records remain interpretable.
+numpy==1.26.4
+boto3==1.44.13
+PyYAML==6.0.2

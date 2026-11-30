@@ -19,10 +19,10 @@ reproduce_local`. Filter it by `matrix` / `arm` / `cell_id`; `superseded_by` mar
 | Frozen register | `configs/bench/preregistration.yaml` (copy in `metadata/` of the package) |
 | Matrices | `configs/bench/final/*.yaml`, inventory `configs/bench/final/inventory.json`; deployments `configs/final-experiments/final/aws/*.yaml` |
 | Retrieval jobs | `configs/final-experiments/submissions/p0-retrieval.yaml`; binary `mantis_bench` SHA-256 `eca94058…897e` |
-| Guest environment | `configs/runner/requirements-guest-m6.txt` + OpenJDK 17; Ubuntu 24.04 AMI `ami-09cdee81def788c75` |
+| Guest environment | `configs/archive/environments/requirements-guest-m6.txt` (= uv core + `aws` + `faiss` + `spark`) + OpenJDK 17; Ubuntu 24.04 AMI `ami-09cdee81def788c75` |
 | Hardware | m7i-flex.large (2 vCPU Xeon 8488C, 8 GiB), t3.small coordinators; `metadata/hardware.json` |
 | Raw input | `s3://cse542-g15/datasets/cesnet-tls22/v1/raw/CESNET-TLS22-XS.h5`, SHA-256 `b8292b40…fdd` |
-| Analysis environment | `envs/final-analysis/` (uv lock, guest pins) |
+| Analysis environment | root `pyproject.toml` + `uv.lock`, groups `aws`, `faiss`, `analysis` (guest pins; the original analysis used the equivalent `envs/final-analysis` project, folded into the root at `final-candidate-v2`) |
 
 ## Key conclusions → evidence
 

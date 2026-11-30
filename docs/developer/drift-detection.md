@@ -22,7 +22,7 @@ The returned `DriftResult` has `detected` (any alarm) and numeric measurements: 
 
 ## Run and test
 
-Install the root `requirements.txt`, including SciPy. From the repository root:
+Install the core dependencies (`uv sync --frozen`; SciPy is included). From the repository root:
 
 ```sh
 python3 -m experiments.drift_demo --output results/drift_demo.json

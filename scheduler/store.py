@@ -124,7 +124,8 @@ class S3Store(Store):
     @property
     def client(self):
         if self._client is None:
-            import boto3
+            from pipeline.optional import require
+            boto3 = require('boto3', 'aws', 'the S3 result store')
             from botocore.config import Config
             region = os.environ.get('AWS_REGION') or os.environ.get('AWS_DEFAULT_REGION')
             self._client = boto3.client('s3', region_name=region,

@@ -1,0 +1,55 @@
+# Canonical dependency declaration for the whole repository (uv). The lockfile `uv.lock` pins every package,
+# transitive ones included. Install:  uv sync --frozen            (core pipeline only)
+#                                      uv sync --frozen --group faiss --group spark ...   (opt-in backends)
+# Versions are the exact pins of the original final AWS evaluation guests (archived in
+# configs/archive/environments/requirements-guest-m6.txt; commit 78cd301). Do not upgrade without a new evaluation.
+# External, non-Python dependencies (Java 17 for Spark, the Rust toolchain for native backends) are documented in
+# README.md#prerequisites.
+[project]
+name = "cse542-adaptive-traffic-pipeline"
+version = "2.0.0"
+description = "Scalable, memory-efficient adaptive network-traffic classification with drift detection and exact retrieval"
+requires-python = "==3.12.*"
+# Core pipeline: workload generation from the HDF5 source, Random Forest training/serving, PSI monitoring,
+# retraining, the validation gate, the local scheduler and the measurement contract.
+dependencies = [
+    "joblib==1.6.0",
+    "numpy==1.26.4",
+    "pandas==2.3.3",
+    "psutil==7.2.2",
+    "pyarrow==23.0.1",
+    "PyYAML==6.0.2",
+    "scikit-learn==1.7.2",
+    "scipy==1.15.2",
+    "tables==3.11.1",
+    "threadpoolctl==3.8.0",
+]
+
+[dependency-groups]
+# AWS orchestration: the scheduler's S3 store, EC2 launcher and the dataset repository tools.
+aws = ["boto3==1.44.13", "botocore==1.44.13"]
+# FAISS exact kNN backend (pipeline/faiss_knn.py, arm Rk, experiments/faiss_knn_bench.py).
+faiss = ["faiss-cpu==1.12.0"]
+# Spark aggregation (B1d) and the Spark PSI benchmarks; needs Java 17 (see README).
+spark = ["pyspark==4.0.1", "py4j==0.10.9.9"]
+# Result tables and figures (experiments/final_*.py); the tables need only the core.
+analysis = ["matplotlib==3.9.4"]
+# Model-comparison experiments (experiments/lightgbm_comparison.py); never part of the final evaluation.
+lightgbm = ["lightgbm>=4.0,<5"]
+# Minimal environment of the retrieval-scalability harness on EC2 (exported alone, without the core):
+# the measured work is the native mantis_bench binary.
+retrieval-harness = ["numpy==1.26.4", "PyYAML==6.0.2", "boto3==1.44.13", "botocore==1.44.13"]
+# Everything, for running the full test suite locally.
+dev = [
+    { include-group = "aws" },
+    { include-group = "faiss" },
+    { include-group = "spark" },
+    { include-group = "analysis" },
+    { include-group = "lightgbm" },
+]
+
+[tool.uv]
+package = false                       # an application repository run from its root, not an installable package
+default-groups = []                   # `uv sync` installs the core only; every group is opt-in
+# exact transitive pins recorded by the original guest environment
+constraint-dependencies = ["packaging==25.0"]

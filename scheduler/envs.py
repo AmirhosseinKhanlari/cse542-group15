@@ -5,7 +5,9 @@ different pipeline commits and package sets.
   are excluded); ``checkout()`` verifies the bundle SHA-256, extracts it once per commit and checks that ``HEAD`` is
   the pinned commit and the tree is clean.
 * Environments: a plan pins exact ``name==version`` requirements; ``ensure_env()`` builds one virtual environment per
-  (package list, interpreter version) key and reuses it. Unpinned requirements are refused.
+  (package list, interpreter version) key and reuses it. Unpinned requirements are refused. The pins come from the
+  repository's ``uv.lock`` (``locked_requirements()``: the submission names dependency groups) or, for archived
+  submissions, from a pinned requirements file. Each built environment records its full ``pip freeze``.
 """
 import os
 import shutil
@@ -33,6 +35,47 @@ def read_requirements(path):
         packages.append(line)
     if not packages:
         raise EnvError(f'{path}: no requirements')
+    return sorted(packages, key=str.lower)
+
+
+# Target of the EC2 guests (Ubuntu 24.04 x86_64, system CPython 3.12): lock markers are evaluated for it, not for the
+# machine that builds the plan.
+GUEST_MARKERS = {'python_version': '3.12', 'python_full_version': '3.12.3', 'sys_platform': 'linux',
+                 'platform_system': 'Linux', 'platform_machine': 'x86_64', 'os_name': 'posix',
+                 'implementation_name': 'cpython', 'platform_python_implementation': 'CPython', 'extra': ''}
+
+
+def locked_requirements(repo, groups=(), only_groups=False, markers=None, uv='uv'):
+    """Exact ``name==version`` pins for the core dependencies plus ``groups`` (or only ``groups``) from the
+    repository's uv.lock, transitive packages included, with environment markers evaluated for the guest."""
+    try:
+        from packaging.markers import Marker
+    except ImportError:                  # minimal hosts: allowed only while the export carries no markers
+        Marker = None
+    cmd = [uv, 'export', '--frozen', '--no-hashes', '--no-header', '--no-annotate', '--no-emit-project']
+    for g in groups:
+        cmd += ['--only-group' if only_groups else '--group', g]
+    res = subprocess.run(cmd, cwd=repo, capture_output=True, text=True)
+    if res.returncode:
+        raise EnvError(f'uv export failed (is uv installed and uv.lock current?): {res.stderr.strip()[-800:]}')
+    env = dict(GUEST_MARKERS, **(markers or {}))
+    packages = []
+    for raw in res.stdout.splitlines():
+        line = raw.strip()
+        if not line or line.startswith('#'):
+            continue
+        req, _, marker = line.partition(';')
+        if marker.strip():
+            if Marker is None:
+                raise EnvError(f'{line!r} has an environment marker; install packaging (python3-packaging)')
+            if not Marker(marker.strip()).evaluate(env):
+                continue
+        req = req.strip()
+        if '==' not in req or any(c in req for c in '<>~!@ '):
+            raise EnvError(f'uv export produced an unpinned requirement {req!r}')
+        packages.append(req)
+    if not packages:
+        raise EnvError('uv export produced no requirements')
     return sorted(packages, key=str.lower)
 
 
@@ -87,6 +130,12 @@ def ensure_system_packages(names, log=print):
     return have
 
 
+def env_freeze(python):
+    """Installed distributions of an environment built by ensure_env (``pip freeze --all``), or None."""
+    path = Path(python).parent.parent / 'FREEZE.txt'
+    return sorted(path.read_text().split()) if path.exists() else None
+
+
 def ensure_env(root, packages, base_python=None, log=print, system_packages=()):
     """Path of the interpreter of a virtual environment with exactly these pinned packages (built once)."""
     base_python = base_python or sys.executable
@@ -112,6 +161,8 @@ def ensure_env(root, packages, base_python=None, log=print, system_packages=()):
                               '-r', str(reqs)], capture_output=True, text=True)
         if res.returncode:
             raise EnvError(f'pip install failed for environment {key}: {res.stderr[-2000:]}')
+        freeze = subprocess.run([str(python), '-m', 'pip', 'freeze', '--all'], capture_output=True, text=True).stdout
+        (target / 'FREEZE.txt').write_text(freeze)      # every installed distribution, transitive ones included
         (target / 'READY').write_text(p.dumps({'key': key, 'python': version, 'packages': packages}).decode())
     except BaseException:
         shutil.rmtree(target, ignore_errors=True)

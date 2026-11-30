@@ -10,7 +10,7 @@ The cleaned Parquet is Git-ignored, so it may not be present in a fresh checkout
 From the repository root, with both ZIPs in `DATA_DIR`:
 
 ```sh
-python3 -m pip install -r requirements.txt
+uv sync --frozen      # from the repository root (core dependencies include pandas, numpy, pyarrow)
 python3 data-cleaning/clean_data.py --data-dir DATA_DIR --out-dir data-cleaning/output
 ```
 

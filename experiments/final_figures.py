@@ -1,10 +1,9 @@
 """Draft figures for docs/results/ from the committed curated CSVs only (docs/results/tables; no S3 access needed).
 
 These are working figures for reading the results; restyle freely for the report (every input column is documented in
-docs/results/08-artifact-index.md). Needs the analysis env's opt-in group: `cd envs/final-analysis && uv sync --frozen
---group figures`.
+docs/results/08-artifact-index.md). Needs the opt-in dependency group `analysis`: `uv sync --frozen --group analysis`.
 
-    envs/final-analysis/.venv/bin/python -m experiments.final_figures --tables docs/results/tables --out docs/results/figures
+    .venv/bin/python -m experiments.final_figures --tables docs/results/tables --out docs/results/figures
 """
 import argparse
 from pathlib import Path
@@ -14,7 +13,8 @@ import pandas as pd
 
 
 def _plt():
-    import matplotlib
+    from pipeline.optional import require
+    matplotlib = require('matplotlib', 'analysis', 'figure generation')
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     plt.rcParams.update({'figure.dpi': 120, 'font.size': 9, 'axes.spines.top': False, 'axes.spines.right': False})

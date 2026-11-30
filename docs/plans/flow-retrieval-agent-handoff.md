@@ -100,7 +100,7 @@ These repo-root commands work on an already provisioned host. The pinned file co
 ```sh
 python3.12 -m venv "$HOME/.venvs/cse542-retrieval"
 source "$HOME/.venvs/cse542-retrieval/bin/activate"
-python -m pip install -r experiments/requirements-flow-retrieval.txt
+uv sync --frozen      # historical runs: configs/archive/environments/requirements-flow-retrieval.txt
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 export VECLIB_MAXIMUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 unset CSE542_ALLOW_FINAL_TEST

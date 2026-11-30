@@ -9,7 +9,7 @@ From the repo root, with Python 3.12 (recorded run: **3.12.0**, Apple M2 ARM64, 
 ```sh
 python3.12 -m venv "$HOME/.venvs/cse542-retrieval"
 source "$HOME/.venvs/cse542-retrieval/bin/activate"
-python -m pip install -r experiments/requirements-flow-retrieval.txt
+uv sync --frozen      # core pins; the original timed runs used configs/archive/environments/requirements-flow-retrieval.txt
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 export VECLIB_MAXIMUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 unset CSE542_ALLOW_FINAL_TEST
@@ -71,7 +71,7 @@ The verified workload contains **16,000 archived query appearances** across 80 w
 
 ## Completed Mac measurements
 
-**Benchmark host:** MacBook Air (Mac14,2), Apple M2 (ARM64), 8 physical/logical CPU cores (4 performance + 4 efficiency), 16 GiB unified memory, macOS 15.8.3 (24H241). The timed environment used Python 3.12.0, NumPy 1.26.4 and psutil 7.2.2; [the pinned requirements](../../experiments/requirements-flow-retrieval.txt) record the staging dependencies. Each trial ran in a fresh process with numeric-library thread limits set to one. CPU affinity was not enforced, so these figures do not isolate a particular core type.
+**Benchmark host:** MacBook Air (Mac14,2), Apple M2 (ARM64), 8 physical/logical CPU cores (4 performance + 4 efficiency), 16 GiB unified memory, macOS 15.8.3 (24H241). The timed environment used Python 3.12.0, NumPy 1.26.4 and psutil 7.2.2; [the archived pinned requirements](../../configs/archive/environments/requirements-flow-retrieval.txt) record the staging dependencies. Each trial ran in a fresh process with numeric-library thread limits set to one. CPU affinity was not enforced, so these figures do not isolate a particular core type.
 
 Each timed child builds one layout, warms it on the first window, times all queries in 200-row calls, then separately times 256 fixed, evenly spaced single-row queries. The driver rotates method order over three repeats. Construction excludes workload loading and saving the artifact. **Resident bytes** are the sum of owned layout arrays including mapping/offset arrays and row metadata; **file bytes** are the actual uncompressed NPZ artifact including container headers. Whole-process RSS is measured separately, including runtime, workload and scratch. Layout arrays alone cannot predict process peak. The one preparation run took 1.94 s and reached 246.5 MiB peak RSS.
 

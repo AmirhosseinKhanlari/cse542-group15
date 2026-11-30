@@ -1,6 +1,6 @@
 """Adversarial fixtures for the optional FAISS kNN backend against two independent oracles.
 
-Skipped when faiss-cpu is not installed (it is optional; see experiments/requirements-faiss.txt).
+Skipped when faiss-cpu is not installed (it is optional: uv sync --frozen --group faiss).
 """
 import itertools
 import unittest

@@ -35,7 +35,7 @@ This uses one seed, split, held-out family, and LightGBM configuration. The 25 m
 
 ## Reproduction and artifacts
 
-Install the root dependencies (`python3 -m pip install -r requirements.txt`), including LightGBM. The comparison requires the sorted dataset, `results/app_disjoint.joblib`, the local `results/real_drift_check_20261103/` calibration artifacts, and `results/controlled_drift_check_20261103/windows.json`. These data and model artifacts are Git-ignored and must be obtained or recreated locally. Use a new output directory:
+Install the core dependencies plus LightGBM (`uv sync --frozen --group lightgbm`; on macOS LightGBM also needs the OpenMP runtime, e.g. `brew install libomp`). The comparison requires the sorted dataset, `results/app_disjoint.joblib`, the local `results/real_drift_check_20261103/` calibration artifacts, and `results/controlled_drift_check_20261103/windows.json`. These data and model artifacts are Git-ignored and must be obtained or recreated locally. Use a new output directory:
 
 ```sh
 python3 -m experiments.lightgbm_comparison --output results/lightgbm_comparison_repeat

@@ -1,0 +1,16 @@
+# ARCHIVAL dependency snapshot - NOT an installation source. Provenance of: earlier retrieval benchmark and Spark PSI campaigns (2026-11-25/26).
+# Install with uv instead (pyproject.toml + uv.lock; README.md). Kept so archived submissions and
+# historical records remain interpretable.
+# Measured environment for the retrieval benchmark and its staging imports (Python 3.12).
+numpy==1.26.4
+pandas==2.3.3
+pyarrow==23.0.1
+psutil==7.2.2
+scikit-learn==1.7.2
+scipy==1.15.2
+joblib==1.5.2
+threadpoolctl==3.8.0
+PyYAML==6.0.4
+python-dateutil==4.0.0
+pytz==2026.6
+tzdata==2026.6

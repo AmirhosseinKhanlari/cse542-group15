@@ -27,7 +27,7 @@ The question is whether exact historical similarity to **other applications** ad
 
 ## Run
 
-These commands need the cleaned, sorted dataset (`data-cleaning/output/flows_sorted.parquet`, Git-ignored), a Python environment with `requirements.txt` (scikit-learn **1.7.2**, NumPy 1.26), and a native build of `mantis_bench`. **Never** set `CSE542_ALLOW_FINAL_TEST`; the loaders refuse reserved captures. Every stage waits for the repository's admission rule: a 4 GiB host reserve plus its own estimate (4.5 GiB for retrieval stages, 5.5 GiB before each RF fit).
+These commands need the cleaned, sorted dataset (`data-cleaning/output/flows_sorted.parquet`, Git-ignored), the core uv environment (`uv sync --frozen`: scikit-learn **1.7.2**, NumPy 1.26), and a native build of `mantis_bench`. **Never** set `CSE542_ALLOW_FINAL_TEST`; the loaders refuse reserved captures. Every stage waits for the repository's admission rule: a 4 GiB host reserve plus its own estimate (4.5 GiB for retrieval stages, 5.5 GiB before each RF fit).
 
 ```sh
 D=data-cleaning/output/flows_sorted.parquet          # or the shared checkout's copy

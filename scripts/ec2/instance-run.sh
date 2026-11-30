@@ -66,7 +66,8 @@ echo "$INPUT_SHA  $INPUT_DIR/SHA256SUMS" | sha256sum -c -
 aws s3 cp "$S3_URI/artifact/build.json" "$ARTIFACT_DIR/build.json" --only-show-errors
 test "$(sha256 "$ARTIFACT_DIR/build.json")" = "$BUILD_SHA"
 python3 -m venv "$INPUT_DIR/venv"
-"$INPUT_DIR/venv/bin/pip" install -r "$ROOT/experiments/aws-mantis-integration/requirements.txt"
+(cd "$ROOT" && . scripts/lib/uv_pins.sh && uv_locked_pins "$INPUT_DIR/pins-core.txt")   # locked core (uv.lock)
+"$INPUT_DIR/venv/bin/pip" install -r "$INPUT_DIR/pins-core.txt"
 read -r KIND BIN MEM < <("$INPUT_DIR/venv/bin/python" -c '
 import yaml, sys
 c = yaml.safe_load(open(sys.argv[1]))
@@ -79,7 +80,8 @@ chmod 755 "$ARTIFACT_DIR/$BIN"
 if [[ $KIND == scalability ]]; then
   # Retrieval scalability: inputs are published dataset recipes (fetched and SHA-checked by the runner); every
   # arm phase gets its own transient cgroup with MemoryMax and no swap (systemd-run --scope inside the runner).
-  "$INPUT_DIR/venv/bin/pip" install -r "$ROOT/experiments/cesnet-tls22/shared/requirements-guest.txt"
+  (cd "$ROOT" && . scripts/lib/uv_pins.sh && uv_locked_pins "$INPUT_DIR/pins-retrieval.txt" --only-group retrieval-harness)
+  "$INPUT_DIR/venv/bin/pip" install -r "$INPUT_DIR/pins-retrieval.txt"
   # Optional diagnostics only: the runner probes which counters exist and skips perf cells without them.
   DEBIAN_FRONTEND=noninteractive apt-get install -y linux-tools-common "linux-tools-$(uname -r)" \
     || echo "perf is unavailable; diagnostic perf cells will be recorded as skipped"

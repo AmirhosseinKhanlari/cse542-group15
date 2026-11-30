@@ -35,9 +35,8 @@ cd cse542-group15
 # The environment lives outside the clone, so the run counts as a clean checkout.
 python3 -m venv ~/venv
 . ~/venv/bin/activate
-# requirements-lock.txt (pip freeze of the reference machine) pins exact versions, so a run reproduces
-# local results; requirements.txt only gives lower bounds.
-if [ -f requirements-lock.txt ]; then pip install -q -r requirements-lock.txt; else pip install -q -r requirements.txt; fi
+# Exact pins from uv.lock (core + lightgbm, the former requirements.txt set); see scripts/lib/uv_pins.sh.
+. scripts/lib/uv_pins.sh && uv_locked_pins ~/pins.txt --group lightgbm && pip install -q -r ~/pins.txt
 pip freeze > ~/pip-freeze.txt
 [ -n "$PRICE_PER_HOUR" ] || unset PRICE_PER_HOUR
 scripts/aws_run.sh "$JOB" $JOB_ARGS

@@ -54,7 +54,7 @@ def load_faiss():
         import faiss  # noqa: PLC0415 - optional dependency
     except ImportError as exc:  # pragma: no cover - exercised only without FAISS
         raise ImportError('the FAISS backend needs the optional faiss-cpu package '
-                          '(pip install -r experiments/requirements-faiss.txt)') from exc
+                          '(install it with: uv sync --frozen --group faiss)') from exc
     return faiss
 
 

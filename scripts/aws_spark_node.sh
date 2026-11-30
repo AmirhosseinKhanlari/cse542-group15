@@ -2,7 +2,7 @@
 # EC2 user data for one Spark standalone node. Do not paste this by hand: scripts/aws_spark_cluster.sh fills
 # in the __PLACEHOLDERS__ and the package list, and launches the master and the workers with it.
 #
-# Every node: hard power-off after MAX_HOURS, Java 17, Python venv /opt/venv with spark/requirements-spark.txt.
+# Every node: hard power-off after MAX_HOURS, Java 17, Python venv /opt/venv with the locked core + spark pins (uv.lock, rendered by aws_spark_cluster.sh).
 # Master: Spark master on :7077 (UI :8080); clones the code bundle to /home/ubuntu/cse542-group15; with
 #         AUTORUN set, runs scripts/$SCRIPT $AUTORUN (default aws_spark_bench.sh) and then powers off.
 # Worker: Spark worker registered with the master; powers off when the master has been unreachable for

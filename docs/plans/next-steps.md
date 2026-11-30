@@ -24,7 +24,7 @@
 ### Partially completed
 
 - **Dataset v2.** The cleaning code is merged as an opt-in development path. The full v2 artifact is not yet validated (see [below](#dataset-v2)).
-- **AWS reproducibility.** Runs that only use the saved forest match the local finals batch for batch; runs that retrain trees differ slightly, most likely from the scikit-learn version (1.9.1 on EC2, 1.7.2 locally). Pinning with `requirements-lock.txt` and a step-2 rerun remain ([details](../developer/aws.md#first-full-run-2026-11-22)).
+- **AWS reproducibility.** Runs that only use the saved forest match the local finals batch for batch; runs that retrain trees differ slightly, most likely from the scikit-learn version (1.9.1 on EC2, 1.7.2 locally). Versions are now pinned by `uv.lock` (scikit-learn 1.7.2); a step-2 rerun remains ([details](../developer/aws.md#first-full-run-2026-11-22)).
 - **E3-min** (random-flow vs package-disjoint evaluation). Branch `e3-min` holds a paused draft config only. It is not preregistered and cannot run.
 
 ### Planned (not implemented)

@@ -19,7 +19,7 @@ On 917,953 previously examined replay flows, the 0.20 threshold achieved **69.33
 Install dependencies from the repository root:
 
 ```sh
-python3 -m pip install -r requirements.txt
+uv sync --frozen
 ```
 
 Obtain and globally sort the cleaned dataset as described in [data and partitioning](../data/partitioning.md), then:

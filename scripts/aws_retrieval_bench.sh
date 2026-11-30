@@ -78,7 +78,8 @@ echo "factors: $factors; queries: $queries; budgets MiB: $budgets ($budget_queri
 # The handoff's pinned environment, separate from the Spark venv.
 if [ ! -x "$HOME/retrieval-venv/bin/python" ]; then
     python3 -m venv "$HOME/retrieval-venv"
-    "$HOME/retrieval-venv/bin/pip" install -q -r experiments/requirements-flow-retrieval.txt
+    . scripts/lib/uv_pins.sh && uv_locked_pins "$HOME/retrieval-pins.txt" \
+        && "$HOME/retrieval-venv/bin/pip" install -q -r "$HOME/retrieval-pins.txt"     # locked core (uv.lock)
 fi
 py=$HOME/retrieval-venv/bin/python
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 NUMEXPR_NUM_THREADS=1

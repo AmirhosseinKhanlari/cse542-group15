@@ -92,7 +92,8 @@ def _matches(original, reproduced):
 
 
 def run_comparison(data, rf_path, calibration_dir, rf_windows_path, output, *, seed=42, groups_path=DEFAULT_PATH):
-    import lightgbm as lgb
+    from pipeline.optional import require
+    lgb = require('lightgbm', 'lightgbm', 'the LightGBM comparison')
 
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)

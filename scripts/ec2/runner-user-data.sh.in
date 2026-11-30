@@ -59,7 +59,7 @@ systemctl enable --now cse542-runner-deadline.timer
 test "$(date +%s)" -lt "${DEADLINE_EPOCH%.*}"
 
 apt-get update -y
-DEBIAN_FRONTEND=noninteractive apt-get install -y curl unzip git ca-certificates python3-venv python3-yaml ethtool chrony
+DEBIAN_FRONTEND=noninteractive apt-get install -y curl unzip git ca-certificates python3-venv python3-yaml python3-packaging ethtool chrony
 if ! command -v aws >/dev/null 2>&1; then
     curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/awscliv2.zip
     unzip -q /tmp/awscliv2.zip -d /tmp

@@ -174,7 +174,7 @@ experiments:
     comparison: 'B1d (Spark local[cores], cores 1/2/4, store source, 8 partitions) vs B0/B1 in the same environment and worker; one instance, so not a distributed result'
     config: 'configs/final-experiments/matrices/e06-spark-{local,baselines}.yaml'
     inputs: [s0-400k-b500, s0-400k-b5000]
-    environment: 'configs/runner/requirements-guest-m6.txt + openjdk-17-jre-headless'
+    environment: 'configs/archive/environments/requirements-guest-m6.txt + openjdk-17-jre-headless'
     jobs: 30
     readiness: 'ready-after-smoke (pending the pipeline workstream M6 evidence; the Spark local-mode test was skipped on the integration Mac: no PySpark/Java)'
   - id: P1-PSI

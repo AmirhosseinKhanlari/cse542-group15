@@ -22,7 +22,13 @@ finish() {
 }
 trap finish EXIT
 
-env_json=$(/usr/bin/python3 -m scheduler env --requirements configs/runner/requirements-guest.txt \
+# uv (pinned, from PyPI) only exports the locked pins; the environment itself is a plain venv + pip install.
+UV_VERSION=0.13.9
+if [[ ! -x $BASE/uv/bin/uv ]]; then
+    /usr/bin/python3 -m venv "$BASE/uv" && "$BASE/uv/bin/pip" install -q --disable-pip-version-check "uv==$UV_VERSION" \
+        || { echo "FAIL: could not install uv==$UV_VERSION" >&2; exit 71; }
+fi
+env_json=$(/usr/bin/python3 -m scheduler env --uv-groups aws --uv "$BASE/uv/bin/uv" --repo . \
     --root "$BASE/envs" --base-python /usr/bin/python3)
 PY=$(printf '%s\n' "$env_json" | tail -n 1 | /usr/bin/python3 -c 'import json,sys; print(json.load(sys.stdin)["python"])')
 [[ -x $PY ]] || { echo "FAIL: no environment python from: $env_json" >&2; exit 70; }

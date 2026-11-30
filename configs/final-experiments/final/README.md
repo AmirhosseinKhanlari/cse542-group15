@@ -102,7 +102,7 @@ staggered:
 ## 4. Matched controls
 
 - **Hardware:** each family's comparisons run on one pinned worker (E3 is split by batch size). Every final cell uses
-  one guest environment (`configs/runner/requirements-guest-m6.txt` + OpenJDK 17).
+  one guest environment (`configs/archive/environments/requirements-guest-m6.txt` + OpenJDK 17).
 - **Workload and model:** content-addressed. The first cell on a worker builds both; check
   `reproducibility.model.sha256` within each comparison.
 - **Order:** interleaved with seed 542. Budget cells and the probe run in plan order, after their worker's ordinary

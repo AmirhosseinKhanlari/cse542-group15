@@ -5,7 +5,7 @@ name: p0-pipeline-final
 defaults:
   limits: {memory_mib: 4096, cpus: 1, runtime_seconds: 1800}
   retry: {max_attempts: 2, retry_on: [lost, infrastructure, corrupt]}
-environment: {requirements: configs/runner/requirements-guest.txt, python: '3.12'}
+environment: {requirements: configs/archive/environments/requirements-guest.txt, python: '3.12'}
 supported_executors: [local]
 inputs:
   s0-100k: {kind: recipe, uri: "s3://cse542-g15/datasets/cesnet-tls22/v1/pipeline/165ae9a97ebaeebc82f7f8d8acef6edc9d7fa6aa8b537717322673b492056438/recipe.json", sha256: d649c1e63c72039ba873f20fd4034a36942ecb45608feda189135d37a60a812a, dest: results/runner-inputs/workloads/165ae9a97ebaeebc82f7f8d8acef6edc9d7fa6aa8b537717322673b492056438}

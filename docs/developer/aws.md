@@ -112,10 +112,11 @@ scripts and this page in the same change.
      `overall.benign_flag_rate`; top-level `runtime_seconds` and `peak_rss_bytes`;
    - step 1 (`summary.json` with `strategies`): `strategies[name].updates[i]` with `seconds` and
      `training_rows`; top-level `runtime_seconds`.
-5. **Dependencies** install with pip on Ubuntu 24.04 (Python 3.12). `requirements-lock.txt` (a `pip freeze`
-   of the machine that produced the reference results) pins exact versions and is used when present;
-   `requirements.txt` only gives lower bounds. The Python environment lives outside the clone (`~/venv`),
-   so `aws_run.json` reports a clean checkout. Every run saves `pip-freeze.txt` next to its results.
+5. **Dependencies** install with pip on Ubuntu 24.04 (Python 3.12) from exact pins exported from `uv.lock`
+   (core + `lightgbm`; `scripts/lib/uv_pins.sh`, which uses a pinned uv only to export). Before 2026-11-30 this
+   step used `requirements-lock.txt` or the lower-bound `requirements.txt` (removed). The Python environment lives
+   outside the clone (`~/venv`), so `aws_run.json` reports a clean checkout. Every run saves `pip-freeze.txt`
+   next to its results.
 
 Adding an optional parameter (for example a `label_weight` for full retraining) needs no AWS change.
 
@@ -161,7 +162,7 @@ Done for `cse542-g15` on 2026-11-21; kept here for a new account.
    curl -sS https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o awscliv2.zip && unzip -q awscliv2.zip && sudo ./aws/install
    aws s3 cp s3://cse542-g15/code/aws-run.bundle repo.bundle && git clone -q -b aws-run repo.bundle cse542-group15 && cd cse542-group15
    python3 -m venv ~/venv && . ~/venv/bin/activate
-   if [ -f requirements-lock.txt ]; then pip install -q -r requirements-lock.txt; else pip install -q -r requirements.txt; fi
+   . scripts/lib/uv_pins.sh && uv_locked_pins ~/pins.txt --group lightgbm && pip install -q -r ~/pins.txt
    export BUCKET=cse542-g15
    scripts/aws_run.sh smoke
    tmux new -s run      # then: SHUTDOWN=1 scripts/aws_run.sh all   (Ctrl+B, D to detach)
@@ -222,7 +223,7 @@ updates with generous labels (from batch 105). The differences are small (step-1
 0.7000 vs 0.7003, generous 0.7094 vs 0.7097; benign flag rate within 0.0014), except that in step 2 they
 change one alarm and so one retrain. The likely cause is the scikit-learn version: the reference used
 1.7.2 (the saved forest's version), EC2 installed 1.9.1 because `requirements.txt` was not pinned. The
-local finals also ran on uncommitted code before the caching commit, a second possible cause. A rerun with
-`requirements-lock.txt` from the reference machine separates the two. The most expensive
+local finals also ran on uncommitted code before the caching commit, a second possible cause. A rerun with exact
+pins separates the two (since 2026-11-30 every environment is pinned by `uv.lock`, scikit-learn 1.7.2). The most expensive
 setting, 25 full retrains with generous labels, cost $0.076 of compute; at an assumed 15 analyst minutes
 per investigation and $50/h, the 20 investigations of alarm-triggered full retraining cost about $250.

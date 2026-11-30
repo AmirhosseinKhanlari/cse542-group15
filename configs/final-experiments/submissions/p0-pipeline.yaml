@@ -6,7 +6,7 @@ name: p0-pipeline-engineering
 defaults:
   limits: {memory_mib: 4096, cpus: 1, runtime_seconds: 1800}
   retry: {max_attempts: 2, retry_on: [lost, infrastructure, corrupt]}
-environment: {requirements: configs/runner/requirements-guest.txt, python: '3.12'}
+environment: {requirements: configs/archive/environments/requirements-guest.txt, python: '3.12'}
 supported_executors: [local]
 order: {mode: interleave, seed: 542}        # seeded; dependencies (B3 -> B2r) always first
 inputs:

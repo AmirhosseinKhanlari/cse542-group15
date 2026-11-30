@@ -1,3 +1,6 @@
+# ARCHIVAL dependency snapshot - NOT an installation source. Provenance of: scheduler runner and pipeline guests, EC2 smokes and M1-M4 container runs (2026-11-29).
+# Install with uv instead (pyproject.toml + uv.lock; README.md). Kept so archived submissions and
+# historical records remain interpretable.
 # Exact pins of the pipeline + scheduler environment on EC2 guests (Python 3.12). Matches the Linux environment
 # used for the M1-M4 container runs (docs/developer/experiment-framework.md), plus boto3 for the scheduler.
 boto3==1.44.13

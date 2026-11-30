@@ -19,7 +19,7 @@ sizes 32 / 2048 / 4096) as a fourth arm of the scaled verification and the memor
 ## What a run does
 
 `scripts/aws_retrieval_bench.sh` on one m7i-flex.large (2 vCPU, 8 GiB), in a venv with the handoff's pinned
-`experiments/requirements-flow-retrieval.txt` (Python 3.12, numpy 1.26.4), one numeric thread:
+the locked core environment (`uv.lock`; formerly `configs/archive/environments/requirements-flow-retrieval.txt`; Python 3.12, numpy 1.26.4), one numeric thread:
 
 1. Downloads the transferred workload and checks the handoff's SHA-256 values (`workload.npz` `2f85c844…`,
    `verified.json` `b028b41c…`).

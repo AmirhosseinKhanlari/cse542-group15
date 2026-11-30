@@ -37,8 +37,8 @@ identical. Use v2.
 ```sh
 git clone git@github.com:AmirhosseinKhanlari/cse542-group15.git && cd cse542-group15
 git checkout experiment/final-evaluation
-# analysis environment (uv; pins = the AWS guest's; verified on macOS arm64): envs/final-analysis/README.md
-(cd envs/final-analysis && uv sync --frozen)
+# analysis environment: root pyproject.toml + uv.lock (pins = the AWS guest's; README.md#installation)
+uv sync --frozen --group aws --group faiss --group analysis
 export AWS_PROFILE=cse542 AWS_REGION=us-east-2       # read access to s3://cse542-g15 (private)
 aws s3 cp s3://cse542-g15/results/final-evaluation/v2/ results/final-evaluation/v2/ --recursive
 (cd results/final-evaluation/v2 && shasum -a 256 -c manifests/SHA256SUMS)     # every line must say OK
@@ -90,7 +90,7 @@ id>/<attempt>/files/...`. The deployments are listed in §1.
 # one job's raw files (path from manifests/inventory.csv, column s3_attempt_prefix)
 aws s3 cp <s3_attempt_prefix>files/ raw/<job id>/ --recursive
 # or rebuild the whole local collection (hash-verified, incremental; ≈1 GB per pipeline deployment)
-envs/final-analysis/.venv/bin/python -m experiments.final_collect <run id> ... --out results/final-evaluation/collected
+.venv/bin/python -m experiments.final_collect <run id> ... --out results/final-evaluation/collected
 ```
 
 Files in a pipeline attempt (`files/results/<cell id>/`): `run.json` (the full record), `events.jsonl` (per batch),
@@ -199,7 +199,7 @@ The local multicore E3 measurements are reported separately from this AWS evalua
 ## 8. Reproduce the tables
 
 ```sh
-PY=envs/final-analysis/.venv/bin/python; export AWS_PROFILE=cse542 AWS_REGION=us-east-2
+PY=.venv/bin/python; export AWS_PROFILE=cse542 AWS_REGION=us-east-2
 RUNS="<run ids from §1>"
 $PY -m experiments.final_collect $RUNS --out results/final-evaluation/collected          # hash-verified
 for s in configs/workloads/cesnet-final-s0.yaml configs/workloads/cesnet-final-s0-ref160k.yaml \

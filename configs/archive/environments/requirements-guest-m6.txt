@@ -1,3 +1,6 @@
+# ARCHIVAL dependency snapshot - NOT an installation source. Provenance of: final AWS evaluation guests, commit 78cd301 (2026-11-30); identical top-level pins to uv.lock core + aws + faiss + spark.
+# Install with uv instead (pyproject.toml + uv.lock; README.md). Kept so archived submissions and
+# historical records remain interpretable.
 # Guest environment for the M6 pipeline experiments (E06: FAISS familiarity recording, Spark local-mode B1d): the exact
 # pins of requirements-guest.txt plus faiss-cpu (experiments/requirements-faiss.txt) and pyspark
 # (spark/requirements-spark.txt) with their direct dependencies pinned. The JVM is a Debian system package

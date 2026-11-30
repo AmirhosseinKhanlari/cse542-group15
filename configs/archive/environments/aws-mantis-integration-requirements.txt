@@ -1,0 +1,6 @@
+# ARCHIVAL dependency snapshot - NOT an installation source. Provenance of: AWS Mantis/Rust integration campaigns (2026-11-27/28).
+# Install with uv instead (pyproject.toml + uv.lock; README.md). Kept so archived submissions and
+# historical records remain interpretable.
+numpy==1.26.4
+psutil==7.2.2
+PyYAML==6.0.2

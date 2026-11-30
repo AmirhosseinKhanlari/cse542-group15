@@ -250,7 +250,7 @@ cargo +1.100.0 build --locked --release --manifest-path rust/flow_index/Cargo.to
 sha256sum rust/flow_index/target/release/flow_distributed
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt psutil
+uv sync --frozen      # psutil is a core dependency
 ```
 
 Copy the identical Linux binary or build/check it on each host. Record AMI,

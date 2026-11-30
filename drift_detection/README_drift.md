@@ -11,7 +11,7 @@ and measure whether the alarm fires, how quickly, and how much accuracy drops.
 From the repository root:
 
 ```bash
-python3 -m pip install -r requirements.txt
+uv sync --frozen      # from the repository root
 python3 drift_detection/test_drift_psi.py  # no data needed
 python3 drift_detection/drift_psi.py       # teammate standalone synthetic experiment
 ```

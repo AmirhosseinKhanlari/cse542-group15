@@ -12,7 +12,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 : "${AWS_PROFILE:=cse542}" "${AWS_REGION:=us-east-2}"; export AWS_PROFILE AWS_REGION
 PY=${PY:-$HOME/data/pipeline-runner/venv-mac/bin/python}             # scheduler CLI (runner venv)
-APY=${APY:-envs/final-analysis/.venv/bin/python}                      # analysis (uv env)
+APY=${APY:-.venv/bin/python}                      # analysis: uv sync --frozen --group aws --group faiss --group analysis
 ACTIVE="final-retrieval-202611300321 final-p1-202611300251 final-spark-202611300500"
 DONE="final-systems-p0-202611300248 final-retraining-202611300250"     # collected and cleaned up
 SUPERSEDED="final-retrieval-202611300247 final-spark-202611300428"     # outcome records only (cleaned up)

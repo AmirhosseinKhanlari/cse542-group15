@@ -15,7 +15,7 @@ Validation has only a small number of adware apps and does not represent every s
 
 ## Run
 
-Install the root `requirements.txt`, then choose a new output directory:
+Install the core dependencies (`uv sync --frozen`), then choose a new output directory:
 
 ```sh
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \

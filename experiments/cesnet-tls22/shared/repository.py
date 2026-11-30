@@ -8,8 +8,11 @@ import os
 from pathlib import Path
 import tempfile
 
-import boto3
-from botocore.exceptions import ClientError
+try:
+    from botocore.exceptions import ClientError
+except ImportError:                   # optional 'aws' group; every S3 command requires it (see _s3 below)
+    class ClientError(Exception):
+        pass
 
 BUCKET = 'cse542-g15'
 ROOT = 'datasets/cesnet-tls22/v1'
@@ -169,7 +172,10 @@ if __name__ == '__main__':
     get.add_argument('--root', default=ROOT)
     a = p.parse_args()
     ROOT = a.root
-    s3 = boto3.client('s3', region_name='us-east-2')
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+    from pipeline.optional import require
+    s3 = require('boto3', 'aws', 'the CESNET dataset repository').client('s3', region_name='us-east-2')
     if a.cmd == 'publish':
         prep_record = None
         if a.preparation:

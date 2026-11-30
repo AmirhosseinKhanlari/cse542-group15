@@ -861,7 +861,7 @@ All tests are focused and synthetic first. Real-data tests are opt-in through an
 
 | Layer | Tests |
 | --- | --- |
-| Generator | Determinism (two builds → identical hashes); role disjointness; STREAM later than every other role; S1 zero-leak; no label or key columns in feature shards; label plan only in STREAM-L, only after `delay`; batches never span days; schema id stability; bounded peak RSS on a synthetic source. The HDF5 reader sits behind a `DaySource` interface, so tests use an in-memory fake (PyTables is not in `requirements.txt`) |
+| Generator | Determinism (two builds → identical hashes); role disjointness; STREAM later than every other role; S1 zero-leak; no label or key columns in feature shards; label plan only in STREAM-L, only after `delay`; batches never span days; schema id stability; bounded peak RSS on a synthetic source. The HDF5 reader sits behind a `DaySource` interface, so tests use an in-memory fake (PyTables, now a core dependency in `uv.lock`, is not needed by the tests) |
 | Kernel | Equivalence to `run_strategy` (rows, log and decisions) on the fixtures of `tests/test_update_strategies.py` and `tests/test_update_policies.py`; labels never visible before release; deploy affects only t+1; stale-version rejection; deterministic events |
 | Monitor | Multi-class adapter equals direct `drift_psi` calls; neutral flag never fires; prediction-drift column; integer-count merge equals `psi_from_bins` |
 | Gate | Pure-function decisions on constructed score tables; insufficient-evidence route; validation rows never in training |

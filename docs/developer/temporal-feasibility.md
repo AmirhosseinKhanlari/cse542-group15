@@ -110,4 +110,4 @@ python3 -m experiments.temporal_feasibility report results/temporal_feasibility_
 python3 -m unittest tests.test_temporal_feasibility
 ```
 
-**Dependency:** `hmmlearn` 0.3.3, needed only for this experiment. It is installed in the local environment and **not** added to `requirements.txt`, so the pipeline and the AWS bundle are unaffected.
+**Dependency:** `hmmlearn` 0.3.3, needed only for this experiment. It is installed in the local environment and **not** added to the uv lock (`pyproject.toml`), so the pipeline and the AWS bundle are unaffected.

@@ -36,7 +36,7 @@
  },
  "environment": {
   "python": "3.12",
-  "requirements": "experiments/cesnet-tls22/shared/requirements-guest.txt",
+  "requirements": "configs/archive/environments/retrieval-requirements-guest.txt",
   "per_phase_caps": "systemd-run --scope (root, cgroup v2); docker --memory locally"
  },
  "detached_single_instance": {

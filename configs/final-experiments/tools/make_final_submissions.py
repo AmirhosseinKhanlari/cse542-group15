@@ -32,7 +32,7 @@ OUT = ROOT / 'configs/final-experiments/final'
 XS = {'kind': 'object', 'sha256': 'b8292b4033a2f2a11945a8206e0cd9ccf8842e1ac07a6b95c334ca2eae570fdd',
       'uri': 's3://cse542-g15/datasets/cesnet-tls22/v1/raw/CESNET-TLS22-XS.h5',
       'dest': 'results/inputs/raw/CESNET-TLS22-XS.h5'}
-ENVIRONMENT = {'requirements': 'configs/runner/requirements-guest-m6.txt', 'python': '3.12',
+ENVIRONMENT = {'requirements': 'configs/archive/environments/requirements-guest-m6.txt', 'python': '3.12',
                'system_packages': ['openjdk-17-jre-headless']}
 RETRY = {'max_attempts': 2, 'retry_on': ['lost', 'infrastructure', 'corrupt']}
 PRICES = {'m7i.large': (0.1008, 7680, 2), 'm7i-flex.large': (0.09576, 7680, 2), 'c7i.2xlarge': (0.357, 14336, 8), 't3.small': (0.0208, None, 2)}

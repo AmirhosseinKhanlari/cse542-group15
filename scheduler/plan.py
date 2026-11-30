@@ -12,8 +12,10 @@ Submission (YAML)::
     name: runner-smoke-10k
     defaults: {limits: {memory_mib: 3072, cpus: 1, runtime_seconds: 900},
                retry: {max_attempts: 2, retry_on: [lost, infrastructure, corrupt]}}
-    environment: {requirements: configs/runner/requirements-guest.txt, python: '3.12',   # exact pins
+    environment: {uv: {groups: [aws, spark]}, python: '3.12',     # exact pins exported from uv.lock (core + groups;
+                                                                   # only_groups: true omits the core)
                   system_packages: [openjdk-17-jre-headless]}     # Debian packages (e.g. a JVM for Spark)
+                  # archived submissions may instead give requirements: <pinned file>
     supported_executors: [local]                     # pipeline executors the workers provide; others fail the plan
     order: {mode: plan}                              # or {mode: interleave, seed: 7}: seeded, dependency-safe
     inputs: {NAME: {kind, uri, sha256, dest}}       # manifest-pinned datasets/models, see scheduler/inputs.py
@@ -64,7 +66,8 @@ from scheduler import limits as limits_mod
 from scheduler import protocol as p
 
 REPO = Path(__file__).resolve().parents[1]
-DEFAULT_REQUIREMENTS = 'configs/runner/requirements-guest.txt'
+DEFAULT_UV = {'groups': ['aws']}          # core + boto3: the former default requirements-guest.txt set
+DEFAULT_REQUIREMENTS = 'configs/archive/environments/requirements-guest.txt'   # archival only
 DEFAULT_PYTHON = '3.12'
 DEFAULT_LIMITS = {'memory_mib': 3072, 'cpus': 1, 'runtime_seconds': 900}
 DEFAULT_RETRY = {'max_attempts': 2, 'retry_on': list(p.DEFAULT_RETRY_ON)}
@@ -204,9 +207,18 @@ def build(submission_path, *, repo=REPO, python=None, allow_dirty=False, resume_
     base_limits = _limits(DEFAULT_LIMITS, defaults.get('limits'))
     base_retry = _retry(defaults.get('retry'))
     environment = sub.get('environment') or {}
-    requirements = environment.get('requirements', DEFAULT_REQUIREMENTS)
+    lock_sha256 = None
     try:
-        packages = envs.read_requirements(repo / requirements)
+        if 'uv' in environment or 'requirements' not in environment:   # canonical: uv.lock dependency groups
+            uv_env = environment.get('uv') or DEFAULT_UV
+            groups = [str(x) for x in uv_env.get('groups') or []]
+            only = bool(uv_env.get('only_groups', False))
+            packages = envs.locked_requirements(repo, groups, only_groups=only)
+            requirements = 'uv.lock: ' + ('only ' if only else 'core + ') + (', '.join(groups) or 'no groups')
+            lock_sha256 = p.sha256_file(repo / 'uv.lock')
+        else:                            # archived submissions: a pinned requirements file
+            requirements = environment.get('requirements', DEFAULT_REQUIREMENTS)
+            packages = envs.read_requirements(repo / requirements)
     except (OSError, envs.EnvError) as exc:
         raise PlanError(f'environment: {exc}') from None
     env_python = str(environment.get('python', DEFAULT_PYTHON))
@@ -226,7 +238,8 @@ def build(submission_path, *, repo=REPO, python=None, allow_dirty=False, resume_
                            if submission_path.resolve().is_relative_to(repo.resolve()) else submission_path.name,
                            'sha256': p.sha256_file(submission_path)},
             'pipeline': {'commit': commit, 'dirty': dirty, 'contract': p.PIPELINE_CONTRACT},
-            'environment': {'requirements': requirements, 'packages': packages, 'python': env_python,
+            'environment': {'requirements': requirements, 'lock_sha256': lock_sha256, 'packages': packages,
+                            'python': env_python,
                             'system_packages': system_packages,
                             'key': envs.env_key(packages, env_python, system_packages)},
             'supported_executors': supported, 'inputs': plan_inputs, 'order': sub.get('order') or {'mode': 'plan'},

@@ -78,7 +78,7 @@ identical `content_id`s.
 ## Runbook
 
 Run from the repository root of the commit you approve, with the runner environment (Python 3.12 + the pins in
-`configs/runner/requirements-guest.txt`; on this Mac: `PY=~/data/pipeline-runner/venv-mac/bin/python`) and
+`configs/archive/environments/requirements-guest.txt`; on this Mac: `PY=~/data/pipeline-runner/venv-mac/bin/python`) and
 `export AWS_PROFILE=cse542 AWS_REGION=us-east-2`. `A="$PY -m scheduler.aws"`.
 
 **1. Review the proposed settings.** `inventory.yaml`, [`preregistration.md`](preregistration.md),

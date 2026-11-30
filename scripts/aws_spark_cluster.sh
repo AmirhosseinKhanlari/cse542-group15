@@ -61,8 +61,9 @@ values = {"ROLE": role, "MASTER_IP": master_ip, "CLUSTER": os.environ["CLUSTER"]
           "AUTORUN": os.environ.get("AUTORUN", "") if role == "master" else "",
           "SCRIPT": os.environ.get("SCRIPT", "aws_spark_bench.sh"),
           "NATIVE": "1" if os.environ.get("SCRIPT") == "aws_rust_bench.sh" else "0",
-          "REQUIREMENTS": (open("spark/requirements-spark.txt").read().strip() + "\n"
-                           + open("experiments/requirements-flow-retrieval.txt").read().strip())}
+          # locked core + spark pins from uv.lock (formerly spark/ and flow-retrieval requirement files)
+          "REQUIREMENTS": __import__("subprocess").run([sys.executable, "-m", "scheduler", "pins", "--groups", "spark"],
+                                                       capture_output=True, text=True, check=True).stdout.strip()}
 for key, value in values.items():
     text = text.replace(f"__{key}__", value)
 import re

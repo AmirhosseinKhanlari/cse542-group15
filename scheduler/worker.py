@@ -246,6 +246,8 @@ class Worker:
             self.contexts[key] = {'repo': repo, 'python': python, 'record': {
                 'commit': code['commit'], 'bundle_sha256': code['sha256'], 'environment': env_key,
                 'environment_built': built, 'python_override': bool(self.python_override),
+                'environment_freeze': None if self.python_override else envs.env_freeze(python),
+                'environment_lock_sha256': plan['environment'].get('lock_sha256'),
                 'system_packages': system,
                 'seconds': time.perf_counter() - started}}
         else:

@@ -3,7 +3,7 @@
 From the repository root, install the existing dependencies and run:
 
 ```sh
-python3 -m pip install -r requirements.txt
+uv sync --frozen
 python3 -m experiments.synthetic_demo
 python3 -m unittest discover -s tests
 ```

@@ -89,7 +89,7 @@ The team must fix the workload, number of repetitions, resource limits and non-i
 
 **AWS status (2026-11-26, branch `aws-spark`).**
 
-- [x] Multi-node EC2 Spark cluster tooling: one coordinator plus N worker hosts from CloudShell, pinned environment (pyspark 4.0.1 plus `experiments/requirements-flow-retrieval.txt`), hard time limit, self-terminating workers ([guide](../developer/aws-spark.md)).
+- [x] Multi-node EC2 Spark cluster tooling: one coordinator plus N worker hosts from CloudShell, pinned environment (pyspark 4.0.1 plus the then-pinned flow-retrieval set, archived in `configs/archive/environments/`), hard time limit, self-terminating workers ([guide](../developer/aws-spark.md)).
 - [x] Earlier flows benchmark, outside this handoff: frozen-reference PSI counts as MapReduce on 1.3M and 13.2M flows, 1/2/4 workers, all runs equal to sequential; in-mapper combining overtakes the sequential pass between 1 and 2 workers ($0.96, [results](../developer/aws-spark.md#full-benchmark-2026-11-25)).
 - [x] Item 1 harness: PSI-only, model-free suite on the 130 development windows with the detector's own binning, smoothing, PSI and threshold rule, versioned tasks, coordinator checks, exact parity with a sequential EC2 reference and the saved `psi_alarm` trace, 1/2/4 worker hosts, x1/x4/x8 window replicas, cold and warm phases (`spark/psi_dev.py`, `scripts/aws_psi_dev_bench.sh`); tested locally on synthetic stores only.
 - [x] Item 1 inputs received (2026-11-25): validation passed and the sequential reference reproduces all 130 saved `psi_alarm` flags (local check).

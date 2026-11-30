@@ -20,7 +20,7 @@ This is **not** a drift-detector experiment. The final stage includes the previo
 
 ## Run
 
-Install `requirements.txt`, obtain the sorted Parquet file and the local `results/model_sweep_20261103/` assignments and summary, then choose a new output directory:
+Install the core dependencies (`uv sync --frozen`), obtain the sorted Parquet file and the local `results/model_sweep_20261103/` assignments and summary, then choose a new output directory:
 
 ```sh
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \

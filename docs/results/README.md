@@ -24,11 +24,11 @@ numbers come from the small CSVs in [`tables/`](tables/). Every row of those CSV
 | `figures/*.png` | draft figures, generated only from `tables/` by `python -m experiments.final_figures` (restyle for the report) |
 | `*.md` | the documents above |
 
-Regenerate (analysis env: [`envs/final-analysis/README.md`](../../envs/final-analysis/README.md)):
+Regenerate (analysis environment: the root uv project, [README](../../README.md#installation)):
 
 ```sh
-(cd envs/final-analysis && uv sync --frozen --group figures)
-PY=envs/final-analysis/.venv/bin/python
+uv sync --frozen --group aws --group faiss --group analysis
+PY=.venv/bin/python
 $PY -m experiments.final_key_results --tables results/final-evaluation/tables --out docs/results/tables   # needs the package tables
 $PY -m experiments.final_figures --tables docs/results/tables --out docs/results/figures                 # needs only this dir
 ```

@@ -158,7 +158,7 @@ invocations), so both backends see the same host conditions. `--admission-wait S
 up to `S` seconds before each trial instead of failing at once (default 0, the existing behavior).
 
 ```sh
-python3 -m pip install -r experiments/requirements-flow-retrieval.txt -r experiments/requirements-faiss.txt
+uv sync --frozen --group faiss
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 unset CSE542_ALLOW_FINAL_TEST
 WORKLOAD=results/flow_retrieval_workload_extended_20261125      # certified development workload
