@@ -1,0 +1,67 @@
+{
+ "cells": [
+  "B1-2deb48c1cba4",
+  "B4-4d54f778ef20"
+ ],
+ "commit": {
+  "commit": "5740d8bebfe290b9eaddddc207abadcfcc40c00d",
+  "dirty": false
+ },
+ "b4_files": [
+  "cell-calibrate.json",
+  "cell-evaluate.json",
+  "cell-online.json",
+  "cell-train.json",
+  "cell-workload.json",
+  "confusion_evaluation_only.npy",
+  "drift_events.jsonl",
+  "evaluation_batches.npz",
+  "events.jsonl",
+  "logs",
+  "max_probability.npy",
+  "phase-calibrate.json",
+  "phase-evaluate.json",
+  "phase-online.json",
+  "phase-train.json",
+  "phase-workload.json",
+  "predictions.npy",
+  "psi.npy",
+  "retraining",
+  "row_uid.npy",
+  "run.json",
+  "snapshot.json"
+ ],
+ "b4_l2_evidence_files": 18,
+ "b4_flows": {
+  "failed": 0,
+  "note": "failed = flows whose processing raised (none: a batch either completes or the run stops)",
+  "processed": 40000,
+  "processed_source": "online trace",
+  "scheduled": 40000,
+  "unfinished": 0
+ },
+ "b4_instrumentation": {
+  "batch_memory": true,
+  "description": "L1 + diagnostic evidence files: consumed label IDs and gate validation predictions per retraining attempt",
+  "latency_definition": "closed-loop replay: batch service latency = end_s - start_s; queueing latency is 0 by construction (no arrival process)",
+  "level": "L2",
+  "meter_interval": 0.02,
+  "replay_origin_utc": "2026-11-30T01:03:56.859705+00:00"
+ },
+ "b4_first_fitted_attempt": {
+  "action": "rejected: negligible improvement",
+  "after_batch": 30,
+  "attempt": 5,
+  "candidate": {
+   "deployed": false,
+   "released_row_uid_sha256": "1d9592343b69fc290959038f729e3ed5f823ff391a662121f08741893dc3eb34"
+  },
+  "cpu_seconds": 2.4899222189999994,
+  "incumbent": {
+   "model_key": "dbc8e2337f17e22572f97d3a19d62c3c2ea739fd7c4d13a8e65fafd9a45b9102",
+   "sha256": "1573ab4d4ef42e61c20445953fb7ecd6df29952e67650c1ce774e6287ac29999"
+  },
+  "stall_end_s": 2.891080788002,
+  "stall_start_s": 0.45577386100194417
+ }
+}

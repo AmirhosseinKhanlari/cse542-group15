@@ -34,6 +34,9 @@ Supporting material for [the architecture](../../docs/plans/pipeline-ablation-ar
 
 | `evidence/m6_20261129/m6_engineering_summary.json`, `runs.log` | FAISS through the retrieval contract (arm Rk): backend swap vs the oracle on real data (byte-identical d1 and signals), 18 FAISS cells vs R0 (PSI, alarms, predictions identical; per-batch kernel / convert / extract / adapter costs); Spark local mode (B1d) vs B1 at 500 and 5,000 flows (byte-identical; framework overhead) (`experiments/m6_engineering_summary.py`) |
 
+| `evidence/m6_20261129/spark_standalone_localhost.json` | B1d with topology standalone on a localhost 1+1 Spark cluster started by `scripts/spark_gang_primary.sh` / `spark_gang_member.sh`: PSI and drift events byte-identical to B1 (`experiments/spark_standalone_check.py`) |
+| `evidence/m7_20261129/` | Final measurement contract on real data (B1, B4 at L2, S0 100K, proposed settings): artifact inventory, flow reconciliation, per-attempt retraining evidence, and the offline derivation dry run (`experiments/derive_metrics.py`) |
+
 M4 smoke runs (code changed during them; superseded by the clean-commit runs above) are kept locally under
 `results/bench/_superseded-20261129-m4smoke/`.
 
