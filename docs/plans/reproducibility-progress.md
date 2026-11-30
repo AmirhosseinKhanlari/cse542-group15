@@ -19,3 +19,50 @@ or experiment arms; no force-push.
 2. Active AWS runs, if any, are listed above with their run ids. Status:
    `configs/final-experiments/tools/resume_final.sh status`-style commands are in the campaign section below.
 3. Never relaunch a run id listed here; never write to `results/final-evaluation/`.
+
+## Status at 07:55 UTC: paused (session usage limit); nothing running on AWS
+
+Done:
+- Phase 1: `origin/main` = `22f430d` (tag `report-ready-20261130`): final evaluation, `docs/results/`, both handoffs,
+  v2 package referenced, and consolidated teammate branches (bitmap-knn incl. bitmap-index and knn, mst-color-index,
+  feature-set-comparison, cesnet-tls22-evaluation). `data-cleaning-v2` is intentionally not merged (see the results
+  handoff §10).
+  - Tests: 617 run; the only non-passing tests are the known pre-existing or environmental ones (aws_contract ×2,
+    m4_arms, retrieval_scaling ×2 local-memory, Spark ×2, which pass in isolation); drift_psi 20/20.
+- Phase 2: this branch, baseline `22f430d`.
+
+Phase 3 inventory (findings; nothing changed yet):
+- Requirements files: root `requirements.txt`, `configs/runner/requirements-guest{,-m6}.txt` (used by every submission
+  via `environment.requirements` → `scheduler/plan.py` → `scheduler/envs.py` pip install), `experiments/requirements-
+  {faiss,flow-retrieval}.txt`, `spark/requirements-spark.txt`, `data-cleaning/requirements.txt`,
+  `experiments/aws-mantis-integration/requirements.txt`, `experiments/cesnet-tls22/shared/requirements-guest.txt`;
+  `envs/final-analysis/` (uv). There are about 45 doc and config references; `experiments/pipeline-runner/evidence/**`
+  is historical and must not be edited.
+- The original guests recorded only top-level versions (Python 3.12.3, numpy 1.26.4, pandas 2.3.3, pyarrow 23.0.1,
+  scikit-learn 1.7.2, scipy 1.15.2, tables 3.11.1, joblib 1.6.0, psutil 7.2.2, PyYAML 6.0.2): **transitive versions of
+  run 1 are unknown** (provenance gap to document).
+- The lazy-import check needs redoing with plain grep (`git grep -E` with `\b` returned nothing, which is not
+  trustworthy).
+
+Next steps (planned design):
+1. Root `pyproject.toml` + `uv.lock`:
+   - core = the guest pins above;
+   - groups `aws` (boto3/botocore 1.44.13), `faiss` (faiss-cpu 1.12.0), `spark` (pyspark 4.0.1, py4j 0.10.9.9),
+     `analysis` (matplotlib 3.9.4), `lightgbm`, `dev`;
+   - `constraint-dependencies` for packaging 25.0;
+   - fold `envs/final-analysis` into the root and update the references in `docs/results`, the handoffs and
+     `resume_final.sh`.
+2. Scheduler:
+   - submissions declare `environment: {uv_groups: [...]}`;
+   - `plan.build` derives the exact pins with `uv export --frozen --no-hashes --no-emit-project`, evaluating markers
+     for linux x86_64 / CPython 3.12;
+   - guests keep venv + pip;
+   - `ensure_env` records `pip freeze` into the job record.
+   - Keep `requirements:` support for archived submissions.
+3. Archive provenance files to `configs/archive/environments/` (header: not an installation source); delete the
+   others; update references.
+4. README rewrite; clean-install + per-group verification; full suite; compare test inventories (baseline: 617).
+5. Only then: reproduction configs with `s3_prefix: results/reproducibility/run-002` (unique run ids).
+   - Estimate ≈ $2.4 and ≈ 3 h wall per campaign; vCPU 26 + Spark 10 staggered (quota 32).
+   - Check credits first.
+   - Run 2, then the gate, then Run 3, then the comparison, then acceptance; merge only if everything passes.
