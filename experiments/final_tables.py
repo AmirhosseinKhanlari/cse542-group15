@@ -49,7 +49,8 @@ SEED_KEYS = ('model.seed', 'run.repeat')
 # matrices whose arms are matched baselines of another matrix (same workload, model and seed; only the arm differs)
 PAIR_ALIAS = {'e4-retrieval-baseline': 'e4-retrieval'}
 # superseded deployments (kept as outcome records, excluded from metric tables)
-SUPERSEDED = {'final-retrieval-202611300247': 'final-retrieval-202611300321 (readelf staging failure, fixed in 18fd13d)'}
+SUPERSEDED = {'final-retrieval-202611300247': 'final-retrieval-202611300321 (readelf staging failure, fixed in 18fd13d)',
+              'final-spark-202611300428': 'final-spark-202611300500 (multi-host shard input, fixed in b9976e7)'}
 
 PIPELINE_METRICS = {
     'stream_rows': ('flows', 'scheduled STREAM flows replayed'),
@@ -147,8 +148,28 @@ def _gate_split(update_log):
     return insufficient, judged
 
 
+_INVENTORY = None
+
+
+def _inventory_cell(cell_id):
+    """Frozen inventory entry of a cell (identity for jobs without a run.json, e.g. a failed gang attempt)."""
+    global _INVENTORY
+    if _INVENTORY is None:
+        inv = json.loads((Path(__file__).resolve().parents[1] / 'configs/bench/final/inventory.json').read_text())
+        _INVENTORY = {c['cell_id']: c for c in inv['cells']}
+    return _INVENTORY.get(cell_id, {})
+
+
 def pipeline_row(run, job_id, rec, job):
     cfg = job.get('config') or {}
+    if job.get('kind') == 'command':               # gang job (B1d): plan arm/group hold the gang name; use run.json
+        adir0 = _attempt_dir(run, job_id, rec)
+        rj0 = _json(adir0 / 'results' / job.get('cell_id', '') / 'run.json') if adir0 and job.get('cell_id') else None
+        inv = _inventory_cell(job.get('cell_id'))
+        cfg = rj0['reproducibility']['config'] if rj0 else cfg
+        job = dict(job, family=(rj0 or {}).get('cell', {}).get('family') or inv.get('pipeline_family'),
+                   group=(rj0 or {}).get('cell', {}).get('matrix') or inv.get('matrix'),
+                   arm=(rj0 or {}).get('cell', {}).get('arm') or inv.get('arm'))
     ex, model, wl = cfg.get('execution') or {}, cfg.get('model') or {}, cfg.get('workload') or {}
     comps = cfg.get('components') or {}
     axes = {k: v for k, v in ((job.get('source') or {}).get('axes') or cfg.get('axes') or {}).items()}
@@ -588,10 +609,10 @@ def spark_scaling(rows):
         if r.get('arm') in ('B1', 'B1m') and r.get('outcome') in METRIC_OK and r.get('throughput_flows_per_s'):
             base[(r['workload_id'], r.get('instance_type'), r['arm'])].append(r['throughput_flows_per_s'])
     out = []
-    ok = [r for r in spark if r.get('outcome') in METRIC_OK and r.get('throughput_flows_per_s')]
+    ok = [r for r in spark if r.get('outcome') in METRIC_OK and r.get('throughput_flows_per_s') and not r.get('superseded_by')]
     smallest = min(ok, key=lambda r: r['nodes']) if ok else None
     for r in spark:
-        rec = {k: r.get(k) for k in ('run_id', 'job_id', 'matrix', 'workload_id', 'nodes', 'outcome',
+        rec = {k: r.get(k) for k in ('run_id', 'superseded_by', 'job_id', 'matrix', 'workload_id', 'nodes', 'outcome',
                                      'throughput_flows_per_s', 'latency_ms_p50', 'latency_ms_p95', 'job_cpu_s',
                                      'job_peak_memory_mib')}
         rec['total_vcpus'] = (r.get('nodes') or 1) * (r.get('job_cpus') or 0)
@@ -652,7 +673,7 @@ def main(argv=None):
     for run in runs:
         for job_id, rec in sorted(run['report']['jobs'].items()):
             job = run['jobs'].get(job_id, {})
-            if job.get('kind') == 'pipeline' or job.get('family'):
+            if 'retrieval-scalability' not in str(job.get('_plan')):
                 row, extra = pipeline_row(run, job_id, rec, job)
                 prow.append(row)
                 if extra:
