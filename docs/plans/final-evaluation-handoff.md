@@ -191,7 +191,8 @@ instance.
     `sg-0ace28509181040e0`.
   - `RESUME_FROM` was not used because the old run had nothing verified to import.
   - First jobs verified within 5 minutes.
-  - The old run still needs `cleanup --expiry-teardown` and deletion of SG `sg-0d09ab7bfe5a0cecb`.
+  - Old run cleaned up at 03:28 UTC: collected, `cleanup --expiry-teardown` (instances terminated, no volume or
+    schedule, Lambda and roles gone), SG `sg-0d09ab7bfe5a0cecb` deleted.
 
 ### Budget cells: the cap is enforced; the in-process check misfires (reporting only, no rerun)
 
