@@ -65,9 +65,10 @@ reported separately); B1k/B5 (kNN in the alarm rule / retrieval-triggered retrai
 ## Reproducibility
 
 The executed matrix (250 jobs) was run **three times** on fresh AWS instances (Runs 2 and 3 from one tagged commit
-and `uv.lock`; ≈ $7.28 in total for all three). Results: predictions byte-identical in 175/175 cells, outcome classes
-identical in 250/250, 1,256/1,256 identity checks (one expected memory-frontier flip), and **all 96 paired claims
-unchanged**. Peak memory reproduces to 0.1% (median). Timing varies with the host (median 5–10% from Run 1, 13–15%
+and `uv.lock`; ≈ $7.28 in total for all three). Results: predictions byte-identical in 175/175 cells, job outcome
+classes identical in 250/250, 1,256/1,256 identity checks pass, and **all 96 paired claims unchanged**. One retrieval arm
+nested in a memory-capped job (packed, 2M rows, 128 MiB) was killed at the cap in two runs and completed in the third:
+an expected boundary flip under the pre-registered protocol (214/215 nested arm statuses identical). Peak memory reproduces to 0.1% (median). Timing varies with the host (median 5–10% from Run 1, 13–15%
 between Runs 2 and 3). Within-deployment ratios are stable; absolute throughput (±15%) and the E7 overhead (2–8%) are
 not robust and are reported as ranges. ([10](10-reproducibility.md))
 

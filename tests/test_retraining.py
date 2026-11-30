@@ -403,10 +403,20 @@ class RetrainingRunnerTests(unittest.TestCase):
                                                       'on_recalibration_failure': 'suspend'}}}):
                 with self.assertRaises(ConfigError):
                     resolve({**base, 'arm': 'B3', **bad}, conditions={})
-            # a final run waits for a frozen pre-registration
-            final = resolve({**base, 'arm': 'B4', 'family': 'validation_gate', 'purpose': 'final'}, conditions={})
+            # a final run waits for a frozen pre-registration. The repository's register has been frozen since the
+            # final evaluation (2026-11-30), so the refusal is checked against a draft copy, and the real frozen
+            # register must no longer block final runs.
+            from unittest import mock
+            from pipeline.bench import registry
+            final_cfg = {**base, 'arm': 'B4', 'family': 'validation_gate', 'purpose': 'final'}
+            draft = d / 'preregistration-draft.yaml'
+            draft.write_text('status: draft\n')
+            with mock.patch.object(registry, 'PREREGISTRATION', draft):
+                final = resolve(final_cfg, conditions={})
             self.assertFalse(final['disposition']['runnable'])
             self.assertIn('pre-registration is not frozen', ' '.join(final['disposition']['reasons']))
+            admitted = resolve(final_cfg, conditions={})
+            self.assertNotIn('pre-registration is not frozen', ' '.join(admitted['disposition']['reasons']))
 
 
 if __name__ == '__main__':

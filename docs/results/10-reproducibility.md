@@ -34,9 +34,9 @@ Comparison of all three campaigns, every comparable cell: `python -m experiments
 
 | Tier | What is compared | Result |
 |---|---|---|
-| A. Deterministic identity | input hashes, workload ids and row identities, PSI histograms and alarm traces, familiarity d1, retrieval exactness and completed/killed arms | **1,256 checks: 0 failures**, 1 frontier observation (below) |
+| A. Deterministic identity | input hashes, workload ids and row identities, PSI histograms and alarm traces, familiarity d1, retrieval exactness, and the completed/killed status of every arm nested in a retrieval job | **1,256 checks: 0 failures.** Nested arm status: 214 / 215 identical; the one difference is a protocol frontier observation (below) |
 | B. Model behaviour | `prediction_digest`, accuracy, macro-F1, deployed versions, retrains, gate decisions | **175 / 175 cells byte-identical in all three runs** (stricter than the ±0.002 tolerance) |
-| C. Outcome classes | verified / envelope-verified / OOM / refused / blocked per cell | **250 / 250 identical** |
+| C. Outcome classes | verified / envelope-verified / OOM / refused / blocked per **job** | **250 / 250 jobs identical** (including the 22 memory-capped pipeline cells eligible for the frontier exception: none flipped) |
 | D. Performance | 3,395 cell × metric comparisons | memory reproduces (median deviation 0.1%); timing varies by host (below); 298 flags > 25%, all explained |
 | E. Conclusions | the 96 paired claims (category and sign) | **96 / 96 unchanged** |
 
@@ -49,7 +49,14 @@ Tables: [`repro_model.csv`](tables/repro_model.csv) (tier B, per cell),
 versions not recorded. Runs 2 and 3 used `uv.lock`. Predictions are nevertheless byte-identical, so the uv migration
 did not change any model output.
 
-### The frontier observation
+### The frontier observation, and how it relates to 250 / 250
+
+Outcomes are compared at two levels:
+- **Jobs (tier C):** 250 / 250 identical is exact. An R3 job runs every retrieval arm under one memory cap. An arm
+  killed at the cap is a recorded result inside a **verified** job: job `R3-2000000-B-cap128` is `verified` in all
+  three campaigns.
+- **Arms nested in retrieval jobs (tier A, check 5):** 215 arm statuses are compared, 50 of them in R3 capped jobs.
+  Fourteen of those were killed at their cap in all three campaigns. **One differs:**
 
 R3 (memory caps), FS-B, 2M reference rows, 128 MiB cap, arm `packed`: OOM-killed at the cap in Runs 1 and 2,
 completed in Run 3. Uncapped, this arm peaks at 111.5–114.8 MiB in all runs. The cgroup cap must also hold the harness
@@ -95,7 +102,11 @@ cached.
 ## Headlines, recomputed per campaign
 
 [`tables/repro_headlines.csv`](tables/repro_headlines.csv) recomputes every headline number of the executive summary
-from each campaign's own tables (`python -m experiments.repro_headlines`). Selected rows:
+from each campaign's own tables (`python -m experiments.repro_headlines`).
+
+![Each campaign's headline value relative to Run 1, for the headlines that are not identical across campaigns](figures/repro_headlines.png)
+
+Selected rows:
 
 | Headline | Run 1 | Run 2 | Run 3 | CV |
 |---|---|---|---|---|
@@ -176,6 +187,7 @@ $PY -m experiments.repro_report --compare results/reproducibility/compare-all --
     --costs run2=results/reproducibility/run-002/tables/summary/aws_costs.csv \
     --costs run3=results/reproducibility/run-003/tables/summary/aws_costs.csv
 $PY -m experiments.repro_headlines --out docs/results/tables/repro_headlines.csv \
+    --figure docs/results/figures/repro_headlines.png \
     --run run1=results/final-evaluation/tables --run run2=results/reproducibility/run-002/tables \
     --run run3=results/reproducibility/run-003/tables
 ```

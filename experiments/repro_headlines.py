@@ -2,7 +2,7 @@
 
     python -m experiments.repro_headlines --run run1=results/final-evaluation/tables \
         --run run2=results/reproducibility/run-002/tables --run run3=results/reproducibility/run-003/tables \
-        --out docs/results/tables/repro_headlines.csv
+        --out docs/results/tables/repro_headlines.csv [--figure docs/results/figures/repro_headlines.png]
 
 One row per headline: its value in each campaign, mean, SD, min, max, CV and relative deviation of each run from run 1.
 """
@@ -85,10 +85,54 @@ def headlines(t):
     return h
 
 
+COLORS = ('#257de0', '#f47230', '#00b894')      # categorical slots 1-3 (fixed order); shapes repeat the identity
+MARKERS = ('o', 's', '^')
+
+
+def figure(rows, names, path):
+    """Dot plot: value of each campaign / value of the first, one row per headline that is not identical in all runs.
+    Identical headlines (functional results) are listed in the caption instead of drawn."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from pipeline.optional import require
+    matplotlib = require('matplotlib', 'analysis', 'figure generation')
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    ref = names[0]
+    drawn = [r for r in rows if r.get(ref) and all(r.get(n) is not None for n in names)
+             and not r['headline'].startswith('AWS') and (r.get('cv') or 0) > 1e-6]
+    same = [r for r in rows if r.get(ref) is not None and (r.get('cv') or 0) <= 1e-6]
+    drawn.sort(key=lambda r: r['cv'])
+    fig, ax = plt.subplots(figsize=(7.2, 0.34 * len(drawn) + 1.9))
+    ax.axvline(1.0, color='#bdbdbd', linewidth=1, zorder=1)
+    for band in (0.9, 1.1):
+        ax.axvline(band, color='#e0e0e0', linewidth=1, linestyle=':', zorder=1)
+    for i, n in enumerate(names):
+        ax.scatter([r[n] / r[ref] for r in drawn], range(len(drawn)), s=36, color=COLORS[i % 3], marker=MARKERS[i % 3],
+                   edgecolor='white', linewidth=1.2, zorder=3, label=n)
+    ax.set_yticks(range(len(drawn)), [f"{r['headline']}  (CV {r['cv']:.2f})" for r in drawn], fontsize=7, color='#191919')
+    ax.set_xlabel(f'value relative to {ref} (dotted: ±10%)', fontsize=8, color='#666666')
+    ax.tick_params(axis='x', labelsize=7, colors='#666666')
+    ax.tick_params(axis='y', length=0)
+    for side in ('top', 'right', 'left'):
+        ax.spines[side].set_visible(False)
+    ax.spines['bottom'].set_color('#bdbdbd')
+    ax.set_title('Headline numbers across three independent AWS campaigns', fontsize=9, color='#191919', loc='left',
+                 pad=18)
+    ax.legend(fontsize=7, frameon=False, loc='lower right', bbox_to_anchor=(1.0, 1.0), ncol=len(names),
+              handletextpad=0.2, columnspacing=1.0, borderaxespad=0.2)
+    fig.text(0.01, 0.01, f'Identical in all campaigns (not drawn): {len(same)} headlines, e.g. macro-F1, Δ macro-F1, '
+             'PSI+kNN Δ AUROC, memory frontiers, ck/ck-stream memory.', fontsize=6.5, color='#666666')
+    fig.tight_layout(rect=(0, 0.035, 1, 1))
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=130)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--run', action='append', required=True)
     ap.add_argument('--out', required=True)
+    ap.add_argument('--figure', help='PNG: each campaign relative to the first, for every headline that varies')
     a = ap.parse_args(argv)
     runs = dict(spec.partition('=')[::2] for spec in a.run)
     names = list(runs)
@@ -111,6 +155,8 @@ def main(argv=None):
         w.writeheader()
         for r in out:
             w.writerow({k: ('NA' if x is None else (round(x, 6) if isinstance(x, float) else x)) for k, x in r.items()})
+    if a.figure:
+        figure(out, names, a.figure)
     print(json.dumps([{k: (round(x, 4) if isinstance(x, float) else x) for k, x in r.items() if k in ['headline', *names, 'cv']}
                       for r in out], indent=0)[:4000])
     return 0

@@ -1,0 +1,13 @@
+kind,pair,reference_rows,qps_ratio_run1,qps_ratio_run2,qps_ratio_run3,fit_points,log_ratio_slope_per_decade,slope_se,ratio_1_at_rows_est,ratio_1_at_rows_steeper_2se,ratio_1_at_rows_shallower_2se
+measured,ck-stream/packed,447000,1.6108,1.6031,1.5255,NA,NA,NA,NA,NA,NA
+measured,ck-stream/packed,1000000,1.453,1.3909,1.2916,NA,NA,NA,NA,NA,NA
+measured,ck-stream/packed,2000000,1.2496,1.2441,1.2181,NA,NA,NA,NA,NA,NA
+measured,ck-stream/packed,5000000,1.1002,1.0813,1.1264,NA,NA,NA,NA,NA,NA
+extrapolated,ck-stream/packed,NA,NA,NA,NA,all sizes (12),-0.3429,0.0251,9019721,7145832,12330751
+extrapolated,ck-stream/packed,NA,NA,NA,NA,>= 1M rows (9),-0.3165,0.0407,9933387,7266210,16862329
+measured,ck/packed,447000,1.5985,1.574,1.5697,NA,NA,NA,NA,NA,NA
+measured,ck/packed,1000000,1.438,1.3228,1.1561,NA,NA,NA,NA,NA,NA
+measured,ck/packed,2000000,1.2152,1.2109,1.2122,NA,NA,NA,NA,NA,NA
+measured,ck/packed,5000000,1.0987,1.0969,1.1253,NA,NA,NA,NA,NA,NA
+extrapolated,ck/packed,NA,NA,NA,NA,all sizes (12),-0.3291,0.0455,8580825,5840181,16923936
+extrapolated,ck/packed,NA,NA,NA,NA,>= 1M rows (9),-0.2305,0.0691,13773902,6871146,221690700

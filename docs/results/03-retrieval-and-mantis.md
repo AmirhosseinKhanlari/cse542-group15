@@ -30,6 +30,41 @@ queries; every arm exact on every run.
   radii; FS-B crossover near r ≈ 65 of 111, prior evidence).
 - **rrr has the smallest footprint** (FS-B 5M: 218 MiB, −35% vs plain, −22% vs packed) **at 30–75× lower throughput**
   than the fastest arm, matching the prior M4-M1 result (41–45% index bytes saved, 70–140× slower batch queries).
+- **Across three independent campaigns** ([10](10-reproducibility.md)) the arm ranking is the same at every size and
+  feature set, with two qualifications. ck and ck-stream are tied (qps ratio 0.88–1.03; their order varies by run). In
+  one cell (FS-A, 1M, Run 2), ck fell just behind plain.
+
+### FS-B: bitmap vs packed convergence (measured) and a projected crossover (extrapolated, not measured)
+
+Table: [`tables/r12_fsb_convergence.csv`](tables/r12_fsb_convergence.csv) (`python -m experiments.repro_convergence`,
+from the three campaigns' per-run tables).
+
+**Measured (M).** On FS-B the batched-throughput advantage of ck-stream over packed shrinks steadily with reference
+size. The decline is the same in every campaign:
+
+| Reference rows | ck-stream / packed qps (Runs 1, 2, 3) | ck / packed qps (Runs 1, 2, 3) |
+|---|---|---|
+| 447K | 1.61, 1.60, 1.53 | 1.60, 1.57, 1.57 |
+| 1M | 1.45, 1.39, 1.29 | 1.44, 1.32, 1.16 |
+| 2M | 1.25, 1.24, 1.22 | 1.22, 1.21, 1.21 |
+| 5M | 1.10, 1.08, 1.13 | 1.10, 1.10, 1.13 |
+
+At the largest measured size, 5M rows, ck-stream is still faster than packed in all three campaigns. **No crossover
+was observed.** The cause is consistent with the bitmap arms degrading slightly faster than linearly on FS-B (log-log
+qps slope −1.09 to −1.17 vs −0.97 to −1.01 for packed), but no hardware counters were recorded, so any mechanism
+(cache or memory bandwidth) is a hypothesis (**H**).
+
+**Extrapolated (not measured).** A least-squares line of log(ratio) on log10(rows), pooled over the three campaigns,
+falls by 0.34 per decade (SE 0.025). It reaches 1.0, where packed would match ck-stream, at about **9M reference rows**
+(7.1–12.3M when the slope varies by ±2 SE; 9.9M, range 7.3–16.9M, when fitted on ≥ 1M rows only). For ck vs packed the
+estimate is 8.6M (5.8–16.9M). Treat this as a projection:
+- It extends a four-point trend spanning about one decade, and assumes the log-linear form continues.
+- The ranges reflect slope uncertainty only. The three campaigns share the same reference sets, so they are not fully
+  independent samples.
+- It concerns **batched throughput only**. Single-query median latency shows no convergence: packed is 1.9–2.8× slower
+  than ck-stream at every size (2.1× at 5M), with no trend.
+- Testing it would need 10M–20M-row reference sets. 33.9M eligible rows exist, but the published recipes stop at 5M,
+  so this is not run. Report it as future work, not as a finding.
 
 ## R3 memory caps (feasibility frontier)
 
@@ -40,7 +75,8 @@ MiB, FS-B; an arm killed at its cap is recorded inside a verified job (`nested_o
 |---|---|---|---|---|---|
 | completes | none | **rrr only** | all but ck | all but ck | all |
 
-At 2M rows: 128 MiB admits ck-stream and rrr; 256 MiB all but ck; ≥ 512 MiB all. **Measured:** under tight caps the
+At 2M rows: 128 MiB admits ck-stream and rrr; 256 MiB all but ck; ≥ 512 MiB all. packed is on the 128 MiB boundary
+at 2M (uncapped peak 111–115 MiB): killed in Runs 1 and 2, completed in Run 3 ([10](10-reproducibility.md#the-frontier-observation-and-how-it-relates-to-250--250)). **Measured:** under tight caps the
 compressed (rrr) and streamed (ck-stream) layouts are the only ones that run; ck's in-memory construction needs 2 GiB
 at 5M × 111 features.
 

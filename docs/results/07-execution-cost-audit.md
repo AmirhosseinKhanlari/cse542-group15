@@ -60,6 +60,26 @@ file was verified against its attempt's SHA256SUMS and the verdict's manifest ha
 workers for the same training key while predictions are identical, so model identity is checked by
 `prediction_digest`, not `model.sha256`.
 
+## Test-suite status
+
+`python3 -m unittest discover -s tests` (macOS ARM64 development machine, root uv environment with all groups):
+before the final fixes, 630 tests ran and **7 failed** (3 failures, 4 errors; 31 skipped). These 7 were already failing
+before the uv migration and the reproduction tooling. The drift suite (`python3 drift_detection/test_drift_psi.py`)
+passes 20/20. Four of the seven were stale or order-dependent **tests**, fixed by test-only changes. Three are
+documented here and still fail by design.
+
+| Test | Cause | Resolution | Affects experimental validity? |
+|---|---|---|---|
+| `test_psi_dev.SparkEqualsSequential` and `test_spark_psi.SparkVariantsEqualSequential` (2 errors) | **Order-dependent.** Spark copies its session conf into JVM system properties, and the py4j JVM outlives `spark.stop()`. After the B1d local-mode test in `test_psi_aggregation` (which enables a Spark event log in its temp dir), every later `SparkSession` in the same test process inherits `spark.eventLog.dir` pointing at the deleted directory and fails to start. Each passes when run alone. | **Fixed (test only):** the B1d test clears `spark.eventLog.enabled` / `spark.eventLog.dir` from the JVM on cleanup. Verified: the sequence fails without the fix (2 errors) and passes with it (21 tests). | **No.** Every AWS job is its own process with a fresh JVM, and its event-log directory belongs to that run. The engine code is unchanged. |
+| `test_retraining.test_m4_arms_through_the_runner` (failure) | **Stale expectation.** The test asserted that a `purpose: final` run is refused because "the pre-registration is not frozen". It read the real register, which has been frozen since the final evaluation (`status: frozen`, 2026-11-30). | **Fixed (test only):** the refusal is now checked against a temporary draft register, and the real frozen register must admit final runs. | **No.** The guard works as intended; the final runs were correctly admitted. |
+| `test_aws_contract.test_experiment_wrappers_write_to_output` (failure) | **Classification.** The legacy `aws_run.sh` contract requires job wrappers in `scripts/` to honor `$OUTPUT`. `spark_gang_primary.sh` / `spark_gang_member.sh` are B1d gang helpers started by the scheduler (results collected from scheduler attempts), not `aws_run.sh` jobs. | **Fixed (test only):** both are listed in the test's `NOT_JOBS`, like `test`, `cache`, `report`. | **No.** |
+| `test_aws_contract.test_scripts_are_executable_in_git` (failure) | `scripts/ec2/runner-guest.sh` is committed without the executable bit (mode 100644). `scripts/lib/uv_pins.sh` was also flagged; it is a sourced library and is now excluded from the check (test only). | **Documented, not changed.** The guest bootstrap always runs it as `exec bash scripts/ec2/runner-guest.sh`, so the mode is never used. Changing a launched guest file after the evaluation closed is out of scope. One-line fix for later: `git update-index --chmod=+x scripts/ec2/runner-guest.sh`. | **No.** Every deployment's user data runs it through `bash`. The one bootstrap failure (Run 3 Spark, package-mirror outage) stopped before this script ran ([10](10-reproducibility.md#failures-and-recoveries-during-the-reproductions)). |
+| `test_retrieval_scaling.ScalingTest` (2 errors) | **Resource admission.** `experiments/retrieval_scaling.verify` calls the benchmark's host guard, which refuses to start unless 4.5 GiB of memory is available (4 GiB host reserve + one 512 MiB retrieval process). The development machine had 4.19 GiB available when the suite ran. | **Documented, not changed.** The guard is deliberate: it protects the machine, and the reserve must not be overridden. The tests pass on a host with ≥ 4.5 GiB free. | **No.** The guard applies to local benchmark runs; the AWS retrieval jobs ran under their own cgroup caps and all completed arms are exact. |
+
+After the fixes: 633 tests run (the Spark class's 3 tests now execute instead of one class-setup error), 602 pass, 31
+are skipped, and 3 fail: the executable-bit check and the two memory-admission refusals above. None is unexplained.
+No production or experiment code was changed for these fixes.
+
 ## Remaining limitations and missing evidence
 
 - **Not evaluated:** E3 single-host aggregation comparisons (deferred) and therefore any Spark speedup vs sequential;

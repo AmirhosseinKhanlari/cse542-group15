@@ -22,7 +22,9 @@ import aws_cost  # noqa: E402
 
 # scripts/*.sh that are not experiment jobs (aws_run.sh refuses them as JOB).
 NOT_JOBS = {'test', 'test_integration', 'update_expected', 'cache', 'compare', 'report', 'check_data',
-            'demo_synthetic'}
+            'demo_synthetic',
+            # B1d gang helpers started by the scheduler (scheduler/worker.py gang jobs), not aws_run.sh wrappers
+            'spark_gang_primary', 'spark_gang_member'}
 # Scripts aws_run.sh calls directly.
 CALLED = ['check_data', 'test', 'all_update_experiments', 'cost_benchmark']
 
@@ -50,7 +52,7 @@ class AwsContractTest(unittest.TestCase):
             self.skipTest('not a git checkout')
         for line in out.stdout.splitlines():
             mode, _, _, path = line.split(maxsplit=3)
-            if path.endswith('.sh'):
+            if path.endswith('.sh') and not path.startswith('scripts/lib/'):   # scripts/lib: sourced, never executed
                 self.assertEqual(mode, '100755', f'{path}: run `git update-index --chmod=+x {path}`')
 
     def test_shell_scripts_parse(self):

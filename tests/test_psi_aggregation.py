@@ -22,6 +22,14 @@ from tests.test_coordinator_cesnet import MODEL, RUN
 from tests.test_retraining import B3, DRIFT, GATE, LABELS, RETRAIN
 from tests.test_workload_generator import small_spec, write_fixture
 
+
+def clear_spark_event_log_properties():
+    """Remove the event-log settings a finished Spark session leaves in the (still running) py4j JVM."""
+    from pyspark import SparkContext
+    if SparkContext._jvm is not None:
+        for key in ('spark.eventLog.enabled', 'spark.eventLog.dir'):
+            SparkContext._jvm.java.lang.System.clearProperty(key)
+
 B1 = {'drift': {'enabled': True, 'mode': 'passive'}}
 B1M = {'drift': {'enabled': True, 'mode': 'passive', 'aggregation': 'mergeable'}}
 
@@ -159,6 +167,11 @@ class MergeablePsiTests(unittest.TestCase):
 
     @unittest.skipUnless(importlib.util.find_spec('pyspark') and shutil.which('java'), 'pyspark and Java needed')
     def test_spark_local_mode_equals_sequential_b1(self):
+        # Spark copies the session conf into JVM system properties, and the py4j JVM outlives spark.stop(): without
+        # this cleanup every later SparkSession in this test process inherits spark.eventLog.dir pointing into this
+        # test's deleted temp directory (test_psi_dev / test_spark_psi then fail when run after this module). AWS jobs
+        # are one process each, so this is test isolation only.
+        self.addCleanup(clear_spark_event_log_properties)
         b1d = {'drift': {'enabled': True, 'mode': 'passive', 'aggregation': 'distributed'}}
         out, record = self.online('b1d-local', b1d, agg(mode='sequential', executor='spark', source='store',
                                                          spark={'topology': 'local', 'cores': 2}))
