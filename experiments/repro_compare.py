@@ -141,7 +141,7 @@ def main(argv=None):
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     keys = sorted(set().union(*(set(r['cells']) for r in runs.values())))
-    tier_a, tier_b, tier_c, tier_d = [], [], [], []
+    tier_a, tier_b, tier_c, tier_d, missing = [], [], [], [], []
     ident = {n: {} for n in names}
     for k in keys:
         for n in names:
@@ -178,6 +178,9 @@ def main(argv=None):
             tier_b.append(rec)
         # tier C: outcome classes
         outs = {n: (runs[n]['cells'].get(k) or {}).get('outcome') for n in names}
+        if any(o is None or o in ('pending', 'running', 'blocked/pending') for o in outs.values()):
+            missing.append(k)
+            continue
         r1 = runs[ref]['rows'].get(k, {})
         cap, peak = num(r1.get('job_memory_limit_mib')), num(r1.get('job_peak_memory_mib'))
         frontier = bool(num(r1.get('memory_budget_mib')) and (outs[ref] == 'oom' or (cap and peak and peak >= (1 - FRONTIER) * cap)))
@@ -200,9 +203,13 @@ def main(argv=None):
     rkeys = sorted(set().union(*(set(r['retrieval']) for r in runs.values())))
     for k in rkeys:
         outs = {n: (runs[n]['retrieval'].get(k) or {}).get('outcome') for n in names}
-        tier_c.append({'cell': k, **{f'outcome_{n}': outs[n] for n in names}, 'same': len(set(outs.values())) == 1,
-                       'frontier_exception': False, 'tier_c_pass': len(set(outs.values())) == 1})
+        if not any(o is None or o in ('pending', 'running', 'blocked/pending') for o in outs.values()):
+            tier_c.append({'cell': k, **{f'outcome_{n}': outs[n] for n in names}, 'same': len(set(outs.values())) == 1,
+                           'frontier_exception': False, 'tier_c_pass': len(set(outs.values())) == 1})
         arms = sorted(set().union(*(set(runs[n]['rrows'].get(k, {})) for n in names)) - {None, '', 'NA'})
+        if any(outs[n] is None or outs[n] in ('pending', 'running', 'blocked/pending') for n in names):
+            missing.append(k)
+            continue
         for arm in arms:
             status = {n: runs[n]['rrows'].get(k, {}).get(arm, {}).get('arm_status') for n in names}
             exact = {n: runs[n]['rrows'].get(k, {}).get(arm, {}).get('exact') for n in names}
@@ -232,7 +239,8 @@ def main(argv=None):
     write(out / 'tier_c_outcomes.csv', tier_c)
     write(out / 'tier_d_performance.csv', tier_d)
     write(out / 'tier_e_claims.csv', tier_e)
-    summary = {'runs': names, 'reference': ref,
+    summary = {'runs': names, 'reference': ref, 'missing_cells': len(set(missing)),
+               'complete': not missing,
                'tier_a': {'checks': len(tier_a), 'failed': sum(not r['equal'] for r in tier_a)},
                'tier_b': {'cells': len(tier_b), **{f'pass_{n}': sum(bool(r.get(f'tier_b_pass_{n}')) for r in tier_b)
                                                     for n in names[1:]},
