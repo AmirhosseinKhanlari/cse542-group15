@@ -10,7 +10,7 @@
 | Item | Value |
 |---|---|
 | Branch | `experiment/final-evaluation`, from `integration/final-candidate@fdb0c6a`. That commit contains `61232e7` (pipeline), `17d07e2` (retrieval) and `4c838b9` (native adapters) |
-| Evaluation commit and tag | Launch record §6 (tag `final-evaluation-launch`) |
+| Evaluation commit and tag | **`78cd301`**, tag **`final-evaluation-launch-r2`** (pushed). The earlier tag `final-evaluation-launch` (`af6fc0e`) is superseded and never ran. **Launch queued deployments from the tag** (`git checkout final-evaluation-launch-r2`, clean tree) so every run pins the same commit |
 | Remote | `origin` = `git@github.com:AmirhosseinKhanlari/cse542-group15.git`. Not merged into `main` |
 | AWS | Profile `cse542`, region `us-east-2`, AZ `us-east-2a`, account `207345577045`, bucket `cse542-g15` |
 | Runner Python (Mac) | `PY=~/data/pipeline-runner/venv-mac/bin/python` |
@@ -137,9 +137,41 @@ retries `oom`, `refused` or `failed` (for example an exactness failure, retrieva
 - `memory_budget_enforced` passes on budget cells.
 - `cpu.max` and `memory.max` appear in job envelopes, with `MemorySwapMax=0` (no swap) for budget cells.
 
-## 6. Launch record
+## 6. Launch record (2026-11-30)
 
-(Filled in at launch; see the commit that adds it.)
+Every run below pins commit `78cd301` (code tarball `code/78cd3012….tar.gz` in the bucket). Each has a run-scoped
+security group with no inbound rules, run-scoped expiry roles and Lambda, and one self-deleting expiry schedule per
+instance.
+
+| Run id | Config | Instances | Jobs | Launched | Deadline (guest stops) | Cloud expiry | `max_cost_usd` | SG |
+|---|---|---|---|---|---|---|---|---|
+| `final-retrieval-202611300247` | `configs/final-experiments/aws/p0-retrieval.yaml` | t3.small + 1 × m7i-flex.large | 43 | 02:48 UTC | 07:48 UTC | 07:53 UTC | $1.0 | `sg-0d09ab7bfe5a0cecb` |
+| `final-systems-p0-202611300248` | `configs/final-experiments/final/aws/final-systems-p0.yaml` | t3.small + 3 × m7i-flex.large | 81 (80 + OOM probe) | 02:49 UTC | 07:33 UTC | 07:38 UTC | $2.3 | `sg-07d31f2979207362a` |
+| `final-retraining-202611300250` | `configs/final-experiments/final/aws/final-retraining.yaml` | t3.small + 3 × m7i-flex.large | 94 (2 waves) | 02:51 UTC | 11:27 UTC | 11:32 UTC | $3.7 | `sg-04a10c741d1ee63c5` |
+| `final-p1-202611300251` | `configs/final-experiments/final/aws/final-p1.yaml` | t3.small + 2 × m7i-flex.large | 30 | 02:52 UTC | 10:12 UTC | 10:17 UTC | $2.4 | `sg-07d131199172693b2` |
+
+- **Status at 02:55 UTC:** every instance is running and the workers are alive and busy (environment build). The P1
+  workers were still registering.
+- **Results:** `s3://cse542-g15/results/pipeline_runner/<run id>/`. Approved copies and launch records are in
+  `results/aws-runner/<run id>/` on the Mac.
+- **Failed first attempt:** `final-retrieval-202611300242` (Free-plan rejection). Cleaned up and verified: instance
+  terminated, schedules gone, Lambda and roles deleted, SG `sg-09e67d59874575ac9` deleted.
+- **Queued:** `final-spark-cluster`, to launch when `final-retrieval-202611300247` has terminated (expected about
+  05:00 UTC; quota):
+  `git checkout final-evaluation-launch-r2 && $T configs/final-experiments/final/aws/final-spark-cluster.yaml final-spark-$(date -u +%Y%m%d%H%M) --gang`
+- **Deferred:** `final-aggregation` (Free plan).
+- **Expected finish (laptop-rate sizing; flex instances may run slower):**
+
+  | Run | Expected finish |
+  |---|---|
+  | Retrieval | ≈ 05:00 UTC |
+  | Systems | ≈ 04:45 UTC |
+  | P1 | ≈ 05:50 UTC |
+  | Retraining | ≈ 06:20 UTC |
+  | Spark (if launched) | ≈ 05:30 UTC |
+
+  Each run's deadline column bounds it. Everything should be complete well before the 2026-12-01 01:00 UTC deadline,
+  leaving time for one resume per deployment.
 
 ## 7. Known limitations (report them; they are not failures)
 
@@ -191,10 +223,18 @@ retries `oom`, `refused` or `failed` (for example an exactness failure, retrieva
    - Report as one of: insufficient calibration, no demonstrated predictive benefit, or a negative retraining result
      (the last is not available here).
 
-## 9. Optional workstream: §6.4 retrieval calibration
+## 9. Optional workstream: §6.4 retrieval calibration and B1k / B5 (assessed after launch; not started)
 
-Assessed after launch; see §10.
+**Verdict: the calibration check is a small, isolated task. B1k/B5 are moderate and conditional.** Run them on a
+separate branch only with owner approval. The approved runs above do not depend on either.
 
-## 10. Assessment of the §6.4 calibration and B1k/B5
+| Step | What | Size | Compute / cost | Condition |
+|---|---|---|---|---|
+| 1. Pre-register the rule | §6.4 as written: kNN batch statistic = share of flows with d1 above a CAL-fitted flow threshold; window threshold fitted on the same 200 CAL null windows (batch 500, seed 0) at α/2, combined with PSI at α/2; admit if the HOLD-null realized false-alarm rate is ≤ 1.5 × nominal, with the Clopper–Pearson bound reported. **One decision is needed before any run:** how d1 discreteness is handled at the threshold (the earlier failure was 6.0% vs 1.2%). Without that fix pre-registered, the run is exploratory | Register entry | — | Before step 2 |
+| 2. Calibration check | A script (≈150 lines + tests) on branch `experiment/knn-calibration` from `final-evaluation-launch-r2`. It reuses `retrieval_backends.make('faiss', …)` over REF, `monitor.null_windows`, and `drift_psi.bin_indices` / `calibrate` / `cp_upper`. Workloads: `cesnet-final-s0-ref160k` and S1 folds 0–4 | 2–3 h | Minutes locally (≈110K queries per workload); **no AWS needed** | Owner approval |
+| 3. If it fails | Record `retrieval_calibration: failed` with evidence: outcome (a) "insufficient calibration". B1k/B5 are not run; the offline analysis in §8 still applies | — | — | — |
+| 4. If it passes: implement B1k / B5 | Combine the kNN batch alarm into `FamiliarityRecorder` / the alarm rule (no recalibration after updates: d1 does not depend on the model); move registry arms from `planned` to `implemented`; tests | 0.5–1 day | — | Pass + owner approval |
+| 5. If it passes: run | A new deployment on the new commit. B1k vs B1 (S0, S1 folds); B5 vs B4 (S0 seeds 42–44 with the gate setting `continue`, as in `e5-retraining-s0`; S1 admitted folds). Same workloads, initial models (check `reproducibility.model.sha256`), label plans and settings. B1 and B4 are re-run on the same commit and instances for cost comparisons; quality is compared with E5 only if the model sha matches | — | ≈16–20 cells, ≈2–3 nh on 3 × m7i-flex.large: ≈$0.6 expected, ≈$2.5 worst | Within the $35 authorization |
 
-(Written after launch.)
+Report three outcome categories separately (register `outcome_categories`). Do not let any of these steps delay the
+approved runs, and never relax `holdout_null_max_factor` to admit S1.
