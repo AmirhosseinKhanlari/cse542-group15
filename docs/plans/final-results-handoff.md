@@ -247,3 +247,13 @@ keeping both sides).
 | `data-cleaning-v2` | **not merged** | its cleaner is staged separately on main (`aa08d07`); merging would overwrite that split and conflicts in tests. Branch preserved on origin |
 
 No branch was deleted or rewritten.
+
+## 11. Independent reproductions (2026-11-30)
+
+Two further complete AWS campaigns of the same matrix (runs 2 and 3, one implementation and `uv.lock` environment,
+tag `repro-launch-v2`) and the three-way comparison are documented in
+[`docs/results/10-reproducibility.md`](../results/10-reproducibility.md); protocol and acceptance criteria (fixed
+before the runs) in [reproducibility-protocol](reproducibility-protocol.md); execution log in
+[reproducibility-progress](reproducibility-progress.md). Raw results:
+`s3://cse542-g15/results/reproducibility/run-002/` and `run-003/`; comparison package:
+`s3://cse542-g15/results/reproducibility/comparison/`. The v2 package above is unchanged and remains the reference.

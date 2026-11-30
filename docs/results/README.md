@@ -15,6 +15,7 @@ numbers come from the small CSVs in [`tables/`](tables/). Every row of those CSV
 | 4 | Family results, as needed: [02-systems](02-systems.md) · [03-retrieval-and-mantis](03-retrieval-and-mantis.md) · [04-retraining](04-retraining.md) · [05-psi-knn](05-psi-knn.md) · [06-distributed-spark](06-distributed-spark.md) | details behind each claim, why optimizations worked or failed | 10 min each |
 | 5 | [07-execution-cost-audit](07-execution-cost-audit.md) | AWS usage, cost, failures and fixes, audit, remaining limitations | 10 min |
 | 6 | [08-artifact-index](08-artifact-index.md) | exact S3 paths, configs, cell IDs and reproduction commands | reference |
+| 7 | [10-reproducibility](10-reproducibility.md) | three independent AWS campaigns: what reproduced exactly, performance variability, limitations | 10 min |
 
 ## Contents of this directory
 

@@ -23,7 +23,8 @@ import math
 from collections import Counter, defaultdict
 from pathlib import Path
 
-SUPERSEDED = {'final-retrieval-202611300247', 'final-spark-202611300428'}
+SUPERSEDED = {'final-retrieval-202611300247', 'final-spark-202611300428',   # run 1 failures (fixed, rerun)
+              'run003-spark-202611301322'}   # run 3: apt mirror outage at bootstrap, relaunched as ...1411b
 OK = {'verified', 'envelope_verified'}
 QUALITY_TOL = 0.002          # protocol tier B.2
 PERF_FLAG = 0.25             # protocol tier D
