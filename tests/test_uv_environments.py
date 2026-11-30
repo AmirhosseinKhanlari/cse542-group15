@@ -80,6 +80,33 @@ class PlanEnvironmentTest(unittest.TestCase):
         self.assertEqual(env['key'], envs.env_key(env['packages'], '3.12', ()))
 
 
+class GuestBootstrapCliTest(unittest.TestCase):
+    def test_runner_guest_env_command_line(self):
+        """scripts/ec2/runner-guest.sh: scheduler env --uv-groups aws --uv UV --repo . --root DIR --base-python PY."""
+        import io
+        import json
+        from contextlib import redirect_stdout
+        from scheduler import __main__ as cli
+        calls = {}
+
+        def fake_locked(repo, groups, uv='uv', **kw):
+            calls['locked'] = (str(repo), list(groups), uv)
+            return ['numpy==1.26.4']
+
+        def fake_ensure(root, packages, base_python=None, log=print, system_packages=()):
+            calls['ensure'] = (root, packages, base_python)
+            return '/envs/k/bin/python', 'k', True
+        out = io.StringIO()
+        with mock.patch.object(envs, 'locked_requirements', fake_locked), \
+                mock.patch.object(envs, 'ensure_env', fake_ensure), redirect_stdout(out):
+            code = cli.main(['env', '--uv-groups', 'aws', '--uv', '/opt/uv/bin/uv', '--repo', '.', '--root', '/envs',
+                             '--base-python', '/usr/bin/python3'])
+        self.assertEqual(code, 0)
+        self.assertEqual(calls['locked'], ('.', ['aws'], '/opt/uv/bin/uv'))
+        self.assertEqual(calls['ensure'], ('/envs', ['numpy==1.26.4'], '/usr/bin/python3'))
+        self.assertEqual(json.loads(out.getvalue().strip().splitlines()[-1])['python'], '/envs/k/bin/python')
+
+
 class OptionalTest(unittest.TestCase):
     def test_missing_backend_names_the_uv_group(self):
         with self.assertRaises(optional.MissingOptionalDependency) as ctx:

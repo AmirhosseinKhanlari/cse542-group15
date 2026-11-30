@@ -269,12 +269,12 @@ def main(argv=None):
     src.add_argument('--requirements', help='archived pinned requirements file')
     s.add_argument('--repo', default='.', help='repository holding uv.lock (with --uv-groups)')
     s.add_argument('--uv', default='uv', help='uv executable (with --uv-groups)')
+    s.add_argument('--base-python')
     s.add_argument('--root', required=True)
     s = sub.add_parser('pins', help='print the locked pins of dependency groups (for bootstrap scripts)')
     s.add_argument('--groups', default='', help='comma-separated uv.lock dependency groups')
     s.add_argument('--only', action='store_true', help='only the groups, without the core dependencies')
     s.add_argument('--repo', default='.'), s.add_argument('--uv', default='uv')
-    s.add_argument('--base-python')
     args = parser.parse_args(argv)
     handlers = {'plan': cmd_plan, 'deploy': cmd_deploy, 'submit': cmd_submit, 'coordinator': cmd_coordinator,
                 'worker': cmd_worker, 'supervise': cmd_supervise, 'status': cmd_status, 'cancel': cmd_cancel,

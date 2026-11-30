@@ -1,0 +1,125 @@
+--- configs/final-experiments/final/submissions/final-p0-systems.yaml
++++ configs/reproducibility/run-003/submissions/final-p0-systems.yaml
+@@ -17 +16,0 @@
+-  requirements: configs/archive/environments/requirements-guest-m6.txt
+@@ -20,0 +20,5 @@
++  uv:
++    groups:
++    - aws
++    - faiss
++    - spark
+--- configs/final-experiments/final/submissions/final-p0-budget.yaml
++++ configs/reproducibility/run-003/submissions/final-p0-budget.yaml
+@@ -17 +16,0 @@
+-  requirements: configs/archive/environments/requirements-guest-m6.txt
+@@ -20,0 +20,5 @@
++  uv:
++    groups:
++    - aws
++    - faiss
++    - spark
+--- configs/final-experiments/final/aws/final-systems-p0.yaml
++++ configs/reproducibility/run-003/aws/systems.yaml
+@@ -14 +14 @@
+-  s3_prefix: results/pipeline_runner
++  s3_prefix: results/reproducibility/run-003
+@@ -61,2 +61,2 @@
+-- configs/final-experiments/final/submissions/final-p0-systems.yaml
+-- configs/final-experiments/final/submissions/final-p0-budget.yaml
++- configs/reproducibility/run-003/submissions/final-p0-systems.yaml
++- configs/reproducibility/run-003/submissions/final-p0-budget.yaml
+--- configs/final-experiments/final/submissions/final-retraining.yaml
++++ configs/reproducibility/run-003/submissions/final-retraining.yaml
+@@ -17 +16,0 @@
+-  requirements: configs/archive/environments/requirements-guest-m6.txt
+@@ -20,0 +20,5 @@
++  uv:
++    groups:
++    - aws
++    - faiss
++    - spark
+--- configs/final-experiments/final/submissions/final-retraining-budget.yaml
++++ configs/reproducibility/run-003/submissions/final-retraining-budget.yaml
+@@ -17 +16,0 @@
+-  requirements: configs/archive/environments/requirements-guest-m6.txt
+@@ -20,0 +20,5 @@
++  uv:
++    groups:
++    - aws
++    - faiss
++    - spark
+--- configs/final-experiments/final/aws/final-retraining.yaml
++++ configs/reproducibility/run-003/aws/retraining.yaml
+@@ -14 +14 @@
+-  s3_prefix: results/pipeline_runner
++  s3_prefix: results/reproducibility/run-003
+@@ -61,2 +61,2 @@
+-- configs/final-experiments/final/submissions/final-retraining.yaml
+-- configs/final-experiments/final/submissions/final-retraining-budget.yaml
++- configs/reproducibility/run-003/submissions/final-retraining.yaml
++- configs/reproducibility/run-003/submissions/final-retraining-budget.yaml
+--- configs/final-experiments/final/submissions/final-p1-systems.yaml
++++ configs/reproducibility/run-003/submissions/final-p1-systems.yaml
+@@ -18 +17,0 @@
+-  requirements: configs/archive/environments/requirements-guest-m6.txt
+@@ -21,0 +21,5 @@
++  uv:
++    groups:
++    - aws
++    - faiss
++    - spark
+--- configs/final-experiments/final/submissions/final-p1-budget.yaml
++++ configs/reproducibility/run-003/submissions/final-p1-budget.yaml
+@@ -17 +16,0 @@
+-  requirements: configs/archive/environments/requirements-guest-m6.txt
+@@ -20,0 +20,5 @@
++  uv:
++    groups:
++    - aws
++    - faiss
++    - spark
+--- configs/final-experiments/final/aws/final-p1.yaml
++++ configs/reproducibility/run-003/aws/p1.yaml
+@@ -14 +14 @@
+-  s3_prefix: results/pipeline_runner
++  s3_prefix: results/reproducibility/run-003
+@@ -56,2 +56,2 @@
+-- configs/final-experiments/final/submissions/final-p1-systems.yaml
+-- configs/final-experiments/final/submissions/final-p1-budget.yaml
++- configs/reproducibility/run-003/submissions/final-p1-systems.yaml
++- configs/reproducibility/run-003/submissions/final-p1-budget.yaml
+--- configs/final-experiments/submissions/p0-retrieval.yaml
++++ configs/reproducibility/run-003/submissions/p0-retrieval.yaml
+@@ -5 +4,0 @@
+-  requirements: configs/archive/environments/retrieval-requirements-guest.txt
+@@ -8,0 +8,4 @@
++  uv:
++    groups:
++    - retrieval-harness
++    only_groups: true
+--- configs/final-experiments/aws/p0-retrieval.yaml
++++ configs/reproducibility/run-003/aws/retrieval.yaml
+@@ -14 +14 @@
+-  s3_prefix: results/pipeline_runner
++  s3_prefix: results/reproducibility/run-003
+@@ -51 +51 @@
+-- configs/final-experiments/submissions/p0-retrieval.yaml
++- configs/reproducibility/run-003/submissions/p0-retrieval.yaml
+--- configs/final-experiments/final/submissions/final-p2-spark-cluster.yaml
++++ configs/reproducibility/run-003/submissions/final-p2-spark-cluster.yaml
+@@ -18 +17,0 @@
+-  requirements: configs/archive/environments/requirements-guest-m6.txt
+@@ -21,0 +21,5 @@
++  uv:
++    groups:
++    - aws
++    - faiss
++    - spark
+--- configs/final-experiments/final/aws/final-spark-cluster.yaml
++++ configs/reproducibility/run-003/aws/spark.yaml
+@@ -14 +14 @@
+-  s3_prefix: results/pipeline_runner
++  s3_prefix: results/reproducibility/run-003
+@@ -66 +66 @@
+-- configs/final-experiments/final/submissions/final-p2-spark-cluster.yaml
++- configs/reproducibility/run-003/submissions/final-p2-spark-cluster.yaml
