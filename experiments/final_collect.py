@@ -39,10 +39,10 @@ def _verified_locally(root, sums_text, p):
     return all((root / n).is_file() and p.sha256_file(root / n) == d for n, d in names.items()), names
 
 
-def collect_run(run_id, out, store=None):
+def collect_run(run_id, out, store=None, store_prefix=BUCKET_PREFIX):
     from scheduler import protocol as p
     from scheduler.store import open_store
-    store = store or open_store(f'{BUCKET_PREFIX}/{run_id}/')
+    store = store or open_store(f'{store_prefix}/{run_id}/')
     base = Path(out) / run_id
     (base / 'plans').mkdir(parents=True, exist_ok=True)
     (base / 'plan-terminals').mkdir(parents=True, exist_ok=True)
@@ -71,7 +71,7 @@ def collect_run(run_id, out, store=None):
         prefix = p.attempt_prefix(job_id, attempt)
         root = base / 'attempts' / job_id / str(attempt)
         rec = {'verdict': verdict['verdict'], 'attempt': attempt, 'worker_id': verdict.get('worker_id'),
-               's3_prefix': f'{BUCKET_PREFIX}/{run_id}/{prefix}', 'manifest_sha256': verdict.get('manifest_sha256'),
+               's3_prefix': f'{store.uri.rstrip("/")}/{prefix}', 'manifest_sha256': verdict.get('manifest_sha256'),
                'reason': verdict.get('reason')}
         sums = store.get(prefix + p.SUMS)
         if sums is None or (verdict.get('manifest_sha256') and p.sha256_bytes(sums) != verdict['manifest_sha256']):
@@ -112,7 +112,7 @@ def collect_run(run_id, out, store=None):
         records[job_id].update(plan_name=meta['plan_name'], plan_sha256=meta['plan_sha256'],
                                cell_id=meta['job']['cell_id'], expect=meta['job'].get('expect'),
                                label=meta['job'].get('label'))
-    report = {'run_id': run_id, 'store': f'{BUCKET_PREFIX}/{run_id}/',
+    report = {'run_id': run_id, 'store': f'{store.uri.rstrip("/")}/',
               'deployment_terminal': deployment_terminal, 'complete': deployment_terminal is not None,
               'jobs': records, 'problems': problems, 'ok': not problems}
     (base / 'collection.json').write_text(json.dumps(report, indent=1, default=str))
@@ -123,10 +123,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('run_ids', nargs='+')
     ap.add_argument('--out', default='results/final-evaluation/collected')
+    ap.add_argument('--prefix', default=BUCKET_PREFIX, help='store prefix holding the run ids (reproductions: s3://cse542-g15/results/reproducibility/run-00N)')
     a = ap.parse_args(argv)
     bad = 0
     for run_id in a.run_ids:
-        r = collect_run(run_id, a.out)
+        r = collect_run(run_id, a.out, store_prefix=a.prefix.rstrip('/'))
         counts = {}
         for rec in r['jobs'].values():
             counts[rec['outcome']] = counts.get(rec['outcome'], 0) + 1

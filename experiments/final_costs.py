@@ -40,6 +40,7 @@ def main(argv=None):
     ap.add_argument('--collection', default='results/final-evaluation/collected')
     ap.add_argument('--records', default='results/aws-runner')
     ap.add_argument('--start', default='2026-11-30T02:30:00Z')
+    ap.add_argument('--runs', default='final-*', help='glob of run ids under --records (reproductions: run002-*)')
     ap.add_argument('--out', default='results/final-evaluation/tables')
     a = ap.parse_args(argv)
     launched, terminated = {}, {}
@@ -55,7 +56,7 @@ def main(argv=None):
             t = parse(ev['eventTime'])
             terminated[item['instanceId']] = min(t, terminated.get(item['instanceId'], t))
     rows, per_run = [], defaultdict(lambda: {'instances': 0, 'node_hours': 0.0, 'usd': 0.0, 'flagged': 0})
-    for rec_dir in sorted(Path(a.records).glob('final-*/launch.json')):
+    for rec_dir in sorted(Path(a.records).glob(f'{a.runs}/launch.json')):
         launch = json.loads(rec_dir.read_text())
         run = launch['run_id']
         prices = {}
@@ -88,7 +89,7 @@ def main(argv=None):
                 'usd_estimate': round(v['usd'], 3), 'max_cost_usd': v.get('max_cost_usd'),
                 'instances_without_terminate_event': v['flagged']} for r, v in sorted(per_run.items())]
     s3 = []
-    for rj in Path(a.collection).glob('final-spark-*/attempts/*/*/results/*/run.json'):
+    for rj in Path(a.collection).glob(f'{a.runs}/attempts/B1d-*/*/results/*/run.json'):
         si = ((json.loads(rj.read_text()).get('adaptation') or {}).get('drift') or {}).get('aggregation', {}).get('store_input') or {}
         if si.get('staging'):
             s3.append({'run_id': rj.parts[-7], 'cell': rj.parent.name, 'staged_files': si['staging']['files'],
