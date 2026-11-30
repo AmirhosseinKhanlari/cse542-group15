@@ -130,15 +130,25 @@ PY
   exit 72
 }
 
+# Start-up self-check (the x86-64-v3 executable runs on this platform). flow_distributed accepts --help;
+# mantis_bench has no --help and exits non-zero after printing "usage: mantis_bench ...", which equally proves it ran.
+selfcheck() {
+  local out status=0
+  out=$("$@" --help 2>&1) || status=$?
+  [[ $status == 0 ]] || grep -q "usage: $BIN" <<<"$out" || {
+    echo "FAIL: $BIN self-check (exit $status): ${out:0:300}" >&2
+    exit 72
+  }
+}
 if [[ $LOCAL == 0 ]]; then
-  "$OUT/$BIN" --help >/dev/null
+  selfcheck "$OUT/$BIN"
 elif [[ -n ${MANTIS_LOCAL_BINFMT:-} ]]; then
   # tonistiigi's binfmt build preserves argv[0]; supply the executable and argv[0].
-  docker run --rm --init --platform "$PLATFORM" -v "$MANTIS_LOCAL_BINFMT:/emulator:ro" \
-    --entrypoint /emulator "$IMAGE" /src/rust/flow_index/target/release/$BIN $BIN --help >/dev/null
+  selfcheck docker run --rm --init --platform "$PLATFORM" -v "$MANTIS_LOCAL_BINFMT:/emulator:ro" \
+    --entrypoint /emulator "$IMAGE" /src/rust/flow_index/target/release/$BIN $BIN
 else
-  docker run --rm --init --platform "$PLATFORM" --entrypoint /src/rust/flow_index/target/release/$BIN \
-    "$IMAGE" --help >/dev/null
+  selfcheck docker run --rm --init --platform "$PLATFORM" --entrypoint /src/rust/flow_index/target/release/$BIN \
+    "$IMAGE"
 fi
 
 ARCHIVE_SHA=
