@@ -250,6 +250,38 @@ def _adaptation(cell, online, evaluation, calibration, na_b0):
                         if evaluation else rec.unavailable('evaluation did not complete'))}
 
 
+def p7_of(online):
+    return online['phases']['P7_online'] if online else None
+
+
+def _flows(cell, manifest, online, workload_dir, phases):
+    """Scheduled, processed and unfinished flows. For a run that died in the online phase, the processed count comes
+    from the batch events it wrote before dying (events.jsonl is appended per batch)."""
+    if not manifest:
+        return rec.unavailable('no workload manifest')
+    schedule_rows = manifest['stream']['rows']
+    max_batches = cell['run'].get('max_batches')
+    if max_batches is not None:
+        import numpy as np
+        schedule = np.load(Path(workload_dir) / 'stream' / 'schedule.npy')
+        schedule_rows = int(schedule[:max_batches, 3].sum())
+    processed, source = None, None
+    if online:
+        processed, source = online['trace']['rows'], 'online trace'
+    else:
+        work = (phases.get('online') or {}).get('work_dir')
+        events = Path(work) / 'events.jsonl' if work else None
+        if events is not None and events.exists():
+            processed = sum(json.loads(line)['rows'] for line in events.read_text().splitlines() if line.strip())
+            source = 'events.jsonl written before the online phase ended'
+    if processed is None:
+        return {'scheduled': schedule_rows, 'processed': rec.unavailable('online phase left no events'),
+                'unfinished': rec.unavailable('online phase left no events'), 'failed': 0}
+    return {'scheduled': schedule_rows, 'processed': processed, 'unfinished': schedule_rows - processed,
+            'failed': 0, 'processed_source': source,
+            'note': 'failed = flows whose processing raised (none: a batch either completes or the run stops)'}
+
+
 def assemble(cell, phases, state, executor, error=None, workload_dir=None):
     workload = _p(phases, 'workload')
     model = _p(phases, 'train')
@@ -268,7 +300,12 @@ def assemble(cell, phases, state, executor, error=None, workload_dir=None):
             online['trace']['batches'] == min(cell['run']['max_batches'], manifest['stream']['batches']))),
         'evaluation_aligned_with_stream_labels': evaluation is not None,
     }
+    if cell['execution'].get('budget_enforcer') == 'external' and cell['execution'].get('memory_budget_mib'):
+        # the scheduler's cgroup must have enforced exactly the configured budget during the online phase
+        limit = (p7_of(online) or {}).get('cgroup', {}).get('memory_max')
+        checks['memory_budget_enforced'] = limit == str(cell['execution']['memory_budget_mib'] * 2**20)
     verified = state == 'complete' and all(checks.values())
+    flows = _flows(cell, manifest, online, workload_dir, phases)
     spec = manifest['spec'] if manifest else {}
     build = (workload or {}).get('build_record') or {}
     p7 = online['phases']['P7_online'] if online else None
@@ -310,6 +347,7 @@ def assemble(cell, phases, state, executor, error=None, workload_dir=None):
             'host': host, 'software': software, 'executor': executor.describe() if executor else None,
         },
         'boundaries': rec.BOUNDARIES,
+        'flows': flows,
         'correctness': {'checks': checks, 'trace': online['trace'] if online else None,
                         'workload_checks': manifest['checks'] if manifest else None},
         'offline': {
@@ -486,7 +524,7 @@ def run_cell(cell, results_root, *, executor_override=None, config_path=None):
                 result = json.loads(out_file.read_text()) if out_file.exists() else {
                     'ok': False, 'error': f'phase process exited {process["exit_code"]} without a result'
                                           + (' (OOM-killed)' if process['oom_killed'] else '')}
-                phases[name] = {**result, 'process': process}
+                phases[name] = {**result, 'process': process, 'work_dir': str(work)}
                 if not result.get('ok'):
                     state = 'refused' if result.get('refused') else 'failed'
                     error = result.get('error')

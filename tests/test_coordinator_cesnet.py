@@ -108,7 +108,7 @@ class CoordinatorB0Tests(unittest.TestCase):
                                  retain_events=retain).run()
             lines = [json.loads(l) for l in path.read_text().splitlines()]
             for e in lines:
-                e.pop('seconds'), e.pop('batch_seconds')
+                e.pop('seconds'), e.pop('batch_seconds'), e.pop('start_s', None), e.pop('end_s', None)
             traces.append((lines, result['prediction_digest']))
             self.assertEqual(result['events'] is None, not retain)
             self.assertEqual(len(result['batch_seconds']), len(w.schedule))

@@ -1,0 +1,34 @@
+commit 004e64d7474dd51c13fe313bda16d75b71ed1e92 dirty=       0
+== m6-retrieval-swap 17:03:03
+Rk-cab140e06aea: complete verified in 16.4s
+Rk-bd9b25d41874: complete verified in 19.8s
+== m6-faiss-baselines 17:03:41
+R0-c740e825b9b7: complete verified in 14.7s
+R0-2ee36568dac3: complete verified in 30.0s
+R0-4716109a050a: complete verified in 36.8s
+R0-c40a05e54a24: complete verified in 22.3s
+R0-489b81e9b85b: complete verified in 31.5s
+R0-cda1488f4d89: complete verified in 29.4s
+R0-01023744a08b: complete verified in 20.4s
+R0-bb09f8c1955b: complete verified in 32.0s
+R0-a58e130db98a: complete verified in 17.7s
+== m6-faiss 17:07:38
+Rk-401a343ed5e5: complete verified in 25.2s
+Rk-c758dc46f999: complete verified in 70.5s
+Rk-060b1f4fff6b: complete verified in 61.6s
+Rk-59f7cfca32e6: complete verified in 18.1s
+Rk-dacf30cc6e35: complete verified in 68.1s
+Rk-4d1011179084: complete verified in 62.2s
+Rk-f5d6a6a84b5e: complete verified in 19.0s
+Rk-027fcca4db11: complete verified in 66.7s
+Rk-053ecf689c7c: complete verified in 60.3s
+Rk-88632d2861f5: complete verified in 35.1s
+Rk-044576c358fa: complete verified in 221.6s
+Rk-6f38abf12bb8: complete verified in 223.7s
+Rk-54330ee4d415: complete verified in 37.7s
+Rk-6cf01cb2b357: complete verified in 230.2s
+Rk-1a3f46804354: complete verified in 234.1s
+Rk-fc09f8e2ce90: complete verified in 32.8s
+Rk-ae89880b187d: complete verified in 229.7s
+Rk-35655b6835d4: complete verified in 212.4s
+== m6-spark-baselines 17:39:29

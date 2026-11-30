@@ -1,0 +1,16 @@
+# E7 diagnostics for retraining: B4 at L1 vs L2 (L2 keeps consumed label IDs and gate validation predictions per
+# attempt). Needs a frozen pre-registration.
+schema_version: 1
+name: e7-diagnostics-retraining
+family: validation_gate
+base: configs/bench/final/base.yaml
+arms: [B4]
+axes:
+  run.instrumentation: [L1, L2]
+results: results/bench/final/e7-diagnostics
+
+experiment:
+  hypothesis: L2 retraining evidence (consumed label IDs, validation predictions) is complete and cheap.
+  comparison_arms: B4 x {L1, L2}
+  controlled: as e5
+  metrics: retraining evidence files, overhead

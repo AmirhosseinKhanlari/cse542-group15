@@ -183,8 +183,15 @@ def resolve(config, reg=None, conditions=None):
         raise ConfigError('execution.executor must be local, container or aws')
     if set(cfg['execution']['budget_phases']) - {'workload', 'train', 'online', 'evaluate'}:
         raise ConfigError('execution.budget_phases must name phases (workload, train, online, evaluate)')
-    if cfg['execution']['memory_budget_mib'] is not None and cfg['execution']['executor'] != 'container':
-        raise ConfigError('memory budgets are enforced only by the container executor (cgroup v2)')
+    enforcer = cfg['execution'].get('budget_enforcer', 'container')     # optional key: identities unchanged
+    if enforcer not in ('container', 'external'):
+        raise ConfigError("execution.budget_enforcer must be 'container' or 'external'")
+    if cfg['execution']['memory_budget_mib'] is not None:
+        if enforcer == 'container' and cfg['execution']['executor'] != 'container':
+            raise ConfigError('memory budgets are enforced by the container executor (cgroup v2), or declare '
+                              "execution.budget_enforcer: external (the job's cgroup, e.g. the AWS scheduler)")
+        if enforcer == 'external' and cfg['execution']['executor'] != 'local':
+            raise ConfigError('an external budget enforcer runs the phases with the local executor')
     if bool(cfg['model']['artifact']) != bool(cfg['model']['artifact_sha256']):
         raise ConfigError('model.artifact and model.artifact_sha256 go together (adopt a verified artifact)')
     d = cfg['drift']

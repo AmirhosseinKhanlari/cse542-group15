@@ -1,0 +1,20 @@
+# E4b companion: retraining feasibility inside the same 1,024 MiB budget with base data of 160K vs 400K TRAIN rows
+# (m5 pilot: process peak about 620 vs 1,070 MiB). Shows whether memory freed by a smaller index is enough to retrain
+# on the larger base. Needs a frozen pre-registration (purpose final retraining arm).
+schema_version: 1
+name: e4b-fixed-memory-retraining
+family: memory_budget
+base: configs/bench/final/base.yaml
+arms: [B3]
+set:
+  execution: {executor: local, cpus: 2, budget_enforcer: external, memory_budget_mib: 1024}
+axes:
+  workload.spec: [configs/workloads/cesnet-final-s0.yaml, configs/workloads/cesnet-scale-s0-train400k.yaml]
+  run.repeat: [0, 1, 2]
+results: results/bench/final/e4b-fixed-memory-retraining
+
+experiment:
+  hypothesis: Whether retraining on a larger base (400K vs 160K TRAIN rows) fits the same 1,024 MiB budget.
+  comparison_arms: B3 x workload {TRAIN 160K, TRAIN 400K}
+  controlled: budget, settings, stream
+  metrics: completion vs OOM, refit seconds, peak memory, accuracy

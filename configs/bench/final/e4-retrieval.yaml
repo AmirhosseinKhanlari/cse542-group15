@@ -1,0 +1,24 @@
+# E4 Retrieval integration (systems; exact backends must give identical familiarity and traces). REF = all 160K
+# TRAIN rows. faiss runs here; ck, ck_stream, packed, mantis_plain, mantis_rrr are refused until the retrieval
+# workstream's adapters implement pipeline.kernel.retrieval.RetrievalBackend (handoff). Familiarity is recorded, never
+# in the alarm rule (retrieval_calibration not passed).
+schema_version: 1
+name: e4-retrieval
+family: retrieval_backend
+base: configs/bench/final/base.yaml
+arms: [Rk]
+set:
+  workload: {spec: configs/workloads/cesnet-final-s0-ref160k.yaml}
+  retrieval: {configs: [[1, null], [10, null]], exactness_queries: 256}
+axes:
+  retrieval.backend: [faiss, packed, ck, ck_stream, mantis_plain, mantis_rrr]
+  run.repeat: [0, 1, 2, 3, 4]
+results: results/bench/final/e4-retrieval
+
+experiment:
+  hypothesis: Exact retrieval backends give identical familiarity; they differ in index size, build time and per-batch query
+    cost inside the pipeline.
+  comparison_arms: Rk x backend {faiss, packed, ck, ck_stream, mantis_plain, mantis_rrr} vs R0
+  controlled: workload, REF = 160K TRAIN rows, configs (1, F) and (10, F), model, monitoring
+  metrics: query / kernel / convert / extract seconds per batch, throughput, index bytes, build seconds, process peak, exactness
+    gate, familiarity_d1 equality

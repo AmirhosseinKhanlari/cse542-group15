@@ -423,6 +423,9 @@ class SparkEngine(MergeableEngine):
                 'spark.executor.cores': str(c['cores_per_worker']), 'spark.python.worker.reuse': 'true'}
         for k in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS'):
             conf[f'spark.executorEnv.{k}'] = '1'
+        if c['topology'] == 'local':                   # one JVM on this host: never depend on hostname resolution
+            conf['spark.driver.bindAddress'] = '127.0.0.1'
+            conf['spark.driver.host'] = '127.0.0.1'
         if self.event_dir is not None:
             Path(self.event_dir).mkdir(parents=True, exist_ok=True)
             conf['spark.eventLog.enabled'] = 'true'

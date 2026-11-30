@@ -1,0 +1,79 @@
+# Measurement contract of a pipeline.bench cell (run record schema_version 1, inventory version 1).
+# Each metric: where it lives (run.json dotted path, or a file in the cell directory), unit, scope (what process /
+# phase / population it covers), level (minimum instrumentation level that produces it: L0 < L1 < L2) and
+# applies_to (arms or components; "all" = every complete cell). A value that cannot be produced is an explicit marker
+# {na: not_applicable | unavailable, reason}, never 0. Durations use time.perf_counter (monotonic); audit times are UTC.
+# tests/test_metrics_contract.py checks that every L1 "all" entry exists (or is a marker) in a complete run record.
+schema: cse542.pipeline.metrics/1
+clock: {durations: time.perf_counter (monotonic), audit: UTC ISO 8601}
+metrics:
+  # ---------------------------------------------------------------- experiment identity and outcome
+  - {path: cell.cell_id, unit: id, scope: cell, level: L0, applies_to: all}
+  - {path: reproducibility.config_sha256, unit: sha256, scope: resolved configuration, level: L0, applies_to: all}
+  - {path: reproducibility.git, unit: '{commit, dirty}', scope: pinned code, level: L0, applies_to: all}
+  - {path: reproducibility.workload.workload_id, unit: sha256, scope: workload, level: L0, applies_to: all}
+  - {path: reproducibility.workload.content_id, unit: sha256, scope: decoded workload content, level: L0, applies_to: all}
+  - {path: reproducibility.model.sha256, unit: sha256, scope: initial model artifact, level: L0, applies_to: all}
+  - {path: reproducibility.preregistration_sha256, unit: sha256, scope: register version, level: L0, applies_to: all}
+  - {path: reproducibility.executor, unit: dict, scope: executor and configured limits (CPUs, memory budget), level: L0, applies_to: all}
+  - {path: status.state, unit: 'complete|failed|refused|incomplete', scope: cell, level: L0, applies_to: all}
+  - {path: status.error, unit: text, scope: failure or refusal reason, level: L0, applies_to: all}
+  - {path: status.phases, unit: dict, scope: per phase ok / exit code / oom_killed, level: L0, applies_to: all}
+  # ---------------------------------------------------------------- flow accounting
+  - {path: flows.scheduled, unit: flows, scope: STREAM rows the run was configured to replay, level: L0, applies_to: all}
+  - {path: flows.processed, unit: flows, scope: rows predicted (from events.jsonl when the online phase died), level: L0, applies_to: all}
+  - {path: flows.unfinished, unit: flows, scope: scheduled - processed, level: L0, applies_to: all}
+  # ---------------------------------------------------------------- durations and CPU (per phase process)
+  - {path: offline.workload_build, unit: '{wall_seconds, artifact_bytes, peak_rss_bytes, ...}', scope: generator process (first use; reused afterwards), level: L0, applies_to: all}
+  - {path: offline.model_train, unit: '{fit_seconds, read_seconds, wall_seconds, train_rows, reused}', scope: training process, level: L0, applies_to: all}
+  - {path: offline.monitor_calibration, unit: dict, scope: calibrate process (P3), level: L0, applies_to: drift}
+  - {path: offline.psi_preparation, unit: '{seconds, bytes, key, reused}', scope: prepare process (P4; store / bins), level: L0, applies_to: 'B1m (store, bins), B1d'}
+  - {path: online.load_seconds, unit: s, scope: P5 model load + reader setup + preload + monitor / retrieval / worker start, level: L0, applies_to: all}
+  - {path: online.warmup, unit: phase record, scope: P6 warm-up batches, level: L0, applies_to: all}
+  - {path: online.steady.wall_seconds, unit: s, scope: P7 steady-state replay, level: L0, applies_to: all}
+  - {path: online.steady.cpu_seconds, unit: s, scope: online process only (P7), level: L0, applies_to: all}
+  - {path: online.steady.cgroup_cpu_seconds, unit: s, scope: every process in the container / cgroup over P7 (workers, JVM included; null outside cgroup v2), level: L0, applies_to: all}
+  - {path: online.end_to_end_seconds, unit: s, scope: P5 + P6 + P7, level: L0, applies_to: all}
+  - {path: online.critical_path_seconds, unit: s per span, scope: 'P7 spans read (ingestion + feature preparation), infer, sink, monitor (incl. aggregation and retrieval), labels, update (synchronous retraining stall), other; spans do not overlap within a batch', level: L1, applies_to: all}
+  - {path: online.throughput_flows_per_second, unit: flows/s, scope: P7 steady flows / steady wall (closed-loop replay), level: L0, applies_to: all}
+  - {path: online.latency_ms, unit: ms, scope: 'P7 batch service latency p50 / p95 / p99 (>= 1,000 batches) / max; queueing latency is 0 by construction (closed loop)', level: L0, applies_to: all}
+  - {path: online.memory_growth, unit: bytes, scope: RssAnon slope over P7 and coordinator retained state, level: L1, applies_to: all}
+  # ---------------------------------------------------------------- memory (never summed across scopes)
+  - {path: memory.classifier, unit: bytes, scope: 'logical model size (pickle, tree arrays, nodes) and RSS increase at load', level: L0, applies_to: all}
+  - {path: memory.online.online_process_peak_rss_bytes, unit: bytes, scope: online process peak (wait4 ru_maxrss local; VmHWM container), level: L0, applies_to: all}
+  - {path: memory.online.sampled_peak_rss_bytes, unit: bytes, scope: process tree (online process + pool workers) sampled every 20 ms (200 ms at L0), level: L0, applies_to: all}
+  - {path: memory.online.cgroup_peak_bytes, unit: bytes, scope: container / cgroup peak incl. page cache, level: L0, applies_to: all}
+  - {path: memory.label_store, unit: '{memory_bytes, peak_memory_bytes, disk_bytes, rows, segments}', scope: label store logical size, level: L0, applies_to: labels}
+  - {path: memory.retraining, unit: '{peak_update_rss_bytes, max_training_matrix_bytes, candidate_model_pickle_bytes_max}', scope: during synchronous updates (10 ms sampling), level: L1, applies_to: retraining}
+  - {path: memory.retrieval.persistent_bytes, unit: bytes, scope: logical index size (in the online process; included in its peak, never added), level: L0, applies_to: retrieval}
+  - {path: memory.total_pipeline_peak_bytes, unit: bytes, scope: online process peak (definition in memory.total_pipeline_peak_definition), level: L0, applies_to: all}
+  # ---------------------------------------------------------------- monitoring and aggregation
+  - {path: adaptation.drift.monitor_ms_per_batch, unit: ms, scope: monitor span per steady batch, level: L1, applies_to: drift}
+  - {path: adaptation.drift.alarm_batches, unit: batch ids, scope: alarms, level: L0, applies_to: drift}
+  - {path: adaptation.drift.calibration, unit: dict, scope: thresholds and their provenance, level: L0, applies_to: drift}
+  - {path: adaptation.drift.aggregation, unit: dict, scope: 'mode, executor, workers, source, partitions; per-batch map wall / worker compute (sum, max) / reduce+PSI; communication+sync; task and result payload bytes; rows by worker; application messages; worker start-up; worker CPU', level: L1, applies_to: 'B1m, B1d (B1: mode only)'}
+  - {path: adaptation.drift.aggregation.spark, unit: dict, scope: 'resolved Spark configuration, executor / driver REST metrics (cores, tasks, duration, GC ms, peak memory metrics), stage totals (shuffle bytes, executor run time, spills), teardown seconds, event-log directory', level: L1, applies_to: B1d}
+  - {file: psi.npy, unit: 'PSI [batches, features] float64', scope: per batch per feature, level: L0, applies_to: drift}
+  - {file: drift_events.jsonl, unit: one JSON per alarm, scope: alarms with fired signals and exceed counts, level: L0, applies_to: drift}
+  - {file: spark-events/, unit: Spark event log, scope: per task scheduling / fetch delays, executor CPU, GC, level: L1, applies_to: B1d}
+  # ---------------------------------------------------------------- retrieval
+  - {path: retrieval.backend, unit: dict, scope: 'backend, contract version, reference rows, build seconds, persistent bytes, exactness check, per-call stats (queries, seconds, convert / kernel / extract seconds)', level: L0, applies_to: retrieval}
+  - {path: retrieval.familiarity, unit: dict, scope: 'per-batch encode / query / kernel / convert / extract seconds; in_alarm_rule false', level: L1, applies_to: retrieval}
+  - {file: familiarity_d1.npy, unit: 'int16 [flows] nearest historical distance', scope: per queried flow, level: L0, applies_to: retrieval}
+  # ---------------------------------------------------------------- classification evidence (offline analysis)
+  - {file: predictions.npy, unit: 'int16 [flows] predicted class', scope: per flow, stream order, level: L0, applies_to: all}
+  - {file: max_probability.npy, unit: 'float32 [flows] confidence (the cheap familiarity baseline)', scope: per flow, level: L0, applies_to: all}
+  - {file: row_uid.npy, unit: 'uint32 [flows] stable flow ID (CESNET ID)', scope: per flow, level: L0, applies_to: all}
+  - {file: events.jsonl, unit: one JSON per batch, scope: 't, segment (day), rows, phase, model_version, prediction digest, signals, spans, start_s / end_s, batch_seconds, labels_released, update index, memory (L1)', level: L0, applies_to: all}
+  - {file: evaluation_batches.npz, unit: arrays per batch, scope: 'evaluation-only rows and correct counts (all / known classes), model version, offsets', level: L0, applies_to: all}
+  - {file: confusion_evaluation_only.npy, unit: 'int64 [classes, classes]', scope: evaluation-only flows, level: L0, applies_to: all}
+  - {path: quality, unit: dict, scope: 'evaluation-only metrics, known / novel classes, per day, HOLD-sel reference; adaptation: per model version and paired vs frozen', level: L0, applies_to: all}
+  # ---------------------------------------------------------------- retraining and validation (per attempt)
+  - {path: adaptation.update_log, unit: list, scope: 'attempt, after_batch (stream position), trigger, action (reason), training_rows, new / released labels, newest labelled batch, deployed, gate decision (statistics, thresholds, per-class recall, bootstrap bound), costs (materialize / fit / budget / validation / publish / swap seconds, training matrix bytes, class support, released row-uid digest, candidate model size), cpu_seconds, incumbent / candidate identities, memory, stall_start_s / stall_end_s', level: L1, applies_to: retraining}
+  - {path: adaptation.recalibrations, unit: list, scope: 'per deployment: seconds, uncertainty threshold before / after, HOLD-null check', level: L1, applies_to: 'retraining with drift'}
+  - {path: adaptation.suspension, unit: dict, scope: failed check and alarms not acted on, level: L1, applies_to: 'alarm-triggered with suspension'}
+  - {path: adaptation.published_models, unit: list, scope: version, model key, sha256, bytes, level: L0, applies_to: retraining}
+  - {file: retraining/attempt-NNNN-training-row-uid.npy, unit: uint32 IDs, scope: consumed labels per attempt, level: L2, applies_to: retraining}
+  - {file: retraining/attempt-NNNN-validation.npz, unit: arrays, scope: 'gate validation row IDs, labels, deployed and candidate predictions, clusters', level: L2, applies_to: 'B4 (gated)'}
+  # ---------------------------------------------------------------- instrumentation
+  - {path: online.instrumentation, unit: dict, scope: 'level, sampling settings, replay origin UTC, latency definition', level: L0, applies_to: all}

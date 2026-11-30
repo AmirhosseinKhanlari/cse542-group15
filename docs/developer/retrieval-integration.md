@@ -1,6 +1,33 @@
 # Retrieval backend integration boundary (for the backend workstream)
 
-> **Integration branch update (2026-11-29):** adapters for packed, Ck, Mantis Plain and Mantis RRR now exist on `integration/retrieval-backends`; see [retrieval backend adapter](retrieval-backends.md). The arms below remain refused.
+> **Final integration (2026-11-29, `integration/final-candidate`):** the retrieval workstream's native adapters for packed, Ck-stream, Mantis Plain and Mantis RRR are merged as `pipeline/kernel/retrieval_native.py` (the pipeline's `retrieval_backends.py` below keeps its path). `tests/test_retrieval_interchange.py` verifies that they give the same d1, tie-inclusive votes and oracle-exact cells as `exact_scan` and `faiss`. They are **not** registered for Rk: the CLI transport spawns `mantis_bench` per batch (index reloaded, Ck rebuilt), so their end-to-end cost is not comparable with FAISS's persistent in-process index; see [retrieval backend adapter](retrieval-backends.md).
+
+**Update (2026-11-29):**
+- **Implemented backends:** two run through this boundary, selected by configuration (`retrieval.backend`, arm `Rk` = B1 plus passive familiarity recording). Code: `pipeline/kernel/retrieval_backends.py` and `familiarity.py`; tests: `tests/test_retrieval_backends.py`.
+  - `faiss`: exact; the verified `pipeline/faiss_knn.py`, `IndexBinaryFlat` over one-hot codes. Never top-k identities, never an approximate index.
+  - `exact_scan`: the independent oracle used as a backend.
+- **Refused by name:** `ck`, `ck_stream`, `packed`, `mantis_plain` and `mantis_rrr`, until the retrieval workstream registers adapters. The [integration handoff](integration-handoff.md) has the requirements.
+- **Not in the alarm rule:** familiarity is recorded (`familiarity_d1.npy`, per-batch statistics) and never used for alarms. B1k and B5 stay conditional on `retrieval_calibration`.
+
+**Engineering results** (Linux container; REF = 20K TRAIN rows; `experiments/pipeline-ablation/evidence/m6_20261129/m6_engineering_summary.json`):
+- **Exactness:**
+  - The fixture tests check every backend against the oracle: missing and OOV values, a query with no valid feature (distance 0 to every row, the oracle's rule, which the adapter maps explicitly because `FaissKnnIndex` alone gives zero votes), boundary ties, and k > rows.
+  - On real data, `faiss` and `exact_scan` give byte-identical `familiarity_d1.npy` and signals.
+  - Every run passed the exactness gate at open.
+  - PSI, alarms and predictions equal R0 in all 18 FAISS cells, and `d1` is identical across repeats and strategies.
+- **Cost:**
+
+  | Workload (batch) | Strategy | flows/s (R0) | Query ms / batch | of which kernel / convert / extract / adapter | Index | Peak (R0) |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | 100K (500) | knn-range | 7,185 (28,402) | 45.0 | 39.5 / 1.4 / 3.2 / 1.1 | 1.3 MB, built in 0.11 s | 306 (229) MiB |
+  | 100K (500) | range | 1,824 | 231 | 93 / 1.3 / 134 / 1.0 | 1.3 MB | 306 MiB |
+  | 400K (500) | knn-range | 7,440 (28,453) | 46.2 | 40.9 / 1.4 / 2.7 / 1.1 | 1.3 MB | 448 (302) MiB |
+  | 400K (5,000) | knn-range | 8,482 (50,735) | 483 | 384 / 13.7 / 77.6 / 7.2 | 1.3 MB | 379 (247) MiB |
+  | 400K (5,000) | range | 1,903 | 2,375 | 969 / 15.6 / 1,383 / 7.6 | 1.3 MB | 379 MiB |
+
+  - Exact FAISS costs about 80 µs per query against 20K rows, linear in the reference size (exhaustive). `knn-range` is the right strategy; `range` returns every row up to the radius and the NumPy extraction dominates.
+  - Encoding the batch (binning) adds 5–16 ms per batch.
+  - These are in-pipeline costs (adapter, Python, monitor span), not isolated kernels: compare them with the other backends only inside the same pipeline (E4).
 
 **Status (M2, 2026-11-28):**
 - **Implemented:** the boundary only. That is the `retrieval` slot of the coordinator, the `RetrievalBackend` interface in `pipeline/kernel/retrieval.py`, and an exactness check.

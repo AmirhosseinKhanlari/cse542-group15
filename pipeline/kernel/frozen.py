@@ -32,6 +32,17 @@ from pipeline.workload.reader import EvaluationLabels, LabelOracle, Workload
 from pipeline.kernel.training import MODEL_FILE, MODEL_RECORD, adopt, load as _load_model, model_key, train  # noqa
 
 
+# Instrumentation levels (run.instrumentation). Workload semantics never change between levels; only what is sampled.
+LEVELS = {'L0': {'batch_memory': False, 'meter_interval': 0.2,
+                 'description': 'phase timing and resource accounting only (no per-batch /proc reads, 200 ms RSS '
+                                'sampling)'},
+          'L1': {'batch_memory': True, 'meter_interval': 0.02,
+                 'description': 'standard: per-batch spans, resident memory and signals (default; M1-M5 behaviour)'},
+          'L2': {'batch_memory': True, 'meter_interval': 0.02,
+                 'description': 'L1 + diagnostic evidence files: consumed label IDs and gate validation predictions '
+                                'per retraining attempt'}}
+
+
 def _percentiles(values_ms, min_for_p99=1000):
     if not values_ms:
         return {k: unavailable('no steady-state batches') for k in ('p50', 'p95', 'p99', 'max', 'mean')}
@@ -58,6 +69,11 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
     components = components or {}
     labels_cfg = labels_cfg or {}
     out_dir = Path(out_dir)
+    level = run_cfg.get('instrumentation', 'L1')                 # L0 minimal, L1 standard (default), L2 diagnostic
+    if level not in LEVELS:
+        raise ValueError(f'run.instrumentation must be one of {sorted(LEVELS)}')
+    if level == 'L2' and (components.get('retraining') or {}).get('enabled'):
+        retraining_cfg = {**(retraining_cfg or {}), 'evidence_dir': str(out_dir / 'retraining')}
     t = time.perf_counter()
     w = Workload(workload_path)                          # verifies every file hash (correctness, not online)
     verify_seconds = time.perf_counter() - t
@@ -138,7 +154,8 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
                                   sink=PredictionFiles(out_dir, rows), labels=flow, monitor=psi,
                                   policy=policy, updater=updater, history=history, retrieval=backend,
                                   events=out_dir / 'events.jsonl',
-                                  batch_memory=run_cfg.get('batch_memory', True), retain_events=False)
+                                  batch_memory=run_cfg.get('batch_memory', LEVELS[level]['batch_memory']),
+                                  retain_events=False, meter_interval=LEVELS[level]['meter_interval'])
     warmup = min(run_cfg.get('warmup_batches', 0), batches)
     result = coordinator.run(segments=[('P6_warmup', warmup), ('P7_online', batches - warmup)])
     if hasattr(stream, 'close'):
@@ -214,6 +231,9 @@ def online(workload_path, model_dir, out_dir, run_cfg, source=None, components=N
             'arrival': 'closed_loop (synthetic; the workload defines no arrival times)',
             'end_to_end_seconds': load.record['wall_seconds'] + phases['P6_warmup']['wall_seconds'] + wall,
             'memory_growth': _growth(result, warmup),
+            'instrumentation': {'level': level, **LEVELS[level], 'replay_origin_utc': result['origin_utc'],
+                                'latency_definition': 'closed-loop replay: batch service latency = end_s - start_s; '
+                                                      'queueing latency is 0 by construction (no arrival process)'},
         },
         'ingestion': {
             'strategy': strategy, **stream.stats,
@@ -357,6 +377,30 @@ def adaptation_quality(w, run_dir, model, record, y, pred, evaluation, day):
     return out
 
 
+def _batch_records(w, run_dir, y, pred, evaluation, known):
+    """Compact per-batch evidence (evaluation-only correctness, model version, timings) for offline analysis."""
+    events = [json.loads(line) for line in (Path(run_dir) / 'events.jsonl').read_text().splitlines()]
+    sizes = np.array([e['rows'] for e in events])
+    bounds = np.concatenate([[0], np.cumsum(sizes)])
+    correct = (y == pred)
+    fields = {'t': [], 'rows': [], 'evaluation_rows': [], 'evaluation_correct': [], 'evaluation_known_rows': [],
+              'evaluation_known_correct': [], 'model_version': [], 'start_s': [], 'end_s': [], 'batch_seconds': []}
+    for e, lo, hi in zip(events, bounds[:-1], bounds[1:]):
+        ev = evaluation[lo:hi]
+        fields['t'].append(e['t'])
+        fields['rows'].append(e['rows'])
+        fields['evaluation_rows'].append(int(ev.sum()))
+        fields['evaluation_correct'].append(int((correct[lo:hi] & ev).sum()))
+        fields['evaluation_known_rows'].append(int((ev & known[lo:hi]).sum()))
+        fields['evaluation_known_correct'].append(int((correct[lo:hi] & ev & known[lo:hi]).sum()))
+        fields['model_version'].append(e['model_version'])
+        fields['start_s'].append(e.get('start_s', np.nan))
+        fields['end_s'].append(e.get('end_s', np.nan))
+        fields['batch_seconds'].append(e['batch_seconds'])
+    np.savez_compressed(Path(run_dir) / 'evaluation_batches.npz', **{k: np.asarray(v) for k, v in fields.items()})
+    return {'file': 'evaluation_batches.npz', 'fields': sorted(fields), 'batches': len(events)}
+
+
 def evaluate(workload_path, run_dir, model_dir, drift=False, adaptive=False):
     """Post-hoc quality. Returns the quality record (never computed in the online process)."""
     run_dir = Path(run_dir)
@@ -399,4 +443,12 @@ def evaluate(workload_path, run_dir, model_dir, drift=False, adaptive=False):
             quality['reference_hold_sel'] = na('workload has no HOLD role')
         if adaptive:
             quality['adaptation'] = adaptation_quality(w, run_dir, model, record, y, pred, evaluation, day)
+        quality['per_batch_file'] = _batch_records(w, run_dir, y, pred, evaluation, known)
+        classes = np.asarray(w.label_space(task))
+        yi, pi = np.searchsorted(classes, y[evaluation]), np.searchsorted(classes, pred[evaluation])
+        confusion = np.zeros((len(classes), len(classes)), np.int64)
+        np.add.at(confusion, (yi, pi), 1)
+        np.save(run_dir / 'confusion_evaluation_only.npy', confusion)
+        quality['confusion_file'] = {'file': 'confusion_evaluation_only.npy', 'rows': 'true class (label_space order)',
+                                     'columns': 'predicted class', 'labels': classes.tolist()}
     return {'quality': quality, 'phase': phase.record, 'drift': drift_summary(w, run_dir) if drift else None}

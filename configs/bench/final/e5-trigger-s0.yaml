@@ -1,0 +1,16 @@
+# E5 trigger comparison on S0: B2 (schedule) and B2r (matched random; list B3 first: the B3 cell must be complete).
+schema_version: 1
+name: e5-trigger-s0
+family: retraining_trigger
+base: configs/bench/final/base.yaml
+arms: [B3, B2r, B2]
+axes:
+  model.seed: [42, 43, 44]
+results: results/bench/final/e5-retraining
+
+experiment:
+  hypothesis: Drift-triggered timing (B3) is compared with schedule (B2) and matched random timing (B2r) at equal update
+    count under natural drift.
+  comparison_arms: B3, B2r (matched to B3), B2 (S0; 3 seeds)
+  controlled: as e5-retraining-s0
+  metrics: as e5-retraining-s0 + update timing, suspension

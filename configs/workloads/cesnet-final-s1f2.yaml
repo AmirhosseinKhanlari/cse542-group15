@@ -1,0 +1,21 @@
+# FINAL-tier workload (proposed; docs/plans/final-experiment-matrix.md). CESNET-TLS22 XS, INJECTED unseen-app arrival (S1, fold 2, onset Wed 13 Oct; artificial).
+# TRAIN 160000 rows (the base data of every refit; m5 pilot: about 9 s per refit at 160K), CAL 100K, HOLD 20K, STREAM
+# cap 1000000 in batches of 500 flows, labels 5% of flows (delay set per run: labels.delay_days 0.25). Within-day order is a
+# SYNTHETIC keyed permutation. Build once, publish as a recipe (s3://cse542-g15/datasets/cesnet-tls22/v1/pipeline/).
+spec_version: 1
+name: cesnet-final-s1f2
+dataset: {name: cesnet-tls22, variant: XS,
+          source_sha256: b8292b4033a2f2a11945a8206e0cd9ccf8842e1ac07a6b95c334ca2eae570fdd}
+seed: 20261127
+order: keyed_permutation
+roles:
+  TRAIN: {days: [D20211004, D20211005, D20211006, D20211009], cap: 160000}
+  CAL: {days: [D20211007, D20211010], cap: 100000}
+  HOLD: {days: [D20211008], cap: 20000, null_fraction: 0.5}
+  STREAM: {days: [D20211011, D20211012, D20211013, D20211014, D20211015, D20211016, D20211017], cap: 1000000,
+           eligible_fraction: 0.5}
+edges: {start: 0, rows: 20000}
+reference: {rows: 20000}
+scenario: {kind: app_holdout, folds: 5, fold: 2, seed: 20261128, onset_day: D20211013}
+batches: {flows: 500}
+labels: {per_batch: 25, delay_batches: 10, seed: 20261128}

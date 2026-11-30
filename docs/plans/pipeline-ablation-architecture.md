@@ -1,7 +1,9 @@
 # Pipeline architecture for controlled baselines, ablations and scalability on CESNET-TLS22
 
-**Status (2026-11-29): direction approved with modifications; milestones M1–M4 implemented; M4 is the review
-checkpoint. Final comparative experiments wait for reviewed settings and a frozen pre-registration.**
+**Status (2026-11-29): feature freeze. M1–M5 implemented, plus the FAISS retrieval adapter (arm Rk), Spark aggregation
+(B1d), the final measurement contract and the final experiment matrix ([final matrix](final-experiment-matrix.md),
+[integration handoff](../developer/integration-handoff.md)). Final experiments run on AWS after the team approves the
+settings and freezes the pre-registration.**
 - Branch `refactor/pipeline-ablation`, based on `13ed5f2`. The [research roadmap](research-roadmap.md) stays authoritative for track priorities.
 - **M4 delivered:**
   - full-refit retraining (incremental data collection followed by full refitting), the multi-class validation gate, and post-update uncertainty recalibration with a fixed PSI reference;

@@ -1,0 +1,16 @@
+# E6 retraining scale: B3 with base data of 160K vs 400K TRAIN rows (1M STREAM), uncapped (memory measured).
+schema_version: 1
+name: e6-retraining-scale
+family: dataset_size_scaling
+base: configs/bench/final/base.yaml
+arms: [B3]
+axes:
+  workload.spec: [configs/workloads/cesnet-final-s0.yaml, configs/workloads/cesnet-scale-s0-train400k.yaml]
+  run.repeat: [0, 1, 2]
+results: results/bench/final/e6-scalability
+
+experiment:
+  hypothesis: 'Refit time and peak memory are linear in the training base (pilot: about 55 us and 2.1 KiB per row).'
+  comparison_arms: B3 x TRAIN {160K, 400K}
+  controlled: STREAM 1M, settings
+  metrics: fit seconds, peak memory, stall share, accuracy

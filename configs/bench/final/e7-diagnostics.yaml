@@ -1,0 +1,16 @@
+# E7 Instrumentation overhead: paired L0 / L1 runs of B0 and B1 (same workload, semantics unchanged). Ready.
+schema_version: 1
+name: e7-diagnostics
+family: component_ablation
+base: configs/bench/final/base.yaml
+arms: [B0, B1]
+axes:
+  run.instrumentation: [L0, L1]
+  run.repeat: [0, 1, 2, 3, 4]
+results: results/bench/final/e7-diagnostics
+
+experiment:
+  hypothesis: L1 instrumentation adds negligible overhead over L0 and never changes results.
+  comparison_arms: '{B0, B1} x {L0, L1}'
+  controlled: everything except the instrumentation level
+  metrics: throughput, latency, CPU; trace digest equality

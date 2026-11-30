@@ -1,0 +1,19 @@
+# E3 Aggregation, baselines: B0 (monitoring off) and B1 (sequential PSI), batches of 500 and 5,000; 5 CPUs per cell
+# for every E3 configuration (identical allocation). Ready.
+schema_version: 1
+name: e3-aggregation-baselines
+family: psi_aggregation
+base: configs/bench/final/base.yaml
+arms: [B0, B1]
+set:
+  execution: {executor: local, cpus: 5}
+axes:
+  workload.spec: [configs/workloads/cesnet-final-s0.yaml, configs/workloads/cesnet-final-s0-b5000.yaml]
+  run.repeat: [0, 1, 2, 3, 4]
+results: results/bench/final/e3-aggregation
+
+experiment:
+  hypothesis: Sequential PSI (B1) is the baseline cost of monitoring over B0.
+  comparison_arms: B0, B1 x batch {500, 5000}
+  controlled: workload content per batch size, 5 CPUs, monitoring every batch
+  metrics: monitor ms/batch, throughput, latency, CPU per flow, memory
