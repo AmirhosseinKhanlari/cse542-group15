@@ -1,0 +1,17 @@
+matrix,arm,deployed_versions,harmful_vs_frozen,with_frozen_match,mean_d_accuracy_vs_frozen,min_d_accuracy_vs_frozen,source,s3
+e2-memory-budget-b3-b4,B4,1,0,1,0.01479,0.01479,tables/per-run/e5_deployments.csv,s3://cse542-g15/results/final-evaluation/v2/tables/per-run/e5_deployments.csv
+e5-gate-s1,B4,5,0,5,0.07713,0.03771,tables/per-run/e5_deployments.csv,s3://cse542-g15/results/final-evaluation/v2/tables/per-run/e5_deployments.csv
+e5-gate-s1,B4u,56,0,56,0.04852,-0.00524,tables/per-run/e5_deployments.csv,s3://cse542-g15/results/final-evaluation/v2/tables/per-run/e5_deployments.csv
+e5-retraining-s0,B4,5,0,5,0.01375,0.00909,tables/per-run/e5_deployments.csv,s3://cse542-g15/results/final-evaluation/v2/tables/per-run/e5_deployments.csv
+e5-retraining-s0,B4u,42,0,42,0.00864,-0.00088,tables/per-run/e5_deployments.csv,s3://cse542-g15/results/final-evaluation/v2/tables/per-run/e5_deployments.csv
+e5-retraining-s1,B-orc,5,0,5,0.00658,0.00543,tables/per-run/e5_deployments.csv,s3://cse542-g15/results/final-evaluation/v2/tables/per-run/e5_deployments.csv
+e5-retraining-s1,B2,30,0,30,0.0581,-0.00184,tables/per-run/e5_deployments.csv,s3://cse542-g15/results/final-evaluation/v2/tables/per-run/e5_deployments.csv
+e5-retraining-s1,B3,27,0,27,0.03344,-0.00272,tables/per-run/e5_deployments.csv,s3://cse542-g15/results/final-evaluation/v2/tables/per-run/e5_deployments.csv
+e5-trigger-s0,B2,18,0,18,0.0124,0.00089,tables/per-run/e5_deployments.csv,s3://cse542-g15/results/final-evaluation/v2/tables/per-run/e5_deployments.csv
+e5-trigger-s0,B2r,42,0,42,0.01126,-0.00109,tables/per-run/e5_deployments.csv,s3://cse542-g15/results/final-evaluation/v2/tables/per-run/e5_deployments.csv
+e5-trigger-s0,B3,42,0,42,0.01102,-0.0019,tables/per-run/e5_deployments.csv,s3://cse542-g15/results/final-evaluation/v2/tables/per-run/e5_deployments.csv
+e5-trigger-s0-b2r-seeds,B2r,84,0,84,0.01069,-0.00154,tables/per-run/e5_deployments.csv,s3://cse542-g15/results/final-evaluation/v2/tables/per-run/e5_deployments.csv
+e5-trigger-s0-b2r-seeds,B3,84,0,84,0.01102,-0.0019,tables/per-run/e5_deployments.csv,s3://cse542-g15/results/final-evaluation/v2/tables/per-run/e5_deployments.csv
+e6-retraining-scale,B3,42,0,42,0.00618,-0.00311,tables/per-run/e5_deployments.csv,s3://cse542-g15/results/final-evaluation/v2/tables/per-run/e5_deployments.csv
+e6-scalability-b3,B3,123,0,123,0.01308,-0.0019,tables/per-run/e5_deployments.csv,s3://cse542-g15/results/final-evaluation/v2/tables/per-run/e5_deployments.csv
+e7-diagnostics-retraining,B4,2,0,2,0.01479,0.01479,tables/per-run/e5_deployments.csv,s3://cse542-g15/results/final-evaluation/v2/tables/per-run/e5_deployments.csv

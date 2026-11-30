@@ -54,6 +54,9 @@ def stage(tables, collection, out):
     """Build the publication tree locally under `out`."""
     tables, collection, out = Path(tables), Path(collection), Path(out)
     status = json.loads((tables / 'STATUS.json').read_text())
+    for f in sorted((tables / 'manifests').glob('matrix_audit*')):     # final matrix audit (experiments.final_audit)
+        (out / 'manifests').mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(f, out / 'manifests' / f.name)
     for sub in ('per-run', 'summary'):
         for f in sorted((tables / sub).glob('*')):
             if f.suffix in ('.csv', '.md'):
@@ -176,9 +179,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--tables', default='results/final-evaluation/tables')
     ap.add_argument('--collection', default='results/final-evaluation/collected')
-    ap.add_argument('--prefix', default='s3://cse542-g15/results/final-evaluation/v1/')
+    ap.add_argument('--prefix', default='s3://cse542-g15/results/final-evaluation/v2/')
     ap.add_argument('--stage', default=None, help='staging directory (default: a temporary directory)')
     ap.add_argument('--allow-incomplete', action='store_true')
+    ap.add_argument('--supersedes', default=None, help='earlier version prefix this one replaces, and why (provenance)')
     ap.add_argument('--dry-run', action='store_true')
     a = ap.parse_args(argv)
     if not a.prefix.startswith('s3://cse542-g15/results/final-evaluation/') or not a.prefix.endswith('/'):
@@ -187,6 +191,12 @@ def main(argv=None):
     if out.exists() and any(out.iterdir()):
         raise SystemExit(f'{out} is not empty')
     status = stage(a.tables, a.collection, out)
+    if a.supersedes:                                   # record it, then refresh the checksums that cover provenance
+        prov = json.loads((out / 'manifests' / 'provenance.json').read_text())
+        prov['supersedes'] = a.supersedes
+        (out / 'manifests' / 'provenance.json').write_text(json.dumps(prov, indent=1))
+        files = sorted(x for x in out.rglob('*') if x.is_file() and x.name != 'SHA256SUMS')
+        (out / 'manifests' / 'SHA256SUMS').write_text(''.join(f'{sha256(x)}  {x.relative_to(out).as_posix()}\n' for x in files))
     if not status['complete'] and not a.allow_incomplete:
         raise SystemExit(f"tables are {status['label']}; publish to a partial prefix with --allow-incomplete")
     report = publish(out, a.prefix, a.dry_run)

@@ -1,0 +1,33 @@
+{
+ "tables": {
+  "e1_ingestion.csv": 4,
+  "e2_label_store.csv": 2,
+  "e4_retrieval_overhead.csv": 7,
+  "e6_scalability.csv": 10,
+  "e7_instrumentation_overhead.csv": 6,
+  "e1_break_even.csv": 5,
+  "memory_frontier_cells.csv": 40,
+  "memory_frontier_summary.csv": 9,
+  "e4b_capacity_quality.csv": 6,
+  "e5_claims_vs_frozen.csv": 22,
+  "e5_claims_timing_gate.csv": 54,
+  "e5_paired_differences.csv": 55,
+  "e5_retraining_activity.csv": 37,
+  "e5_deployments_summary.csv": 16,
+  "retrieval_scaling.csv": 55,
+  "retrieval_memory_caps.csv": 50,
+  "psi_knn_contrast.csv": 14,
+  "psi_knn_batch.csv": 42,
+  "psi_knn_flow.csv": 18,
+  "psi_knn_cal_d1.csv": 6,
+  "spark_scaling.csv": 4,
+  "aws_costs.csv": 9,
+  "aws_costs_s3.csv": 2,
+  "audit_status_counts.csv": 34,
+  "audit_identity_checks.csv": 15,
+  "non_verified_outcomes.csv": 93,
+  "artifact_index.csv": 295
+ },
+ "source_package": "s3://cse542-g15/results/final-evaluation/v2/",
+ "generator": "python -m experiments.final_key_results"
+}

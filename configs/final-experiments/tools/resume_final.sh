@@ -4,7 +4,7 @@
 #   configs/final-experiments/tools/resume_final.sh status     # state of every final run (read-only)
 #   configs/final-experiments/tools/resume_final.sh collect    # terminal runs: collect, verify, clean up, delete SG
 #   configs/final-experiments/tools/resume_final.sh analyze    # all terminal: tables, PSI+kNN, audit (local only)
-#   configs/final-experiments/tools/resume_final.sh publish    # all terminal + analyzed: create-only upload to v1
+#   configs/final-experiments/tools/resume_final.sh publish vN REASON   # create-only upload of a NEW version (v1, v2 exist)
 #
 # Idempotent: collection is incremental and hash-verified, cleanup re-checks, the publisher never overwrites.
 # A run that is still live is skipped by collect (never cancelled or terminated here).
@@ -55,6 +55,7 @@ analyze)
 publish)
   $APY -c "import json,sys; s=json.load(open('results/final-evaluation/tables/STATUS.json')); sys.exit(0 if s['complete'] else 3)" \
     || { echo "tables are INCOMPLETE: run collect + analyze after every run is terminal"; exit 3; }
-  $APY -m experiments.final_publish --prefix s3://cse542-g15/results/final-evaluation/v1/;;
+  v=${2:?usage: $0 publish vN   (v1 and v2 are published and immutable; a rebuilt table set needs a new version)}
+  $APY -m experiments.final_publish --prefix "s3://cse542-g15/results/final-evaluation/$v/" --supersedes "${3:?reason}";;
 *) echo "usage: $0 status|collect|analyze|publish" >&2; exit 2;;
 esac

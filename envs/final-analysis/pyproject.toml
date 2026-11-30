@@ -26,3 +26,7 @@ dependencies = [
 
 [tool.uv]
 package = false
+
+[dependency-groups]
+# opt-in: `uv sync --frozen --group figures` (docs/results figures only; must not move the numpy pin)
+figures = ["matplotlib==3.9.4"]

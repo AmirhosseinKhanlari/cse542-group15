@@ -1,0 +1,7 @@
+scenario,workload_id,status,cal_flows,d1_q99_cal_all,d1_q99_cal_null_windows,source_cell,validated_stream_flows,source,s3
+S0,1a1109a25ce4bb4cf076a2b2fd2c26b8f378bcb36a7f209abebf851b69ab31f9,ok,100000,34.0,34.0,Rk-93fb83808910,20500,tables/summary/psi_knn_cal_d1.csv,s3://cse542-g15/results/final-evaluation/v2/tables/summary/psi_knn_cal_d1.csv
+S1,288e84e540aeadbf32bf917a77421fe869e0cd36bc973241b2316e0b6639e544,ok,100000,38.0,38.0,Rk-398ae241a359,20500,tables/summary/psi_knn_cal_d1.csv,s3://cse542-g15/results/final-evaluation/v2/tables/summary/psi_knn_cal_d1.csv
+S1,7422e8567cbcf949bf81055a9b27fee424bd8a1297a9c6a84f8d2d8465933b22,ok,100000,39.0,39.0,Rk-78c31b24b24e,20500,tables/summary/psi_knn_cal_d1.csv,s3://cse542-g15/results/final-evaluation/v2/tables/summary/psi_knn_cal_d1.csv
+S1,b516b5ffb596362bc7e3456861885c4d886b781ce99967f5fb4f18a47c3d60fb,ok,100000,39.0,38.0,Rk-615d0042125c,20500,tables/summary/psi_knn_cal_d1.csv,s3://cse542-g15/results/final-evaluation/v2/tables/summary/psi_knn_cal_d1.csv
+S1,be1e9c9bfb44f9acfd6b988ea08250a0c8ade8c5d0cf39e8278eb7b6f455f618,ok,100000,39.0,39.0,Rk-6479b16e8b28,20500,tables/summary/psi_knn_cal_d1.csv,s3://cse542-g15/results/final-evaluation/v2/tables/summary/psi_knn_cal_d1.csv
+S1,cf9fa2ccdc1a5338265dae9180c31bcf027cb90608fc174acc22995a56a916d0,ok,100000,39.0,39.0,Rk-9890419c66fb,20500,tables/summary/psi_knn_cal_d1.csv,s3://cse542-g15/results/final-evaluation/v2/tables/summary/psi_knn_cal_d1.csv

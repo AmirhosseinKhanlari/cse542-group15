@@ -1,0 +1,16 @@
+check,group,values,ok,source,s3
+one workload id per spec,configs/workloads/cesnet-final-s0.yaml,1,True,manifests/matrix_audit_checks.csv,s3://cse542-g15/results/final-evaluation/v2/manifests/matrix_audit_checks.csv
+one workload id per spec,configs/workloads/cesnet-final-s0-b5000.yaml,1,True,manifests/matrix_audit_checks.csv,s3://cse542-g15/results/final-evaluation/v2/manifests/matrix_audit_checks.csv
+one workload id per spec,configs/workloads/cesnet-final-s0-ref160k.yaml,1,True,manifests/matrix_audit_checks.csv,s3://cse542-g15/results/final-evaluation/v2/manifests/matrix_audit_checks.csv
+one workload id per spec,configs/workloads/cesnet-final-s1f0.yaml,1,True,manifests/matrix_audit_checks.csv,s3://cse542-g15/results/final-evaluation/v2/manifests/matrix_audit_checks.csv
+one workload id per spec,configs/workloads/cesnet-final-s1f1.yaml,1,True,manifests/matrix_audit_checks.csv,s3://cse542-g15/results/final-evaluation/v2/manifests/matrix_audit_checks.csv
+one workload id per spec,configs/workloads/cesnet-final-s1f2.yaml,1,True,manifests/matrix_audit_checks.csv,s3://cse542-g15/results/final-evaluation/v2/manifests/matrix_audit_checks.csv
+one workload id per spec,configs/workloads/cesnet-final-s1f3.yaml,1,True,manifests/matrix_audit_checks.csv,s3://cse542-g15/results/final-evaluation/v2/manifests/matrix_audit_checks.csv
+one workload id per spec,configs/workloads/cesnet-final-s1f4.yaml,1,True,manifests/matrix_audit_checks.csv,s3://cse542-g15/results/final-evaluation/v2/manifests/matrix_audit_checks.csv
+one workload id per spec,configs/workloads/cesnet-scale-s0-train400k.yaml,1,True,manifests/matrix_audit_checks.csv,s3://cse542-g15/results/final-evaluation/v2/manifests/matrix_audit_checks.csv
+one workload id per spec,configs/workloads/cesnet-scale-s0-250k.yaml,1,True,manifests/matrix_audit_checks.csv,s3://cse542-g15/results/final-evaluation/v2/manifests/matrix_audit_checks.csv
+one workload id per spec,configs/workloads/cesnet-scale-s0-4m.yaml,1,True,manifests/matrix_audit_checks.csv,s3://cse542-g15/results/final-evaluation/v2/manifests/matrix_audit_checks.csv
+identical prediction trace (E1 strategies / E7 levels),"[""e1"", ""configs/workloads/cesnet-final-s0.yaml"", 42]",1,True,manifests/matrix_audit_checks.csv,s3://cse542-g15/results/final-evaluation/v2/manifests/matrix_audit_checks.csv
+identical prediction trace (E1 strategies / E7 levels),"[""e7"", ""e7-diagnostics"", ""B0""]",1,True,manifests/matrix_audit_checks.csv,s3://cse542-g15/results/final-evaluation/v2/manifests/matrix_audit_checks.csv
+identical prediction trace (E1 strategies / E7 levels),"[""e7"", ""e7-diagnostics"", ""B1""]",1,True,manifests/matrix_audit_checks.csv,s3://cse542-g15/results/final-evaluation/v2/manifests/matrix_audit_checks.csv
+byte-identical familiarity_d1 across Rk repeats,"[""e4-retrieval"", ""configs/workloads/cesnet-final-s0-ref160k.yaml"", ""{\""retrieval.backend\"": \""faiss\""}""]",1,True,manifests/matrix_audit_checks.csv,s3://cse542-g15/results/final-evaluation/v2/manifests/matrix_audit_checks.csv

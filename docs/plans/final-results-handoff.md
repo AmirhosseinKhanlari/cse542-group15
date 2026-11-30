@@ -1,6 +1,8 @@
 # Final results handoff (for figures and the report)
 
-**Read this to work with the final AWS evaluation data without the execution history.** Execution, monitoring and
+**Read this to work with the final AWS evaluation data without the execution history.** The findings themselves, with
+small tables, draft figures and a report-writing guide, are in [`docs/results/`](../results/README.md) (start there);
+this document is the data and reproduction reference. Execution, monitoring and
 recovery are in [final-evaluation-handoff](final-evaluation-handoff.md). This document covers the verified data, the
 statistical tables, their S3 locations and how to reproduce them.
 
@@ -10,7 +12,24 @@ each Markdown title.
 ## 1. Status
 
 <!-- STATUS-START -->
-To be filled at final collection.
+**COMPLETE (2026-11-30 05:42 UTC).** All deployments are terminal, collected (every file hash-verified) and torn down
+(no instance, volume, schedule, Lambda, role or run security group left). Published package: **`v2`**.
+
+| Run id | Content | Outcome |
+|---|---|---|
+| `final-systems-p0-202611300248` | E1, E2b B0/B1 + OOM probe, E4 R0/Rk, E6 B0/B1, E7 | 68 verified, 6 envelope-verified, 7 OOM |
+| `final-retraining-202611300250` | E5, E2b B3/B4, E6 B3 + retraining-scale, E4b retraining, E7 retraining | 71 verified, 1 envelope-verified, 14 OOM, 3 refused, 5 blocked |
+| `final-p1-202611300251` | E2a, E4b, E4 S1 familiarity | 18 verified, 9 envelope-verified, 3 refused |
+| `final-retrieval-202611300321` | R1/R2, R3, R4, R7-reduced | 43 verified |
+| `final-spark-202611300500` | P2 Spark gangs 1+1, 1+3 | 2 verified |
+| `final-retrieval-202611300247` | superseded (staging bug) | 43 infrastructure |
+| `final-spark-202611300428` | superseded (multi-host input bug) | 2 failed |
+
+Audit: 218 ok, 32 expected negative, 108 deferred, 36 not run by design, **0 missing / invalid / unexpected**; 15/15
+identity checks. Cost ≈ $2.42 (29.4 node-hours). **v1 → v2:** v1 (published first, unchanged in S3) had
+`gate_rejected_insufficient` always 0 (the coordinator logs those decisions as `insufficient evidence: …`) and the
+retrieval harness's −1 "not measured" sentinel as a number in R4 `single_p50_ms`. v2 fixes both; all other numbers are
+identical. Use v2.
 <!-- STATUS-END -->
 
 ## 2. Quick start
@@ -21,17 +40,17 @@ git checkout experiment/final-evaluation
 # analysis environment (uv; pins = the AWS guest's; verified on macOS arm64): envs/final-analysis/README.md
 (cd envs/final-analysis && uv sync --frozen)
 export AWS_PROFILE=cse542 AWS_REGION=us-east-2       # read access to s3://cse542-g15 (private)
-aws s3 cp s3://cse542-g15/results/final-evaluation/v1/ results/final-evaluation/v1/ --recursive
-(cd results/final-evaluation/v1 && shasum -a 256 -c manifests/SHA256SUMS)     # every line must say OK
+aws s3 cp s3://cse542-g15/results/final-evaluation/v2/ results/final-evaluation/v2/ --recursive
+(cd results/final-evaluation/v2 && shasum -a 256 -c manifests/SHA256SUMS)     # every line must say OK
 ```
 
-One table: `aws s3 cp s3://cse542-g15/results/final-evaluation/v1/tables/summary/pipeline_summary.csv .`
+One table: `aws s3 cp s3://cse542-g15/results/final-evaluation/v2/tables/summary/pipeline_summary.csv .`
 
 **Permissions:** `s3:ListBucket` on `cse542-g15` and `s3:GetObject` on `results/final-evaluation/*` (tables) and
 `results/pipeline_runner/*` (raw attempts). The bucket is private. Do not change its ACL or policy, and never commit
 credentials. Ask the owner for access to profile `cse542` (region `us-east-2`, account `207345577045`).
 
-## 3. Published layout (`s3://cse542-g15/results/final-evaluation/v1/`)
+## 3. Published layout (`s3://cse542-g15/results/final-evaluation/v2/`)
 
 Every object was written create-only. S3 verified its SHA-256 on upload, and it was re-checked after upload.
 `manifests/SHA256SUMS` lists every file.
@@ -53,6 +72,8 @@ Every object was written create-only. S3 verified its SHA-256 on upload, and it 
 | `tables/summary/*.md` | Compact views of the above | key metrics only |
 | `outcomes/{oom,refused,recovered,failed,infrastructure,blocked_or_pending,deferred,not_run}.csv` | Non-verified and not-run records | `reason`, `s3_attempt_prefix`; `recovered` = envelope-verified budget cells; `deferred` = E3 aggregation (Free plan); `not_run` = native backends, Spark gangs outside P2-minimal, B1k/B5 |
 | `manifests/inventory.csv` | Every job: outcome, attempt, files, bytes, `attempt_manifest_sha256`, `s3_attempt_prefix` | the link to the raw artifacts |
+| `manifests/matrix_audit.csv`, `matrix_audit_checks.csv`, `matrix_audit.md` | Final audit: every frozen-inventory cell → status (ok / expected_negative / deferred / not_run / MISSING / INVALID / UNEXPECTED); cross-cell identity checks | `experiments/final_audit.py` |
+| `tables/summary/aws_costs.csv`, `aws_costs_instances.csv`, `aws_costs_s3.csv` | Node-hours and estimated cost per deployment / instance; Spark S3 staging requests | `experiments/final_costs.py` (estimate, not billing) |
 | `manifests/collection-<run id>.json` | Per-deployment collection record (verification, envelope reasons) | |
 | `manifests/provenance.json` | Commits, tag, deployments and raw prefixes, raw input sha | |
 | `metadata/columns.csv` | Column → unit → definition | |
@@ -188,11 +209,11 @@ done                                                     # labels for row_uid pa
 $PY -m experiments.final_cal_d1 --cell <Rk cell dirs: S0 repeat 0 and S1 folds 0-4> --source <XS file>
 $PY -m experiments.final_tables --out results/final-evaluation/tables
 $PY -m experiments.final_psi_knn --out results/final-evaluation/tables
-$PY -m experiments.final_publish --prefix s3://cse542-g15/results/final-evaluation/v<N>/   # never overwrites v1
+$PY -m experiments.final_publish --prefix s3://cse542-g15/results/final-evaluation/v<N>/   # never overwrites v1 / v2
 ```
 
 The XS file is `s3://cse542-g15/datasets/cesnet-tls22/v1/raw/CESNET-TLS22-XS.h5` (SHA-256 `b8292b40…fdd`). Use a new
-version prefix for any rebuilt table set; `v1` is immutable.
+version prefix for any rebuilt table set; `v1` and `v2` are immutable.
 
 ## 9. Documentation map (existing; not rewritten here)
 

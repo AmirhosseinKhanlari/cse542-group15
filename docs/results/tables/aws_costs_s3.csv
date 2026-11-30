@@ -1,0 +1,3 @@
+run_id,cell,staged_files,staged_bytes,staging_s,put_cost_usd_estimate,get_cost_usd_estimate,source,s3
+final-spark-202611300500,B1d-a1fd0fa9e76c,205,134137278,0.926706294999974,0.0010249999999999,0.0013056,tables/summary/aws_costs_s3.csv,s3://cse542-g15/results/final-evaluation/v2/tables/summary/aws_costs_s3.csv
+final-spark-202611300500,B1d-78bfac0be94c,205,134137278,0.9066335610000352,0.0010249999999999,0.0013056,tables/summary/aws_costs_s3.csv,s3://cse542-g15/results/final-evaluation/v2/tables/summary/aws_costs_s3.csv

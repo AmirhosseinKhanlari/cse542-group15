@@ -63,7 +63,8 @@ PIPELINE_METRICS = {
     'accuracy_eval_ci95_lo': ('fraction', 'per-cell batch-block bootstrap 2.5% (derive_metrics)'),
     'accuracy_eval_ci95_hi': ('fraction', 'per-cell batch-block bootstrap 97.5%'),
     'macro_f1_eval': ('fraction', 'macro-F1 on evaluation-only rows (run.json quality.evaluation_only)'),
-    'retrain_attempts': ('count', 'retraining attempts (update_log, non-skipped)'),
+    'retrain_attempts': ('count', 'update opportunities that reached a decision (update_log entries not "skipped"; for '
+                                  'gated arms this includes insufficient-evidence and rejected decisions)'),
     'retrain_deployed': ('count', 'deployed candidate models'),
     'retrain_fit_s_mean': ('s', 'mean fit seconds per attempt with training rows'),
     'retrain_stall_s_total': ('s', 'total serving stall during updates'),
@@ -136,14 +137,14 @@ def _attempt_dir(run, job_id, rec):
 # --------------------------------------------------------------------------------------------------- pipeline rows
 
 def _gate_split(update_log):
+    """(insufficient evidence, judged and rejected) gate decisions. The coordinator logs them as
+    'insufficient evidence: too few ...' and 'rejected: regression | negligible improvement | ...'."""
     insufficient = judged = 0
     for e in update_log or []:
         action = str(e.get('action', ''))
-        if not action.startswith('rejected'):
-            continue
-        if 'insufficient' in action or 'too few' in action or 'support' in action:
+        if action.startswith('insufficient evidence'):
             insufficient += 1
-        else:
+        elif action.startswith('rejected'):
             judged += 1
     return insufficient, judged
 
@@ -306,6 +307,9 @@ def retrieval_rows(run, job_id, rec, job):
         for k in ('qps', 'single_p50_ms', 'window_p50_ms', 'peak_mib', 'persistent_mib', 'index_file_mib', 'build_s',
                   'load_ms', 'single_p95_ms', 'window_p95_ms'):
             r[k] = _num(s.get(k))
+        for k in ('single_p50_ms', 'window_p50_ms', 'single_p95_ms', 'window_p95_ms', 'load_ms'):
+            if r.get(k) is not None and r[k] < 0:          # mantis_bench writes -1 for "not measured" (e.g. R4)
+                r[k] = None
         r['query_cpu_s'] = _num((s.get('cpu_s') or {}).get('query'))
         ok = rec.get('outcome') in METRIC_OK and str(s.get('status', '')).startswith('ok') and s.get('exact') is not False
         r['arm_ok'] = ok

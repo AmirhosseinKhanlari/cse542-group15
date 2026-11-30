@@ -332,7 +332,7 @@ T=configs/final-experiments/tools/resume_final.sh      # never launches; idempot
 $T status      # job counts, live instances, schedules (read-only)
 $T collect     # for each TERMINAL active run: collect --full, final_collect (hash-verified), cleanup, delete SG
 $T analyze     # after all three are collected: CAL d1 (any new Rk workload), tables, PSI+kNN, matrix audit
-$T publish     # only if STATUS.json is complete: create-only upload to s3://cse542-g15/results/final-evaluation/v1/
+$T publish vN REASON   # only for a NEW version: v1 and v2 are published (create-only, never overwritten)
 ```
 
 - **Then:**
@@ -347,6 +347,17 @@ $T publish     # only if STATUS.json is complete: create-only upload to s3://cse
   - `results/aws-runner/<run id>/` (approved configs, launch records, SG ids);
   - `results/final-evaluation/{collected,workloads,cal-d1,tables}/` (git-ignored, rebuildable);
   - snapshot `results/aws-runner/STATE-20261130T0510Z.json`.
+
+## 6c. Completion (2026-11-30)
+
+- **All deployments terminal by 05:42 UTC.** Every run was collected (hash-verified) and torn down; no AWS resource
+  remained at 05:45 UTC.
+- **Final:** retrieval relaunch 43/43 verified; P1 18 verified + 9 envelope-verified + 3 refused (E4b 40 × 4,096,
+  `ModelBudgetError`); Spark rerun 2/2 verified (byte-identical PSI across gangs, shard reads on all member hosts).
+- **Audit:** 0 missing / invalid / unexpected; 15/15 identity checks. Cost ≈ $2.42, 29.4 node-hours.
+- **Published:** `s3://cse542-g15/results/final-evaluation/v2/` (current) and `v1/` (superseded: gate-decision column
+  and −1 sentinel; see the [results handoff §1](final-results-handoff.md#1-status)).
+- **Findings and report guide:** [`docs/results/`](../results/README.md).
 
 ## 7. Known limitations (report them; they are not failures)
 

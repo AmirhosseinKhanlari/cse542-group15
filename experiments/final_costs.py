@@ -91,7 +91,7 @@ def main(argv=None):
     for rj in Path(a.collection).glob('final-spark-*/attempts/*/*/results/*/run.json'):
         si = ((json.loads(rj.read_text()).get('adaptation') or {}).get('drift') or {}).get('aggregation', {}).get('store_input') or {}
         if si.get('staging'):
-            s3.append({'run_id': rj.parts[-6], 'cell': rj.parent.name, 'staged_files': si['staging']['files'],
+            s3.append({'run_id': rj.parts[-7], 'cell': rj.parent.name, 'staged_files': si['staging']['files'],
                        'staged_bytes': si['staging']['bytes'], 'staging_s': si['staging']['seconds'],
                        'put_cost_usd_estimate': si['staging']['put_cost_usd_estimate'],
                        'get_cost_usd_estimate': si.get('get_cost_usd_estimate')})

@@ -58,6 +58,16 @@ class MacroF1Test(unittest.TestCase):
         self.assertAlmostEqual(ft._macro_f1(tp.sum(0), fp.sum(0), fn.sum(0)), macro_f1(y[ev], p[ev], np.unique(y[ev])))
 
 
+class GateSplitTest(unittest.TestCase):
+    def test_insufficient_evidence_and_judged_rejections_are_separated(self):
+        log = [{'action': 'insufficient evidence: too few validation_flows'},
+               {'action': 'insufficient evidence: too few validation_flows, clusters'},
+               {'action': 'rejected: regression'}, {'action': 'rejected: negligible improvement'},
+               {'action': 'accepted: macro-F1 improved'}, {'action': 'skipped: no new labels'}]
+        self.assertEqual(ft._gate_split(log), (2, 2))
+        self.assertEqual(ft._gate_split(None), (0, 0))
+
+
 class PsiKnnTest(unittest.TestCase):
     def test_lodo_never_trains_on_the_held_out_day(self):
         day = np.repeat(np.array(['a', 'b', 'c']), 10)

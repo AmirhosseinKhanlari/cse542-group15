@@ -1,0 +1,10 @@
+run_id,instances,node_hours,usd_estimate,max_cost_usd,instances_without_terminate_event,source,s3
+final-p1-202611300251,3,8.229,0.666,2.4,3,tables/summary/aws_costs.csv,s3://cse542-g15/results/final-evaluation/v2/tables/summary/aws_costs.csv
+final-retraining-202611300250,4,6.965,0.609,3.7,4,tables/summary/aws_costs.csv,s3://cse542-g15/results/final-evaluation/v2/tables/summary/aws_costs.csv
+final-retrieval-202611300242,1,0.029,0.001,1.0,0,tables/summary/aws_costs.csv,s3://cse542-g15/results/final-evaluation/v2/tables/summary/aws_costs.csv
+final-retrieval-202611300247,2,0.664,0.045,1.0,2,tables/summary/aws_costs.csv,s3://cse542-g15/results/final-evaluation/v2/tables/summary/aws_costs.csv
+final-retrieval-202611300321,2,4.702,0.318,1.0,2,tables/summary/aws_costs.csv,s3://cse542-g15/results/final-evaluation/v2/tables/summary/aws_costs.csv
+final-spark-202611300428,5,0.753,0.069,1.8,5,tables/summary/aws_costs.csv,s3://cse542-g15/results/final-evaluation/v2/tables/summary/aws_costs.csv
+final-spark-202611300500,5,1.403,0.128,1.8,5,tables/summary/aws_costs.csv,s3://cse542-g15/results/final-evaluation/v2/tables/summary/aws_costs.csv
+final-systems-p0-202611300248,4,6.643,0.581,2.3,4,tables/summary/aws_costs.csv,s3://cse542-g15/results/final-evaluation/v2/tables/summary/aws_costs.csv
+TOTAL,26,29.388,2.422,35.0,25,tables/summary/aws_costs.csv,s3://cse542-g15/results/final-evaluation/v2/tables/summary/aws_costs.csv
