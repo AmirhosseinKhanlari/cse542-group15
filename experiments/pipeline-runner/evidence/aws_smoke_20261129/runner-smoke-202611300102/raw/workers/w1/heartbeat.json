@@ -1,0 +1,10 @@
+{
+ "at": "2026-11-30T01:08:12.691302Z",
+ "counter": 9,
+ "current": null,
+ "epoch": 1796000892.6913316,
+ "incarnation": 1,
+ "reason": "stop published by the coordinator",
+ "state": "exiting",
+ "worker_id": "w1"
+}

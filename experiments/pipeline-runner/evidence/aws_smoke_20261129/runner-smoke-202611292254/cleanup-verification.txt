@@ -1,0 +1,16 @@
+== lambda
+Type: User
+== roles
+aws: [ERROR]: An error occurred (NoSuchEntity) when calling the GetRole operation: The role with name runner-smoke-202611292254-expiry-exec cannot be found.
+aws: [ERROR]: An error occurred (NoSuchEntity) when calling the GetRole operation: The role with name runner-smoke-202611292254-expiry-scheduler cannot be found.
+== non-terminated instances tagged RunId
+== volumes tagged RunId
+== ENIs on SG
+== schedules
+== delete SG sg-0d71e06774e35088a
+{
+    "Return": true,
+    "GroupId": "sg-0d71e06774e35088a"
+}
+deleted
+aws: [ERROR]: An error occurred (InvalidGroup.NotFound) when calling the DescribeSecurityGroups operation: The security group 'sg-0d71e06774e35088a' does not exist

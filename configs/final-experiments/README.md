@@ -20,7 +20,7 @@ milestone (`experiment/aws-mantis-bitmap-integration@17d07e2`) + native retrieva
 
 | Priority | Experiments | Jobs | Readiness |
 | --- | --- | --- | --- |
-| Smoke | S0 scheduler smoke | 10 | **ready for approval** (verified locally; never run on EC2) |
+| Smoke | S0 scheduler smoke | 10 | **ran on EC2** 2026-11-30 (`runner-smoke-202611300102`): 9/10 expectations met, OOM probe under-sized (fixed); evidence `experiments/pipeline-runner/evidence/aws_smoke_20261129/` |
 | P0 | E01 baselines, E02 PSI aggregation (B0/B1/B1m 1-2-4), E03 engineering, E05 overhead | 117 | ready after the smoke |
 | P0 | E03 final retraining/gate | 12 | needs the frozen pre-registration (the pipeline refuses all 12 until then) |
 | P0 | R1/R2 retrieval scalability (447K–5M, 24), R3 memory caps 128–2048 MiB (10) | 34 | needs the `mantis_bench` AMD64 build (≈5 min, Docker); data published (`w40full-r1`) |
@@ -193,7 +193,9 @@ Evidence: `experiments/pipeline-runner/evidence/local_20261129/`.
 | Nested per-phase cap (systemd 255 VM) | a phase killed by its own lower cap inside the job slice → job `exited`, `nested_oom_kills` 1 (slice `memory.events` oom_kill 1 but `.local` oom 0: the previous rule would have marked every R3 job `oom`); slice limit fired → `oom` |
 | Plans from this candidate | smoke 10 (2 expected refusals), P0 pipeline 117, P0 final 12 (all refused: draft pre-registration), P1 replica 78, P1 M6 59, retrieval 44 (placeholder binary); hashes change with every commit |
 | AWS dry runs (read-only) | P0 pipeline (4 instances, max $3.98) and P1 M6 (2 instances, max $1.86): `RunInstances --dry-run` OK |
-| Not established | EC2 bootstrap and guest scripts, instance-profile credentials, systemd on EC2, expiry delivery, self-termination, EC2 timings; AMD64 `mantis_bench` from this commit (build deferred, see 5b) |
+| EC2 smoke (3 launches; [evidence](../../experiments/pipeline-runner/evidence/aws_smoke_20261129/README.md)) | two guest bugs found and fixed (`HOME`, `scheduler env` stdout); run 3 end to end: 8 verified + 2 refused, dependency, coordinator crash + resume, systemd `memory.max`/`cpu.max` and cgroup peaks, self-termination, verified collect, complete cleanup |
+| AMD64 `mantis_bench` | built from clean `1c7cad4`, byte-identical to the verified `eca94058…`; uploaded with SHA-256 checksum; submissions `p0-retrieval.yaml` (34) and `p1-retrieval.yaml` (10) pinned |
+| Not established | an OOM kill classified `oom` on EC2 (VM only), expiry delivery, multi-node gangs, EC2 timings of the final matrices |
 
 ## Known scheduler risks (independent pre-launch review, 2026-11-29; no blocker found)
 

@@ -1,0 +1,6 @@
+queued configs/runner/smoke-plan.yaml as #1 (plan 52772469efb9, 10 jobs)
+launched coordinator  i-03b7a173afe1f9e77
+launched worker w1 i-09fae59b409fd5b96
+Detached. The deployment runs without this machine until 2026-11-30T00:19:08.420181Z; cloud expiry at 2026-11-30T00:24:08.420181Z.
+Status:  python -m scheduler.aws --config results/approved-smoke.yaml --run-id runner-smoke-202611292303 status
+Collect: python -m scheduler.aws --config results/approved-smoke.yaml --run-id runner-smoke-202611292303 collect

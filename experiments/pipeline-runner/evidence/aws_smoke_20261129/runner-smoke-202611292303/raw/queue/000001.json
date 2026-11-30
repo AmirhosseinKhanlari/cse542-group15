@@ -1,0 +1,14 @@
+{
+ "code": {
+  "commit": "9b879f611bc4ac2c772af57788932fbddda32569",
+  "key": "code/9b879f611bc4ac2c772af57788932fbddda32569.tar.gz",
+  "sha256": "69a92c3e85be03053d82cd716d82299ab0b70707deee0b51372bb7ba4cc26c93"
+ },
+ "jobs": 10,
+ "note": "launch: configs/runner/smoke-plan.yaml",
+ "plan_name": "runner-smoke-10k",
+ "plan_sha256": "52772469efb9ddfb9b36417ab7b36f85d7bf097a67e103078b7d97184c8df0cb",
+ "schema": "cse542.runner/1",
+ "seq": 1,
+ "submitted_at": "2026-11-29T23:04:13.845679Z"
+}

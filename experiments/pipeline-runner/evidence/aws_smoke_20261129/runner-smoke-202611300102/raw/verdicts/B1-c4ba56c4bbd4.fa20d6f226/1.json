@@ -1,0 +1,25 @@
+{
+ "attempt": 1,
+ "bench_verify": {
+  "exit_code": 0,
+  "stdout": "{\n \"schema_problems\": [],\n \"files_verified\": true,\n \"state\": \"complete\",\n \"verified\": true\n}\n"
+ },
+ "cell_id": "B1-c4ba56c4bbd4",
+ "coordinator_incarnation": 2,
+ "decided_at": "2026-11-30T01:05:48.871850Z",
+ "decided_epoch": 1796000748.87185,
+ "expectation": {
+  "expected": "verified",
+  "met": true
+ },
+ "files_verified": 27,
+ "job_id": "B1-c4ba56c4bbd4.fa20d6f226",
+ "label": null,
+ "manifest_sha256": "7bdf923b1e5b38be7bc6383298f6174e0296dcf71ce2f25a0f819993ffc5f3de",
+ "nodes": {},
+ "reason": null,
+ "report_status": "complete",
+ "schema": "cse542.runner/1",
+ "verdict": "verified",
+ "worker_id": "w1"
+}

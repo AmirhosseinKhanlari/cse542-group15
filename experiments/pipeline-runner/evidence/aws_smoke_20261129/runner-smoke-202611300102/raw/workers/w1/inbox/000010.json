@@ -1,0 +1,169 @@
+{
+ "assigned_at": "2026-11-30T01:07:39.476469Z",
+ "assigned_epoch": 1796000859.4764686,
+ "attempt": 1,
+ "code": {
+  "commit": "212ed44e1201f33a0c359fabd195e5d637694f6e",
+  "key": "code/212ed44e1201f33a0c359fabd195e5d637694f6e.tar.gz",
+  "sha256": "52b3c87755e20748b7c6cac84ee60c9b1dad05a3be2052cd50d5081436e7e169"
+ },
+ "coordinator_incarnation": 2,
+ "deadline_epoch": 1796002659.4764686,
+ "inputs": {
+  "workload-s0-10k": {
+   "dest": "results/runner-inputs/workloads/3f522bc25ccca8ced49c7c72d1b9e5ab271080cf953b20d63af04f34148a4806",
+   "kind": "recipe",
+   "sha256": "9d7edfd1489d3bd00abaadb5dc46db911413c4874df196c10d354cf321ce3bff",
+   "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/pipeline/3f522bc25ccca8ced49c7c72d1b9e5ab271080cf953b20d63af04f34148a4806/recipe.json"
+  }
+ },
+ "job": {
+  "arm": "B0",
+  "cell_id": "B0-7ede70af618c",
+  "command": [
+   "{python}",
+   "-m",
+   "pipeline.bench",
+   "matrix",
+   "configs/runner/matrices/smoke-ablation-s0-10k.yaml",
+   "--only",
+   "B0-7ede70af618c",
+   "--results",
+   "{results}"
+  ],
+  "config": {
+   "arm": "B0",
+   "artifacts": {},
+   "components": {
+    "drift": {
+     "enabled": false,
+     "knn": false,
+     "mode": "none"
+    },
+    "inference": true,
+    "labels": false,
+    "retraining": {
+     "enabled": false,
+     "trigger": "none",
+     "withhold_validation": false
+    },
+    "retrieval": {
+     "backend": "none",
+     "enabled": false,
+     "prebuilt": true,
+     "role": "none"
+    },
+    "validation": {
+     "enabled": false
+    }
+   },
+   "drift": {
+    "alpha": 0.05,
+    "calibration": {
+     "seed": 0,
+     "windows": 200
+    },
+    "confidence": 0.8,
+    "q_feat": 0.99
+   },
+   "execution": {
+    "budget_phases": [
+     "online"
+    ],
+    "container": {
+     "image": "python:3.12-slim-bookworm"
+    },
+    "cpus": null,
+    "executor": "local",
+    "memory_budget_mib": null
+   },
+   "family": "component_ablation",
+   "labels": {
+    "backend": "memory",
+    "chunk_rows": 8192,
+    "validation_fraction": 0.3
+   },
+   "model": {
+    "artifact_sha256": null,
+    "feature_set": "B",
+    "max_model_bytes": 536870912,
+    "n_estimators": 20,
+    "n_jobs": 1,
+    "params": {
+     "max_leaf_nodes": 2048
+    },
+    "seed": 42,
+    "task": "CATEGORY",
+    "train_rows": null
+   },
+   "run": {
+    "ingestion": {
+     "strategy": "materialized_stream"
+    },
+    "max_batches": null,
+    "repeat": 0,
+    "warmup_batches": 5
+   },
+   "schema_version": 1,
+   "workload": {
+    "path": "results/runner-inputs/workloads/3f522bc25ccca8ced49c7c72d1b9e5ab271080cf953b20d63af04f34148a4806",
+    "source": null,
+    "spec": null
+   }
+  },
+  "config_sha256": "7ede70af618c2c7df94fe505ba66429c6e2fd34427dffb77233c4321a7073090",
+  "expect": "oom",
+  "expected_disposition": "run",
+  "family": "component_ablation",
+  "group": "ablation",
+  "inputs": [
+   "workload-s0-10k"
+  ],
+  "instrumentation": "L1",
+  "job_id": "B0-7ede70af618c.cc6040af27",
+  "kind": "bench",
+  "label": "oom-probe",
+  "limits": {
+   "cpus": 1,
+   "memory_mib": 256,
+   "runtime_seconds": 900
+  },
+  "member_command": null,
+  "needs": [],
+  "nodes": 1,
+  "refusal_reasons": [],
+  "result_dir": null,
+  "retry": {
+   "max_attempts": 1,
+   "retry_on": []
+  },
+  "source": {
+   "kind": "matrix",
+   "path": "configs/runner/matrices/smoke-ablation-s0-10k.yaml",
+   "sha256": "db934b14ee6b0f657eff9a10cb7e498ee2fcd02597be70ba614dc0b0020f35d5"
+  },
+  "verify_command": [
+   "{python}",
+   "-m",
+   "pipeline.bench",
+   "verify",
+   "{cell_dir}"
+  ],
+  "wave": 0,
+  "workers": null
+ },
+ "job_id": "B0-7ede70af618c.cc6040af27",
+ "needs": [],
+ "nodes": [
+  {
+   "private_ip": "172.31.9.10",
+   "worker_id": "w1"
+  }
+ ],
+ "plan_sha256": "982857336b7e5cb5ae4f9c5a03922e68a8e9d7ddfc0dd28ad2f04f095efc2219",
+ "rank": 0,
+ "role": "primary",
+ "schema": "cse542.runner/1",
+ "seq": 10,
+ "worker_id": "w1"
+}

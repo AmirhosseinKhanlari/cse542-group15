@@ -1,0 +1,19 @@
+{
+ "all_terminated": true,
+ "checked_at": "2026-11-30T01:12:29.968112Z",
+ "instances": {
+  "i-01e51576a60f6965c": "terminated",
+  "i-0b9a7e15e1f415883": "terminated"
+ },
+ "schedules": [
+  {
+   "name": "runner-c7c1019febe0cd80ac63726743feab7e",
+   "present": false
+  },
+  {
+   "name": "runner-23da2e77cc45c2759a682816715dd8a8",
+   "present": false
+  }
+ ],
+ "volumes": []
+}

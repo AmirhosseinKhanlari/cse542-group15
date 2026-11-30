@@ -1,0 +1,42 @@
+# Two-instance AWS smoke deployment of the experiment scheduler (one coordinator, one worker).
+# FAIL CLOSED: launch_enabled is false. An owner reviews this file, copies it, sets launch_enabled: true in the
+# copy and passes the matching --authorized-run-id (docs/developer/aws-scheduler.md#launch).
+schema: 1
+price_source: AWS Pricing API, us-east-2 Linux on-demand shared tenancy, effective 2026-11-01 (read 2026-11-29)
+run:
+  region: us-east-2
+  availability_zone: us-east-2a
+  ami: ami-09cdee81def788c75            # ubuntu-noble-24.04-amd64-server-20261120 (x86_64), as the retrieval runs
+  subnet: subnet-071a93578f3ef03ae      # existing, public IPv4 on launch; used unchanged
+  security_group: sg-0b9aaf56db9d77567  # run-scoped group created for this run: no inbound rules, default egress (owner-approved)
+  key_name: null                        # no SSH key: nothing can log in
+  iam_instance_profile: cse542-ec2      # existing: S3 get/put/list on cse542-g15 only; no EC2 permissions
+  project_tag: cse542-pipeline-runner   # distinct from the retrieval runs (cse542-mantis-ab)
+  purchase_option: on-demand
+  s3_bucket: cse542-g15
+  s3_prefix: results/pipeline_runner    # + /<run id>; reserved with a conditional write, never reused
+  max_runtime_minutes: 75               # fixed deployment deadline (launch + 75 min); submissions cannot extend it
+  termination_grace_minutes: 5          # cloud expiry fires at deadline + 5 min; guest poweroff at deadline + 1 min
+  max_restarts: 5                       # crash restarts of the coordinator / worker process per instance
+  max_cost_usd: 1.00                    # authorization ceiling; preflight refuses a larger estimate
+  ancillary_allowance_usd: 0.15         # S3 requests/storage, Lambda, Scheduler, data transfer
+  launch_enabled: true
+coordinator: {instance_type: t3.small, hourly_price_usd: 0.0208, root_volume_gib: 20}
+workers:
+  - {id: w1, instance_type: m7i-flex.large, hourly_price_usd: 0.09576, root_volume_gib: 30, memory_mib: 7168}
+volume: {type: gp3, iops: 3000, throughput_mib_s: 125, encrypted: true, price_gib_month_usd: 0.08}
+public_ipv4_usd_per_hour: 0.005
+deployment:                             # scheduler/deployment.py settings for this deployment
+  poll_seconds: 10
+  heartbeat_seconds: 30
+  worker_stale_seconds: 300
+  coordinator_lost_seconds: 1200
+  attempt_allowance_seconds: 900
+  finalize_reserve_seconds: 900   # > worker_stale_seconds (300): a lost last attempt is detected before the deadline
+  stop_wait_seconds: 300
+  idle_shutdown_seconds: 0              # terminate as soon as the queue drains
+  log_upload_seconds: 60
+  checkpoint_seconds: 60
+  sample_seconds: 1.0
+submissions:
+  - configs/runner/smoke-plan.yaml

@@ -1,0 +1,33 @@
+{
+ "at": "2026-11-30T01:08:01.860989Z",
+ "deadline": "2026-11-30T02:17:58.874903Z",
+ "incarnation": 2,
+ "jobs": {
+  "B0-4cf78b51629c.ce15097013": "verified",
+  "B0-7ede70af618c.8671c67837": "verified",
+  "B0-7ede70af618c.cc6040af27": "verified",
+  "B1-159378810f7c.0dc51bfea6": "verified",
+  "B1-c4ba56c4bbd4.fa20d6f226": "verified",
+  "B1k-e08263742fb2.c693c83e0a": "refused",
+  "B1k-f0deb50fcbcc.41150ef5a0": "refused",
+  "B2r-e05431e6b2bf.e8b308e855": "verified",
+  "B3-9b337484351c.846c8bee9b": "verified",
+  "B4-4fcb901577b8.4025f1b02d": "verified"
+ },
+ "plans": [
+  {
+   "name": "runner-smoke-10k",
+   "seq": 1,
+   "sha256": "982857336b7e5cb5ae4f9c5a03922e68a8e9d7ddfc0dd28ad2f04f095efc2219"
+  }
+ ],
+ "workers": {
+  "w1": {
+   "alive": true,
+   "busy": false,
+   "bye": false,
+   "stale": false,
+   "state": "running"
+  }
+ }
+}

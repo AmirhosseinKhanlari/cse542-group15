@@ -1,0 +1,6 @@
+2026-11-30T01:04:43.210982Z coordinator: incarnation 1; workers ['w1']; deadline 2026-11-30T02:17:58.874903Z
+2026-11-30T01:04:43.483283Z coordinator: assigned B0-7ede70af618c.8671c67837 attempt 1 to ['w1']
+2026-11-30T01:05:05.825241Z coordinator: verdict B0-7ede70af618c.8671c67837#1: verified
+2026-11-30T01:05:06.139130Z coordinator: assigned B0-4cf78b51629c.ce15097013 attempt 1 to ['w1']
+2026-11-30T01:05:17.580414Z coordinator: verdict B0-4cf78b51629c.ce15097013#1: verified
+2026-11-30T01:05:17.580589Z coordinator: TEST FAULT: coordinator exits after 2 verified jobs (incarnation 1)

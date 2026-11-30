@@ -1,0 +1,201 @@
+{
+ "assigned_at": "2026-11-30T01:06:33.800236Z",
+ "assigned_epoch": 1796000793.8002365,
+ "attempt": 1,
+ "code": {
+  "commit": "212ed44e1201f33a0c359fabd195e5d637694f6e",
+  "key": "code/212ed44e1201f33a0c359fabd195e5d637694f6e.tar.gz",
+  "sha256": "52b3c87755e20748b7c6cac84ee60c9b1dad05a3be2052cd50d5081436e7e169"
+ },
+ "coordinator_incarnation": 2,
+ "deadline_epoch": 1796002593.8002365,
+ "inputs": {
+  "workload-s0-10k": {
+   "dest": "results/runner-inputs/workloads/3f522bc25ccca8ced49c7c72d1b9e5ab271080cf953b20d63af04f34148a4806",
+   "kind": "recipe",
+   "sha256": "9d7edfd1489d3bd00abaadb5dc46db911413c4874df196c10d354cf321ce3bff",
+   "uri": "s3://cse542-g15/datasets/cesnet-tls22/v1/pipeline/3f522bc25ccca8ced49c7c72d1b9e5ab271080cf953b20d63af04f34148a4806/recipe.json"
+  }
+ },
+ "job": {
+  "arm": "B3",
+  "cell_id": "B3-9b337484351c",
+  "command": [
+   "{python}",
+   "-m",
+   "pipeline.bench",
+   "matrix",
+   "configs/runner/matrices/smoke-retraining-s0-10k.yaml",
+   "--only",
+   "B3-9b337484351c",
+   "--results",
+   "{results}"
+  ],
+  "config": {
+   "arm": "B3",
+   "artifacts": {},
+   "components": {
+    "drift": {
+     "enabled": true,
+     "knn": false,
+     "mode": "active"
+    },
+    "inference": true,
+    "labels": true,
+    "retraining": {
+     "enabled": true,
+     "trigger": "drift",
+     "withhold_validation": false
+    },
+    "retrieval": {
+     "backend": "none",
+     "enabled": false,
+     "prebuilt": true,
+     "role": "none"
+    },
+    "validation": {
+     "enabled": false
+    }
+   },
+   "drift": {
+    "alpha": 0.05,
+    "calibration": {
+     "seed": 0,
+     "windows": 200
+    },
+    "confidence": 0.8,
+    "q_feat": 0.99
+   },
+   "execution": {
+    "budget_phases": [
+     "online"
+    ],
+    "container": {
+     "image": "python:3.12-slim-bookworm"
+    },
+    "cpus": null,
+    "executor": "local",
+    "memory_budget_mib": null
+   },
+   "family": "retraining_trigger",
+   "labels": {
+    "backend": "memory",
+    "chunk_rows": 8192,
+    "validation_fraction": 0.3
+   },
+   "model": {
+    "artifact_sha256": null,
+    "feature_set": "B",
+    "max_model_bytes": 536870912,
+    "n_estimators": 20,
+    "n_jobs": 1,
+    "params": {
+     "max_leaf_nodes": 2048
+    },
+    "seed": 42,
+    "task": "CATEGORY",
+    "train_rows": null
+   },
+   "purpose": "engineering",
+   "retraining": {
+    "admission": {
+     "holdout_null_max_factor": 1.5
+    },
+    "cache_base": false,
+    "cooldown_after": "deployed",
+    "cooldown_batches": 20,
+    "keep_published": false,
+    "kind": "full_refit",
+    "oracle": {
+     "lag_batches": 0
+    },
+    "random_matched": {
+     "count": null,
+     "match_arm": "B3",
+     "min_gap": null,
+     "seed": 0
+    },
+    "recalibration_holdout_check": true,
+    "schedule": {
+     "interval_batches": null
+    },
+    "selection": {
+     "kind": "base_plus_released",
+     "max_released_rows": null
+    }
+   },
+   "run": {
+    "ingestion": {
+     "strategy": "materialized_stream"
+    },
+    "max_batches": null,
+    "repeat": 0,
+    "warmup_batches": 5
+   },
+   "schema_version": 1,
+   "workload": {
+    "path": "results/runner-inputs/workloads/3f522bc25ccca8ced49c7c72d1b9e5ab271080cf953b20d63af04f34148a4806",
+    "source": null,
+    "spec": null
+   }
+  },
+  "config_sha256": "9b337484351ccbc2bf18df8becd6c2d80cce981e4f3c21bebfa6db92ce987ba9",
+  "expect": null,
+  "expected_disposition": "run",
+  "family": "retraining_trigger",
+  "group": "retraining",
+  "inputs": [
+   "workload-s0-10k"
+  ],
+  "instrumentation": "L1",
+  "job_id": "B3-9b337484351c.846c8bee9b",
+  "kind": "bench",
+  "label": null,
+  "limits": {
+   "cpus": 1,
+   "memory_mib": 3072,
+   "runtime_seconds": 900
+  },
+  "member_command": null,
+  "needs": [],
+  "nodes": 1,
+  "refusal_reasons": [],
+  "result_dir": null,
+  "retry": {
+   "max_attempts": 2,
+   "retry_on": [
+    "corrupt",
+    "infrastructure",
+    "lost"
+   ]
+  },
+  "source": {
+   "kind": "matrix",
+   "path": "configs/runner/matrices/smoke-retraining-s0-10k.yaml",
+   "sha256": "238bd1966c9d7082ad865f59165bcde29abd98929fa71f274b6c7dea1b850c3e"
+  },
+  "verify_command": [
+   "{python}",
+   "-m",
+   "pipeline.bench",
+   "verify",
+   "{cell_dir}"
+  ],
+  "wave": 0,
+  "workers": null
+ },
+ "job_id": "B3-9b337484351c.846c8bee9b",
+ "needs": [],
+ "nodes": [
+  {
+   "private_ip": "172.31.9.10",
+   "worker_id": "w1"
+  }
+ ],
+ "plan_sha256": "982857336b7e5cb5ae4f9c5a03922e68a8e9d7ddfc0dd28ad2f04f095efc2219",
+ "rank": 0,
+ "role": "primary",
+ "schema": "cse542.runner/1",
+ "seq": 7,
+ "worker_id": "w1"
+}

@@ -1,0 +1,71 @@
+{
+ "run_id": "runner-smoke-202611292303",
+ "estimate": {
+  "minutes": 80,
+  "instances": [
+   {
+    "role": "coordinator",
+    "worker_id": null,
+    "instance_type": "t3.small",
+    "hourly_usd": 0.02799,
+    "usd": 0.0373,
+    "root_volume_gib": 20
+   },
+   {
+    "role": "worker",
+    "worker_id": "w1",
+    "instance_type": "m7i-flex.large",
+    "hourly_usd": 0.10405,
+    "usd": 0.1387,
+    "root_volume_gib": 30
+   }
+  ],
+  "compute_storage_ipv4_usd": 0.176,
+  "ancillary_allowance_usd": 0.15,
+  "total_usd": 0.326,
+  "max_cost_usd": 1.0,
+  "within_budget": true,
+  "prices": {
+   "source": "AWS Pricing API, us-east-2 Linux on-demand shared tenancy, effective 2026-11-01 (read 2026-11-29)",
+   "purchase_option": "on-demand"
+  }
+ },
+ "plans": [
+  {
+   "submission": "configs/runner/smoke-plan.yaml",
+   "sha256": "52772469efb9ddfb9b36417ab7b36f85d7bf097a67e103078b7d97184c8df0cb",
+   "jobs": 10,
+   "commit": "9b879f611bc4ac2c772af57788932fbddda32569",
+   "environment": "03c3e3aafa4e9a2a"
+  }
+ ],
+ "dry_run": [
+  {
+   "role": "coordinator",
+   "worker_id": null,
+   "instance_type": "t3.small",
+   "dry_run_ok": true,
+   "detail": "aws: [ERROR]: An error occurred (DryRunOperation) when calling the RunInstances operation: Request would have succeeded, but DryRun flag is set."
+  },
+  {
+   "role": "worker",
+   "worker_id": "w1",
+   "instance_type": "m7i-flex.large",
+   "dry_run_ok": true,
+   "detail": "aws: [ERROR]: An error occurred (DryRunOperation) when calling the RunInstances operation: Request would have succeeded, but DryRun flag is set."
+  }
+ ],
+ "expiry_plan": {
+  "creates": [
+   "IAM role runner-smoke-202611292303-expiry-exec (terminate only instances tagged Project=cse542-pipeline-runner, RunId=runner-smoke-202611292303, Role coordinator|worker)",
+   "IAM role runner-smoke-202611292303-expiry-scheduler (invoke only the published version of runner-smoke-202611292303-expiry)",
+   "Lambda runner-smoke-202611292303-expiry (scripts/ec2/deadline_lambda.py, reviewed CodeSha256)"
+  ],
+  "schedules": [
+   "runner-5f1987dd70117b58b6a68eb7172835c0",
+   "runner-795f4ea031c76f72740c6f09c31155c4"
+  ],
+  "modifies_existing": "nothing"
+ }
+}
+DRY RUN OK: no instance, role, function or schedule was created (ledger /Users/kalvinliang/projects/cse542/cse542-final-integration/results/aws-runner/runner-smoke-202611292303)

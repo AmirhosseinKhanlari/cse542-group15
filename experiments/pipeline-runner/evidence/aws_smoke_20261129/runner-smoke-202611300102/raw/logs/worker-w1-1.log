@@ -1,0 +1,22 @@
+2026-11-30T01:04:18.993869Z worker w1: incarnation 1; limits backend systemd
+2026-11-30T01:04:49.248815Z worker w1: seq 1: B0-7ede70af618c.8671c67837 attempt 1 as primary (limits {'cpus': 1, 'memory_mib': 3072, 'runtime_seconds': 900})
+2026-11-30T01:04:58.998513Z worker w1: B0-7ede70af618c.8671c67837 attempt 1: complete
+2026-11-30T01:05:09.165700Z worker w1: seq 2: B0-4cf78b51629c.ce15097013 attempt 1 as primary (limits {'cpus': 1, 'memory_mib': 3072, 'runtime_seconds': 900})
+2026-11-30T01:05:15.790538Z worker w1: B0-4cf78b51629c.ce15097013 attempt 1: complete
+2026-11-30T01:05:35.999486Z worker w1: seq 3: B1-c4ba56c4bbd4.fa20d6f226 attempt 1 as primary (limits {'cpus': 1, 'memory_mib': 3072, 'runtime_seconds': 900})
+2026-11-30T01:05:44.995251Z worker w1: B1-c4ba56c4bbd4.fa20d6f226 attempt 1: complete
+2026-11-30T01:05:55.186045Z worker w1: seq 4: B1-159378810f7c.0dc51bfea6 attempt 1 as primary (limits {'cpus': 1, 'memory_mib': 3072, 'runtime_seconds': 900})
+2026-11-30T01:06:02.938891Z worker w1: B1-159378810f7c.0dc51bfea6 attempt 1: complete
+2026-11-30T01:06:13.116956Z worker w1: seq 5: B1k-f0deb50fcbcc.41150ef5a0 attempt 1 as primary (limits {'cpus': 1, 'memory_mib': 3072, 'runtime_seconds': 900})
+2026-11-30T01:06:14.952876Z worker w1: B1k-f0deb50fcbcc.41150ef5a0 attempt 1: refused
+2026-11-30T01:06:25.122935Z worker w1: seq 6: B1k-e08263742fb2.c693c83e0a attempt 1 as primary (limits {'cpus': 1, 'memory_mib': 3072, 'runtime_seconds': 900})
+2026-11-30T01:06:26.951937Z worker w1: B1k-e08263742fb2.c693c83e0a attempt 1: refused
+2026-11-30T01:06:37.123595Z worker w1: seq 7: B3-9b337484351c.846c8bee9b attempt 1 as primary (limits {'cpus': 1, 'memory_mib': 3072, 'runtime_seconds': 900})
+2026-11-30T01:06:46.855399Z worker w1: B3-9b337484351c.846c8bee9b attempt 1: complete
+2026-11-30T01:06:57.024495Z worker w1: seq 8: B2r-e05431e6b2bf.e8b308e855 attempt 1 as primary (limits {'cpus': 1, 'memory_mib': 3072, 'runtime_seconds': 900})
+2026-11-30T01:07:07.432300Z worker w1: B2r-e05431e6b2bf.e8b308e855 attempt 1: complete
+2026-11-30T01:07:27.656815Z worker w1: seq 9: B4-4fcb901577b8.4025f1b02d attempt 1 as primary (limits {'cpus': 1, 'memory_mib': 3072, 'runtime_seconds': 900})
+2026-11-30T01:07:35.779938Z worker w1: B4-4fcb901577b8.4025f1b02d attempt 1: complete
+2026-11-30T01:07:45.952072Z worker w1: seq 10: B0-7ede70af618c.cc6040af27 attempt 1 as primary (limits {'cpus': 1, 'memory_mib': 256, 'runtime_seconds': 900})
+2026-11-30T01:07:52.548224Z worker w1: B0-7ede70af618c.cc6040af27 attempt 1: complete
+2026-11-30T01:08:12.734255Z worker w1: exit: stop published by the coordinator

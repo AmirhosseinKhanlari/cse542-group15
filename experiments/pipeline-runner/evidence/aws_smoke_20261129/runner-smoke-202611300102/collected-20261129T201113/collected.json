@@ -1,0 +1,39 @@
+{
+ "collected_at": "2026-11-30T01:11:40.942586Z",
+ "full": true,
+ "ok": true,
+ "plans": [
+  {
+   "counts": {
+    "refused": 2,
+    "verified": 8
+   },
+   "name": "runner-smoke-10k",
+   "plan_sha256": "982857336b7e5cb5ae4f9c5a03922e68a8e9d7ddfc0dd28ad2f04f095efc2219",
+   "seq": 1,
+   "status": "completed_with_failures",
+   "verified_attempts_checked": 8
+  }
+ ],
+ "problems": [],
+ "store": "s3://cse542-g15/results/pipeline_runner/runner-smoke-202611300102",
+ "terminal": {
+  "coordinator_incarnation": 2,
+  "deadline": "2026-11-30T02:17:58.874903Z",
+  "finished_at": "2026-11-30T01:08:04.655944Z",
+  "open_attempts_at_finish": [],
+  "plans": [
+   {
+    "name": "runner-smoke-10k",
+    "plan_sha256": "982857336b7e5cb5ae4f9c5a03922e68a8e9d7ddfc0dd28ad2f04f095efc2219",
+    "seq": 1,
+    "status": "completed_with_failures",
+    "terminal_key": "output/plans/982857336b7e5cb5ae4f9c5a03922e68a8e9d7ddfc0dd28ad2f04f095efc2219/terminal.json"
+   }
+  ],
+  "reason": "queue drained",
+  "run_id": "runner-smoke-202611300102",
+  "schema": "cse542.runner/1",
+  "status": "completed_with_failures"
+ }
+}

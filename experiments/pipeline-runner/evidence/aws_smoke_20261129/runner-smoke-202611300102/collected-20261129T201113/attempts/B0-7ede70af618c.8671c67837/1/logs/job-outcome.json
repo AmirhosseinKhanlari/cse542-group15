@@ -1,0 +1,246 @@
+{
+ "backend": "systemd",
+ "cache_condition": "warm: no page-cache eviction was performed (shared host cache)",
+ "child_rusage": {
+  "cpu_seconds": 5.213900000000001,
+  "involuntary_ctxt": 140,
+  "majflt": 5,
+  "maxrss_bytes": 242606080,
+  "minflt": 178864,
+  "note": "rusage of the direct child and its waited-for descendants",
+  "system_seconds": 0.559218,
+  "user_seconds": 4.654682,
+  "voluntary_ctxt": 1274
+ },
+ "clock": {
+  "end": {
+   "last_offset_seconds": 2.604e-06,
+   "reference": "169.254.169.123",
+   "rms_offset_seconds": 9.5e-06,
+   "source": "chronyc tracking",
+   "stratum": 2,
+   "system_time_offset_seconds": -4.253e-06
+  },
+  "start": {
+   "last_offset_seconds": -1.302e-06,
+   "reference": "169.254.169.123",
+   "rms_offset_seconds": 9.977e-06,
+   "source": "chronyc tracking",
+   "stratum": 2,
+   "system_time_offset_seconds": -1.913e-06
+  }
+ },
+ "cpu": {
+  "cpuset_effective": null,
+  "limit": "100000 100000",
+  "nr_periods": 53,
+  "nr_throttled": 31,
+  "pressure_stall_usec": {
+   "total": 192046.0
+  },
+  "system_usec": 570613,
+  "throttled_usec": 341736,
+  "usage_usec": 5255499,
+  "user_usec": 4684887
+ },
+ "cpu_seconds": 5.255499,
+ "ena_allowance_exceeded": {
+  "enp39s0": {
+   "bw_in_allowance_exceeded": 0,
+   "bw_out_allowance_exceeded": 0,
+   "conntrack_allowance_available": 0,
+   "conntrack_allowance_exceeded": 0,
+   "linklocal_allowance_exceeded": 0,
+   "pps_allowance_exceeded": 0
+  }
+ },
+ "enforced": {
+  "cpu": "CPUQuota=100%",
+  "hard": true,
+  "memory": "cgroup v2 slice cse542job9071776dfc5dda60.slice: MemoryMax=3072M, MemorySwapMax=0; service OOMPolicy=continue",
+  "runtime": "RuntimeMaxSec=900"
+ },
+ "exit_code": 0,
+ "host": {
+  "context_switches": {
+   "context_switches": 5004
+  },
+  "cpu_seconds": {
+   "idle": 5.21,
+   "iowait": 0.03,
+   "steal": 0.0,
+   "system": 0.57,
+   "user": 4.69
+  },
+  "net": {
+   "enp39s0": {
+    "rx_bytes": 76,
+    "rx_packets": 1,
+    "tx_bytes": 90,
+    "tx_packets": 1
+   }
+  },
+  "note": "host-wide counters: include everything else on the host",
+  "steal_seconds": 0.0
+ },
+ "io": {
+  "dbytes": 0,
+  "dios": 0,
+  "pressure_stall_usec": {
+   "total": 13594.0
+  },
+  "rbytes": 1163264,
+  "rios": 36,
+  "source": "cgroup io.stat (physical block I/O of the job)",
+  "wbytes": 49152,
+  "wios": 4
+ },
+ "leftover_pids_killed_at_end": [],
+ "limits": {
+  "cpus": 1,
+  "memory_mib": 3072,
+  "runtime_seconds": 900
+ },
+ "memory": {
+  "anon_bytes_at_end": 8904704,
+  "current_bytes_at_end": 22876160,
+  "events": {
+   "high": 0,
+   "low": 0,
+   "max": 0,
+   "oom": 0,
+   "oom_group_kill": 0,
+   "oom_kill": 0,
+   "sock_throttled": 0
+  },
+  "events_local": {
+   "high": 0,
+   "low": 0,
+   "max": 0,
+   "oom": 0,
+   "oom_group_kill": 0,
+   "oom_kill": 0,
+   "sock_throttled": 0
+  },
+  "faults": {
+   "pgfault": 180378,
+   "pgmajfault": 10
+  },
+  "file_bytes_at_end": 11956224,
+  "file_mapped_bytes_at_end": 16384,
+  "limit": "3221225472",
+  "peak_bytes": 258506752,
+  "peak_source": "cgroup memory.peak (exact)",
+  "pressure_at_end": {
+   "full": {
+    "avg10": 0.0,
+    "avg300": 0.0,
+    "avg60": 0.0,
+    "total": 0.0
+   },
+   "some": {
+    "avg10": 0.0,
+    "avg300": 0.0,
+    "avg60": 0.0,
+    "total": 0.0
+   }
+  },
+  "pressure_stall_usec": {
+   "total": 0.0
+  },
+  "shmem_bytes_at_end": 0,
+  "swap_current_bytes": 0,
+  "swap_limit": "0"
+ },
+ "memory_events": {
+  "high": 0,
+  "low": 0,
+  "max": 0,
+  "oom": 0,
+  "oom_group_kill": 0,
+  "oom_kill": 0,
+  "sock_throttled": 0
+ },
+ "memory_events_local": {
+  "high": 0,
+  "low": 0,
+  "max": 0,
+  "oom": 0,
+  "oom_group_kill": 0,
+  "oom_kill": 0,
+  "sock_throttled": 0
+ },
+ "nested_oom_kills": 0,
+ "oom_kills": 0,
+ "peak_memory_bytes": 258506752,
+ "peak_memory_source": "cgroup memory.peak (exact, job slice)",
+ "sampler_final": true,
+ "signal": null,
+ "slice": "cse542job9071776dfc5dda60.slice",
+ "stopped": false,
+ "systemd": {
+  "command": [
+   "systemd-run",
+   "--wait",
+   "--collect",
+   "--unit=cse542-job-9071776dfc5dda60",
+   "--slice=cse542job9071776dfc5dda60.slice",
+   "--service-type=exec",
+   "--working-directory=/opt/cse542-runner/work/code/212ed44e1201f33a0c359fabd195e5d637694f6e/repo",
+   "-p",
+   "OOMPolicy=continue",
+   "-p",
+   "RuntimeMaxSec=900",
+   "-p",
+   "TimeoutStopSec=30",
+   "-p",
+   "StandardOutput=append:/opt/cse542-runner/work/attempts/B0-7ede70af618c.8671c67837/1/logs/job.log",
+   "-p",
+   "StandardError=append:/opt/cse542-runner/work/attempts/B0-7ede70af618c.8671c67837/1/logs/job.log",
+   "--setenv=CSE542_RUNNER_ATTEMPT=1",
+   "--setenv=CSE542_RUNNER_CGROUP=/sys/fs/cgroup/cse542job9071776dfc5dda60.slice",
+   "--setenv=CSE542_RUNNER_JOB=B0-7ede70af618c.8671c67837",
+   "--setenv=CSE542_RUNNER_NODES=[{\"private_ip\": \"172.31.9.10\", \"worker_id\": \"w1\"}]",
+   "--setenv=CSE542_RUNNER_PRIMARY_HOST=172.31.9.10",
+   "--setenv=CSE542_RUNNER_PSS_EVERY=10",
+   "--setenv=CSE542_RUNNER_RANK=0",
+   "--setenv=CSE542_RUNNER_SAMPLE_SECONDS=1.0",
+   "--setenv=CSE542_RUNNER_SLICE=cse542job9071776dfc5dda60.slice",
+   "--setenv=HOME=/root",
+   "--setenv=LANG=C.UTF-8",
+   "--setenv=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/snap/bin",
+   "--setenv=PYTHONDONTWRITEBYTECODE=1",
+   "--setenv=PYTHONPATH=/opt/cse542-runner/infra/repo",
+   "--",
+   "/opt/cse542-runner/envs/03c3e3aafa4e9a2a/bin/python",
+   "-m",
+   "scheduler.jobexec",
+   "--sidecar",
+   "/opt/cse542-runner/work/attempts/B0-7ede70af618c.8671c67837/1/logs/job-envelope.json",
+   "--cgroup",
+   "--protect",
+   "--",
+   "/opt/cse542-runner/envs/03c3e3aafa4e9a2a/bin/python",
+   "-m",
+   "pipeline.bench",
+   "matrix",
+   "configs/runner/matrices/smoke-ablation-s0-10k.yaml",
+   "--only",
+   "B0-7ede70af618c",
+   "--results",
+   "/opt/cse542-runner/work/attempts/B0-7ede70af618c.8671c67837/1/results"
+  ],
+  "cpu": "5.301s",
+  "main_code": "exited",
+  "main_status": "0",
+  "memory_peak": "2.3M",
+  "result": "success",
+  "returncode": 0,
+  "runtime": "5.311s",
+  "stderr_tail": "Running as unit: cse542-job-9071776dfc5dda60.service; invocation ID: 825338def2fc47abb9000771478ac3be\nFinished with result: success\nMain processes terminated with: code=exited/status=0\nService runtime: 5.311s\nCPU time consumed: 5.301s\nMemory peak: 2.3M\nMemory swap peak: 0B\n",
+  "unit": "cse542-job-9071776dfc5dda60.service"
+ },
+ "termination": "exited",
+ "timed_out": false,
+ "wall_seconds": 5.328668945000004
+}

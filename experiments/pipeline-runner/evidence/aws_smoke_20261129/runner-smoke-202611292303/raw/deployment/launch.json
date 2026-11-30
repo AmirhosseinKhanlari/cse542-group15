@@ -1,0 +1,124 @@
+{
+ "checked_at": "2026-11-29T23:04:02.769450Z",
+ "config_sha256": "1d1916dd86b19a2601929a6242d14a3aa3dd9c069201533fe501cff21939dbfd",
+ "deadlines": {
+  "cloud_expiry_epoch": 1795998248.420181,
+  "deadline_epoch": 1795997948.420181,
+  "guest_deadline_epoch": 1795998008.420181,
+  "launch_epoch": 1795993448.420181
+ },
+ "estimate": {
+  "ancillary_allowance_usd": 0.15,
+  "compute_storage_ipv4_usd": 0.176,
+  "instances": [
+   {
+    "hourly_usd": 0.02799,
+    "instance_type": "t3.small",
+    "role": "coordinator",
+    "root_volume_gib": 20,
+    "usd": 0.0373,
+    "worker_id": null
+   },
+   {
+    "hourly_usd": 0.10405,
+    "instance_type": "m7i-flex.large",
+    "role": "worker",
+    "root_volume_gib": 30,
+    "usd": 0.1387,
+    "worker_id": "w1"
+   }
+  ],
+  "max_cost_usd": 1.0,
+  "minutes": 80,
+  "prices": {
+   "purchase_option": "on-demand",
+   "source": "AWS Pricing API, us-east-2 Linux on-demand shared tenancy, effective 2026-11-01 (read 2026-11-29)"
+  },
+  "total_usd": 0.326,
+  "within_budget": true
+ },
+ "expiry": {
+  "created_at": "2026-11-29T23:03:56.633264Z",
+  "exec_role_arn": "arn:aws:iam::207345577045:role/runner-smoke-202611292303-expiry-exec",
+  "function_arn": "arn:aws:lambda:us-east-2:207345577045:function:runner-smoke-202611292303-expiry:1",
+  "names": {
+   "exec_role": "runner-smoke-202611292303-expiry-exec",
+   "function": "runner-smoke-202611292303-expiry",
+   "scheduler_role": "runner-smoke-202611292303-expiry-scheduler"
+  },
+  "run_id": "runner-smoke-202611292303",
+  "scheduler_role_arn": "arn:aws:iam::207345577045:role/runner-smoke-202611292303-expiry-scheduler"
+ },
+ "image": {
+  "Architecture": "x86_64",
+  "CreationDate": "2026-11-20T11:09:31.000Z",
+  "ImageId": "ami-09cdee81def788c75",
+  "Name": "ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-20261120"
+ },
+ "infra": {
+  "commit": "9b879f611bc4ac2c772af57788932fbddda32569",
+  "key": "code/9b879f611bc4ac2c772af57788932fbddda32569.tar.gz",
+  "sha256": "69a92c3e85be03053d82cd716d82299ab0b70707deee0b51372bb7ba4cc26c93"
+ },
+ "infra_commit": "9b879f611bc4ac2c772af57788932fbddda32569",
+ "instances": [
+  {
+   "client_token": "runner-5f1987dd70117b58b6a68eb7172835c0",
+   "instance_type": "t3.small",
+   "role": "coordinator",
+   "worker_id": null
+  },
+  {
+   "client_token": "runner-795f4ea031c76f72740c6f09c31155c4",
+   "instance_type": "m7i-flex.large",
+   "role": "worker",
+   "worker_id": "w1"
+  }
+ ],
+ "instances_launched": [
+  {
+   "client_token": "runner-5f1987dd70117b58b6a68eb7172835c0",
+   "instance_id": "i-03b7a173afe1f9e77",
+   "instance_type": "t3.small",
+   "launch_time": "2026-11-29T23:04:18+00:00",
+   "role": "coordinator",
+   "worker_id": null
+  },
+  {
+   "client_token": "runner-795f4ea031c76f72740c6f09c31155c4",
+   "instance_id": "i-09fae59b409fd5b96",
+   "instance_type": "m7i-flex.large",
+   "launch_time": "2026-11-29T23:04:19+00:00",
+   "role": "worker",
+   "worker_id": "w1"
+  }
+ ],
+ "launch_started_at": "2026-11-29T23:04:08.420181Z",
+ "plans": [
+  {
+   "commit": "9b879f611bc4ac2c772af57788932fbddda32569",
+   "environment": "03c3e3aafa4e9a2a",
+   "jobs": 10,
+   "sha256": "52772469efb9ddfb9b36417ab7b36f85d7bf097a67e103078b7d97184c8df0cb",
+   "submission": "configs/runner/smoke-plan.yaml"
+  }
+ ],
+ "run_id": "runner-smoke-202611292303",
+ "schedules": [
+  {
+   "arn": "arn:aws:scheduler:us-east-2:207345577045:schedule/default/runner-5f1987dd70117b58b6a68eb7172835c0",
+   "expression": "at(2026-11-30T00:25:00)",
+   "name": "runner-5f1987dd70117b58b6a68eb7172835c0",
+   "role": "coordinator",
+   "worker_id": null
+  },
+  {
+   "arn": "arn:aws:scheduler:us-east-2:207345577045:schedule/default/runner-795f4ea031c76f72740c6f09c31155c4",
+   "expression": "at(2026-11-30T00:25:00)",
+   "name": "runner-795f4ea031c76f72740c6f09c31155c4",
+   "role": "worker",
+   "worker_id": "w1"
+  }
+ ],
+ "store": "s3://cse542-g15/results/pipeline_runner/runner-smoke-202611292303"
+}

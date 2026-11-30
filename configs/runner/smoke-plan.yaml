@@ -24,6 +24,6 @@ groups:
     waves: [[B3], [B2r]]
   - {name: gate, matrix: configs/runner/matrices/smoke-gate-s0-10k.yaml, inputs: [workload-s0-10k]}
 probes:
-  - {label: oom-probe, group: ablation, arm: B0, index: 0, limits: {memory_mib: 256}, expect: oom}
+  - {label: oom-probe, group: ablation, arm: B0, index: 0, limits: {memory_mib: 160}, expect: oom}   # EC2 x86 B0 10K job peak 235 MiB (smoke 2026-11-30); 256 did not trigger
 test_faults:
   coordinator_exit_after_verified: 2

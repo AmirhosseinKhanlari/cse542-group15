@@ -1,0 +1,19 @@
+{
+ "instances": {
+  "i-0a5af8502e2aa549f": "terminated",
+  "i-017df747519e66888": "terminated"
+ },
+ "all_terminated": true,
+ "volumes": [],
+ "schedules": [
+  {
+   "name": "runner-729aa932c0b55ba003a470c7715a68fa",
+   "present": false
+  },
+  {
+   "name": "runner-6d2bce6470fe3039febc93dd3e1378ed",
+   "present": false
+  }
+ ],
+ "checked_at": "2026-11-29T23:02:49.898032Z"
+}

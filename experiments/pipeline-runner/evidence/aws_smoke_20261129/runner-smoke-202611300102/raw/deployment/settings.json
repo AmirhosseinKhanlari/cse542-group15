@@ -1,0 +1,91 @@
+{
+ "authorization": {
+  "deadlines": {
+   "cloud_expiry_epoch": 1796005378.874903,
+   "deadline_epoch": 1796005078.874903,
+   "guest_deadline_epoch": 1796005138.874903,
+   "launch_epoch": 1796000578.874903
+  },
+  "estimate": {
+   "ancillary_allowance_usd": 0.15,
+   "compute_storage_ipv4_usd": 0.176,
+   "instances": [
+    {
+     "hourly_usd": 0.02799,
+     "instance_type": "t3.small",
+     "role": "coordinator",
+     "root_volume_gib": 20,
+     "usd": 0.0373,
+     "worker_id": null
+    },
+    {
+     "hourly_usd": 0.10405,
+     "instance_type": "m7i-flex.large",
+     "role": "worker",
+     "root_volume_gib": 30,
+     "usd": 0.1387,
+     "worker_id": "w1"
+    }
+   ],
+   "max_cost_usd": 1.0,
+   "minutes": 80,
+   "prices": {
+    "purchase_option": "on-demand",
+    "source": "AWS Pricing API, us-east-2 Linux on-demand shared tenancy, effective 2026-11-01 (read 2026-11-29)"
+   },
+   "total_usd": 0.326,
+   "within_budget": true
+  },
+  "max_cost_usd": 1.0,
+  "note": "fixed at launch; submissions cannot change it"
+ },
+ "config_sha256": "aa233e47facdfcb2b485a07a6e9fc1cac1fe4bdd98cf3089fb2d199cfe39b55c",
+ "created_at": "2026-11-30T01:02:58.874974Z",
+ "created_epoch": 1796000578.87505,
+ "deadline_epoch": 1796005078.874903,
+ "infra_commit": "212ed44e1201f33a0c359fabd195e5d637694f6e",
+ "pricing": {
+  "coordinator": {
+   "instance_type": "t3.small",
+   "usd_per_hour": 0.0208
+  },
+  "public_ipv4_usd_per_hour": 0.005,
+  "purchase_option": "on-demand",
+  "source": "AWS Pricing API, us-east-2 Linux on-demand shared tenancy, effective 2026-11-01 (read 2026-11-29)",
+  "volume": {
+   "encrypted": true,
+   "iops": 3000,
+   "price_gib_month_usd": 0.08,
+   "throughput_mib_s": 125,
+   "type": "gp3"
+  },
+  "workers": {
+   "w1": {
+    "instance_type": "m7i-flex.large",
+    "usd_per_hour": 0.09576
+   }
+  }
+ },
+ "run_id": "runner-smoke-202611300102",
+ "schema": "cse542.runner/1",
+ "settings": {
+  "attempt_allowance_seconds": 900,
+  "checkpoint_seconds": 60,
+  "coordinator_lost_seconds": 1200,
+  "finalize_reserve_seconds": 900,
+  "heartbeat_seconds": 30,
+  "idle_shutdown_seconds": 0,
+  "log_upload_seconds": 60,
+  "max_runtime_seconds": 3600,
+  "poll_seconds": 10,
+  "sample_seconds": 1.0,
+  "stop_wait_seconds": 300,
+  "worker_stale_seconds": 300
+ },
+ "workers": [
+  {
+   "id": "w1",
+   "instance_type": "m7i-flex.large"
+  }
+ ]
+}
