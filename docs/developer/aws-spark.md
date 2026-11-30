@@ -508,3 +508,40 @@ S3 storage for the benchmark data (x1 and x10, about 1.5 GB) is about $0.04 per 
   aggregation. Treat the current D3 as "row-wise DataFrame".
 - Not done yet: distributed inference with a pinned model, PSI on the replay plan's own batches (to compare
   with the replay event streams), the inverted index and Mantis, EMR (likely unavailable on the Free plan).
+
+## Pipeline B1d on a multi-host gang: shard input (2026-11-30)
+
+**Failure fixed.** `final-spark-202611300428` failed both P2-minimal cells (`B1d-78bfac0be94c` 1+3, `B1d-a1fd0fa9e76c`
+1+1). The cell's `prepare` phase writes the PSI store to the primary's local disk, and `SparkEngine` broadcast that
+local path, so every remote executor raised `FileNotFoundError … psi_prepared/<key>/000000.parquet`. There is no
+shared filesystem across EC2 nodes. Local-mode B1d (one host) was unaffected.
+
+**Implemented** (`pipeline/kernel/aggregation.py`: `executor_store`, `stage_store_to_s3`):
+- **Staging.** With `spark.topology: standalone`, the primary stages the prepared store to the run store before the
+  first batch:
+  - Target: `s3://cse542-g15/results/pipeline_runner/<run id>/distributed-inputs/<job>/<attempt>/<key>/`.
+  - Files: the worker files plus the manifest. Each is checked against the manifest SHA-256 and written create-only
+    with an S3-verified `x-amz-checksum-sha256`.
+- **Reads.** The engine broadcasts the `s3://` URI, and executors read their row group through `psi_dev.count_shard`'s
+  existing S3 branch (`psi_spark._fs_and_path`, pyarrow `S3FileSystem`). `count_shard` still verifies each shard's row
+  digest.
+- **Scope.** Local topology is unchanged. Cell configurations are unchanged.
+- **Scheduler.** It passes `CSE542_RUNNER_STORE` and `AWS_REGION` / `AWS_DEFAULT_REGION` into the job environment
+  (`scheduler/worker.py`), and the engine sets them as `spark.executorEnv` for pyarrow.
+- **Recorded in `run.json`** (`online` describe → `store_input`):
+  - `staging`: URI, files, bytes, seconds, PUT requests, `put_cost_usd_estimate`.
+  - `reads`: tasks, bytes read, read seconds, tasks per executor host.
+  - `get_requests_estimate` / `get_cost_usd_estimate`.
+- **Methodology** (as the cold S3 runs above):
+  - Staging is offline: before the first batch, counted in engine start-up.
+  - S3 reads happen inside each batch's `map_wall` and latency.
+  - Same-region transfer is free; request costs use the S3 Standard us-east-2 prices in `S3_*_USD_PER_1000`.
+
+**Verified before relaunch:**
+- **Regression test:** `tests/test_spark_multihost_input.py`. A simulated remote executor without the primary's disk
+  gets identical counts through the S3 path, and the old local broadcast fails there. It also covers create-only
+  retries, the corrupt-file refusal and fail-closed without a run store.
+- **Real-S3 transport check:** all shards were read back through pyarrow S3 with identical counts, under the
+  `_preflight/` prefix.
+- **End-to-end run** of the exact cell on a local standalone master and worker through the S3 path: see the
+  execution handoff §6a.

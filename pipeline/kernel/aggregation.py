@@ -62,6 +62,77 @@ def sha_bytes(data):
     return hashlib.sha256(data).hexdigest()
 
 
+# S3 Standard request prices, us-east-2 (AWS price list, 2026-11): PUT/LIST per 1,000 and GET per 1,000 requests.
+# Same-region EC2 <-> S3 transfer is free. Used only to report the staging cost next to the run's other costs.
+S3_PUT_USD_PER_1000, S3_GET_USD_PER_1000 = 0.005, 0.0004
+DISTRIBUTED_INPUT_DIR = 'distributed-inputs'
+
+
+def stage_store_to_s3(prepared, store_uri, job, attempt, region=None, client=None, threads=16):
+    """Multi-host B1d input: copy the prepared psi_dev store's worker files and manifest to a run-scoped S3 prefix so
+    every remote executor reads its shard through `psi_dev.count_shard`'s existing S3 path (the primary's local disk
+    is not shared). Create-only (If-None-Match), with an S3-verified SHA-256 per object, every worker file checked
+    against the manifest digest first. Returns the store URI for the broadcast plus a staging record (files, bytes,
+    seconds, PUT requests, estimated request cost)."""
+    from concurrent.futures import ThreadPoolExecutor
+    import base64
+    if not store_uri or not str(store_uri).startswith('s3://'):
+        raise RuntimeError('multi-host Spark needs CSE542_RUNNER_STORE (the run store, s3://...) to stage the PSI '
+                           'store for remote executors')
+    prepared = Path(prepared)
+    manifest = json.loads((prepared / 'manifest.json').read_text())
+    bucket, _, root = str(store_uri)[len('s3://'):].partition('/')
+    prefix = '/'.join(x for x in (root.strip('/'), DISTRIBUTED_INPUT_DIR, job, str(attempt), prepared.name) if x)
+    if client is None:
+        import boto3
+        client = boto3.client('s3', region_name=region)
+    files = [(b['worker_file'], b['worker_sha256']) for b in manifest['batches']]
+    files.append(('manifest.json', file_sha256(prepared / 'manifest.json')))
+
+    def put(item):
+        name, digest = item
+        data = (prepared / name).read_bytes()
+        if sha_bytes(data) != digest:
+            raise ValueError(f'prepared store {name}: bytes do not match the manifest digest')
+        b64 = base64.b64encode(bytes.fromhex(digest)).decode()
+        try:
+            client.put_object(Bucket=bucket, Key=f'{prefix}/{name}', Body=data, ChecksumSHA256=b64, IfNoneMatch='*')
+            created = True
+        except Exception as exc:                                   # an earlier try of this attempt staged it
+            code = getattr(exc, 'response', {}).get('Error', {}).get('Code')
+            if code not in ('PreconditionFailed', 'ConditionalRequestConflict'):
+                raise
+            head = client.head_object(Bucket=bucket, Key=f'{prefix}/{name}', ChecksumMode='ENABLED')
+            if head.get('ChecksumSHA256') != b64:
+                raise ValueError(f's3://{bucket}/{prefix}/{name} exists with different bytes')
+            created = False
+        return len(data), created
+
+    started = time.perf_counter()
+    with ThreadPoolExecutor(threads) as pool:
+        done = list(pool.map(put, files))
+    seconds = time.perf_counter() - started
+    puts = len(files)
+    record = {'uri': f's3://{bucket}/{prefix}', 'files': len(files), 'bytes': sum(n for n, _ in done),
+              'created': sum(1 for _, c in done if c), 'seconds': seconds, 'put_requests': puts,
+              'put_cost_usd_estimate': puts / 1000 * S3_PUT_USD_PER_1000, 'threads': threads,
+              'manifest_sha256': files[-1][1], 'verification': 'manifest SHA-256 per worker file; S3-verified '
+                                                               'x-amz-checksum-sha256; create-only',
+              'definition': 'offline staging for multi-host executors (the primary-local store is not shared); '
+                            'executors then read shards from S3 during the online phase (psi_dev S3 path)'}
+    return record['uri'], record
+
+
+def executor_store(topology, prepared, env, run_id, region=None, client=None):
+    """(store, source, staging record) that Spark executors read shards from. Local mode shares the driver's disk;
+    a standalone cluster spans hosts, so the prepared store is staged to the run store on S3 first."""
+    if topology != 'standalone':
+        return str(prepared), 'local', None
+    uri, record = stage_store_to_s3(prepared, env.get('CSE542_RUNNER_STORE'), env.get('CSE542_RUNNER_JOB', run_id),
+                                    env.get('CSE542_RUNNER_ATTEMPT', '0'), region=region, client=client)
+    return uri, 's3', record
+
+
 def psi_thresholds_digest(thresholds):
     """Digest of the PSI part of the thresholds (T_f, m). Unchanged by uncertainty recalibration."""
     return sha_bytes(json.dumps({'psi_feat': thresholds.psi_feat, 'psi_m': thresholds.psi_m}, sort_keys=True).encode())
@@ -423,6 +494,10 @@ class SparkEngine(MergeableEngine):
                 'spark.executor.cores': str(c['cores_per_worker']), 'spark.python.worker.reuse': 'true'}
         for k in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS'):
             conf[f'spark.executorEnv.{k}'] = '1'
+        self.region = os.environ.get('AWS_REGION') or os.environ.get('AWS_DEFAULT_REGION')
+        self.distributed_input, self.store_source = None, 'local'
+        if c['topology'] == 'standalone' and self.region:   # pyarrow's S3 client on every executor
+            conf['spark.executorEnv.AWS_REGION'] = conf['spark.executorEnv.AWS_DEFAULT_REGION'] = self.region
         if c['topology'] == 'local':                   # one JVM on this host: never depend on hostname resolution
             conf['spark.driver.bindAddress'] = '127.0.0.1'
             conf['spark.driver.host'] = '127.0.0.1'
@@ -443,7 +518,10 @@ class SparkEngine(MergeableEngine):
             sc.addPyFile(str(REPO / 'spark' / name))
         sc.addPyFile(str(REPO / 'drift_detection' / 'drift_psi.py'))
         sc.setJobGroup('b1d', 'PSI partition counts')
-        self.broadcast = sc.broadcast((str(self.prepared), 'local', self.ref_bytes, self.thr_sha, self.names))
+        store, source, self.distributed_input = executor_store(c['topology'], self.prepared, os.environ, self.run_id,
+                                                               region=self.region)
+        self.store_source = source
+        self.broadcast = sc.broadcast((store, source, self.ref_bytes, self.thr_sha, self.names))
         self.resolved_conf = {k: v for k, v in sc.getConf().getAll()
                               if k.startswith('spark.') and 'secret' not in k.lower()}
         # warm-up: one empty job pays for the Python worker start before the first batch
@@ -456,8 +534,18 @@ class SparkEngine(MergeableEngine):
     def _map(self, batch, tasks, calls):
         dev, b = self.dev, self.broadcast
         groups = [[t] for t in tasks]
-        return self.spark.sparkContext.parallelize(groups, len(groups)).flatMap(
+        results = self.spark.sparkContext.parallelize(groups, len(groups)).flatMap(
             lambda g: dev._count_group(g, b.value)).collect()
+        reads = getattr(self, 'store_reads', None)
+        if reads is None:
+            reads = self.store_reads = {'tasks': 0, 'bytes': 0, 'read_seconds': 0.0, 'hosts': {}}
+        for r in results:
+            reads['tasks'] += 1
+            reads['bytes'] += int(r.get('bytes_read') or 0)
+            reads['read_seconds'] += float(r.get('read_s') or 0.0)
+            host = str(r.get('host'))
+            reads['hosts'][host] = reads['hosts'].get(host, 0) + 1
+        return results
 
     def _rest(self, path):
         import urllib.request
@@ -500,6 +588,17 @@ class SparkEngine(MergeableEngine):
                                                         'event_log_dir': str(self.event_dir) if self.event_dir else None})
         out['definitions']['map_wall'] = ('one Spark job per batch: parallelize + flatMap(count_shard) + collect '
                                           '(scheduling, Python worker IPC, store reads, binning)')
+        reads = getattr(self, 'store_reads', None)
+        staged = getattr(self, 'distributed_input', None)
+        out['store_input'] = {
+            'source': getattr(self, 'store_source', 'local'),
+            'staging': staged,                       # None for local topology (the store is on the driver's disk)
+            'reads': reads,
+            # GET estimate: footer + row group per task (pyarrow ranged reads); reported, not billed data
+            'get_requests_estimate': 2 * reads['tasks'] if reads and staged else None,
+            'get_cost_usd_estimate': (2 * reads['tasks'] / 1000 * S3_GET_USD_PER_1000) if reads and staged else None,
+            'end_to_end_note': 'staging seconds are offline (before the first batch); S3 reads are inside each '
+                               "batch's map_wall and latency, as in the cold S3 runs of docs/developer/aws-spark.md"}
         return out
 
 

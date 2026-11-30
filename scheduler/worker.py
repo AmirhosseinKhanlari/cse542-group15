@@ -339,7 +339,10 @@ class Worker:
                 'CSE542_RUNNER_PRIMARY_HOST': str(node_values(assignment)['primary_host']),
                 'CSE542_RUNNER_SAMPLE_SECONDS': str(plan_mod.INSTRUMENTATION[job.get('instrumentation', 'L1')]
                                                     ['sample_seconds']),
-                'CSE542_RUNNER_PSS_EVERY': str(plan_mod.INSTRUMENTATION[job.get('instrumentation', 'L1')]['pss_every'])}
+                'CSE542_RUNNER_PSS_EVERY': str(plan_mod.INSTRUMENTATION[job.get('instrumentation', 'L1')]['pss_every']),
+                # the run store (multi-host B1d stages its PSI store there for remote executors) and the region
+                'CSE542_RUNNER_STORE': str(getattr(self.store, 'uri', '')),
+                **{k: os.environ[k] for k in ('AWS_REGION', 'AWS_DEFAULT_REGION') if os.environ.get(k)}}
 
     def _live(self, assignment, adir, stop):
         """Unverified progress copies (logs, resource samples) while a long job runs; the verified record is the
