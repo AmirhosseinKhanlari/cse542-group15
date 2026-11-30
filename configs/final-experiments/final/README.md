@@ -16,6 +16,20 @@ Launch state, run ids and monitoring commands are in
 
 Estimates are the inventory's laptop sizing rates; worst case is the scheduler's estimate at the full timebox.
 
+> **Free-plan constraint (2026-11-30).** The AWS account is on the Free plan (`aws freetier get-account-plan-state`:
+> `FREE`, $153.87 credits). It launches only free-tier-eligible types, so the first retrieval launch was rejected for
+> m7i.large and cleaned up.
+>
+> Owner decision: stay on the Free plan.
+> - **Every 2-vCPU deployment uses m7i-flex.large.** Flex does not guarantee sustained full CPU. Job envelopes record
+>   host steal and `cpu.stat` throttling, and compared cells stay on one worker in interleaved order.
+> - **`final-aggregation` (E3, 5-CPU cells on c7i.2xlarge, including the inline baseline and Spark local) is
+>   DEFERRED.** No eligible type has more than 2 vCPU. A 2-CPU redesign of E3 would need owner approval.
+> - P2 Spark gangs use m7i-flex.large too.
+>
+> **Launchable worst case: $10.65** (expected ≈ $2.8) within the $35 authorization. Retrieval, systems, retraining and
+> P1 run concurrently (26 of 32 vCPU); P2 starts when retrieval has terminated.
+
 ## 1. Deployments
 
 **Budget:** owner authorization $35 in total (a maximum, not a target). That covers about $10 reserved for
@@ -24,12 +38,12 @@ failures, recovery and selective reruns, plus the configured worst cases below (
 
 | Order | Deployment (config) | Contents | Instances (vCPU) | Est. busiest worker | Expected | Worst case = `max_cost_usd` |
 |---|---|---|---|---|---|---|
-| 1 | `p0-retrieval` (`../aws/p0-retrieval.yaml`) | R1/R2 (24), R3 (10), R4 (8, promoted), R7-reduced (1) | t3.small + m7i.large (4) | ≈2.0 h | ≈$0.30 | $0.96 / $1.0 |
-| 2 | `final-systems-p0` | E1 (20); E2b B0/B1 (12) + EC2 OOM probe; E4 R0 + FAISS (10); E6 B0/B1 (18); E7 (20) | t3.small + 3 × m7i.large (8) | 1.6 h | $0.61 | $2.26 / $2.3 |
-| 3 | `final-aggregation` | E3 baselines (20), mergeable (60), **inline bins (10)**; then Spark local trimmed (12) on the same instances | t3.small + 2 × c7i.2xlarge (18) | 3.0 h | $2.43 | $6.89 / $6.9 |
-| 4 | `final-retraining` | E5 (63 incl. 12 extra B2r timing seeds and 8 B0 controls); E2b B3/B4 (12); E6 B3 (9); E6 retraining-scale 400K (3); E4b retraining 400K (3); E7 L1/L2 (2) | t3.small + 3 × m7i.large (8) | 3.1 h | $1.11 | $3.67 / $3.7 |
-| 5 | `final-p1` | E2a (10); E4b TRAIN 400K B0 × 3 seeds (3); **E4 passive FAISS familiarity on S1 folds 0–4 (5)**; E4b FAISS × 4 capacities × 3 seeds (12) | t3.small + 2 × m7i.large (6) | 2.6 h | $0.65 | $2.37 / $2.4 |
-| 6 | `final-spark-cluster` (P2-minimal) | E3 B1d standalone, 5,000-flow batches, rep 0: gangs 1+1 and 1+3 | t3.small + 4 × m7i.large (10) | 0.4 h | $0.17 | $1.73 / $1.8 |
+| 1 | `p0-retrieval` (`../aws/p0-retrieval.yaml`) | R1/R2 (24), R3 (10), R4 (8, promoted), R7-reduced (1) | t3.small + m7i-flex.large (4) | ≈2.0 h | ≈$0.30 | $0.96 / $1.0 |
+| 2 | `final-systems-p0` | E1 (20); E2b B0/B1 (12) + EC2 OOM probe; E4 R0 + FAISS (10); E6 B0/B1 (18); E7 (20) | t3.small + 3 × m7i-flex.large (8) | 1.6 h | $0.61 | $2.26 / $2.3 |
+| 3 (**deferred: Free plan**) | `final-aggregation` | E3 baselines (20), mergeable (60), **inline bins (10)**; then Spark local trimmed (12) on the same instances | t3.small + 2 × c7i.2xlarge (18) | 3.0 h | $2.43 | $6.89 / $6.9 |
+| 4 | `final-retraining` | E5 (63 incl. 12 extra B2r timing seeds and 8 B0 controls); E2b B3/B4 (12); E6 B3 (9); E6 retraining-scale 400K (3); E4b retraining 400K (3); E7 L1/L2 (2) | t3.small + 3 × m7i-flex.large (8) | 3.1 h | $1.11 | $3.67 / $3.7 |
+| 5 | `final-p1` | E2a (10); E4b TRAIN 400K B0 × 3 seeds (3); **E4 passive FAISS familiarity on S1 folds 0–4 (5)**; E4b FAISS × 4 capacities × 3 seeds (12) | t3.small + 2 × m7i-flex.large (6) | 2.6 h | $0.65 | $2.37 / $2.4 |
+| 6 | `final-spark-cluster` (P2-minimal) | E3 B1d standalone, 5,000-flow batches, rep 0: gangs 1+1 and 1+3 | t3.small + 4 × m7i-flex.large (10) | 0.4 h | $0.17 | $1.73 / $1.8 |
 
 **Totals:** ≈23.5 worker node-hours, ≈$5.3 expected, $17.9 worst case at full timeboxes, with ≈$10 recovery reserve
 inside the $35 authorization.

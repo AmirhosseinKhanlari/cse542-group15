@@ -35,7 +35,7 @@ XS = {'kind': 'object', 'sha256': 'b8292b4033a2f2a11945a8206e0cd9ccf8842e1ac07a6
 ENVIRONMENT = {'requirements': 'configs/runner/requirements-guest-m6.txt', 'python': '3.12',
                'system_packages': ['openjdk-17-jre-headless']}
 RETRY = {'max_attempts': 2, 'retry_on': ['lost', 'infrastructure', 'corrupt']}
-PRICES = {'m7i.large': (0.1008, 7680, 2), 'c7i.2xlarge': (0.357, 14336, 8), 't3.small': (0.0208, None, 2)}
+PRICES = {'m7i.large': (0.1008, 7680, 2), 'm7i-flex.large': (0.09576, 7680, 2), 'c7i.2xlarge': (0.357, 14336, 8), 't3.small': (0.0208, None, 2)}
 B500, B5000 = 'configs/workloads/cesnet-final-s0.yaml', 'configs/workloads/cesnet-final-s0-b5000.yaml'
 
 # (submission, deployment, worker, matrix, filters); filters: arms, workload (axis value), refused policy, waves
@@ -77,18 +77,22 @@ PLAN = [
     ('final-retraining-budget', 'final-retraining', 'w3', 'e2-memory-budget', {'arms': ['B3', 'B4']}),
     ('final-retraining-budget', 'final-retraining', 'w3', 'e4b-fixed-memory-retraining', {}),
 ]
+# Instance types: the AWS account is on the Free plan (2026-11-30, owner decision: stay on it), which launches only
+# free-tier-eligible types, so every 2-vCPU deployment uses m7i-flex.large (flex: sustained full CPU not guaranteed;
+# the job envelopes record host steal and cpu.stat throttling). final-aggregation (c7i.2xlarge, 5-CPU E3 cells) has no
+# eligible equivalent and is DEFERRED (not launchable on this plan).
 # max_cost_usd: the scheduler's own estimate at the full timebox (python -m scheduler.aws --config CFG estimate), rounded
 # up. Owner-approved aggregate authorization: $35, of which about $10 is reserved for recovery and reruns.
 DEPLOYMENTS = {
-    'final-systems-p0': {'max_cost_usd': 2.3, 'workers': {'w1': 'm7i.large', 'w2': 'm7i.large', 'w3': 'm7i.large'}, 'root_gib': 60,
+    'final-systems-p0': {'max_cost_usd': 2.3, 'workers': {'w1': 'm7i-flex.large', 'w2': 'm7i-flex.large', 'w3': 'm7i-flex.large'}, 'root_gib': 60,
                          'submissions': ['final-p0-systems', 'final-p0-budget']},
-    'final-p1': {'max_cost_usd': 2.4, 'workers': {'w1': 'm7i.large', 'w2': 'm7i.large'}, 'root_gib': 60,
+    'final-p1': {'max_cost_usd': 2.4, 'workers': {'w1': 'm7i-flex.large', 'w2': 'm7i-flex.large'}, 'root_gib': 60,
                  'submissions': ['final-p1-systems', 'final-p1-budget']},
     'final-aggregation': {'max_cost_usd': 6.9, 'workers': {'w1': 'c7i.2xlarge', 'w2': 'c7i.2xlarge'}, 'root_gib': 60,
                           'submissions': ['final-p0-aggregation', 'final-p1-aggregation']},
-    'final-retraining': {'max_cost_usd': 3.7, 'workers': {'w1': 'm7i.large', 'w2': 'm7i.large', 'w3': 'm7i.large'}, 'root_gib': 60,
+    'final-retraining': {'max_cost_usd': 3.7, 'workers': {'w1': 'm7i-flex.large', 'w2': 'm7i-flex.large', 'w3': 'm7i-flex.large'}, 'root_gib': 60,
                          'submissions': ['final-retraining', 'final-retraining-budget']},
-    'final-spark-cluster': {'max_cost_usd': 1.8, 'workers': {f'w{i}': 'm7i.large' for i in range(1, 5)}, 'root_gib': 60,
+    'final-spark-cluster': {'max_cost_usd': 1.8, 'workers': {f'w{i}': 'm7i-flex.large' for i in range(1, 5)}, 'root_gib': 60,
                             'submissions': ['final-p2-spark-cluster']},
 }
 TIER = {'final-p0-systems': 'P0', 'final-p0-budget': 'P0', 'final-p1-budget': 'P1',

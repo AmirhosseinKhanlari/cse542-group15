@@ -25,13 +25,13 @@ coordinator:
   root_volume_gib: 20
 workers:
 - id: w1
-  instance_type: m7i.large
-  hourly_price_usd: 0.1008
+  instance_type: m7i-flex.large
+  hourly_price_usd: 0.09576
   root_volume_gib: 60
   memory_mib: 7680
 - id: w2
-  instance_type: m7i.large
-  hourly_price_usd: 0.1008
+  instance_type: m7i-flex.large
+  hourly_price_usd: 0.09576
   root_volume_gib: 60
   memory_mib: 7680
 volume:

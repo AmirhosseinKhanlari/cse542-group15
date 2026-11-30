@@ -30,16 +30,16 @@
   "final-systems-p0": {
    "busiest_worker_hours": 1.6,
    "timebox_minutes": 284,
-   "hourly_usd": 0.3232,
-   "expected_usd": 0.61,
+   "hourly_usd": 0.3081,
+   "expected_usd": 0.58,
    "expected_elapsed_hours": 1.9,
    "max_cost_usd": 2.3
   },
   "final-p1": {
    "busiest_worker_hours": 2.63,
    "timebox_minutes": 440,
-   "hourly_usd": 0.2224,
-   "expected_usd": 0.65,
+   "hourly_usd": 0.2123,
+   "expected_usd": 0.62,
    "expected_elapsed_hours": 2.93,
    "max_cost_usd": 2.4
   },
@@ -54,16 +54,16 @@
   "final-retraining": {
    "busiest_worker_hours": 3.14,
    "timebox_minutes": 516,
-   "hourly_usd": 0.3232,
-   "expected_usd": 1.11,
+   "hourly_usd": 0.3081,
+   "expected_usd": 1.06,
    "expected_elapsed_hours": 3.44,
    "max_cost_usd": 3.7
   },
   "final-spark-cluster": {
    "busiest_worker_hours": 0.1,
    "timebox_minutes": 150,
-   "hourly_usd": 0.424,
-   "expected_usd": 0.17,
+   "hourly_usd": 0.4038,
+   "expected_usd": 0.16,
    "expected_elapsed_hours": 0.4,
    "max_cost_usd": 1.8
   }

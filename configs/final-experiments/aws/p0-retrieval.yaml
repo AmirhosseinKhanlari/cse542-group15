@@ -1,5 +1,7 @@
 # P0 retrieval scalability through the scheduler (owner decision 2026-11-29: the preferred retrieval path):
-# t3.small coordinator + 1 x m7i.large (non-flex: sustained full CPU for matched measurements; the earlier 447K run
+# FINAL EVALUATION 2026-11-30: m7i-flex.large (the AWS account is on the Free plan, which launches only free-tier-eligible
+# types; owner decision: stay on it). Flex does not guarantee sustained full CPU; job envelopes record steal and
+# throttling. Originally: t3.small coordinator + 1 x m7i.large (non-flex: sustained full CPU for matched measurements; the earlier 447K run
 # used m7i-flex.large and is not a matched baseline). Needs the AMD64 mantis_bench build and the generated submission
 # first (README).
 # Alternative with the retrieval workstream's own verified launcher: configs/mantis-aws-scalability.yaml.
@@ -30,8 +32,8 @@ coordinator:
   root_volume_gib: 20
 workers:
 - id: w1
-  instance_type: m7i.large
-  hourly_price_usd: 0.1008
+  instance_type: m7i-flex.large
+  hourly_price_usd: 0.09576
   root_volume_gib: 60
   memory_mib: 7680
 volume:

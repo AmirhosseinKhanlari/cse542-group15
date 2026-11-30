@@ -23,9 +23,22 @@
 
 ## 2. Budget, deadline and limits
 
+**AWS account plan: FREE** (checked 2026-11-30; $153.87 credits, expires 2027-05-21). Only free-tier-eligible
+instance types launch: m7i-flex.large, c7i-flex.large and t3/t4g micro/small. The first retrieval launch
+(`final-retrieval-202611300242`) was rejected for m7i.large (`InvalidParameterCombination: not eligible for Free
+Tier`). Its partial run was cleaned up completely: coordinator terminated, schedules, Lambda, roles and SG deleted.
+
+Owner decision: stay on the Free plan.
+- Every 2-vCPU deployment uses **m7i-flex.large**. Flex does not guarantee sustained full CPU, so check host steal and
+  `cpu.stat` throttling in the job envelopes.
+- **`final-aggregation` (E3) is deferred:** its 5-CPU cells need c7i.2xlarge. Do not launch it on this plan; a 2-CPU
+  E3 redesign needs owner approval.
+
+
 - **Deadline:** complete results by **Monday 2026-11-30, 20:00 EST** (2026-12-01 01:00 UTC).
 - **Budget:** owner authorization **$35 total**, a maximum and not a target.
-  - Planned worst case at full timeboxes: **$17.9**. Expected: **≈$5.3**.
+  - Planned worst case at full timeboxes of the launchable deployments: **$10.65**. Expected: **≈$2.8**. Adding the
+  deferred aggregation deployment would add $6.9 worst case.
   - About **$10 is reserved** for infrastructure failures, recovery and selective reruns.
   - Each deployment's `max_cost_usd` equals its worst-case estimate; preflight refuses a larger estimate.
   - Do not raise ceilings, timeboxes or resource limits without owner approval.
@@ -36,7 +49,7 @@
 |---|---|---|---|---|---|
 | retrieval | `configs/final-experiments/aws/p0-retrieval.yaml` | 4 | 305 min | ≈$0.30 | $1.0 |
 | systems | `configs/final-experiments/final/aws/final-systems-p0.yaml` | 8 | 289 min | $0.61 | $2.3 |
-| aggregation | `configs/final-experiments/final/aws/final-aggregation.yaml` | 18 | 501 min | $2.43 | $6.9 |
+| aggregation (**deferred**: Free plan) | `configs/final-experiments/final/aws/final-aggregation.yaml` | 18 | 501 min | $2.43 | $6.9 |
 | retraining | `configs/final-experiments/final/aws/final-retraining.yaml` | 8 | 521 min | $1.11 | $3.7 |
 | P1 | `configs/final-experiments/final/aws/final-p1.yaml` | 6 | 445 min | $0.65 | $2.4 |
 | P2 Spark cluster | `configs/final-experiments/final/aws/final-spark-cluster.yaml` | 10 | 155 min | $0.17 | $1.8 |
@@ -46,10 +59,9 @@ limit equals `execution.memory_budget_mib` and is verified via `memory.max`. CPU
 
 ## 3. Dependency and launch order
 
-1. **Now:** retrieval, systems and aggregation together (30 vCPU).
-2. **When `final-systems-p0` has terminated:** launch `final-retraining` (8 vCPU).
-3. **When the retrieval run has terminated:** launch `final-p1` (6 vCPU).
-4. **When the aggregation run has terminated:** launch `final-spark-cluster` with `--gang`.
+1. **Now:** retrieval, systems, retraining and P1 together (4 + 8 + 8 + 6 = 26 of 32 vCPU).
+2. **When the retrieval run has terminated:** launch `final-spark-cluster` with `--gang` (10 vCPU).
+3. `final-aggregation`: deferred (Free plan).
 
 "Terminated" means `status` shows no live instance for that run. If a quota increase is approved and granted, 2–4 may
 start earlier.
