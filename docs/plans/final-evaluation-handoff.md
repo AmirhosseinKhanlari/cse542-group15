@@ -246,9 +246,17 @@ instance.
 
 ### Queue and vCPU
 
-- `final-spark-cluster` (10 vCPU) is still queued. Retrieval terminated at 03:06, but the relaunch took 4 vCPU
-  first (owner priority).
-- In use: 26 of 32. Launch Spark from the tag as in §6 as soon as systems terminates (8 vCPU free).
+- **Systems `final-systems-p0-202611300248` finished at 04:28 UTC** (`completed_with_failures`): 68 verified,
+  6 `failed` that are all `envelope_verified` budget cells, and 7 `oom` (B0/B1 at 192/256/384 MiB plus the probe).
+  - No genuine failure.
+  - `collect --full` ok, plus the hash-verified `experiments.final_collect`.
+  - Cleanup verified (instances terminated, no volume, schedule, Lambda or role); SG `sg-07d31f2979207362a` deleted.
+- **Spark `final-spark-202611300428`** was launched at 04:29 UTC from tag `final-evaluation-launch-r2` (`78cd301`) with
+  `--gang`, using the vCPU freed by systems (18 + 10 = 28 of 32).
+  - Instances: t3.small + 4 × m7i-flex.large. Guest deadline 07:00 UTC, cloud expiry 07:04 UTC.
+  - `max_cost_usd` $1.8 (estimate at full timebox $1.18). SG `sg-0757929377980bca7`.
+- **Spend so far:** about $1.5 at 04:15 UTC. This is estimated from instance-hours at the launch-record prices, not
+  billing data.
 
 ## 7. Known limitations (report them; they are not failures)
 
