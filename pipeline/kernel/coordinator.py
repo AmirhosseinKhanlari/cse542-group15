@@ -43,7 +43,8 @@ class ModelVersions:
 
 class Coordinator:
     def __init__(self, source, model, *, sink=None, labels=None, monitor=None, policy=None, updater=None,
-                 retrieval=None, history=None, events=None, batch_memory=False, retain_events=True):
+                 retrieval=None, history=None, events=None, batch_memory=False, retain_events=True,
+                 meter_interval=0.02):
         if policy is not None and updater is None:
             raise ContractError('a policy needs an updater (nothing would act on its opportunities)')
         if updater is not None and policy is None:
@@ -54,6 +55,8 @@ class Coordinator:
         self.monitor, self.policy, self.updater, self.retrieval, self.history = monitor, policy, updater, retrieval, history
         self.events_file = events
         self.batch_memory = batch_memory
+        self.meter_interval = meter_interval        # PhaseMeter RSS sampling period (instrumentation level)
+        self.origin = None                          # perf_counter at the start of run(): event offsets are relative
         # retain_events=False keeps no event dicts in RAM (they are in events.jsonl); only compact per-batch arrays
         # (8 bytes per batch per series: latency, rows, resident memory) remain, so state grows per batch, not per flow.
         if not retain_events and events is None:
@@ -78,6 +81,9 @@ class Coordinator:
         if segments is None:
             segments = [('replay', total)]
         phases, iterator, remaining = {}, iter(self.source), total
+        import datetime
+        self.origin = time.perf_counter()
+        origin_utc = datetime.datetime.now(datetime.timezone.utc).isoformat()
         if self.retrieval is not None:
             self.retrieval.open()
         if self.monitor is not None:
@@ -88,7 +94,7 @@ class Coordinator:
                 count = min(count, remaining)
                 remaining -= count
                 spans = {s: 0.0 for s in SPANS}
-                with PhaseMeter(name) as meter:
+                with PhaseMeter(name, interval=self.meter_interval) as meter:
                     flows = 0
                     for _ in range(count):
                         flows += self._step(iterator, total, spans, out, name)
@@ -102,7 +108,7 @@ class Coordinator:
                 self.retrieval.close()
             if self.sink is not None:
                 self.sink.close()
-        return {'phases': phases, 'spans': self.spans, 'events': self.events if self.retain_events else None,
+        return {'origin_utc': origin_utc, 'phases': phases, 'spans': self.spans, 'events': self.events if self.retain_events else None,
                 'batch_seconds': self.batch_seconds, 'batch_rows': self.batch_rows,
                 'batch_rss': self.batch_rss if self.batch_memory else None,
                 'retrieval': self.retrieval.describe() if self.retrieval is not None else None,
@@ -145,6 +151,7 @@ class Coordinator:
             spans[k] += v
         event['seconds'] = seconds
         event['batch_seconds'] = t6 - t0
+        event['start_s'], event['end_s'] = t0 - self.origin, t6 - self.origin     # monotonic, since run start
         if update is not None:
             event['update'] = len(self.log) - 1
         self.batch_seconds.append(t6 - t0)
@@ -162,6 +169,7 @@ class Coordinator:
     def _update(self, t):
         store = self.labels.store
         new = store.unconsumed_count()
+        stall_start = time.perf_counter() - self.origin if self.origin is not None else None
         if not new:
             info, seconds, wall = {'action': 'skipped: no new labels', 'training_rows': 0, 'consumed': False}, 0.0, 0.0
         else:
@@ -179,7 +187,9 @@ class Coordinator:
             self.versions.bump(t, self.model, info)
             if self.monitor is not None:
                 self.monitor.model_changed(self.model)
-        entry = {'after_batch': t, 'trigger': self.policy.name, 'seconds': seconds, 'wall_seconds': wall,
+        entry = {'attempt': len(self.log), 'after_batch': t, 'trigger': self.policy.name, 'seconds': seconds,
+                 'wall_seconds': wall, 'stall_start_s': stall_start,
+                 'stall_end_s': time.perf_counter() - self.origin if self.origin is not None else None,
                  'labels_released': store.rows_total, 'new_labels': new, 'newest_labelled_batch': t - store.delay,
                  'model_state_after': self.model.state(), 'model_version_after': self.versions.current, **info}
         self.log.append(entry)

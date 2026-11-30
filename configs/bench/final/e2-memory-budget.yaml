@@ -1,0 +1,20 @@
+# E2b Memory budgets (systems; caps enforced externally by the scheduler's cgroup = the job memory limit, which must
+# equal execution.memory_budget_mib; the run verifies memory.max). Retraining arms need a frozen pre-registration
+# (purpose final); B0 / B1 do not. OOM cells are kept as results.
+schema_version: 1
+name: e2-memory-budget
+family: memory_budget
+base: configs/bench/final/base.yaml
+arms: [B0, B1, B3, B4]
+set:
+  execution: {executor: local, cpus: 2, budget_enforcer: external}
+axes:
+  execution.memory_budget_mib: [192, 256, 384, 512, 768, 1024]
+results: results/bench/final/e2-memory-budget
+
+experiment:
+  hypothesis: Each arm has a lowest workable memory cap; monitoring adds little, retraining raises it with the training-matrix
+    size.
+  comparison_arms: '{B0, B1, B3, B4} x cap {192, 256, 384, 512, 768, 1024} MiB (scheduler cgroup = configured cap)'
+  controlled: workload, model, settings; budget enforced externally and verified (memory.max)
+  metrics: completion vs OOM, throughput, anonymous / file-backed memory, reclaim events, decisions identical across caps

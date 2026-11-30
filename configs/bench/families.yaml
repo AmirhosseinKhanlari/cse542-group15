@@ -113,8 +113,8 @@ families:
   dataset_size_scaling:
     status: implemented
     question: how offline and online costs grow with real (never replicated) workload size
-    arms: [B0, B0L]
-    axes: [workload.*, model.train_rows, labels.*, run.repeat, execution.*]
+    arms: [B0, B0L, B1, B3, Rk]
+    axes: [workload.*, model.train_rows, labels.*, run.repeat, execution.*, retrieval.*]
     controls: [larger real hash-rank caps only; history never replicated]
   worker_scaling:
     status: planned
@@ -126,7 +126,7 @@ families:
     question: model capacity and cgroup budget sensitivity (Linux container executor for budgets)
     arms: [B0, B0L, B1, B2, B3, B4]
     axes: [model.params.*, model.n_estimators, model.max_model_bytes, execution.memory_budget_mib, labels.*, run.repeat,
-           retraining.*, run.max_batches, psi_aggregation.*]
+           retraining.*, run.max_batches, psi_aggregation.*, workload.*]
     controls: [memory claims from Linux cgroup measurements only]
   drift_scenario:
     status: implemented

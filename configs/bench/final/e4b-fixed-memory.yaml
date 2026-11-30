@@ -1,0 +1,29 @@
+# E4b Fixed total memory: can retrieval memory savings buy a larger classifier? Same workload, reference and total
+# budget (1,024 MiB, scheduler cgroup) for every cell; backends conventional streaming bitmap (ck_stream), Mantis
+# (mantis_plain) and the strongest feasible baselines (packed brute force; exact FAISS); classifier capacity base
+# (20 trees x 2,048 leaves) or large (40 trees x 4,096 leaves). Matched-model control: every backend is run with
+# the SAME capacity, so a quality difference can only come from capacity, never from the backend (exact retrieval).
+# Retraining feasibility at the same budget: e4b-fixed-memory-retraining. Blocked for ck_stream / mantis_plain /
+# packed until their adapters exist.
+schema_version: 1
+name: e4b-fixed-memory
+family: retrieval_backend
+base: configs/bench/final/base.yaml
+arms: [Rk]
+set:
+  workload: {spec: configs/workloads/cesnet-final-s0-ref160k.yaml}
+  retrieval: {configs: [[1, null], [10, null]], exactness_queries: 256}
+  execution: {executor: local, cpus: 2, budget_enforcer: external, memory_budget_mib: 1024}
+axes:
+  retrieval.backend: [faiss, packed, ck_stream, mantis_plain]
+  model.n_estimators: [20, 40]
+  model.params.max_leaf_nodes: [2048, 4096]
+  run.repeat: [0, 1, 2]
+results: results/bench/final/e4b-fixed-memory
+
+experiment:
+  hypothesis: Under one enforced total memory budget, a smaller retrieval index leaves room for a larger forest; matched-model
+    controls show quality differences come from capacity, not from the (exact) backend.
+  comparison_arms: Rk x backend {faiss, packed, ck_stream, mantis_plain} x capacity {20, 40 trees} x {2048, 4096 leaves}
+  controlled: 1,024 MiB cgroup budget for every cell, workload, REF, settings
+  metrics: completion vs OOM per (backend, capacity), accuracy, macro-F1, throughput, model bytes, index bytes, peak memory

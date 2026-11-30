@@ -1,0 +1,19 @@
+# E1 Ingestion and preparation (systems). B0 with the four ingestion strategies; first use = the workload build
+# (offline record of the first cell), repeated use = every later cell reusing the artifact. Ready for approval.
+schema_version: 1
+name: e1-ingestion
+family: ingestion
+base: configs/bench/final/base.yaml
+arms: [B0]
+axes:
+  run.ingestion.strategy: [materialized_stream, materialized_memory, raw_stream, raw_memory]
+  run.repeat: [0, 1, 2, 3, 4]
+results: results/bench/final/e1-ingestion
+
+experiment:
+  hypothesis: Offline materialization and preloading reduce online read cost relative to raw HDF5 reads, at an offline preparation
+    cost amortized over repeated use; every strategy yields the identical prediction trace.
+  comparison_arms: B0 x ingestion {materialized_stream, materialized_memory, raw_stream, raw_memory}
+  controlled: workload content, model artifact, batch size, CPUs (2), instrumentation L1
+  metrics: online read span and throughput, latency p50/p95, load seconds (preload), process and cgroup memory, offline
+    workload-build seconds and bytes (first use) vs reuse, trace digest equality

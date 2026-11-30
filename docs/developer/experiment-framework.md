@@ -276,6 +276,22 @@ Mergeable and parallel PSI (B1m), the B1d store, the B0–B4 regression and the 
 
 **Gate.** At 200–500 validation flows, a seed-only candidate is accepted 5–15% of the time, so the evidence minimum is raised to 1,000.
 
+## Final measurement contract and instrumentation levels
+
+- **Contract:** `configs/bench/metrics.yaml` (schema `cse542.pipeline.metrics/1`) lists every measurement: its `run.json` path or cell file, unit, scope, minimum instrumentation level and the arms it applies to. Unavailable values are explicit markers, never 0. Durations come from `time.perf_counter`; audit times are UTC.
+- **Levels** (`run.instrumentation`; absent means L1, so existing identities are unchanged; semantics never change, and tests check that L0 and L1 traces are identical):
+  - L0: phase timing and resource accounting, 200 ms RSS sampling, no per-batch `/proc` reads;
+  - L1: the standard per-batch spans, memory and signals;
+  - L2: L1 plus per-attempt retraining evidence (consumed label IDs, gate validation predictions).
+- **New in the final milestone:**
+  - batch events carry monotonic `start_s` / `end_s` (service latency; queueing latency is 0 in closed-loop replay);
+  - update entries carry `attempt`, CPU seconds, class support, incumbent and candidate identities, and stall offsets;
+  - the record has `flows` (scheduled / processed / unfinished, also for a failed online phase, from the events written before it ended);
+  - evaluation writes `evaluation_batches.npz` and `confusion_evaluation_only.npy`;
+  - container-wide CPU (`online.steady.cgroup_cpu_seconds`).
+- **Offline derivation:** `python -m experiments.derive_metrics --roots ... --out DIR` computes throughput, latency percentiles, memory curves, evaluation-only accuracy with a batch-block bootstrap interval, macro-F1, retraining costs, amortized offline cost and throughput ratios from the artifacts alone (tested).
+- **Memory budgets on AWS:** `execution.budget_enforcer: external` with the local executor. The scheduler's cgroup enforces the cap, and the run checks `memory.max` equals `execution.memory_budget_mib` (`memory_budget_enforced`).
+
 ## Tests
 
 | File | Covers |
@@ -289,6 +305,8 @@ Mergeable and parallel PSI (B1m), the B1d store, the B0–B4 regression and the 
 | `tests/test_psi_monitor.py` | B1 against the standalone `drift_psi` detector (reference, thresholds, per-batch PSI and alarms), label isolation, the disabled monitor never imported, B0 and B1 through the runner |
 | `tests/test_workload_*.py` | Generator differential tests against M2, readers and ingestion equivalence |
 | `tests/test_multiclass_gate.py` | Multi-class gate: macro-F1 and recall equal sklearn; the cluster bootstrap equals brute-force resampling; every decision route; determinism |
+| `tests/test_metrics_contract.py` | Every L1 metric of `configs/bench/metrics.yaml` present or marked; L0 / L1 identical traces; offsets, flow counts, per-batch records and confusion counts reconcile; partial flow counts of a failed online phase; the offline derivation; every final matrix validates (local executor, purpose final, retraining refused under the draft register) and matches the inventory |
+| `tests/test_retrieval_backends.py` | Retrieval backends against the oracle (missing / OOV / no-valid queries, ties, per class), the fail-closed exactness gate, refusal of unintegrated backends, a backend swap through configuration alone with unchanged predictions / PSI / alarms, composition with mergeable aggregation, registry |
 | `tests/test_retraining.py` | M4 on the CESNET fixture: a refit with no released labels reproduces the artifact bitwise; day-boundary, alarm, random-matched and oracle policies; deployed models predict the following batches; label delay and validation isolation; rejected candidates leave predictions bitwise equal to B0; accepted candidates bump the version and restart the cooldown; `cooldown_after`; recalibration equals `drift_psi.calibrate` with the new model, with PSI thresholds fixed; budget rejection; determinism; B3 → B2r matching and final-purpose refusal through the runner |
 
 No test asserts a timing.

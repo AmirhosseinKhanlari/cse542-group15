@@ -1,0 +1,1 @@
+{"master": "spark://127.0.0.1:7077", "psi_identical": true, "drift_events_identical": true, "executors": ["0", "driver"], "startup_s": 5.720413791015744, "monitor_ms_per_batch": 243.17626260700774}

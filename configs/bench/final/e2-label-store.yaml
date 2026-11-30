@@ -1,0 +1,16 @@
+# E2a Label storage (systems). B0L with the memory and disk label stores (disk spills every 8,192 rows). Ready.
+schema_version: 1
+name: e2-label-store
+family: frozen_baseline
+base: configs/bench/final/base.yaml
+arms: [B0L]
+axes:
+  labels.backend: [memory, disk]
+  run.repeat: [0, 1, 2, 3, 4]
+results: results/bench/final/e2-label-store
+
+experiment:
+  hypothesis: A disk-backed label store bounds label memory with a small throughput cost and identical label contents.
+  comparison_arms: B0L x labels.backend {memory, disk}
+  controlled: workload, model, label plan, delay, validation fraction
+  metrics: label-store memory / peak / disk bytes, throughput, latency, store digests equality

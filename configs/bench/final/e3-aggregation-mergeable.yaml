@@ -1,0 +1,24 @@
+# E3 Aggregation: mergeable PSI (B1m) with 1 / 2 / 4 local process workers; rows from memory (re-binned in workers)
+# and from offline bins (the M5 winner); 4 partitions per batch. Ready.
+schema_version: 1
+name: e3-aggregation-mergeable
+family: psi_aggregation
+base: configs/bench/final/base.yaml
+arms: [B1m]
+set:
+  execution: {executor: local, cpus: 5}
+  psi_aggregation: {executor: process, partitions: 4}
+axes:
+  workload.spec: [configs/workloads/cesnet-final-s0.yaml, configs/workloads/cesnet-final-s0-b5000.yaml]
+  psi_aggregation.source: [memory, bins]
+  psi_aggregation.workers: [1, 2, 4]
+  run.repeat: [0, 1, 2, 3, 4]
+results: results/bench/final/e3-aggregation
+
+experiment:
+  hypothesis: Mergeable PSI is exact; parallelism pays only when per-row work dominates (offline bins, large batches) and
+    costs memory per worker.
+  comparison_arms: B1m x source {memory, bins} x workers {1, 2, 4} x batch {500, 5000} (vs e3 baselines)
+  controlled: 4 partitions per batch, 5 CPUs, identical windows, reference, thresholds
+  metrics: map wall, worker compute, reduce+PSI, communication+sync, payload bytes, start-up, CPU per flow, process-tree
+    memory, speedup and efficiency vs B1 and vs 1 worker, byte equality with B1

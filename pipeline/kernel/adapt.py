@@ -197,6 +197,7 @@ class RefitUpdater:
         self.published = []
         self.training_ids = []
         self.last_fitted = False
+        self.evidence_dir = Path(cfg['evidence_dir']) if cfg.get('evidence_dir') else None
 
     def _training_view(self, store):
         view = store.training() if self.withhold else store.available()
@@ -219,8 +220,14 @@ class RefitUpdater:
     def update(self, context):
         meter = PhaseMeter('update', interval=0.01)
         hwm_before = linux_rss().get('VmHWM')
+        incumbent = context.model.version_info()
+        cpu0 = time.process_time()
         with meter:
             info = self._update(context)
+        info['cpu_seconds'] = time.process_time() - cpu0          # this process (fit is single-threaded by default)
+        info['incumbent'] = incumbent
+        info['candidate'] = context.model.version_info() if info.get('deployed') else (
+            {'deployed': False, 'released_row_uid_sha256': info.get('costs', {}).get('released_row_uid_sha256')})
         info['memory'] = {'sampled_peak_rss_bytes': meter.record['rss']['sampled_peak_bytes'],
                           'rss_before_bytes': meter.record['rss']['baseline_bytes'],
                           'rss_after_bytes': meter.record['rss']['final_bytes'],
@@ -252,6 +259,11 @@ class RefitUpdater:
         costs['training_matrix_bytes'] = _bytes(X, y)
         costs['released_view_bytes'] = _bytes(view.X, view.y, view.rows, view.row_uid)
         training_digest = hashlib.sha256(np.ascontiguousarray(view.row_uid).tobytes()).hexdigest()
+        costs['released_row_uid_sha256'] = training_digest
+        costs['class_support'] = {'training': {int(c): int(n) for c, n in zip(*np.unique(y, return_counts=True))}}
+        if self.evidence_dir is not None:                        # instrumentation L2: the consumed label IDs
+            self.evidence_dir.mkdir(parents=True, exist_ok=True)
+            np.save(self.evidence_dir / f'attempt-{len(self.decisions):04d}-training-row-uid.npy', view.row_uid)
         if self.cfg.get('keep_training_ids'):                    # tests and audits only (opt-in; O(released) memory)
             self.training_ids.append((t, view.row_uid.copy(), None if view.groups is None else view.groups.copy()))
         candidate = MulticlassForest(self.classes, random_state=self.settings['seed'],
@@ -279,6 +291,12 @@ class RefitUpdater:
             candidate_pred, _ = candidate.predict_global(frame)
             decision = gate_mod.evaluate(candidate_pred, deployed_pred, gate_view.y, gate_view.groups, self.criteria)
             costs['validation_seconds'] = time.perf_counter() - t0
+            costs['class_support']['validation'] = {int(c): int(n) for c, n in
+                                                    zip(*np.unique(gate_view.y, return_counts=True))}
+            if self.evidence_dir is not None:                    # L2: reproducible validation evidence
+                np.savez_compressed(self.evidence_dir / f'attempt-{len(self.decisions):04d}-validation.npz',
+                                    row_uid=gate_view.row_uid, y=gate_view.y, deployed=deployed_pred,
+                                    candidate=candidate_pred, groups=gate_view.groups)
         else:
             decision = {'accepted': True, 'reason': 'deployed: no gate'}
         if decision['accepted']:

@@ -1,0 +1,17 @@
+# E5 gate on S1 (five folds): B4u vs B4 (subject to the per-fold calibration admission).
+schema_version: 1
+name: e5-gate-s1
+family: validation_gate
+base: configs/bench/final/base.yaml
+arms: [B4u, B4]
+axes:
+  workload.spec: [configs/workloads/cesnet-final-s1f0.yaml, configs/workloads/cesnet-final-s1f1.yaml,
+                  configs/workloads/cesnet-final-s1f2.yaml, configs/workloads/cesnet-final-s1f3.yaml,
+                  configs/workloads/cesnet-final-s1f4.yaml]
+results: results/bench/final/e5-retraining-s1
+
+experiment:
+  hypothesis: Gating vs unconditional retraining under injected drift (net of withheld labels).
+  comparison_arms: B4u, B4 (S1 folds 0-4)
+  controlled: as e5-retraining-s1
+  metrics: as e5-retraining-s0

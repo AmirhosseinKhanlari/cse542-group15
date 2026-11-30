@@ -1,0 +1,24 @@
+# E3 Aggregation: Spark standalone (B1d) on a static cluster: one coordinator + 1 worker and + 3 workers
+# (m7i-flex.large, 2 cores each). Runs only as a scheduler gang job that starts the cluster and sets SPARK_MASTER_URL
+# (scripts/spark_gang_primary.sh / spark_gang_member.sh; scheduler change in the handoff). Blocked until then.
+schema_version: 1
+name: e3-aggregation-spark-cluster
+family: psi_aggregation
+base: configs/bench/final/base.yaml
+arms: [B1d]
+set:
+  execution: {executor: local, cpus: 2}
+  psi_aggregation: {executor: spark, source: store, partitions: 8,
+                    spark: {topology: standalone, cores_per_worker: 2, executor_memory: 2g, driver_memory: 2g}}
+axes:
+  workload.spec: [configs/workloads/cesnet-final-s0.yaml, configs/workloads/cesnet-final-s0-b5000.yaml]
+  psi_aggregation.spark.workers: [1, 3]
+  run.repeat: [0, 1, 2]
+results: results/bench/final/e3-aggregation
+
+experiment:
+  hypothesis: A static Spark cluster (1+1, 1+3 workers) amortizes framework cost only at large batches; total cluster resources
+    are counted.
+  comparison_arms: B1d standalone x workers {1, 3} x batch {500, 5000}
+  controlled: m7i-flex.large nodes, 2 cores each, exported store
+  metrics: as spark-local + per-node memory / CPU (scheduler member reports), event log

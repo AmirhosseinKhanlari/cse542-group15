@@ -1,0 +1,21 @@
+# E5 on injected unseen-app drift (S1, five folds): all arms incl. the oracle-onset control (B-orc). The S1 fold-0
+# calibration failed its HOLD-null check in M3: alarm-triggered cells (B3, B4u, B4) are refused at run time when
+# their fold's calibration fails admission (a reported negative result); B0, B2, B2r and B-orc run regardless.
+# B2r needs its fold's B3 cell; if B3 is not admitted, B2r is refused (no matched count).
+schema_version: 1
+name: e5-retraining-s1
+family: retraining_trigger
+base: configs/bench/final/base.yaml
+arms: [B0, B3, B2r, B2, B-orc]
+axes:
+  workload.spec: [configs/workloads/cesnet-final-s1f0.yaml, configs/workloads/cesnet-final-s1f1.yaml,
+                  configs/workloads/cesnet-final-s1f2.yaml, configs/workloads/cesnet-final-s1f3.yaml,
+                  configs/workloads/cesnet-final-s1f4.yaml]
+results: results/bench/final/e5-retraining-s1
+
+experiment:
+  hypothesis: Under injected unseen-app arrival, retraining may recover accuracy; the oracle-onset control bounds what better
+    detection could buy; alarm arms run only where calibration is admitted.
+  comparison_arms: B0, B3, B2r, B2, B-orc (S1 folds 0-4)
+  controlled: as e5-retraining-s0
+  metrics: as e5-retraining-s0 + accuracy before / after onset, admission outcomes

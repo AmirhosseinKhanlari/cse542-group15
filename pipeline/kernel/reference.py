@@ -122,6 +122,7 @@ def run_strategy_log(result):
     for entry in result['updates']:
         entry = dict(entry)
         entry['trees_after'] = entry.pop('model_state_after')['trees']
-        entry.pop('model_version_after')
+        for key in ('model_version_after', 'attempt', 'stall_start_s', 'stall_end_s'):   # coordinator-only provenance
+            entry.pop(key, None)
         out.append(entry)
     return out

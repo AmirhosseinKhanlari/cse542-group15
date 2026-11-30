@@ -1,0 +1,19 @@
+# E5 Retraining and validation on natural drift (S0): frozen (B0), unconditional with withheld validation share (B4u)
+# and gated (B4); scheduled (B2), PSI-triggered (B3) and matched random (B2r) are in e5-trigger-s0. Three model
+# seeds give effectiveness intervals. Needs a frozen pre-registration; alarm arms also need the calibration admission.
+schema_version: 1
+name: e5-retraining-s0
+family: validation_gate
+base: configs/bench/final/base.yaml
+arms: [B0, B4u, B4]
+axes:
+  model.seed: [42, 43, 44]
+results: results/bench/final/e5-retraining
+
+experiment:
+  hypothesis: Under natural drift and a 5% label budget, gated retraining avoids harmful deployments relative to unconditional
+    retraining with the same withheld labels; neither need beat frozen.
+  comparison_arms: B0, B4u, B4 (S0; 3 model seeds)
+  controlled: initial artifact per seed, label plan, delay 0.25 day, cooldown 0.5 day after every attempt, validation partition
+  metrics: evaluation-only accuracy, macro-F1, per-class recall, paired differences vs frozen, attempts / deployments /
+    rejections, retraining and stall seconds, memory

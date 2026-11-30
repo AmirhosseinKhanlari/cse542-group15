@@ -1,0 +1,17 @@
+# E4 baseline: retrieval disabled (R0 = the B1 component set) on the same workload.
+schema_version: 1
+name: e4-retrieval-baseline
+family: retrieval_backend
+base: configs/bench/final/base.yaml
+arms: [R0]
+set:
+  workload: {spec: configs/workloads/cesnet-final-s0-ref160k.yaml}
+axes:
+  run.repeat: [0, 1, 2, 3, 4]
+results: results/bench/final/e4-retrieval
+
+experiment:
+  hypothesis: Retrieval removed (R0) is the cost baseline for E4.
+  comparison_arms: R0
+  controlled: as e4
+  metrics: as e4

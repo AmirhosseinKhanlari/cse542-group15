@@ -1,0 +1,20 @@
+# E6 End-to-end scalability: representative configurations (frozen, monitored, retrained, retrieval) across STREAM
+# sizes 250K / 1M / 4M at 160K TRAIN rows. Retraining arms need a frozen pre-registration.
+schema_version: 1
+name: e6-scalability
+family: dataset_size_scaling
+base: configs/bench/final/base.yaml
+arms: [B0, B1, B3]
+axes:
+  workload.spec: [configs/workloads/cesnet-scale-s0-250k.yaml, configs/workloads/cesnet-final-s0.yaml,
+                  configs/workloads/cesnet-scale-s0-4m.yaml]
+  run.repeat: [0, 1, 2]
+results: results/bench/final/e6-scalability
+
+experiment:
+  hypothesis: Online cost scales linearly with stream size; memory stays bounded; retraining cost depends on the training
+    base, not the stream.
+  comparison_arms: '{B0, B1, B3} x STREAM {250K, 1M, 4M}'
+  controlled: TRAIN 160K, settings, CPUs
+  metrics: throughput, latency, steady and peak memory, memory growth slope, offline cost, retraining frequency and cost,
+    total time

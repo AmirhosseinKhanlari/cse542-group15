@@ -1,0 +1,23 @@
+# E3 Aggregation: Spark local mode (B1d, one JVM, local[cores]) over the exported store; needs a JVM in the guest
+# (docker/pipeline-jre.Dockerfile; scheduler handoff). Engineering-grade comparison of Spark's framework cost.
+schema_version: 1
+name: e3-aggregation-spark-local
+family: psi_aggregation
+base: configs/bench/final/base.yaml
+arms: [B1d]
+set:
+  execution: {executor: local, cpus: 5}
+  psi_aggregation: {executor: spark, source: store, partitions: 8, spark: {topology: local}}
+axes:
+  workload.spec: [configs/workloads/cesnet-final-s0.yaml, configs/workloads/cesnet-final-s0-b5000.yaml]
+  psi_aggregation.spark.cores: [1, 2, 4]
+  run.repeat: [0, 1, 2]
+results: results/bench/final/e3-aggregation
+
+experiment:
+  hypothesis: 'Spark local mode reproduces B1 exactly; its per-job framework cost dominates at pipeline batch sizes (engineering
+    evidence: about 0.5 s per batch).'
+  comparison_arms: B1d local x cores {1, 2, 4} x batch {500, 5000}
+  controlled: exported store (8 partitions), 5 CPUs
+  metrics: as e3-mergeable + Spark start-up / teardown, JVM heap / RSS, Python worker RSS, GC, executor run time, stage
+    totals
