@@ -258,6 +258,50 @@ instance.
 - **Spend so far:** about $1.5 at 04:15 UTC. This is estimated from instance-hours at the launch-record prices, not
   billing data.
 
+### Retraining finished (04:37 UTC): every OOM is a frontier result, not a bug
+
+`final-retraining-202611300250`, `completed_with_failures`, 94 jobs: 71 verified, 1 `envelope_verified`
+(E2b B4 at 1,024 MiB, slice peak 988 MiB), 14 `oom`, 3 `refused`, 5 `blocked`.
+- **Refusals:** all S1 fold 2 (`B3`, `B4u`, `B4`; HOLD-null 0.09 > 0.075). The 5 B2r jobs are blocked behind them.
+  This is the pre-registered admission rule, never re-run.
+- **OOM: E4b retraining 400K at 1,024 MiB × 3.** Predicted in §5.
+- **OOM: E2b B4 192–768 MiB.**
+- **OOM: E2b B3 at every cap, 192–1,024 MiB.** This is above the pilot's ≈640 MiB expectation, so it was
+  investigated. The events trace of the 1,024 MiB cell shows:
+  - Steady RssAnon is flat at ≈505–530 MiB from model v2 to v13. Deployed versions are not retained, so there is no
+    leak.
+  - The refit transient (VmHWM) grows with the accumulated released labels: 839 MiB at v1 to 1,001 MiB at v13.
+  - It was killed at batch ≈1963 of 2003, during the 14th refit.
+  - B4 survives at 1,024 MiB because its gate deployed only one version (peak 960 MiB).
+- **Conclusion:** genuine memory demand of synchronous refits on a growing base. **No implementation bug; not re-run**
+  (owner instruction). The lowest workable cap for B3 on this stream is above 1,024 MiB.
+- Collected (hash-verified) and cleaned up: no instance, volume, schedule, Lambda or role left; SG
+  `sg-04a10c741d1ee63c5` deleted.
+
+### Spark: software failure, fixed (owner-approved) and re-run
+
+- **`final-spark-202611300428` failed** (04:39 UTC, `failed` × 2, no retry: not infrastructure).
+  - The gangs formed (1+1, 1+3), but every remote executor raised `FileNotFoundError` on
+    `results/bench/artifacts/psi_prepared/<key>/000000.parquet`. The prepared PSI store lives on the primary's local
+    disk, and EC2 nodes share no filesystem.
+  - Its artifacts are preserved, hash-verified, under
+    `s3://cse542-g15/results/pipeline_runner/final-spark-202611300428/` and in the local collection.
+  - Cleaned up: instances terminated, SG `sg-0757929377980bca7` deleted.
+- **Fix `b9976e7`** (tag `final-evaluation-spark-fix`; owner approval 2026-11-30). With `spark.topology: standalone`,
+  B1d stages the store to `<run store>/distributed-inputs/...`, and executors read it through psi_dev's existing S3
+  path. Costs are recorded in `run.json` (`store_input`). Details:
+  [aws-spark](../developer/aws-spark.md#pipeline-b1d-on-a-multi-host-gang-shard-input-2026-11-30).
+- **Verified before relaunch:**
+  - regression test `tests/test_spark_multihost_input.py`;
+  - real-S3 read-back with identical counts;
+  - the exact cell `B1d-a1fd0fa9e76c` end to end on a local standalone master and worker through S3: complete,
+    verified, 1,632 tasks all read from S3, staging 205 files / 134 MB in 20.8 s, estimated request cost ≈ $0.002.
+- **Relaunch `final-spark-202611300500`:** 05:01 UTC from `b9976e7`, with the same config and only the 2 failed cells
+  (`RESUME_FROM` the failed run).
+  - Guest deadline 07:32 UTC, `max_cost_usd` $1.8, SG `sg-0c315ccb87ab5f843`.
+  - Before launch, every instance of the finished runs was confirmed terminated. Only retrieval and P1 were live
+    (10 vCPU).
+
 ## 7. Known limitations (report them; they are not failures)
 
 - **Effectiveness scope:** effectiveness claims come only from E5. It covers one week of CESNET-TLS22 XS with a
