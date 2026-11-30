@@ -38,7 +38,8 @@ Submission (YAML)::
     resume_from: [s3://bucket/prefix/<earlier run id>]   # import verified jobs with identical job ids
     test_faults: {coordinator_exit_after_verified: 2}    # smoke-test fault injection (recorded)
 
-Limits: plan defaults, then the group's ``limits``, then ``limits_by_arm``. ``workers`` pins a group to named static
+Limits: plan defaults, then the group's ``limits``, then ``limits_by_arm``, then what a pipeline cell fixes itself
+(``execution.cpus``; ``execution.memory_budget_mib`` when ``budget_enforcer: external``). ``workers`` pins a group to named static
 workers (matched hardware for headline comparisons); ``nodes`` > 1 reserves that many workers for one experiment.
 Liveness, deadline and spending settings belong to the deployment (``scheduler/deployment.py``): a plan cannot
 change them.
@@ -106,6 +107,21 @@ def _limits(*layers):
         return limits_mod.validate_limits(out)
     except ValueError as exc:
         raise PlanError(str(exc)) from None
+
+
+def cell_limits(execution):
+    """Limits a pipeline cell fixes itself (pipeline integration handoff, resource-limit semantics): a memory-budget
+    cell (`execution.budget_enforcer: external`) runs under a job memory limit equal to `execution.memory_budget_mib`
+    (the run checks the cgroup's memory.max and fails its budget check otherwise), and `execution.cpus` is the CPU
+    allotment of every process of the cell. These override group and arm limits: they are the cell's identity."""
+    out = {}
+    if execution.get('budget_enforcer') == 'external':
+        if not execution.get('memory_budget_mib'):
+            raise PlanError('budget_enforcer external needs execution.memory_budget_mib')
+        out['memory_mib'] = int(execution['memory_budget_mib'])
+    if execution.get('cpus'):
+        out['cpus'] = execution['cpus']
+    return out
 
 
 def identity(job, plan):
@@ -297,7 +313,7 @@ def build(submission_path, *, repo=REPO, python=None, allow_dirty=False, resume_
                    'result_dir': group.get('result_dir'),
                    'expected_disposition': 'run' if exported['runnable'] else 'refused',
                    'refusal_reasons': exported['reasons'], 'inputs': sorted(group.get('inputs') or []),
-                   'limits': _limits(limits, by_arm.get(arm)), 'retry': retry, 'nodes': nodes,
+                   'limits': _limits(limits, by_arm.get(arm), cell_limits(execution)), 'retry': retry, 'nodes': nodes,
                    'member_command': group.get('member_command'), 'workers': group.get('workers'),
                    'instrumentation': level,
                    'wave': wave_of.get(arm, 0)}

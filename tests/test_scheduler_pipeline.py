@@ -47,3 +47,34 @@ class OnlyCellContractTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class CellLimitsTest(unittest.TestCase):
+    def test_memory_budget_cells_get_their_own_job_limit(self):
+        """Final E2b cells (execution.budget_enforcer external): job memory limit = the cell's budget, cpus = its
+        execution.cpus, whatever the group says (integration handoff, resource-limit semantics)."""
+        from scheduler import plan as plan_mod
+        with tempfile.TemporaryDirectory() as d:
+            sub = Path(d) / 'sub.yaml'
+            sub.write_text(yaml.safe_dump({
+                'schema': 1, 'name': 'budget-test', 'defaults': {'limits': {'memory_mib': 4096, 'cpus': 1,
+                                                                            'runtime_seconds': 1800}},
+                'supported_executors': ['local'], 'refused': 'record',
+                'groups': [{'name': 'e2b', 'matrix': 'configs/bench/final/e2-memory-budget.yaml',
+                            'limits': {'memory_mib': 3072}}]}))
+            plan = plan_mod.build(sub, python=sys.executable, allow_dirty=True)
+            budgets = {}
+            for job in plan['jobs']:
+                execution = job['config']['execution']
+                self.assertEqual(execution.get('budget_enforcer'), 'external')
+                self.assertEqual(job['limits']['memory_mib'], execution['memory_budget_mib'], job['cell_id'])
+                self.assertEqual(job['limits']['cpus'], execution['cpus'])
+                budgets.setdefault(execution['memory_budget_mib'], set()).add(job['job_id'])
+            self.assertEqual(sorted(budgets), [192, 256, 384, 512, 768, 1024])
+
+    def test_external_budget_without_a_value_fails_at_submission(self):
+        from scheduler import plan as plan_mod
+        with self.assertRaises(plan_mod.PlanError):
+            plan_mod.cell_limits({'budget_enforcer': 'external'})
+        self.assertEqual(plan_mod.cell_limits({'executor': 'local'}), {})
+
