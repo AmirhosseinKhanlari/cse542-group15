@@ -228,3 +228,22 @@ version prefix for any rebuilt table set; `v1` and `v2` are immutable.
 | Spark | [developer/aws-spark](../developer/aws-spark.md) |
 | AWS execution | [developer/aws-scheduler](../developer/aws-scheduler.md), [final-evaluation-handoff](final-evaluation-handoff.md) |
 | Limitations (project-wide) | [research/LIMITATIONS](../research/LIMITATIONS.md) |
+
+## 10. Branch consolidation on `main` (2026-11-30)
+
+`main` = the verified evaluation branch `experiment/final-evaluation` plus the completed teammate experiment branches
+below, merged without changing any evaluation code path (kernel, bench, workload, scheduler, `drift_detection`, Spark,
+final tools and configs are byte-identical to the evaluated tree; conflicts were documentation table rows, resolved by
+keeping both sides).
+
+| Branch | Status on main | Note |
+|---|---|---|
+| `experiment/final-evaluation` | merged (fast-forward base) | evaluation, results, handoffs |
+| `experiment/cesnet-tls22-evaluation` | merged | Rust `exact_diagnostic` bench (9 tests pass) |
+| `experiment/bitmap-knn` (includes `experiment/bitmap-index`, `experiment/knn`) | merged | Python exact bitmap indexes, class-distance kNN, bitmap histograms; tests pass |
+| `feature/mst-color-index` | merged | MST colour postings: 56.9% smaller, 7.7× slower (negative); tests pass |
+| `feature-set-comparison` | merged | implemented, **not run on real data**; tests pass |
+| `upstream/drift-detection` | already contained | identical `drift_psi.py` merged earlier (`7dda87e`) |
+| `data-cleaning-v2` | **not merged** | its cleaner is staged separately on main (`aa08d07`); merging would overwrite that split and conflicts in tests. Branch preserved on origin |
+
+No branch was deleted or rewritten.
