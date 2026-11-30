@@ -29,8 +29,7 @@ worktree() {
     [[ -d $WT ]] || git worktree add --detach "$WT" "$LAUNCH_TAG" >/dev/null
     git -C "$WT" checkout -q --detach "$LAUNCH_TAG"
     [[ -z $(git -C "$WT" status --porcelain) ]] || { echo "launch worktree is dirty" >&2; exit 3; }
-    [[ -e $WT/.venv ]] || ln -s "$PWD/.venv" "$WT/.venv"
-}
+}   # the launcher runs the worktree's code with the absolute interpreter $PY (no venv inside the worktree)
 ceiling() { "$PY" -c "import yaml,sys; print(yaml.safe_load(open(sys.argv[1]))['run']['max_cost_usd'])" "$1"; }
 budget_gate() {   # cumulative spend + worst-case ceilings of what is launched now must stay within the authorization
     local add=0 c
@@ -43,9 +42,13 @@ launch() {   # role
     local role=$1 id; id=$(run_id "$role")
     if [[ -n $id ]]; then echo "$role already launched as $id (never relaunch)"; return 0; fi
     id=$LABEL-$role-$(date -u +%Y%m%d%H%M)
-    echo "$role $id $(date -u +%FT%TZ) $(git -C "$WT" rev-parse HEAD)" >> "$STATE"
-    (cd "$WT" && PY=$PY configs/final-experiments/tools/launch_final.sh "configs/reproducibility/$RUN/aws/$role.yaml" "$id" \
-        $([[ $role == spark ]] && echo --gang)) | tail -1
+    if (cd "$WT" && PY=$PY configs/final-experiments/tools/launch_final.sh "configs/reproducibility/$RUN/aws/$role.yaml" "$id" \
+            $([[ $role == spark ]] && echo --gang)); then
+        echo "$role $id $(date -u +%FT%TZ) $(git -C "$WT" rev-parse HEAD)" >> "$STATE"   # recorded only once launched
+    else
+        echo "$role $id $(date -u +%FT%TZ) launch FAILED (see $WT/results/aws-runner/$id)" | tee -a "$OUT/launch-failures.txt" >&2
+        return 1
+    fi
 }
 case $CMD in
 launch)
