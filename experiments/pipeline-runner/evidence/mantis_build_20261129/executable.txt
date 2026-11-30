@@ -1,0 +1,2 @@
+/src/rust/flow_index/target/release/mantis_bench: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=3f32a24314a06665f40105684f28b713f5bd1bab, not stripped
+  Machine:                           Advanced Micro Devices X86-64

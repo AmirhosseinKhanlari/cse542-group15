@@ -1,0 +1,20 @@
+{
+  "archive_sha256": null,
+  "base_image": "rust:1.100.0-bookworm@sha256:30a9c647e188457aac6e0bd3f9d73ae725dc3f36e57a2808ba3dde653c7c6db8",
+  "build_host": "macOS-15.8.3-arm64-arm-64bit",
+  "built_at_utc": "2026-11-30T01:04:40+00:00",
+  "config_sha256": "44cbbcf037cfac86a9bf90ef1f8dc17558dfccf495d0cfd9b1f8a92e772598e9",
+  "deployment_commit": "1c7cad43157474013aaec8dd39182c152a59fa76",
+  "docker_image": "cse542/mantis-bench:1c7cad431574-linux-amd64",
+  "docker_image_id": "sha256:6f6fa59e401b6406a334b0719abc4b3bc230c1a8fda426b147560c7a3d84965e",
+  "docker_platform": "linux/amd64",
+  "dockerfile_sha256": "03d582f2f0a7540a48fdd5764b936f68b1a562489dd838dc75b9d8413b0cd1f2",
+  "executable": "mantis_bench",
+  "executable_bytes": 1068592,
+  "executable_sha256": "eca94058878a05eab5d005e440cc72014b77663a86b203b91124dc2c180f897e",
+  "rustc_version": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+  "rustflags": "-Ctarget-cpu=x86-64-v3",
+  "schema_version": 1,
+  "source_clean": true,
+  "source_root": "/Users/kalvinliang/projects/cse542/cse542-final-integration"
+}
