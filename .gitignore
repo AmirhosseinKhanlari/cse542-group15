@@ -20,3 +20,4 @@ split*_seed*/
 
 # Rust build output (rust/flow_index).
 rust/*/target/
+envs/final-analysis/.venv/
