@@ -26,6 +26,16 @@ from pathlib import Path
 SUPERSEDED = {'final-retrieval-202611300247', 'final-spark-202611300428',   # run 1 failures (fixed, rerun)
               'run003-spark-202611301322'}   # run 3: apt mirror outage at bootstrap, relaunched as ...1411b
 OK = {'verified', 'envelope_verified'}
+# A job can appear in two deployments when one resumes the other (RESUME_FROM): keep its best final outcome.
+OUTCOME_RANK = {'verified': 0, 'envelope_verified': 0, 'oom': 1, 'refused': 1, 'blocked': 1, 'failed': 2,
+                'imported': 3, 'not_run_deadline': 4, 'infrastructure': 4, 'lost': 4, 'corrupt': 4, 'pending': 5}
+
+
+def better(new, old):
+    """True if outcome `new` should replace `old` for the same job across deployments."""
+    return old is None or OUTCOME_RANK.get(new, 9) < OUTCOME_RANK.get(old, 9)
+
+
 QUALITY_TOL = 0.002          # protocol tier B.2
 PERF_FLAG = 0.25             # protocol tier D
 FRONTIER = 0.05              # protocol tier C exception
@@ -64,11 +74,14 @@ def load_run(collection, tables):
         for job_id, rec in rep['jobs'].items():
             base = col.parent / 'attempts' / job_id / str(rec.get('attempt'))
             if job_id.startswith(('R12-', 'R3-', 'R4-', 'R7-')):
-                retrieval[job_id.split('.')[0]] = {'outcome': rec.get('outcome'), 'dir': base}
+                k = job_id.split('.')[0]
+                if better(rec.get('outcome'), (retrieval.get(k) or {}).get('outcome')):
+                    retrieval[k] = {'outcome': rec.get('outcome'), 'dir': base}
                 continue
             key = (rec.get('cell_id') or job_id.split('.')[0]) + ('#' + rec['label'] if rec.get('label') else '')
-            cells[key] = {'outcome': rec.get('outcome'), 'dir': base / 'results' / (rec.get('cell_id') or ''),
-                          'outcome_json': base / 'logs' / 'job-outcome.json', 'run_id': rep['run_id']}
+            if better(rec.get('outcome'), (cells.get(key) or {}).get('outcome')):
+                cells[key] = {'outcome': rec.get('outcome'), 'dir': base / 'results' / (rec.get('cell_id') or ''),
+                              'outcome_json': base / 'logs' / 'job-outcome.json', 'run_id': rep['run_id']}
     rows = {}
     with open(Path(tables) / 'per-run' / 'pipeline_runs.csv') as f:
         for r in csv.DictReader(f):
@@ -79,9 +92,12 @@ def load_run(collection, tables):
     rrows = defaultdict(dict)
     with open(Path(tables) / 'per-run' / 'retrieval_runs.csv') as f:
         for r in csv.DictReader(f):
-            if r.get('superseded_by') not in (None, '', 'NA'):
+            if r.get('superseded_by') not in (None, '', 'NA') or r.get('run_id') in SUPERSEDED:
                 continue
-            rrows[r['job_id'].split('.')[0]][r.get('arm')] = r
+            k = r['job_id'].split('.')[0]
+            if r.get('outcome') not in ('verified', 'envelope_verified') and k in rrows:
+                continue                                   # imported / not-run duplicate of a resumed job
+            rrows[k][r.get('arm')] = r
     claims = {}
     with open(Path(tables) / 'summary' / 'paired_claims.csv') as f:
         for r in csv.DictReader(f):

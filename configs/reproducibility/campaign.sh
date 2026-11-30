@@ -24,7 +24,9 @@ WT=${WT:-$HOME/projects/cse542/cse542-repro-launch}    # detached worktree at th
 BUDGET=${BUDGET:-35}; SPENT=${SPENT:?set SPENT=<cumulative estimated USD before this launch>}
 
 run_id() { awk -v r="$1" '$1==r {print $2}' "$STATE"; }
-A() { "$PY" -m scheduler.aws --config "$WT/results/aws-runner/$1/approved.yaml" --run-id "$1" --python "$PY" "${@:2}"; }
+# scheduler.aws keeps its ledger (launch.json with the expiry schedule names) next to the code it runs from: always
+# run it from the launch worktree, or cleanup cannot find the schedules (bug fixed 2026-11-30 15:15).
+A() { (cd "$WT" && "$PY" -m scheduler.aws --config "results/aws-runner/$1/approved.yaml" --run-id "$1" --python "$PY" "${@:2}"); }
 worktree() {
     [[ -d $WT ]] || git worktree add --detach "$WT" "$LAUNCH_TAG" >/dev/null
     git -C "$WT" checkout -q --detach "$LAUNCH_TAG"

@@ -25,9 +25,18 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-SUPERSEDED = {'final-retrieval-202611300247', 'final-spark-202611300428'}
+SUPERSEDED = {'final-retrieval-202611300247', 'final-spark-202611300428', 'run003-spark-202611301322'}
 DEFERRED = {'e3-aggregation-baselines', 'e3-aggregation-inline', 'e3-aggregation-mergeable', 'e3-aggregation-spark-local'}
 OK = {'verified', 'envelope_verified'}
+# A job can appear in two deployments when one resumes the other (RESUME_FROM): keep its best final outcome.
+OUTCOME_RANK = {'verified': 0, 'envelope_verified': 0, 'oom': 1, 'refused': 1, 'blocked': 1, 'failed': 2,
+                'imported': 3, 'not_run_deadline': 4, 'infrastructure': 4, 'lost': 4, 'corrupt': 4, 'pending': 5}
+
+
+def better(new, old):
+    """True if outcome `new` should replace `old` for the same job across deployments."""
+    return old is None or OUTCOME_RANK.get(new, 9) < OUTCOME_RANK.get(old, 9)
+
 NEGATIVE = {'oom', 'refused', 'blocked'}
 
 
@@ -46,6 +55,8 @@ def load(collection):
             for j in json.loads(f.read_text())['jobs']:
                 plans[j['job_id']] = j
         for job_id, rec in rep['jobs'].items():
+            if job_id in jobs and not better(rec.get('outcome'), jobs[job_id]['rec'].get('outcome')):
+                continue                                    # a resumed deployment's imported / not-run duplicate
             jobs[job_id] = {'run_id': rep['run_id'], 'complete': rep['complete'], 'rec': rec,
                             'plan_job': plans.get(job_id, {}), 'base': col.parent}
     return jobs
