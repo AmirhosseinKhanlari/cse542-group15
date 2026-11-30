@@ -87,8 +87,10 @@ submission and commit → same SHA-256). Submission format: docstring of `schedu
   `runtime_seconds`, optional `allowed_cpus`).
 - **Inputs by manifest** (`scheduler/inputs.py`): `recipe` (the shared dataset repository's recipes:
   `s3://cse542-g15/datasets/cesnet-tls22/v1/...`, recipe SHA-256 pinned, every file checked), `files` (prefix with
-  a pinned `SHA256SUMS`, e.g. a model artifact) or `object` (with optional `elf_machine: X86-64` for native
-  executables). Destinations lie under `results/` so the checkout stays clean.
+  a pinned `SHA256SUMS`, e.g. a model artifact) or `object` (with optional `elf_machine: X86-64` or `AArch64` for
+  native executables, checked by parsing the ELF header's `e_machine` in Python: the worker image has no binutils, and
+  the earlier `readelf -h` call failed every staging attempt of `final-retrieval-202611300247`). Destinations lie
+  under `results/` so the checkout stays clean.
 - **Order**: plan order, or `order: {mode: interleave, seed: S}` (seeded, dependency-safe). `waves` express
   dependencies; a dependent job gets its dependencies' verified results hydrated first.
 - **Unsupported configurations fail at submission**: unknown arms/families (the pipeline's export fails), pipeline

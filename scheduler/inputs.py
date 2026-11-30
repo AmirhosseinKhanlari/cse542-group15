@@ -8,7 +8,8 @@ ignores, so staging never dirties the pinned checkout):
   and every file is checked against it. A pipeline workload recipe restores the workload directory exactly.
 * ``files``: a prefix holding ``SHA256SUMS`` and the files it lists; the SHA-256 of ``SHA256SUMS`` is pinned.
 * ``object``: one object; its SHA-256 is pinned. Optional ``mode`` and ``elf_machine`` (for example ``X86-64``,
-  checked with ``readelf -h``) for native executables.
+  checked by parsing the ELF header's ``e_machine`` field, as ``readelf -h`` reports it; no binutils needed on
+  the worker) for native executables.
 
 Downloads go to a sibling staging directory and are renamed into place only after every hash matches. An existing
 destination is reused only if it verifies; a conflicting one is an error, never overwritten.
@@ -16,7 +17,6 @@ destination is reused only if it verifies; a conflicting one is an error, never 
 import json
 import os
 import shutil
-import subprocess
 import tempfile
 import time
 from pathlib import Path
@@ -29,6 +29,22 @@ KINDS = ('recipe', 'files', 'object')
 
 class StagingError(RuntimeError):
     pass
+
+
+# readelf -h "Machine:" names accepted by ``elf_machine`` -> ELF e_machine values (System V gABI).
+ELF_MACHINES = {'X86-64': 62, 'AArch64': 183}
+
+
+def elf_machine_matches(path, expected):
+    """True if ``path`` is an ELF file whose ``e_machine`` is ``expected`` (a readelf name, e.g. ``X86-64``)."""
+    if expected not in ELF_MACHINES:
+        raise StagingError(f'unsupported elf_machine {expected!r}; known: {sorted(ELF_MACHINES)}')
+    with open(path, 'rb') as handle:
+        header = handle.read(20)
+    if len(header) < 20 or header[:4] != b'\x7fELF' or header[5] not in (1, 2):
+        return False
+    machine = int.from_bytes(header[18:20], 'little' if header[5] == 1 else 'big')
+    return machine == ELF_MACHINES[expected]
 
 
 def validate(name, spec):
@@ -113,8 +129,7 @@ def stage(name, spec, repo):
                 total += target.stat().st_size
             if single:
                 if spec.get('elf_machine'):
-                    header = subprocess.run(['readelf', '-h', str(payload)], capture_output=True, text=True)
-                    if "Machine:" not in header.stdout or spec['elf_machine'] not in header.stdout:
+                    if not elf_machine_matches(payload, spec['elf_machine']):
                         raise StagingError(f"{name}: ELF machine is not {spec['elf_machine']}")
                 if spec.get('mode'):
                     os.chmod(payload, int(str(spec['mode']), 8))
