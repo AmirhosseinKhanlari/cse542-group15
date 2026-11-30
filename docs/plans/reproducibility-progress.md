@@ -66,3 +66,13 @@ Next steps (planned design):
    - Estimate ≈ $2.4 and ≈ 3 h wall per campaign; vCPU 26 + Spark 10 staggered (quota 32).
    - Check credits first.
    - Run 2, then the gate, then Run 3, then the comparison, then acceptance; merge only if everything passes.
+
+## Phase 3–5 log (resumed 07:41 UTC)
+
+| Time (UTC) | Phase | Event | Commit / run id |
+|---|---|---|---|
+| 07:50 | 3 | uv migration committed: root pyproject.toml + uv.lock, opt-in groups, lazy backends, archived requirements, README | `73d952b` |
+| 07:55 | 3 | clean clone: core-only install has no faiss/pyspark/boto3/matplotlib/lightgbm; final cells E1 B0 and E5 B4 complete+verified in it; every group installs alone (lightgbm needs libomp on macOS, verified on Linux) | `73d952b` |
+| 07:58 | 3 | full suite 626 = 617 + 9 new; one new error (env --base-python parsing) fixed; remaining non-passing = baseline set | `5929f9e` |
+| 08:00 | 5 | run-002/run-003 configs + protocol (acceptance criteria fixed before results); v2 tables regenerate byte-identically from archived artifacts | `5929f9e` |
+| 08:00 | 5 | **EC2 preflight launched** (uv bootstrap check; smoke plan, 1 worker, max $1.0, guest deadline 09:16) | `repro-preflight-202611300800` |
