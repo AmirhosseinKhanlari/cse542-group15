@@ -477,7 +477,7 @@ def _pair(deployment, matrix, key, ra, ea, va, rb, eb, vb, labels, seed):
 def claims(pairs):
     groups = defaultdict(list)
     for p in pairs:
-        groups[(p['deployment'], p['matrix'], p['workload_id'] if p['model_seed'] is None else None,
+        groups[(p['deployment'], p['matrix'], p['workload_id'],
                 p['matched_axes'], p['arm'], p['arm_variant'], p['baseline_arm'], p['baseline_variant'])].append(p)
     out = []
     for k, ps in groups.items():
@@ -494,13 +494,14 @@ def claims(pairs):
                 verdict = 'inferior (all seeds)'
             else:
                 verdict = 'no claim (seeds disagree or CI spans margin)'
-            out.append({'deployment': k[0], 'matrix': k[1], 'matched_axes': k[3], 'arm': k[4], 'arm_variant': k[5],
+            out.append({'deployment': k[0], 'matrix': k[1], 'workload_id': k[2], 'matched_axes': k[3], 'arm': k[4], 'arm_variant': k[5],
                         'baseline_arm': k[6], 'baseline_variant': k[7], 'metric': metric,
                         'seeds': json.dumps(sorted({str(p['model_seed']) for p in ps})), 'n_pairs': len(ps),
                         'point_mean': float(np.mean([p[metric] for p in ps if p[metric] is not None]))
                         if any(p[metric] is not None for p in ps) else None,
                         'ci_lo_min': min(lo) if None not in lo else None, 'ci_hi_max': max(hi) if None not in hi else None,
-                        'claim': verdict, 'rule': 'claim requires all seeds; non-inferiority margin -0.01'})
+                        'claim': verdict, 'rule': 'per workload (S1: per fold); claim requires all seeds of that workload; '
+                                'non-inferiority margin -0.01'})
     return out
 
 
