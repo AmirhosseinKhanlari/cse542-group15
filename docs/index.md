@@ -112,6 +112,7 @@ This is the starting point for teammates. The current project studies **scalable
 | --- | --- |
 | [Curated local experiment archive](experiment-results/kalvin-local-s3-archive.md) | Verified aggregate S3 archive for Rust kNN, bitmap/indexing, memory, certificates and completed retraining evidence |
 | [Placeholder sweep results](experiment-results/placeholder-sweep.md) | Detector checks for different batch sizes, adware shares and Selfmite shares |
+| [Hybrid RF + selective kNN (negative feasibility)](experiment-results/hybrid-rf-knn.md) | S1 fold 0, five policies, thresholds 0.6/0.8/0.9 and k = 1/5/10: all 27 selective-kNN variants reduced accuracy and macro-F1; daily retraining remained best; confidence-band diagnostic, leakage rules and cost |
 | [Update-strategy results](experiment-results/update-comparison.md) | Results of the update-strategy and update-policy comparisons |
 | [Stage 0 results](experiment-results/retraining-stage0.md) | Reproduction check and matched-FPR results |
 | [Temporal feasibility results](experiment-results/temporal-feasibility.md) | No measurable order advantage for the tested HMM; the continuous capture mean ranks higher |
