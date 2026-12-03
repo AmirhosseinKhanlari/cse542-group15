@@ -111,6 +111,7 @@ This is the starting point for teammates. The current project studies **scalable
 | Page | What it covers |
 | --- | --- |
 | [Curated local experiment archive](experiment-results/kalvin-local-s3-archive.md) | Verified aggregate S3 archive for Rust kNN, bitmap/indexing, memory, certificates and completed retraining evidence |
+| [S3 research artifact inventory](results/cse542-s3-artifact-manifest.md) | Indexed local worktree evidence, existing S3 packages, checksums, exclusions and Windows/WSL retrieval |
 | [Placeholder sweep results](experiment-results/placeholder-sweep.md) | Detector checks for different batch sizes, adware shares and Selfmite shares |
 | [Update-strategy results](experiment-results/update-comparison.md) | Results of the update-strategy and update-policy comparisons |
 | [Stage 0 results](experiment-results/retraining-stage0.md) | Reproduction check and matched-FPR results |
