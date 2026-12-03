@@ -124,6 +124,7 @@ This is the starting point for teammates. The current project studies **scalable
 | Page | What it covers |
 | --- | --- |
 | [LSH feasibility gate](../experiments/lsh-retrieval/README.md) | Diagnostic gate, design review, conditional Rust pilot and review checklist; LSH is not implemented and is investigated separately, outside the current direction |
+| [Selective familiarity (exploratory)](research/selective-familiarity/preregistration.md) | Pre-evaluation corrections to the conditional-independence proof, CMI interpretation, finite-sample enrichment, discrete-score tie-breaking and counterexamples; [mathematical note](research/selective-familiarity/mathematical-note.md) and [artifact audit](research/selective-familiarity/audit.md) |
 | [M4-M final handoff](plans/m4-m-final-handoff.md) | Historical record of the M4-M1 account-switch handoff (2026-11-28); numbers live in M4-M1-RESULTS.md, priorities in the research roadmap |
 | [Independent capture-AUC audit](plans/capture-auc-audit.md) | Verification of 0.980, recording-date confounding, what the HMM comparison rules out, and evidence limits on retraining |
 | [Final research assessment](plans/research-assessment-final.md) | Earlier hypotheses, experiment ranking and the E2 design (decision record) |

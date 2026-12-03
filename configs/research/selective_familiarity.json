@@ -1,0 +1,239 @@
+{
+  "schema_version": 1,
+  "name": "selective-familiarity",
+  "frozen": "2026-12-03",
+  "seed": 20261203,
+  "coverage": [
+    1.0,
+    0.5,
+    0.25,
+    0.1,
+    0.05,
+    0.02,
+    0.01,
+    0.005
+  ],
+  "tails": [
+    "high",
+    "low"
+  ],
+  "primary_coverage": 0.1,
+  "primary_tail": "high",
+  "min_selected": 50,
+  "min_errors": 10,
+  "bootstrap": 2000,
+  "bootstrap_block_batches": 20,
+  "uncertainty_high_confidence": [
+    0.2,
+    0.1
+  ],
+  "datasets": {
+    "S0": {
+      "scenario": "S0",
+      "description": "CESNET-TLS22 XS, natural drift, REF 160K, S0",
+      "spec": "configs/workloads/cesnet-final-s0-ref160k.yaml",
+      "workload_id": "1a1109a25ce4bb4cf076a2b2fd2c26b8f378bcb36a7f209abebf851b69ab31f9",
+      "cell_id": "Rk-93fb83808910",
+      "artifact_dir": "S0",
+      "workload_dir": "workloads/S0",
+      "reference_rows": 160000,
+      "onset_day": null,
+      "model": {
+        "task": "CATEGORY",
+        "feature_set": "B",
+        "n_estimators": 20,
+        "max_leaf_nodes": 2048,
+        "seed": 42,
+        "n_jobs": 1
+      }
+    },
+    "S1f0": {
+      "scenario": "S1",
+      "fold": 0,
+      "description": "CESNET-TLS22 XS, injected unseen-app arrival, fold 0, REF 20K",
+      "spec": "configs/workloads/cesnet-final-s1f0.yaml",
+      "workload_id": "b516b5ffb596362bc7e3456861885c4d886b781ce99967f5fb4f18a47c3d60fb",
+      "cell_id": "Rk-615d0042125c",
+      "artifact_dir": "0",
+      "workload_dir": "workloads/0",
+      "reference_rows": 20000,
+      "onset_day": "D20211013",
+      "model": {
+        "task": "CATEGORY",
+        "feature_set": "B",
+        "n_estimators": 20,
+        "max_leaf_nodes": 2048,
+        "seed": 42,
+        "n_jobs": 1
+      }
+    },
+    "S1f1": {
+      "scenario": "S1",
+      "fold": 1,
+      "description": "CESNET-TLS22 XS, injected unseen-app arrival, fold 1, REF 20K",
+      "spec": "configs/workloads/cesnet-final-s1f1.yaml",
+      "workload_id": "cf9fa2ccdc1a5338265dae9180c31bcf027cb90608fc174acc22995a56a916d0",
+      "cell_id": "Rk-9890419c66fb",
+      "artifact_dir": "1",
+      "workload_dir": "workloads/1",
+      "reference_rows": 20000,
+      "onset_day": "D20211013",
+      "model": {
+        "task": "CATEGORY",
+        "feature_set": "B",
+        "n_estimators": 20,
+        "max_leaf_nodes": 2048,
+        "seed": 42,
+        "n_jobs": 1
+      }
+    },
+    "S1f2": {
+      "scenario": "S1",
+      "fold": 2,
+      "description": "CESNET-TLS22 XS, injected unseen-app arrival, fold 2, REF 20K",
+      "spec": "configs/workloads/cesnet-final-s1f2.yaml",
+      "workload_id": "288e84e540aeadbf32bf917a77421fe869e0cd36bc973241b2316e0b6639e544",
+      "cell_id": "Rk-398ae241a359",
+      "artifact_dir": "2",
+      "workload_dir": "workloads/2",
+      "reference_rows": 20000,
+      "onset_day": "D20211013",
+      "model": {
+        "task": "CATEGORY",
+        "feature_set": "B",
+        "n_estimators": 20,
+        "max_leaf_nodes": 2048,
+        "seed": 42,
+        "n_jobs": 1
+      }
+    },
+    "S1f3": {
+      "scenario": "S1",
+      "fold": 3,
+      "description": "CESNET-TLS22 XS, injected unseen-app arrival, fold 3, REF 20K",
+      "spec": "configs/workloads/cesnet-final-s1f3.yaml",
+      "workload_id": "7422e8567cbcf949bf81055a9b27fee424bd8a1297a9c6a84f8d2d8465933b22",
+      "cell_id": "Rk-78c31b24b24e",
+      "artifact_dir": "3",
+      "workload_dir": "workloads/3",
+      "reference_rows": 20000,
+      "onset_day": "D20211013",
+      "model": {
+        "task": "CATEGORY",
+        "feature_set": "B",
+        "n_estimators": 20,
+        "max_leaf_nodes": 2048,
+        "seed": 42,
+        "n_jobs": 1
+      }
+    },
+    "S1f4": {
+      "scenario": "S1",
+      "fold": 4,
+      "description": "CESNET-TLS22 XS, injected unseen-app arrival, fold 4, REF 20K",
+      "spec": "configs/workloads/cesnet-final-s1f4.yaml",
+      "workload_id": "be1e9c9bfb44f9acfd6b988ea08250a0c8ade8c5d0cf39e8278eb7b6f455f618",
+      "cell_id": "Rk-6479b16e8b28",
+      "artifact_dir": "4",
+      "workload_dir": "workloads/4",
+      "reference_rows": 20000,
+      "onset_day": "D20211013",
+      "model": {
+        "task": "CATEGORY",
+        "feature_set": "B",
+        "n_estimators": 20,
+        "max_leaf_nodes": 2048,
+        "seed": 42,
+        "n_jobs": 1
+      }
+    }
+  },
+  "development": {
+    "hybrid": {
+      "description": "Local hybrid RF + kNN S1 fold 0, 100K, REF 20K (not confirmatory)",
+      "workload_dir": "results/hybrid-rf-knn/workloads/s1f0-100k",
+      "run_dir": "results/hybrid-rf-knn/runs/A-frozen-v2",
+      "model_dir": "results/hybrid-rf-knn/artifacts/models",
+      "reference_rows": 20000,
+      "expected_knn_accuracy_k1": 0.6377086873937818,
+      "evaluation_rows": 20006
+    }
+  },
+  "summary": "Exploratory study of selective familiarity. Frozen 2026-12-03 before new evaluation metrics.",
+  "tie_break": {
+    "method": "splitmix64",
+    "seed": 20261203,
+    "sensitivity_seeds": [
+      20261204,
+      20261205
+    ],
+    "inputs": [
+      "row_uid"
+    ],
+    "forbidden_inputs": [
+      "label",
+      "prediction",
+      "max_probability",
+      "familiarity_score"
+    ]
+  },
+  "comparison": {
+    "primary_policy": "deployable_threshold",
+    "matched_budget_policy": "fixed_budget_ranking",
+    "same_selected_count": true,
+    "coverage_tolerance": 0.02,
+    "coverage_tolerance_primary": [
+      0.08,
+      0.12
+    ]
+  },
+  "practical_effects": {
+    "h1_enrichment": 1.5,
+    "h1_error_capture": 0.05,
+    "h2_auroc_delta": 0.01,
+    "h2_logloss_delta": 0.005,
+    "h2_brier_delta": 0.001,
+    "h2_conditional_enrichment": 1.5,
+    "h3_recall_delta": 0.05,
+    "h3_precision_drop": 0.05,
+    "h3_delay_batches": 1
+  },
+  "error_models": {
+    "family": "L2 logistic regression, natural cubic splines",
+    "penalty_C": 1.0,
+    "solver": "lbfgs",
+    "max_iter": 2000,
+    "train_role": "CAL",
+    "eval_role": "STREAM",
+    "capacity_matched": {
+      "u_only_df": 10,
+      "s_only_df": 10,
+      "u_plus_s_df": [
+        5,
+        5
+      ]
+    },
+    "sensitivity": {
+      "u_only_df": 5,
+      "u_only_linear": true
+    },
+    "s_transform": "log1p(d1)"
+  },
+  "cmi": {
+    "estimator": "stratified Miller-Madow",
+    "u_bins": 10,
+    "s_bins": 5,
+    "min_rows_per_stratum": 200,
+    "min_errors_per_stratum": 20,
+    "permutations": 200,
+    "decision_statistic": false,
+    "permutation_null": "E independent of S_bin given U_bin (coarsened; descriptive only)"
+  },
+  "negative_result_categories": [
+    "incremental_value_demonstrated",
+    "improvement_below_practical_threshold",
+    "insufficient_power",
+    "model_failure"
+  ],
+  "reporting_note": "Failure to demonstrate incremental value is not evidence of conditional independence; see docs/research/selective-familiarity/mathematical-note.md section 2."
+}
