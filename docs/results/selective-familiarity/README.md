@@ -1,5 +1,7 @@
 # Selective familiarity: retrospective investigation
 
+For the course-report comparison and closing recommendation, see the [final review](final-review.md).
+
 **Overall decision: INCONCLUSIVE.** Both registered positive tests are blocked by error-rate ceilings at the
 frozen primary endpoint; the deployable H1 threshold also misses its coverage tolerance and the H2 models
 are severely miscalibrated on that population. This does not establish conditional independence or that
