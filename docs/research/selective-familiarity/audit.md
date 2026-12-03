@@ -207,4 +207,3 @@ The pre-declared H2 high-confidence stratum is also saturated: `U <= 0.2` contai
 condition is therefore unattainable at the frozen endpoint. The AUROC, log-loss and Brier contrasts are still
 estimated and reported, but H2 is classified `INCONCLUSIVE (ceiling)`, not as evidence of conditional independence.
 This second check uses labels and the recorded uncertainty score only; it does not use `d_1` or a selected set.
-

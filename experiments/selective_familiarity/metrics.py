@@ -283,55 +283,135 @@ def composition(labels: np.ndarray, selected: np.ndarray, *, top: int = 10) -> d
     }
 
 
-def roc_auc(y: np.ndarray, score: np.ndarray) -> float | None:
-    from sklearn.metrics import roc_auc_score
+def _weights(sample_weight, n: int) -> np.ndarray:
+    if sample_weight is None:
+        return np.ones(n, dtype=float)
+    w = np.asarray(sample_weight, dtype=float)
+    if w.shape != (n,) or not np.isfinite(w).all() or (w < 0).any():
+        raise ValueError('sample_weight must be a finite, non-negative vector matching the data')
+    return w
+
+
+class _RankIndex:
+    """A score ordering reused across bootstrap replicates.
+
+    The sort and the equal-score groups depend only on the fixed evaluation scores, not on the resampling weights,
+    so the cluster bootstrap can reuse them instead of re-sorting the population for every replicate.
+    """
+
+    __slots__ = ('order', 'gid', 'yy', 'n_groups')
+
+    def __init__(self, y: np.ndarray, score: np.ndarray):
+        order = np.argsort(-score, kind='mergesort')
+        s = score[order]
+        self.order = order
+        self.yy = np.asarray(y, dtype=bool)[order].astype(float)
+        starts = np.r_[0, np.flatnonzero(np.diff(s) != 0) + 1]
+        self.gid = np.repeat(np.arange(len(starts)), np.diff(np.r_[starts, len(s)]))
+        self.n_groups = len(starts)
+
+    def groups(self, sample_weight) -> tuple[np.ndarray, np.ndarray]:
+        ww = _weights(sample_weight, len(self.yy))[self.order]
+        pos = np.bincount(self.gid, weights=ww * self.yy, minlength=self.n_groups)
+        neg = np.bincount(self.gid, weights=ww * (1.0 - self.yy), minlength=self.n_groups)
+        return pos, neg
+
+
+def _auc_from_groups(pos: np.ndarray, neg: np.ndarray) -> float | None:
+    p_total, n_total = pos.sum(), neg.sum()
+    if p_total <= 0 or n_total <= 0:
+        return None
+    neg_below = n_total - np.cumsum(neg)
+    return float((pos * (neg_below + 0.5 * neg)).sum() / (p_total * n_total))
+
+
+def _ap_from_groups(pos: np.ndarray, neg: np.ndarray) -> float | None:
+    p_total = pos.sum()
+    if p_total <= 0:
+        return None
+    cum_pos = np.cumsum(pos)
+    cum_all = cum_pos + np.cumsum(neg)
+    precision = cum_pos / np.maximum(cum_all, 1e-300)
+    return float((pos / p_total * precision).sum())
+
+
+def _score_groups(y: np.ndarray, score: np.ndarray, sample_weight=None) -> tuple[np.ndarray, np.ndarray]:
+    """Positive and negative weight per distinct score, ordered from high to low."""
+    index = _RankIndex(y, score)
+    return index.groups(sample_weight)
+
+
+def roc_auc(y: np.ndarray, score: np.ndarray, sample_weight=None) -> float | None:
+    """Weighted ROC AUC with mid-rank treatment of exact score ties.
+
+    Equivalent to ``sklearn.metrics.roc_auc_score`` on rows duplicated by integer weights, but implemented from
+    the sorted score groups so the cluster bootstrap does not re-sort the full population for every replicate.
+    """
     y = np.asarray(y, dtype=bool)
     if not len(y) or y.all() or not y.any():
         return None
-    return float(roc_auc_score(y, np.asarray(score, dtype=float)))
+    pos, neg = _score_groups(y, np.asarray(score, dtype=float), sample_weight)
+    return _auc_from_groups(pos, neg)
 
 
-def average_precision(y: np.ndarray, score: np.ndarray) -> float | None:
-    from sklearn.metrics import average_precision_score
+def average_precision(y: np.ndarray, score: np.ndarray, sample_weight=None) -> float | None:
+    """Weighted step-wise average precision, equivalent to sklearn on duplicated rows."""
     y = np.asarray(y, dtype=bool)
-    if not len(y) or y.all() or not y.any():
+    if not len(y) or not y.any():
         return None
-    return float(average_precision_score(y, np.asarray(score, dtype=float)))
+    pos, neg = _score_groups(y, np.asarray(score, dtype=float), sample_weight)
+    return _ap_from_groups(pos, neg)
 
 
-def log_loss(y: np.ndarray, p: np.ndarray, eps: float = 1e-15) -> float | None:
+def log_loss(y: np.ndarray, p: np.ndarray, eps: float = 1e-15, sample_weight=None) -> float | None:
     y = np.asarray(y, dtype=float)
     p = np.clip(np.asarray(p, dtype=float), eps, 1 - eps)
     if not len(y):
         return None
-    return float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
+    w = _weights(sample_weight, len(y))
+    total = w.sum()
+    if total <= 0:
+        return None
+    return float(-(w * (y * np.log(p) + (1 - y) * np.log(1 - p))).sum() / total)
 
 
-def brier(y: np.ndarray, p: np.ndarray) -> float | None:
+def brier(y: np.ndarray, p: np.ndarray, sample_weight=None) -> float | None:
     y = np.asarray(y, dtype=float)
     p = np.asarray(p, dtype=float)
     if not len(y):
         return None
-    return float(np.mean((p - y) ** 2))
+    w = _weights(sample_weight, len(y))
+    total = w.sum()
+    if total <= 0:
+        return None
+    return float((w * (p - y) ** 2).sum() / total)
 
 
 def calibration(y: np.ndarray, p: np.ndarray, bins: int = 10) -> dict:
-    """Intercept/slope of the logit calibration and expected calibration error."""
+    """Logistic calibration intercept/slope and equal-width expected calibration error.
+
+    The slope is the coefficient of the logit of the predicted probability in a logistic regression of the outcome
+    on that logit (Cox calibration).  It is fitted on the evaluation rows as a diagnostic only; it is never used to
+    tune a model or threshold.
+    """
+    from sklearn.linear_model import LogisticRegression
+
     y = np.asarray(y, dtype=float)
     p = np.clip(np.asarray(p, dtype=float), 1e-12, 1 - 1e-12)
     if not len(y) or y.all() or not y.any():
-        return {'intercept': None, 'slope': None, 'ece': None}
+        return {'intercept': None, 'slope': None, 'ece': None, 'bins': bins}
     z = np.log(p / (1 - p))
-    A = np.column_stack([np.ones(len(z)), z])
-    coef, *_ = np.linalg.lstsq(A, y, rcond=None)
-    order = np.argsort(p)
-    chunks = np.array_split(order, min(bins, len(order)))
+    cal = LogisticRegression(C=1e6, solver='lbfgs', max_iter=1000, fit_intercept=True)
+    cal.fit(z.reshape(-1, 1), y.astype(np.int8))
+    edges = np.linspace(0.0, 1.0, bins + 1)
+    idx = np.clip(np.digitize(p, edges[1:-1], right=False), 0, bins - 1)
     ece = 0.0
-    for c in chunks:
-        if not len(c):
-            continue
-        ece += len(c) / len(y) * abs(float(y[c].mean()) - float(p[c].mean()))
-    return {'intercept': float(coef[0]), 'slope': float(coef[1]), 'ece': float(ece)}
+    for b in range(bins):
+        m = idx == b
+        if m.any():
+            ece += m.mean() * abs(float(y[m].mean()) - float(p[m].mean()))
+    return {'intercept': float(cal.intercept_[0]), 'slope': float(cal.coef_[0, 0]),
+            'ece': float(ece), 'bins': bins}
 
 
 # ------------------------------------------------------------------------------------------------ resampling
@@ -427,6 +507,8 @@ def bootstrap_enrichment(error: np.ndarray, selected: np.ndarray, clusters: Sequ
     point = None
     if s_c.sum() > 0 and e_c.sum() > 0:
         point = float((se_c.sum() / s_c.sum()) / (e_c.sum() / n_c.sum()))
+    if s_c.sum() < min_selected or e_c.sum() < min_errors or se_c.sum() < min_errors:
+        return {'point': point, 'ci95_lo': None, 'ci95_hi': None, 'n_boot': 0}
     rng = np.random.default_rng(seed)
     vals = []
     for _ in range(n_boot):
@@ -453,6 +535,8 @@ def bootstrap_capture(error: np.ndarray, selected: np.ndarray, clusters: Sequenc
     se_c = np.bincount(inv, weights=error * selected, minlength=g)
     s_c = np.bincount(inv, weights=selected, minlength=g)
     point = float(se_c.sum() / e_c.sum()) if e_c.sum() > 0 else None
+    if s_c.sum() < min_selected or e_c.sum() < min_errors or se_c.sum() < min_errors:
+        return {'point': point, 'ci95_lo': None, 'ci95_hi': None, 'n_boot': 0}
     rng = np.random.default_rng(seed)
     vals = []
     for _ in range(n_boot):
@@ -467,27 +551,190 @@ def bootstrap_capture(error: np.ndarray, selected: np.ndarray, clusters: Sequenc
 
 
 
-def bootstrap_metric_delta(y: np.ndarray, score_a: np.ndarray, score_b: np.ndarray, clusters: Sequence,
-                           metric, n_boot: int, seed: int) -> dict:
-    """Paired cluster bootstrap for metric(a) - metric(b)."""
-    _, groups = cluster_index(clusters)
+def _boot_value(metric, y: np.ndarray, score: np.ndarray, w: np.ndarray,
+                rank: '_RankIndex | None'):
+    if rank is None:
+        return metric(y, score, sample_weight=w)
+    pos, neg = rank.groups(w)
+    return _auc_from_groups(pos, neg) if metric is roc_auc else _ap_from_groups(pos, neg)
+
+
+def bootstrap_metric(y: np.ndarray, score: np.ndarray, clusters: Sequence, metric, n_boot: int,
+                     seed: int) -> dict:
+    """Point estimate and paired-cluster percentile interval for one metric.
+
+    Cluster multiplicities are passed to the metric as row weights, which is exactly equivalent to duplicating
+    the sampled rows and avoids rebuilding multi-million-row index arrays for every replicate.
+    """
+    y = np.asarray(y)
+    score = np.asarray(score)
+    point = metric(y, score)
+    rank = _RankIndex(y, score) if metric in (roc_auc, average_precision) else None
+    inv, _ = cluster_index(clusters)
+    g = int(inv.max()) + 1 if len(inv) else 0
     rng = np.random.default_rng(seed)
-    diffs = []
-    g = len(groups)
+    vals = []
     for _ in range(n_boot):
         pick = rng.integers(0, g, size=g)
-        ix = np.concatenate([groups[i] for i in pick])
-        a, b = metric(y[ix], score_a[ix]), metric(y[ix], score_b[ix])
-        if a is not None and b is not None:
+        w = np.bincount(pick, minlength=g)[inv].astype(float)
+        v = _boot_value(metric, y, score, w, rank)
+        if v is not None and np.isfinite(v):
+            vals.append(v)
+    if not vals:
+        return {'point': point, 'ci95_lo': None, 'ci95_hi': None, 'n_boot': 0}
+    return {'point': point, 'ci95_lo': float(np.quantile(vals, 0.025)),
+            'ci95_hi': float(np.quantile(vals, 0.975)), 'n_boot': len(vals)}
+
+
+def bootstrap_metric_delta(y: np.ndarray, score_a: np.ndarray, score_b: np.ndarray, clusters: Sequence,
+                           metric, n_boot: int, seed: int) -> dict:
+    """Paired cluster bootstrap for ``metric(a) - metric(b)``."""
+    y = np.asarray(y)
+    score_a = np.asarray(score_a)
+    score_b = np.asarray(score_b)
+    ranked = metric in (roc_auc, average_precision)
+    rank_a = _RankIndex(y, score_a) if ranked else None
+    rank_b = _RankIndex(y, score_b) if ranked else None
+    inv, _ = cluster_index(clusters)
+    g = int(inv.max()) + 1 if len(inv) else 0
+    rng = np.random.default_rng(seed)
+    diffs = []
+    for _ in range(n_boot):
+        pick = rng.integers(0, g, size=g)
+        w = np.bincount(pick, minlength=g)[inv].astype(float)
+        a, b = _boot_value(metric, y, score_a, w, rank_a), _boot_value(metric, y, score_b, w, rank_b)
+        if a is not None and b is not None and np.isfinite(a - b):
             diffs.append(a - b)
-    if not diffs:
-        return {'point': None, 'ci95_lo': None, 'ci95_hi': None}
     point = metric(y, score_a)
     other = metric(y, score_b)
+    if not diffs:
+        return {'point': None if point is None or other is None else float(point - other),
+                'ci95_lo': None, 'ci95_hi': None, 'p_one_sided': None, 'share_positive': None, 'n_boot': 0}
+    diffs = np.asarray(diffs, dtype=float)
     return {'point': None if point is None or other is None else float(point - other),
             'ci95_lo': float(np.quantile(diffs, 0.025)),
             'ci95_hi': float(np.quantile(diffs, 0.975)),
+            'p_one_sided': float((1 + np.sum(diffs <= 0)) / (1 + len(diffs))),
+            'share_positive': float((diffs > 0).mean()),
             'n_boot': len(diffs)}
+
+
+def bootstrap_selection_delta(error: np.ndarray, selected_a: np.ndarray, selected_b: np.ndarray,
+                              clusters: Sequence, n_boot: int, seed: int,
+                              *, statistic: str = 'enrichment') -> dict:
+    """Paired cluster bootstrap for the difference between two selected sets.
+
+    ``statistic='enrichment'`` is ``R_a - R_b``; ``statistic='capture'`` is ``C_a - C_b``.  The same resampled
+    clusters are used for both arms.
+    """
+    error = np.asarray(error, dtype=float)
+    a = np.asarray(selected_a, dtype=float)
+    b = np.asarray(selected_b, dtype=float)
+    if not (error.shape == a.shape == b.shape):
+        raise ValueError('error and selected sets differ in shape')
+    if statistic not in ('enrichment', 'capture'):
+        raise ValueError("statistic must be 'enrichment' or 'capture'")
+    inv, _ = cluster_index(clusters)
+    g = int(inv.max()) + 1 if len(inv) else 0
+    n_c = np.bincount(inv, minlength=g).astype(float)
+    e_c = np.bincount(inv, weights=error, minlength=g)
+    a_c = np.bincount(inv, weights=a, minlength=g)
+    ea_c = np.bincount(inv, weights=error * a, minlength=g)
+    b_c = np.bincount(inv, weights=b, minlength=g)
+    eb_c = np.bincount(inv, weights=error * b, minlength=g)
+
+    def value(n, e, sa, sea, sb, seb):
+        if statistic == 'enrichment':
+            if sa <= 0 or sb <= 0 or e <= 0:
+                return None
+            return (sea / sa) / (e / n) - (seb / sb) / (e / n)
+        if e <= 0:
+            return None
+        return sea / e - seb / e
+
+    point = value(n_c.sum(), e_c.sum(), a_c.sum(), ea_c.sum(), b_c.sum(), eb_c.sum())
+    rng = np.random.default_rng(seed)
+    vals = []
+    for _ in range(n_boot):
+        pick = rng.integers(0, g, size=g)
+        v = value(n_c[pick].sum(), e_c[pick].sum(), a_c[pick].sum(), ea_c[pick].sum(),
+                  b_c[pick].sum(), eb_c[pick].sum())
+        if v is not None and np.isfinite(v):
+            vals.append(v)
+    if not vals:
+        return {'point': point, 'ci95_lo': None, 'ci95_hi': None, 'n_boot': 0}
+    return {'point': point, 'ci95_lo': float(np.quantile(vals, 0.025)),
+            'ci95_hi': float(np.quantile(vals, 0.975)), 'n_boot': len(vals)}
+
+
+def roc_points(y: np.ndarray, score: np.ndarray, *, max_points: int = 256) -> dict:
+    """ROC coordinates, downsampled while keeping the low-FPR region."""
+    from sklearn.metrics import roc_curve
+    y = np.asarray(y, dtype=bool)
+    score = np.asarray(score, dtype=float)
+    if not len(y) or y.all() or not y.any():
+        return {'fpr': [], 'tpr': [], 'thresholds': []}
+    fpr, tpr, thr = roc_curve(y, score)
+    if len(fpr) > max_points:
+        # Keep every point with FPR <= 0.10, then subsample the remainder uniformly.
+        low = np.flatnonzero(fpr <= 0.10)
+        rest = np.flatnonzero(fpr > 0.10)
+        keep_low = low if len(low) <= max_points // 2 else low[np.linspace(0, len(low) - 1, max_points // 2).astype(int)]
+        n_rest = max_points - len(keep_low)
+        keep_rest = rest[np.linspace(0, len(rest) - 1, n_rest).astype(int)] if n_rest and len(rest) else rest[:0]
+        keep = np.unique(np.concatenate([keep_low, keep_rest]))
+        fpr, tpr, thr = fpr[keep], tpr[keep], thr[keep]
+    return {'fpr': fpr.tolist(), 'tpr': tpr.tolist(), 'thresholds': [float(v) for v in thr]}
+
+
+def pr_points(y: np.ndarray, score: np.ndarray, *, max_points: int = 256) -> dict:
+    """Precision-recall coordinates, downsampled uniformly."""
+    from sklearn.metrics import precision_recall_curve
+    y = np.asarray(y, dtype=bool)
+    score = np.asarray(score, dtype=float)
+    if not len(y) or y.all() or not y.any():
+        return {'recall': [], 'precision': [], 'thresholds': []}
+    precision, recall, thr = precision_recall_curve(y, score)
+    if len(recall) > max_points:
+        keep = np.linspace(0, len(recall) - 1, max_points).astype(int)
+        precision, recall = precision[keep], recall[keep]
+        thr = thr[keep[:-1]] if len(thr) else thr
+    return {'recall': recall.tolist(), 'precision': precision.tolist(),
+            'thresholds': [float(v) for v in thr]}
+
+
+def tpr_at_fpr(y: np.ndarray, score: np.ndarray, max_fpr: float = 0.05) -> float | None:
+    """Maximum TPR among ROC points with FPR <= ``max_fpr``."""
+    from sklearn.metrics import roc_curve
+    y = np.asarray(y, dtype=bool)
+    score = np.asarray(score, dtype=float)
+    if not len(y) or y.all() or not y.any():
+        return None
+    fpr, tpr, _ = roc_curve(y, score)
+    ok = fpr <= max_fpr
+    return float(tpr[ok].max()) if ok.any() else None
+
+
+def quantile_summary(values: np.ndarray) -> dict:
+    values = np.asarray(values, dtype=float)
+    if not len(values):
+        return {'n': 0}
+    q = np.quantile(values, [0.0, 0.25, 0.5, 0.75, 0.9, 0.99, 1.0])
+    return {'n': int(len(values)), 'min': float(q[0]), 'q25': float(q[1]), 'median': float(q[2]),
+            'q75': float(q[3]), 'q90': float(q[4]), 'q99': float(q[5]), 'max': float(q[6]),
+            'mean': float(values.mean())}
+
+
+def ks_statistic(a: np.ndarray, b: np.ndarray) -> float | None:
+    """Two-sample Kolmogorov-Smirnov statistic (descriptive distribution shift)."""
+    a = np.sort(np.asarray(a, dtype=float))
+    b = np.sort(np.asarray(b, dtype=float))
+    if not len(a) or not len(b):
+        return None
+    grid = np.concatenate([a, b])
+    cdf_a = np.searchsorted(a, grid, side='right') / len(a)
+    cdf_b = np.searchsorted(b, grid, side='right') / len(b)
+    return float(np.abs(cdf_a - cdf_b).max())
 
 
 def holm(pvalues: Sequence[float]) -> list[float]:
@@ -516,8 +763,8 @@ def stratified_mi(e: np.ndarray, s_bin: np.ndarray, u_bin: np.ndarray, *, correc
     """Estimate ``I(E; S_bin | U_bin)`` with a per-stratum plug-in and an optional Miller-Madow correction.
 
     Both variables are already discretised on validation-quantile bins.  The estimand is the CMI of the
-    *discretised* variables, which is at most the CMI of the underlying variables by the data-processing
-    inequality.  The plug-in estimator is still finite-sample biased; the Miller-Madow correction subtracts
+    *discretised* variables. Coarsening the conditioning variable can increase or decrease CMI, so this is not
+    generally a lower bound on the continuous-variable CMI. The plug-in estimator is finite-sample biased; the Miller-Madow correction subtracts
     ``(r - 1)(c - 1) / (2n)`` nats per stratum and clips at zero, but it is not a guarantee of unbiasedness.  The
     result is descriptive and is not used as a decision statistic.
     """

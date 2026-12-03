@@ -168,6 +168,9 @@ def prepare(name: str, cfg: dict, root: str | Path, *, threads: int = 2, train_m
         meta = json.loads(meta_path.read_text())
         return _dataset_from_arrays(name, cfg, workload, columns, cell, arrays, root, meta)
 
+    if not train_model:
+        raise FileNotFoundError(f'{name}: cached CAL data missing; refusing to recompute retrieval or refit the RF')
+
     # CAL rows, in day/row-group order, with labels and application ids aligned to the feature read.
     cal_uid, cal_X, cal_y = workload.offline_role('CAL', columns, cfg['model']['task'])
     cal_labels = _read_role_labels(workload, 'CAL', cfg['model']['task'])

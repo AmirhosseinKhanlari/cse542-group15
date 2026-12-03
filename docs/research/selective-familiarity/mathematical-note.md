@@ -287,13 +287,11 @@ The experiments therefore report two separate objects:
 - **Estimated conditional mutual information:** a stratified estimator on discretised `(U, S)` and a separate
   permutation diagnostic. This estimates `I(E; S_bin | U_bin)`, not the full `I(E; S | U)`.
 
-Because `(U_bin, S_bin)` is a function of `(U, S)`, the data-processing inequality gives
-
-```
-I(E; S_bin | U_bin) <= I(E; S | U).
-```
-
-Discretisation can only remove information. The stratified plug-in estimator of the left-hand side is still biased in
+**Correction after review:** coarsening the conditioning variable does not preserve the proposed inequality.
+For example, if `U` is a fair bit, `E = U`, `S = U`, and `U_bin` is constant, then
+`I(E; S | U) = 0` but `I(E; S | U_bin) = log(2)`. Thus the coarsened CMI is not generally a lower
+bound on the continuous-conditioning CMI. It remains a descriptive, distinct estimand.
+The stratified plug-in estimator is still biased in
 finite samples; the Miller-Madow correction subtracts `(r - 1)(c - 1) / (2n)` nats per stratum, but it does not
 guarantee an unbiased estimate. The estimate is reported with a support check and is not used as a decision statistic.
 

@@ -1,0 +1,16 @@
+{
+  "n_days": 7,
+  "enrichment_ci": {
+    "point": 2.0844752104399773,
+    "ci95_lo": 1.9942454065270574,
+    "ci95_hi": 2.2581830386164174,
+    "n_boot": 2000
+  },
+  "capture_ci": {
+    "point": 0.20844877439374554,
+    "ci95_lo": 0.20505563976108857,
+    "ci95_hi": 0.21236848150700666,
+    "n_boot": 2000
+  },
+  "warning": "Few independent days; exploratory sensitivity only."
+}

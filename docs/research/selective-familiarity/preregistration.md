@@ -81,9 +81,9 @@ Familiarity carries information about classification errors after conditioning o
 - **Empirical incremental predictive value:** the held-out log-loss, Brier and AUROC differences between the fitted
   models. This is a property of the fitted model classes on the evaluation population, not a lower bound on CMI.
 - **Conditional mutual information:** reported separately as a stratified Miller–Madow estimator over CAL-calibrated
-  `U` deciles × `S` quintiles, with a support check. Because `(U_bin, S_bin)` is a coarsening of `(U, S)`, the
-  estimand satisfies `I(E;S_bin|U_bin) <= I(E;S|U)` by the data-processing inequality; the finite-sample estimate can
-  still be biased. It is not a decision statistic.
+  `U` deciles × `S` quintiles, with a support check. **Post-freeze mathematical correction:** coarsening the
+  conditioning variable can increase or decrease CMI; this estimand is not generally a bound on `I(E;S|U)`.
+  The finite-sample estimate can be biased. It is not a decision statistic; the estimator and decision rule are unchanged.
 - **Permutation diagnostic:** a within-`U`-bin permutation of `S_bin` is reported as a descriptive diagnostic. Its
   null is `E` independent of `S_bin` given `U_bin`, not `E` independent of `S` given `U`. It is not used for
   GO/NO-GO, and its p-value is labelled with the coarsened null.

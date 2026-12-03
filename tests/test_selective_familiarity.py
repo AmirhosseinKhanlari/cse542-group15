@@ -3,7 +3,7 @@ import unittest
 
 import numpy as np
 
-from experiments.selective_familiarity import counterexamples, metrics
+from experiments.selective_familiarity import counterexamples, metrics, models
 
 
 class CounterexampleTest(unittest.TestCase):
@@ -157,6 +157,107 @@ class SelectionTest(unittest.TestCase):
         self.assertIsNotNone(p)
         self.assertGreaterEqual(p, 0.0)
         self.assertLessEqual(p, 1.0)
+
+
+class RankingMetricTest(unittest.TestCase):
+    def test_insufficient_selected_set_has_no_bootstrap_interval(self):
+        error = np.ones(100, dtype=bool)
+        selected = np.arange(100) < 27
+        clusters = np.arange(100) // 10
+        for metric in (metrics.bootstrap_enrichment, metrics.bootstrap_capture):
+            result = metric(error, selected, clusters, 100, 7)
+            self.assertIsNone(result['ci95_lo'])
+            self.assertEqual(result['n_boot'], 0)
+
+    def test_coarsening_conditioning_variable_can_increase_cmi(self):
+        # E=S=U has zero conditional MI given U, but one bit when U is hidden.
+        e = np.tile([False, True], 500)
+        s = e.astype(int)
+        u = s.copy()
+        fine = metrics.stratified_mi(e, s, u, min_rows=1, min_errors=0)
+        coarse = metrics.stratified_mi(e, s, np.zeros(len(e)), min_rows=1,
+                                       min_errors=0, correction='none')
+        self.assertIsNone(fine['cmi_nats'])  # strata have constant S and E
+        self.assertAlmostEqual(coarse['cmi_nats'], math.log(2))
+
+    def test_weighted_metrics_match_duplicated_rows(self):
+        from sklearn.metrics import average_precision_score, brier_score_loss, log_loss, roc_auc_score
+        rng = np.random.default_rng(11)
+        for n in (80, 800):
+            y = rng.random(n) < 0.3
+            score = np.round(rng.random(n), 1)
+            p = rng.random(n)
+            weight = rng.integers(0, 4, n).astype(float)
+            ix = np.repeat(np.arange(n), weight.astype(int))
+            with self.subTest(n=n):
+                self.assertAlmostEqual(metrics.roc_auc(y, score, weight), roc_auc_score(y[ix], score[ix]),
+                                       places=12)
+                self.assertAlmostEqual(metrics.average_precision(y, score, weight),
+                                       average_precision_score(y[ix], score[ix]), places=12)
+                self.assertAlmostEqual(metrics.log_loss(y, p, sample_weight=weight), log_loss(y[ix], p[ix]),
+                                       places=12)
+                self.assertAlmostEqual(metrics.brier(y, p, sample_weight=weight),
+                                       brier_score_loss(y[ix], p[ix]), places=12)
+
+    def test_bootstrap_weighting_matches_row_duplication(self):
+        rng = np.random.default_rng(12)
+        n = 150
+        clusters = rng.integers(0, 7, size=n)
+        y = rng.random(n) < 0.3
+        score = np.round(rng.random(n), 2)
+        boot = metrics.bootstrap_metric(y, score, clusters, metrics.roc_auc, 40, 99)
+        inv, groups = metrics.cluster_index(clusters)
+        g = len(groups)
+        replay = np.random.default_rng(99)
+        vals = []
+        for _ in range(40):
+            pick = replay.integers(0, g, size=g)
+            ix = np.concatenate([groups[i] for i in pick])
+            vals.append(metrics.roc_auc(y[ix], score[ix]))
+        self.assertAlmostEqual(boot['ci95_lo'], float(np.quantile(vals, 0.025)), places=12)
+        self.assertAlmostEqual(boot['ci95_hi'], float(np.quantile(vals, 0.975)), places=12)
+
+    def test_bootstrap_is_reproducible(self):
+        rng = np.random.default_rng(13)
+        y = rng.random(200) < 0.4
+        score = rng.random(200)
+        clusters = rng.integers(0, 10, size=200)
+        first = metrics.bootstrap_metric(y, score, clusters, metrics.average_precision, 20, 5)
+        second = metrics.bootstrap_metric(y, score, clusters, metrics.average_precision, 20, 5)
+        self.assertEqual(first, second)
+
+
+class SplineModelTest(unittest.TestCase):
+    def test_discrete_score_keeps_stated_capacity(self):
+        x = np.concatenate([np.zeros(500), np.arange(1, 50).repeat(10)])
+        spline = models.NaturalCubicSpline(10).fit(x)
+        self.assertEqual(len(spline.knots_), 11)
+        self.assertEqual(len(np.unique(spline.knots_)), 11)
+        basis = spline.transform(x)
+        self.assertEqual(basis.shape, (len(x), 10))
+        self.assertTrue(np.isfinite(basis).all())
+
+    def test_natural_boundary_is_linear(self):
+        rng = np.random.default_rng(14)
+        x = rng.beta(2, 5, size=2000)
+        spline = models.NaturalCubicSpline(6).fit(x)
+        for bound in (x.min(), x.max()):
+            h = 1e-5
+            second = (spline.transform(np.array([bound + h])) - 2 * spline.transform(np.array([bound])) +
+                      spline.transform(np.array([bound - h]))) / h ** 2
+            self.assertLess(float(np.abs(second).max()), 1e-3)
+
+    def test_model_capacity_matches_preregistration(self):
+        rng = np.random.default_rng(15)
+        u = rng.random(2000)
+        s = np.log1p(rng.poisson(12, size=2000))
+        y = rng.random(2000) < (0.1 + 0.6 * u)
+        expected = {'U10': 11, 'U5': 6, 'linear': 2, 'S10': 11, 'US5+5': 11}
+        for kind, coefficients in expected.items():
+            model = models.ErrorModel(kind).fit(u, s, y)
+            self.assertEqual(model.n_coefficients, coefficients)
+        self.assertEqual(models.ErrorModel('U10').fit(u, s, y).n_spline_columns, 10)
+        self.assertEqual(models.ErrorModel('US5+5').fit(u, s, y).n_spline_columns, 10)
 
 
 if __name__ == '__main__':

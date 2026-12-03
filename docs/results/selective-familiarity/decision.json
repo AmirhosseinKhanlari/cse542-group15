@@ -1,0 +1,29 @@
+{
+  "overall": "INCONCLUSIVE",
+  "exploratory_retrospective": true,
+  "primary_population": "S1_post_onset_holdout",
+  "H1": {
+    "status": "INCONCLUSIVE (ceiling)",
+    "error_prevalence": 0.8874845869297164,
+    "maximum_enrichment": 1.1267801319902744,
+    "target_enrichment": 1.5,
+    "deployable_coverage": 0.17801223739617988,
+    "deployable_tolerance": [0.08, 0.12],
+    "deployable_status": "INCONCLUSIVE (coverage miss)"
+  },
+  "H2": {
+    "status": "INCONCLUSIVE (ceiling)",
+    "conditional_stratum": "U <= 0.2",
+    "n": 2027,
+    "n_errors": 1782,
+    "maximum_conditional_enrichment": 1.137486,
+    "target_conditional_enrichment": 1.5,
+    "model_transport_warning": "Severe CAL-to-STREAM shift and poor held-out calibration"
+  },
+  "H3": {
+    "status": "NOT RUN BY GATE",
+    "reason": "Neither H1 nor H2 passed its frozen primary conditions"
+  },
+  "conditional_independence_established": false,
+  "aws_resources_launched": false
+}
