@@ -403,6 +403,70 @@ def bootstrap_ratio(num: np.ndarray, den: np.ndarray, clusters: Sequence, n_boot
             'ci95_lo': float(np.quantile(vals, 0.025)), 'ci95_hi': float(np.quantile(vals, 0.975))}
 
 
+def _cluster_aggregates(values: np.ndarray, clusters: Sequence) -> tuple[np.ndarray, np.ndarray]:
+    """Sum of ``values`` and row count per cluster."""
+    inv, _ = cluster_index(clusters)
+    g = int(inv.max()) + 1 if len(inv) else 0
+    return np.bincount(inv, weights=np.asarray(values, dtype=float), minlength=g), \
+        np.bincount(inv, minlength=g).astype(float)
+
+
+def bootstrap_enrichment(error: np.ndarray, selected: np.ndarray, clusters: Sequence, n_boot: int,
+                         seed: int, *, min_selected: int = 50, min_errors: int = 10) -> dict:
+    """Cluster bootstrap for ``P(E|selected)/P(E)`` using cluster sufficient statistics."""
+    error = np.asarray(error, dtype=float)
+    selected = np.asarray(selected, dtype=float)
+    if error.shape != selected.shape:
+        raise ValueError('error and selected differ in shape')
+    inv, _ = cluster_index(clusters)
+    g = int(inv.max()) + 1 if len(inv) else 0
+    n_c = np.bincount(inv, minlength=g).astype(float)
+    e_c = np.bincount(inv, weights=error, minlength=g)
+    s_c = np.bincount(inv, weights=selected, minlength=g)
+    se_c = np.bincount(inv, weights=error * selected, minlength=g)
+    point = None
+    if s_c.sum() > 0 and e_c.sum() > 0:
+        point = float((se_c.sum() / s_c.sum()) / (e_c.sum() / n_c.sum()))
+    rng = np.random.default_rng(seed)
+    vals = []
+    for _ in range(n_boot):
+        pick = rng.integers(0, g, size=g)
+        n, e, s, se = n_c[pick].sum(), e_c[pick].sum(), s_c[pick].sum(), se_c[pick].sum()
+        if s >= min_selected and e >= min_errors and se >= min_errors and e > 0:
+            vals.append((se / s) / (e / n))
+    if not vals:
+        return {'point': point, 'ci95_lo': None, 'ci95_hi': None, 'n_boot': 0}
+    return {'point': point, 'ci95_lo': float(np.quantile(vals, 0.025)),
+            'ci95_hi': float(np.quantile(vals, 0.975)), 'n_boot': len(vals)}
+
+
+def bootstrap_capture(error: np.ndarray, selected: np.ndarray, clusters: Sequence, n_boot: int,
+                      seed: int, *, min_selected: int = 50, min_errors: int = 10) -> dict:
+    """Cluster bootstrap for ``P(selected|E) = captured errors / all errors``."""
+    error = np.asarray(error, dtype=float)
+    selected = np.asarray(selected, dtype=float)
+    if error.shape != selected.shape:
+        raise ValueError('error and selected differ in shape')
+    inv, _ = cluster_index(clusters)
+    g = int(inv.max()) + 1 if len(inv) else 0
+    e_c = np.bincount(inv, weights=error, minlength=g)
+    se_c = np.bincount(inv, weights=error * selected, minlength=g)
+    s_c = np.bincount(inv, weights=selected, minlength=g)
+    point = float(se_c.sum() / e_c.sum()) if e_c.sum() > 0 else None
+    rng = np.random.default_rng(seed)
+    vals = []
+    for _ in range(n_boot):
+        pick = rng.integers(0, g, size=g)
+        e, se, s = e_c[pick].sum(), se_c[pick].sum(), s_c[pick].sum()
+        if s >= min_selected and e >= min_errors and se >= min_errors and e > 0:
+            vals.append(se / e)
+    if not vals:
+        return {'point': point, 'ci95_lo': None, 'ci95_hi': None, 'n_boot': 0}
+    return {'point': point, 'ci95_lo': float(np.quantile(vals, 0.025)),
+            'ci95_hi': float(np.quantile(vals, 0.975)), 'n_boot': len(vals)}
+
+
+
 def bootstrap_metric_delta(y: np.ndarray, score_a: np.ndarray, score_b: np.ndarray, clusters: Sequence,
                            metric, n_boot: int, seed: int) -> dict:
     """Paired cluster bootstrap for metric(a) - metric(b)."""

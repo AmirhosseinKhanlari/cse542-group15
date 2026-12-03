@@ -186,3 +186,25 @@ Before any new evaluation metric was computed, the mathematical note and preregi
 The corresponding implementation and tests are in `experiments/selective_familiarity/` and
 `tests/test_selective_familiarity.py`. The correction commit is made before the empirical runs.
 
+## 8. Pre-evaluation feasibility check
+
+After the workloads were rebuilt and verified (recorded STREAM `d_1` reproduced exactly on a 20,000-row sample per
+scenario), label prevalence was measured before any selective metric:
+
+| Population | evaluation rows | errors | `P(E=1)` | maximum attainable `R` |
+| --- | ---: | ---: | ---: | ---: |
+| S1 post-onset, app-disjoint holdout (primary H1) | 343,864 | 305,174 | 0.8875 | 1.127 |
+| S1 post-onset, all apps (secondary) | 1,703,964 | 536,182 | 0.3147 | 3.178 |
+| S1 pre-onset (secondary) | 790,915 | 132,723 | 0.1678 | 5.959 |
+| S0 all days (secondary) | 498,937 | 99,257 | 0.1989 | 5.027 |
+
+The primary H1 endpoint cannot reach `R >= 1.5` because `R <= 1/P(E)`. H1 is therefore reported as
+`INCONCLUSIVE (ceiling)`. The endpoint, threshold and success criteria are unchanged; the secondary populations are
+exploratory. This check uses labels only and does not use `d_1`, uncertainty, a threshold or a selected set.
+
+The pre-declared H2 high-confidence stratum is also saturated: `U <= 0.2` contains 2,027 rows and 1,782 errors
+(`P(E)=0.8791`), so conditional error enrichment is bounded by `1.138 < 1.5`. H2's conditional-enrichment success
+condition is therefore unattainable at the frozen endpoint. The AUROC, log-loss and Brier contrasts are still
+estimated and reported, but H2 is classified `INCONCLUSIVE (ceiling)`, not as evidence of conditional independence.
+This second check uses labels and the recorded uncertainty score only; it does not use `d_1` or a selected set.
+

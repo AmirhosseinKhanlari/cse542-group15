@@ -93,6 +93,60 @@ def exact_d1(reference: np.ndarray, bin_counts: np.ndarray, queries: np.ndarray,
     return out
 
 
+def faiss_d1(reference: np.ndarray, bin_counts: np.ndarray, queries: np.ndarray, *, threads: int = 1) -> np.ndarray:
+    """Exact nearest-reference mismatch distance using the FAISS binary one-hot backend.
+
+    This is the fast local path for the 160K/20K × 100K CAL scans.  It uses the same one-hot Hamming trick as
+    ``pipeline.faiss_knn`` and recovers the mismatch count exactly:
+
+    ``H = 2 D + n_missing - n_oov``, so ``D = (H - n_missing + n_oov) / 2``.
+
+    A query with no valid feature gets ``-1`` (no eligible reference row), matching the pipeline convention.
+    Reference rows must be complete.  Query values outside a feature's bin count are OOV and contribute one to
+    the distance, as in the pipeline backend.
+    """
+    distance, _ = faiss_nearest(reference, bin_counts, queries, threads=threads)
+    return distance
+
+
+def faiss_nearest(reference: np.ndarray, bin_counts: np.ndarray, queries: np.ndarray, *, threads: int = 1
+                  ) -> tuple[np.ndarray, np.ndarray]:
+    """Exact nearest-reference ``(distance, reference_row)`` using the FAISS binary one-hot backend.
+
+    ``reference_row`` is ``-1`` for a query with no valid feature.  Ties are resolved by FAISS arbitrarily; this
+    function is used only for distance and for the development-set 1-NN accuracy check, where the published hybrid
+    result is tie-inclusive and the label vote is computed separately from a full histogram when needed.
+    """
+    from pipeline.faiss_knn import FaissKnnIndex
+
+    reference = np.asarray(reference)
+    queries = np.asarray(queries)
+    bin_counts = np.asarray(bin_counts, dtype=np.int64)
+    if reference.ndim != 2 or queries.ndim != 2 or reference.shape[1] != queries.shape[1]:
+        raise ValueError('reference and queries must be aligned feature matrices')
+    if reference.shape[1] != len(bin_counts):
+        raise ValueError('bin_counts must have one entry per feature')
+    if (reference < 0).any():
+        raise ValueError('the exact backend requires a complete reference')
+    n = len(queries)
+    if n == 0 or len(reference) == 0:
+        return np.full(n, -1, dtype=np.int32), np.full(n, -1, dtype=np.int64)
+    # Labels are irrelevant for a nearest-distance query; a single dummy class keeps the index small.
+    index = FaissKnnIndex(reference, bin_counts, np.zeros(len(reference), dtype=np.int64),
+                          classes=1, encoding='binary', threads=threads)
+    q = queries.astype(np.int64, copy=False)
+    codes, valid, offset = index._encode_queries(q)  # noqa: SLF001 - exact distance access, documented above
+    raw, ids = index.index.search(codes, 1)
+    distance = index._to_distance(raw[:, 0], offset)  # noqa: SLF001
+    distance = distance.astype(np.int32, copy=False)
+    nearest = ids[:, 0].astype(np.int64, copy=False)
+    distance[valid == 0] = -1
+    nearest[valid == 0] = -1
+    return distance, nearest
+
+
+
+
 def reference_matrix(workload, columns, rows: int) -> np.ndarray:
     """The workload's REF rows: TRAIN ranks below ``rows``, binned exactly as the retrieval recorder does."""
     from pipeline.kernel import monitor as psi_monitor

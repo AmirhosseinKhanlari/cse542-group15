@@ -26,6 +26,9 @@ analysis, not a post-hoc change:
   ranking splits ties with a label-independent key, and methods are compared at the same selected count.
 - The counterexamples use exact population values where available, and the irrelevant-feature construction uses
   multiple differing features so that it is consistent with the binned Hamming distance.
+- A label-prevalence audit at the frozen primary endpoint found `P(E=1)=0.8875`, so error enrichment is bounded by
+  `1/P(E)=1.1268 < 1.5`; H1 is classified `INCONCLUSIVE (ceiling)` rather than as a negative result about familiarity.
+  The endpoint and success criteria are unchanged.
 
 ## 1. Hypotheses and decision rules
 
@@ -153,6 +156,38 @@ Rules:
 - **Correlated flows.** Flows are not independent. Point estimates are descriptive; all uncertainty statements use the
   cluster bootstrap. Flow-level intervals are not reported as if they were independent draws.
 
+### 2.1 Pre-evaluation feasibility check (2026-12-03)
+
+After rebuilding the pinned workloads and before computing any selective-familiarity statistic, label prevalence was
+measured at the frozen primary endpoint. The app-disjoint post-onset population contains 305,174 errors in 343,864
+evaluation-only rows, so `pi = P(E=1) = 0.8875`. Because
+
+```
+R(tau) = P(E=1 | A_tau) / pi <= 1 / pi = 1.1268,
+```
+
+no threshold can reach the pre-declared practical enrichment of `R >= 1.5` at this endpoint. The primary H1 test is
+therefore **structurally underpowered**: it is reported as `INCONCLUSIVE (ceiling)`, not as evidence that familiarity
+carries no information about errors. The original endpoint, threshold and success criteria are unchanged.
+
+This is a property of the endpoint's error prevalence, not of the familiarity score. The secondary endpoints (S0, S1
+pre-onset and S1 all-app post-onset) and the familiar-tail results are reported as exploratory. They cannot by
+themselves change the H1 decision, and a significant secondary result is not promoted to the primary endpoint after
+the fact. H2 is unaffected: AUROC, log-loss and Brier comparisons do not require a non-degenerate error prevalence.
+For the familiar tail, the reported ratio is `R(tau) = P(E=1 | S < tau) / P(E)`; values below one indicate error
+depletion, and `1/R` is the depletion factor. H1's success criterion is stated for error enrichment in the unfamiliar
+tail; familiar-tail depletion is descriptive unless a future register makes it co-primary.
+
+The same saturation affects H2's conditional-enrichment component. In the pre-declared high-confidence stratum
+`U <= 0.2`, the pooled primary endpoint contains 2,027 evaluation-only rows and 1,782 errors, so
+`P(E=1 | U<=0.2) = 0.8791` and `R <= 1/0.8791 = 1.138 < 1.5`. The conditional-enrichment success condition is
+therefore also unattainable at the frozen endpoint. H2's AUROC, log-loss and Brier contrasts remain estimable; they
+are reported as exploratory evidence and cannot satisfy the frozen three-part success rule on their own. H2 is
+classified `INCONCLUSIVE (ceiling)`, not as evidence for or against `I(E;S|U)=0`.
+
+The numbers above are label-prevalence and support audits. They do not use `d_1`, a threshold, a selected set or any
+selective-familiarity metric.
+
 ## 3. Metrics reported at every operating point
 
 Experiment A:
@@ -206,7 +241,11 @@ The report classifies each primary hypothesis into one of four categories before
    practical threshold, support is adequate, and model diagnostics pass. This is evidence of practical irrelevance for
    the tested models, not conditional independence.
 3. **Insufficient power / inconclusive:** the CI includes both zero and the practical threshold, the minimum detectable
-   effect exceeds the threshold, or support is insufficient.
+   effect exceeds the threshold, the population prevalence makes the practical effect mathematically unattainable,
+   or support is insufficient.
+
+The unattainable-effect case is reported as `INCONCLUSIVE (ceiling)` with the population bound. It is not grouped
+with a failure to demonstrate incremental value.
 4. **Model failure:** calibration, overlap, convergence, or stability diagnostics fail, or the `U+S` model is worse in a
    way consistent with overfitting. No conclusion about CMI is drawn.
 
