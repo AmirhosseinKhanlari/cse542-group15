@@ -4,8 +4,9 @@ python -m experiments.label_aware_retraining --workload DIR --model-dir DIR --ou
 """
 import argparse
 import json
-import multiprocessing
 import platform
+import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -214,44 +215,56 @@ def run_suite(workload_dir, model_dir, root):
                 'calibration': cal, 'comparisons': []}
     save_json(root / 'protocol.json', protocol)
     natural, capped = {}, {}
-    # Sequential for comparable local costs. A fresh interpreter avoids carrying allocator peaks between arms.
-    args = (root, workload_dir, model_dir, cal['path'])
-    with multiprocessing.get_context('spawn').Pool(1, maxtasksperchild=1) as pool:
-        for policy in PRIMARY + ORACLES:
-            natural[policy] = pool.apply(run_cell, (*args, policy))
-        pairs = [(p, 'A') for p in PRIMARY + ORACLES if p != 'A']
-        pairs += [(p, 'B') for p in PRIMARY + ORACLES if p not in ('A', 'B')]
-        pairs += [(f'E-{n}', b) for n in THRESHOLDS for b in ('C', f'D-{n}')]
-        pairs += [('O-first', 'O-now')]
-        pairs += [(f'O-{n}', b) for n in THRESHOLDS for b in ('O-now', 'O-first')]
-        for left, right in pairs:
-            protocol['comparisons'].append([left, right, 'natural'])
-            # Operational timing contrasts only. Preserve the two actual schedules up to their common budget.
-            if (right == 'A' or left.startswith('O-') or None in (natural[left], natural[right])
-                    or natural[left] == natural[right] or min(natural[left], natural[right]) == 0):
-                continue
-            budget = min(natural[left], natural[right])
-            longer = left if natural[left] > budget else right
-            key = (longer, budget)
-            if key not in capped:
-                if pool.apply(run_cell, (*args, longer, budget)) != budget:
-                    raise RuntimeError(f'{key}: matched control did not reach its budget')
-                capped[key] = f'{longer}-cap{budget}'
-            protocol['comparisons'].append([capped.get((left, budget), left), capped.get((right, budget), right),
-                                            'matched fits'])
-        # The first-K cap can leave the last several days without an update. Compare D-500 against an
-        # equal number of calendar opportunities distributed across the week as well.
-        budget = natural['D-500']
-        if 0 < budget < natural['B']:
-            calendar = f'B-spread{budget}'
-            natural[calendar] = pool.apply(run_cell, (*args, calendar))
-            if natural[calendar] != budget:
-                raise RuntimeError('spread calendar control did not reach the matched fit count')
-            protocol['comparisons'].append(['D-500', calendar, 'matched fits: spread calendar'])
+
+    def isolated(policy, cap=None):
+        command = [sys.executable, '-m', 'experiments.label_aware_retraining', '--workload', str(workload_dir),
+                   '--model-dir', str(model_dir), '--out', str(root), '--monitor-dir', cal['path'],
+                   '--cell-policy', policy]
+        if cap is not None:
+            command += ['--fit-cap', str(cap)]
+        subprocess.run(command, check=True)
+        name = policy if cap is None else f'{policy}-cap{cap}'
+        result = json.loads((root / name / 'run.json').read_text())
+        return None if result['status'] == 'refused' else result['refitting']['candidates_fitted']
+
+    # One fresh Python process per cell; prevents allocator peaks or saved prediction maps from leaking across arms.
+    for policy in PRIMARY + ORACLES:
+        natural[policy] = isolated(policy)
+    pairs = [(p, 'A') for p in PRIMARY + ORACLES if p != 'A']
+    pairs += [(p, 'B') for p in PRIMARY + ORACLES if p not in ('A', 'B')]
+    pairs += [(f'E-{n}', b) for n in THRESHOLDS for b in ('C', f'D-{n}')]
+    pairs += [('O-first', 'O-now')]
+    pairs += [(f'O-{n}', b) for n in THRESHOLDS for b in ('O-now', 'O-first')]
+    for left, right in pairs:
+        protocol['comparisons'].append([left, right, 'natural'])
+        # Operational timing contrasts only. Preserve the two actual schedules up to their common budget.
+        if (right == 'A' or left.startswith('O-') or None in (natural[left], natural[right])
+                or natural[left] == natural[right] or min(natural[left], natural[right]) == 0):
+            continue
+        budget = min(natural[left], natural[right])
+        longer = left if natural[left] > budget else right
+        key = (longer, budget)
+        if key not in capped:
+            if isolated(longer, budget) != budget:
+                raise RuntimeError(f'{key}: matched control did not reach its budget')
+            capped[key] = f'{longer}-cap{budget}'
+        protocol['comparisons'].append([capped.get((left, budget), left), capped.get((right, budget), right),
+                                        'matched fits'])
+    # The first-K cap can leave the last several days without an update. Compare D-500 against an
+    # equal number of calendar opportunities distributed across the week as well.
+    budget = natural['D-500']
+    if 0 < budget < natural['B']:
+        calendar = f'B-spread{budget}'
+        natural[calendar] = isolated(calendar)
+        if natural[calendar] != budget:
+            raise RuntimeError('spread calendar control did not reach the matched fit count')
+        protocol['comparisons'].append(['D-500', calendar, 'matched fits: spread calendar'])
     protocol['cells'] = [*natural, *capped.values()]
     save_json(root / 'protocol.json', protocol)
     from experiments.label_aware_analysis import analyze
     analyze(root, root / 'tables')
+    from experiments.label_aware_followups import analyze_psi_suite
+    analyze_psi_suite(root, workload_dir)
 
 
 if __name__ == '__main__':
@@ -259,5 +272,14 @@ if __name__ == '__main__':
     parser.add_argument('--workload', type=Path, required=True)
     parser.add_argument('--model-dir', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True, help='fresh local output directory')
+    parser.add_argument('--monitor-dir', type=Path, default=None, help=argparse.SUPPRESS)
+    parser.add_argument('--cell-policy', default=None, help=argparse.SUPPRESS)
+    parser.add_argument('--fit-cap', type=int, default=None, help=argparse.SUPPRESS)
     args = parser.parse_args()
-    run_suite(args.workload, args.model_dir, args.out)
+    if args.cell_policy is None:
+        run_suite(args.workload, args.model_dir, args.out)
+    else:
+        if args.fit_cap is not None and args.fit_cap < 1:
+            parser.error('--fit-cap must be positive')
+        args.out.mkdir(parents=True, exist_ok=True)
+        run_cell(args.out, args.workload, args.model_dir, args.monitor_dir, args.cell_policy, args.fit_cap)

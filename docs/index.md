@@ -113,6 +113,7 @@ This is the starting point for teammates. The current project studies **scalable
 | [Curated local experiment archive](experiment-results/kalvin-local-s3-archive.md) | Verified aggregate S3 archive for Rust kNN, bitmap/indexing, memory, certificates and completed retraining evidence |
 | [Placeholder sweep results](experiment-results/placeholder-sweep.md) | Detector checks for different batch sizes, adware shares and Selfmite shares |
 | [Label-aware RF retraining](experiment-results/label-aware-retraining.md) | Local S1 fold-0 pilot: immediate versus delayed refits, label counts versus daily scheduling, HOLD admission and equal-refit controls |
+| [Label-aware retraining causal follow-ups](experiment-results/label-aware-causal-followups.md) | Audit and controlled S1 follow-ups separating label quantity, recency, delay, PSI admission, matched refit counts and periodic controls |
 | [Update-strategy results](experiment-results/update-comparison.md) | Results of the update-strategy and update-policy comparisons |
 | [Stage 0 results](experiment-results/retraining-stage0.md) | Reproduction check and matched-FPR results |
 | [Temporal feasibility results](experiment-results/temporal-feasibility.md) | No measurable order advantage for the tested HMM; the continuous capture mean ranks higher |
