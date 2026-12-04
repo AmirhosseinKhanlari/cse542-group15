@@ -258,12 +258,36 @@ def run(argv=None):
         attribution_rows.extend(rows)
         episode_rows.extend(episodes)
 
+    workload_specs = {r['workload_id']: r for r in cfg['inputs']['workload_inputs']}
+    for wid, spec in workload_specs.items():
+        base = workload_root / wid
+        if sha256(base / 'manifest.json') != spec['manifest_sha256']:
+            raise ValueError(f'workload manifest digest mismatch for {wid}')
+        if sha256(base / 'stream' / 'schedule.npy') != spec['schedule_sha256']:
+            raise ValueError(f'workload schedule digest mismatch for {wid}')
+        if sha256(base / 'stream' / 'label_plan_batch.npy') != spec['label_plan_batch_sha256']:
+            raise ValueError(f'label-plan digest mismatch for {wid}')
+        input_verify.append({'workload_id': wid, 'manifest_sha256': spec['manifest_sha256'],
+                             'schedule_sha256': spec['schedule_sha256'],
+                             'label_plan_batch_sha256': spec['label_plan_batch_sha256'], 'status': 'verified'})
+
     def schedule_for(wid, expected_batches):
         schedule_path = workload_root / wid / 'stream' / 'schedule.npy'
         schedule = np.load(schedule_path, mmap_mode='r')
         if len(schedule) != expected_batches:
             raise ValueError(f'schedule length mismatch for {wid}: {len(schedule)} != {expected_batches}')
         return schedule
+
+    def label_release_for(wid, n_batches):
+        origins = np.load(workload_root / wid / 'stream' / 'label_plan_batch.npy', mmap_mode='r')
+        planned_per_origin_batch = np.bincount(np.asarray(origins, dtype=int), minlength=n_batches)
+        delay = int(cfg['policy_replay']['label_delay_batches'])
+        release = np.zeros(n_batches, dtype=int)
+        for t in range(n_batches):
+            origin = t - delay
+            if 0 <= origin < n_batches:
+                release[t] = int(planned_per_origin_batch[origin])
+        return release
 
     def update_summary(record):
         adaptation = record['run'].get('adaptation') or {}
@@ -285,7 +309,11 @@ def run(argv=None):
         seed = int(record['spec']['seed'])
         update.update({'scenario': 'S0', 'workload_id': wid, 'seed': seed})
         active_rows.append(update)
-        events, labels = record['events'], [int(e.get('labels_released', 0)) for e in record['events']]
+        events = record['events']
+        labels = [int(e.get('labels_released', 0)) for e in events]
+        label_plan = label_release_for(wid, len(events))
+        if labels != label_plan.tolist():
+            raise ValueError(f'B3 S0 label releases differ from pinned workload plan for seed {seed}')
         schedule = schedule_for(wid, len(events))
         for p_index, (pname, policy) in enumerate(policy_specs):
             gap = cooldown_for(policy, schedule)
@@ -313,12 +341,17 @@ def run(argv=None):
     for wid, passive in passive_by_workload.items():
         if not passive['spec']['cell_id'].startswith('Rk-'):
             continue
-        label_record = b3_s1[wid]
+        label_record = b3_s1.get(wid)
         events = passive['events']
-        label_events = label_record['events']
-        if len(events) != len(label_events) or any(a['t'] != b['t'] or a['segment'] != b['segment'] for a, b in zip(events, label_events)):
-            raise ValueError(f'passive Rk and matched B3 label stream are not batch/day aligned: {wid}')
-        labels = [int(e.get('labels_released', 0)) for e in label_events]
+        if label_record is not None:
+            label_events = label_record['events']
+            if len(events) != len(label_events) or any(a['t'] != b['t'] or a['segment'] != b['segment'] for a, b in zip(events, label_events)):
+                raise ValueError(f'passive Rk and matched B3 label stream are not batch/day aligned: {wid}')
+        labels = label_release_for(wid, len(events)).tolist()
+        if label_record is not None:
+            observed_release = [int(e.get('labels_released', 0)) for e in label_record['events']]
+            if labels != observed_release:
+                raise ValueError(f'B3 label releases differ from pinned workload plan for {wid}')
         schedule = schedule_for(wid, len(events))
         run = passive['run']
         spec_path = run['reproducibility']['config']['workload']['spec']
@@ -341,9 +374,16 @@ def run(argv=None):
         response_floor = onset_batch + int(cfg['policy_replay']['s1']['useful_fit_earliest_batch'].rsplit('_', 1)[-1])
         base_response = next((t for t in base_sim['fit_batches'] if t >= response_floor), None)
 
-        update = update_summary(label_record)
-        update.update({'scenario': 'S1', 'fold': fold, 'workload_id': wid, 'admitted_for_active_arms': admitted,
-                       'passive_signal_cell': passive['spec']['cell_id']})
+        if label_record is not None:
+            update = update_summary(label_record)
+            update.update({'scenario': 'S1', 'fold': fold, 'workload_id': wid,
+                           'admitted_for_active_arms': admitted, 'active_trace_status': 'recorded',
+                           'passive_signal_cell': passive['spec']['cell_id']})
+        else:
+            update = {'scenario': 'S1', 'fold': fold, 'workload_id': wid,
+                      'admitted_for_active_arms': admitted, 'active_trace_status': 'B3_refused_at_admission',
+                      'passive_signal_cell': passive['spec']['cell_id'],
+                      'note': 'no B3 active event trace; labels derived from hash-pinned workload plan'}
         active_rows.append(update)
         for p_index, (pname, policy) in enumerate(policy_specs):
             gap = cooldown_for(policy, schedule)
@@ -385,7 +425,9 @@ def run(argv=None):
             trace_meta[f'S1:{wid}:{pname}'] = simulation
 
     # Two S0 screening gates apply to every seed before candidate ranking.
-    candidate_names = ['rolling_5_of_5_gap_0_5d', 'rolling_8_of_10_gap_0_5d']
+    excluded = set(cfg['policy_replay']['screen']['exclude_from_timing_shortlist'])
+    candidate_names = [name for name, policy in policy_specs
+                       if name not in excluded and not policy.get('operational_only', False)]
     baseline_counts = {int(r['seed']): int(r['eligible_requests']) for r in replay_rows
                        if r['scenario'] == 'S0' and r['policy'] == 'original_b3'}
     if set(baseline_counts) != {42, 43, 44} or any(v != 14 for v in baseline_counts.values()):

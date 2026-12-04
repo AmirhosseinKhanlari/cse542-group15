@@ -1,6 +1,7 @@
 schema_version: 1
 name: cse542-adaptive-psi-approved-trace-screen
-status: frozen-before-trace-analysis
+status: frozen-before-complete-trace-screen
+amendments_before_complete_screen: implementation and input-source corrections only; partial failed attempts wrote no reports
 scope: signal-attribution-and-offline-policy-opportunity-replay-only
 base_commit: 28e14cdd2f949592a40ea61365c63114fc3fa38a
 branch: research/adaptive-psi
@@ -58,6 +59,31 @@ inputs:
       workload_id: be1e9c9bfb44f9acfd6b988ea08250a0c8ade8c5d0cf39e8278eb7b6f455f618
       attempt_manifest_sha256: f71222845e772e6bb905ce3dee890c0d69657a12dc16e5d6d36a54bfa0f4ba11
       sha256: {run.json: 613226697d3a7846de687461a3c9f450fad546f487c9b6e10b6fcfa682015049, events.jsonl: 3a2b2c5a3fe0050fc3dafa437324f81741564d04bc7078903b61d5ca81cb9c2b}
+  workload_inputs:
+    - workload_id: 66b484711c366818f4fb19216ae55ab26833fe0ff6fe583fd55a8ccb913e04b9
+      manifest_sha256: dd22527dc9baf36a5736b23ac975198ebbf338f542c3b0c3e547aba2caddbbf4
+      schedule_sha256: 51c76a0f0d73ed90d678c644be66d88e858562e06803d82da7b970d2294c1c9b
+      label_plan_batch_sha256: 41ac719578ef6746d34cddebf77150eb24a13de6448030859a6ad049464f7d06
+    - workload_id: 288e84e540aeadbf32bf917a77421fe869e0cd36bc973241b2316e0b6639e544
+      manifest_sha256: 9b5f5dcae440a334093cc6a833bb6ae1d7f9f5c40aca0d99187ae34491e4391b
+      schedule_sha256: c7b661b39f0de96c985d6589a29f743a82f0fdd976e1f89958683ba3ee7fc291
+      label_plan_batch_sha256: aafafe295aa56d4316d2b1f54ab16736383939c4af37618e2152e034889cd804
+    - workload_id: 7422e8567cbcf949bf81055a9b27fee424bd8a1297a9c6a84f8d2d8465933b22
+      manifest_sha256: b362921ed9d8afbaea93f895b57ae85639797a67021d41c92ec68377a2cd40b3
+      schedule_sha256: 304e52f99c93cc3841f51563a189cae6c5b6fb2f92b33b3bf08cec390ff68014
+      label_plan_batch_sha256: 16def372140bc12393f0392002e684ec039505d7ef5577c69cccefc024d6faef
+    - workload_id: b516b5ffb596362bc7e3456861885c4d886b781ce99967f5fb4f18a47c3d60fb
+      manifest_sha256: d225a67f895ba830ca6174bc9bd73baad118e9866be3c7036fe79f52ba66f2ed
+      schedule_sha256: 81b96c9d239778db9616533cbe267250405c7f61c20d978d092ccd97d2e74e28
+      label_plan_batch_sha256: 41ac719578ef6746d34cddebf77150eb24a13de6448030859a6ad049464f7d06
+    - workload_id: be1e9c9bfb44f9acfd6b988ea08250a0c8ade8c5d0cf39e8278eb7b6f455f618
+      manifest_sha256: cb6c9b6ac2368167748be4335b8d1cbf977f70feb33c697c270c2821e69d4262
+      schedule_sha256: 013003fc5f47b909853ffbe9a66f3df01273b5030b7c6445e314715fa6ae5eb2
+      label_plan_batch_sha256: d0742e7762c7c0e946f0febe4bcf6cdc71ce4965c3f3cd5a72af31e97aed09e3
+    - workload_id: cf9fa2ccdc1a5338265dae9180c31bcf027cb90608fc174acc22995a56a916d0
+      manifest_sha256: 24fa896f70ce4d538be0274b276152469cd319b387e6afa26716dc1832ba203c
+      schedule_sha256: 8be71ff801284f16bc0e73bcf1fbc240f6847a0ae48ff56cc81c46cd9d696e76
+      label_plan_batch_sha256: 41ac719578ef6746d34cddebf77150eb24a13de6448030859a6ad049464f7d06
   policy_and_label_sources:
     s0_b3:
       - {cell_id: B3-4262654b8dc5, job_id: B3-4262654b8dc5.f69c0648bc, seed: 42, run_id: final-retraining-202611300250, attempt_manifest_sha256: 59407732778a02c951de6e10a4678d8e877219b07ca23bab2cad9a6300b5407d, run_sha256: 4f4b5ffdf72175e1aaf808397832395c5842ce206c403f611689aa154bd8bd71, events_sha256: bee15985fbb9d06ac118484d1aab2a38c02b7de76c7f60a8a1baaa928f35951e}
@@ -71,6 +97,7 @@ inputs:
 
 policy_replay:
   duration_conversion: pipeline.kernel.labels.days_to_batches
+  label_delay_batches: 72
   baseline_cooldown_batches: 143
   cooldown_days: {1_day: 1.0, 2_day: 2.0}
   min_label_floor_rows: [1, 5000]
@@ -93,7 +120,7 @@ policy_replay:
     unique_rows_since: last_fitted_attempt
     no_label_skip_resets_alarm_window_or_cooldown: false
     window_reset: after_fitted_attempt; next batch starts new window
-    label_schedule_for_s1_policy_simulation: B3 events labels_released matched by workload_id
+    label_schedule_for_s1_policy_simulation: workload label_plan_batch shifted by configured 72-batch delay; cross-check against matching B3 labels_released where an admitted B3 exists; fold 2 has no B3 because admission refused
     s1_alarm_signals: passive_Rk_model_version_0
     s0_alarm_signals_for_policy_replay: recorded_B3_active_trace
     max_feasible_fit_denominator: earliest_greedy_sequence_satisfying_gap_and_label_floor_without_alarm
@@ -103,7 +130,9 @@ policy_replay:
     maximum_feasible_occupancy_each_s0_seed: 0.75
     both_gates_required_before_rank: true
     if_no_policy_passes: stop_timing_claim_no_fallback
-    candidate_policies_selected_after_trace_inspection: [rolling_5_of_5_gap_0_5d, rolling_8_of_10_gap_0_5d]
+    trace_inspection_additions: [rolling_5_of_5_gap_0_5d, rolling_8_of_10_gap_0_5d]
+    screen_all_non_operational_policies: true
+    exclude_from_timing_shortlist: [original_b3, cooldown_1d, cooldown_2d]
   s1:
     admission_folds: [0, 1, 3, 4]
     fold_2_active_arms_refused: true
