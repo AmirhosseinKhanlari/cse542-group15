@@ -338,7 +338,7 @@ def run(argv=None):
         first_detection = next((int(e['t']) for e in events
                                 if int(e['t']) >= onset_batch and bool((e.get('signals') or {}).get('alarm', False))), None)
         detection_delay = first_detection - onset_batch if first_detection is not None else None
-        response_floor = onset_batch + int(cfg['policy_replay']['s1']['useful_fit_earliest_batch'].split('+')[-1])
+        response_floor = onset_batch + int(cfg['policy_replay']['s1']['useful_fit_earliest_batch'].rsplit('_', 1)[-1])
         base_response = next((t for t in base_sim['fit_batches'] if t >= response_floor), None)
 
         update = update_summary(label_record)
