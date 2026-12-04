@@ -26,12 +26,13 @@ Check four alternatives: TRAIN reference differs from STREAM; CAL/HOLD null-wind
 day effects; a changed model shifts uncertainty; dense alarms plus the policy's cooldown/suspension create
 the update pattern. Compare per-feature PSI and uncertainty readings before and after each swap and on B1's
 unchanged model. Compare the same null sample size, day mix, overlap and contiguous-vs-sampled windows.
-The reviewed Run 1 B1 S0 trace has 307 PSI alarms and 451–496 uncertainty alarms (depending on repeated S0
-cell); removing all batches flagged by PSI would reduce the combined total by about 38–40%. This is signal
-attribution, not proof either component caused the traffic changes. It leaves limited room for PSI-reference-only
-adaptation to meet the 30% policy-burden target; calculate the actual exclusive/joint counts before deciding.
-If results confirm uncertainty dominates and PSI-only changes cannot meet the prespecified practical target,
-stop the reference experiment and report why.
+The reviewed **active B3** S0 traces have 307 PSI alarms and 451/458/496 uncertainty alarms (seeds 42/43/44).
+The selected passive **B1** S0 repeat-0 trace has 307 PSI alarms, 429 uncertainty alarms and 729 combined
+alarms. These are different monitor/model paths; do not merge those counts. The B1 exclusive PSI contribution
+is 300/729 (41.2%); the active B3 PSI-only contributions are 298–302 of 749–798 combined alarms (37.8–39.8%).
+Attribution is not causation. It leaves room for reference-policy changes but does not show they help; calculate
+exclusive/joint counts on the correct passive traces and stop the reference experiment if they cannot meet
+the prespecified practical target.
 
 ## 2. Implementation contract and controls
 

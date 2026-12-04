@@ -436,21 +436,28 @@ def run(argv=None):
     for name in candidate_names:
         s0 = [r for r in replay_rows if r['scenario'] == 'S0' and r['policy'] == name]
         per_seed = []
-        passed = len(s0) == 3
+        s0_passed = len(s0) == 3
         for row in sorted(s0, key=lambda x: int(x['seed'])):
             baseline = baseline_counts[int(row['seed'])]
             reduction = 1 - int(row['eligible_requests']) / baseline if baseline else None
             occupancy_ok = row['occupancy'] is not None and row['occupancy'] <= 0.75
             reduction_ok = reduction is not None and reduction >= 0.30
-            passed = passed and reduction_ok and occupancy_ok
+            s0_passed = s0_passed and reduction_ok and occupancy_ok
             per_seed.append({'seed': int(row['seed']), 'requests': row['eligible_requests'],
                              'baseline_requests': baseline, 'reduction': reduction,
                              'max_feasible': row['max_feasible_fits'], 'occupancy': row['occupancy'],
                              'reduction_gate': reduction_ok, 'occupancy_gate': occupancy_ok})
-        screening.append({'policy': name, 'all_seed_gates_pass': bool(passed), 'per_seed': per_seed,
+        admitted_response = [r for r in response_rows if r['policy'] == name and r['admitted_for_active_arms']]
+        response_passed = len(admitted_response) == 4 and all(r['within_72_batches_of_unsuspended_b3'] for r in admitted_response)
+        detection_successes = sum(bool(r['alarm_within_72_batches']) for r in admitted_response)
+        screening.append({'policy': name, 's0_gates_pass': bool(s0_passed),
+                          's1_useful_response_pass_all_admitted_folds': bool(response_passed),
+                          's1_admitted_folds_with_alarm_within_72': detection_successes,
+                          's1_admitted_folds_with_response_within_72_of_b3': sum(bool(r['within_72_batches_of_unsuspended_b3']) for r in admitted_response),
+                          'per_seed': per_seed,
                           'max_occupancy': max((x['occupancy'] for x in per_seed if x['occupancy'] is not None), default=None),
                           'median_requests': float(np.median([x['requests'] for x in per_seed])) if per_seed else None})
-    passing = [r for r in screening if r['all_seed_gates_pass']]
+    passing = [r for r in screening if r['s0_gates_pass'] and r['s1_useful_response_pass_all_admitted_folds']]
     shortlist = sorted(passing, key=lambda x: (x['max_occupancy'], x['median_requests'], candidate_names.index(x['policy'])))
     for row in response_rows:
         row['timing_shortlist_policy'] = shortlist[0]['policy'] if shortlist else None
