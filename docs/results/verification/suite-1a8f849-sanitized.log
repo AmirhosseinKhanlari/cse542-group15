@@ -1,0 +1,666 @@
+...........................s.................<checkout>/tests/test_aws_contract.py:106: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/tmpq1hmfyl5/a/summary.json' mode='w' encoding='UTF-8'>
+  json.dump({'strategies': {'full_retrain': {'updates': [{'seconds': 36.0, 'training_rows': 5},
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+...........................................{
+  "reference": {
+    "population_rows": 2800,
+    "days": [
+      "D20211004",
+      "D20211005",
+      "D20211006",
+      "D20211007",
+      "D20211008",
+      "D20211009",
+      "D20211010"
+    ],
+    "seed": 20261127,
+    "ranks": {
+      "reference_sizes": [
+        200,
+        500
+      ],
+      "reference": [
+        0,
+        500
+      ],
+      "edge_fit": [
+        500,
+        800
+      ],
+      "draws": [
+        [
+          800,
+          900
+        ]
+      ]
+    },
+    "rows_written": 900
+  },
+  "queries": {
+    "population_rows": 2800,
+    "days": [
+      "D20211011",
+      "D20211012",
+      "D20211013",
+      "D20211014",
+      "D20211015",
+      "D20211016",
+      "D20211017"
+    ],
+    "seed": 20261128,
+    "rows_written": 20
+  }
+}
+{
+  "kept": 116,
+  "dropped_constant": []
+}
+{"features": {"A": 26, "B": 116}, "reference_rows": 500, "max_bins": 10}
+{
+  "reference": {
+    "population_rows": 2800,
+    "days": [
+      "D20211004",
+      "D20211005",
+      "D20211006",
+      "D20211007",
+      "D20211008",
+      "D20211009",
+      "D20211010"
+    ],
+    "seed": 20261127,
+    "ranks": {
+      "reference_sizes": [
+        200,
+        500
+      ],
+      "reference": [
+        0,
+        500
+      ],
+      "edge_fit": [
+        500,
+        800
+      ],
+      "draws": [
+        [
+          800,
+          900
+        ]
+      ]
+    },
+    "rows_written": 900
+  },
+  "queries": {
+    "population_rows": 2800,
+    "days": [
+      "D20211011",
+      "D20211012",
+      "D20211013",
+      "D20211014",
+      "D20211015",
+      "D20211016",
+      "D20211017"
+    ],
+    "seed": 20261128,
+    "rows_written": 20
+  }
+}
+{
+  "kept": 116,
+  "dropped_constant": []
+}
+{"features": {"A": 26, "B": 116}, "reference_rows": 500, "max_bins": 10}
+{"population": "main", "feature_set": "A", "rows": 200, "features": 26, "nonempty_tokens": 132, "colors": 132, "distinct_rows": 200}
+{"population": "main", "feature_set": "A", "rows": 500, "features": 26, "nonempty_tokens": 132, "colors": 132, "distinct_rows": 500}
+{"population": "draw0", "feature_set": "A", "rows": 100, "features": 26, "nonempty_tokens": 132, "colors": 132, "distinct_rows": 100}
+{"population": "main", "feature_set": "B", "rows": 200, "features": 116, "nonempty_tokens": 631, "colors": 603, "distinct_rows": 200}
+{"population": "main", "feature_set": "B", "rows": 500, "features": 116, "nonempty_tokens": 632, "colors": 607, "distinct_rows": 500}
+{"population": "draw0", "feature_set": "B", "rows": 100, "features": 116, "nonempty_tokens": 628, "colors": 595, "distinct_rows": 100}
+.......................................................................................Fitting the nine-feature forest on 2,520 training rows
+.Fitting the nine-feature forest on 2,520 training rows
+.Fitting the nine-feature forest on 2,520 training rows
+.Fitting the nine-feature forest on 2,520 training rows
+Fitting the nine-feature forest on 2,520 training rows
+...............NOTE: placeholder settings not yet agreed: windows.size, windows.adware_share, replay.schedule, degradation_limits, false_alarm_check.acceptance_max_rate
+Loading training and replay flows
+Plan: 10 batches, 1,000 flows
+Strategy keep
+  overall recall 0.937, benign flagged 0.561, training 4.17e-06s
+Strategy incremental
+  overall recall 0.937, benign flagged 0.579, training 0.00558s
+Strategy full_retrain
+  overall recall 0.908, benign flagged 0.547, training 1.73s
+Strategy retune_threshold
+  overall recall 0.661, benign flagged 0.220, training 0.00302s
+| Phase | Batches | Recall: keep / incremental / full_retrain / retune_threshold | Benign flagged: keep / incremental / full_retrain / retune_threshold | F1: keep / incremental / full_retrain / retune_threshold |
+| --- | --- | --- | --- | --- |
+| normal | 4 | 0.963 / 0.963 / 0.963 / 0.963 | 0.484 / 0.484 / 0.484 / 0.484 | 0.502 / 0.502 / 0.502 / 0.502 |
+| selfmite | 3 | 0.909 / 0.909 / 0.879 / 0.303 | 0.530 / 0.568 / 0.487 / 0.021 | 0.480 / 0.463 / 0.487 / 0.440 |
+| benign_shift | 3 | 0.923 / 0.923 / 0.808 / 0.615 | 0.675 / 0.697 / 0.672 / 0.084 | 0.204 / 0.199 / 0.182 / 0.492 |
+
+| Phase | Segment (batches) | Strategy | Recall vs keep [95% CI, apps resampled] | Recall: largest single-app contribution / range leaving one app out | Benign flagged vs keep [95% CI] |
+| --- | --- | --- | --- | --- | --- |
+| normal | all (4) | incremental | +0.000 (6 apps: +0.000, +0.000, +0.000, +0.000, +0.000, +0.000; too few for a CI) | +0.000 (repAlpha, 2 flows) / +0.000 to +0.000 | +0.000 [+0.000, +0.000] |
+| normal | all (4) | full_retrain | +0.000 (6 apps: +0.000, +0.000, +0.000, +0.000, +0.000, +0.000; too few for a CI) | +0.000 (repAlpha, 2 flows) / +0.000 to +0.000 | +0.000 [+0.000, +0.000] |
+| normal | all (4) | retune_threshold | +0.000 (6 apps: +0.000, +0.000, +0.000, +0.000, +0.000, +0.000; too few for a CI) | +0.000 (repAlpha, 2 flows) / +0.000 to +0.000 | +0.000 [+0.000, +0.000] |
+| normal | with_phase_labels (0) | incremental | – | – | – |
+| normal | with_phase_labels (0) | full_retrain | – | – | – |
+| normal | with_phase_labels (0) | retune_threshold | – | – | – |
+| selfmite | all (3) | incremental | +0.000 (2 apps: +0.000, +0.000; too few for a CI) | +0.000 (repSelfm, 20 flows) / +0.000 to +0.000 | +0.038 [+0.016, +0.064] |
+| selfmite | all (3) | full_retrain | -0.030 (2 apps: -0.050, -0.022; too few for a CI) | -0.015 (repSelfm, 20 flows) / -0.050 to -0.022 | -0.043 [-0.080, -0.005] |
+| selfmite | all (3) | retune_threshold | -0.606 (2 apps: -0.750, -0.543; too few for a CI) | -0.379 (repSelfm, 46 flows) / -0.750 to -0.543 | -0.509 [-0.564, -0.462] |
+| selfmite | with_phase_labels (0) | incremental | – | – | – |
+| selfmite | with_phase_labels (0) | full_retrain | – | – | – |
+| selfmite | with_phase_labels (0) | retune_threshold | – | – | – |
+| benign_shift | all (3) | incremental | +0.000 (3 apps: +0.000, +0.000, +0.000; too few for a CI) | +0.000 (repAlpha, 8 flows) / +0.000 to +0.000 | +0.022 [+0.000, +0.044] |
+| benign_shift | all (3) | full_retrain | -0.115 (3 apps: -0.125, +0.000, -0.250; too few for a CI) | -0.077 (repAlpha, 8 flows) / -0.188 to -0.056 | -0.004 [-0.041, +0.033] |
+| benign_shift | all (3) | retune_threshold | -0.308 (3 apps: -0.375, -0.100, -0.500; too few for a CI) | -0.154 (repAlpha, 8 flows) / -0.438 to -0.222 | -0.591 [-0.633, -0.544] |
+| benign_shift | with_phase_labels (0) | incremental | – | – | – |
+| benign_shift | with_phase_labels (0) | full_retrain | – | – | – |
+| benign_shift | with_phase_labels (0) | retune_threshold | – | – | – |
+
+| Phase | Strategy | Recall vs keep: apps with released labels / without | Benign flagged vs keep: apps with released labels / without |
+| --- | --- | --- | --- |
+| normal | incremental | – / – | – / – |
+| normal | full_retrain | – / – | – / – |
+| normal | retune_threshold | – / – | – / – |
+| selfmite | incremental | – / – | – / – |
+| selfmite | full_retrain | – / – | – / – |
+| selfmite | retune_threshold | – / – | – / – |
+| benign_shift | incremental | – / – | – / – |
+| benign_shift | full_retrain | – / – | – / – |
+| benign_shift | retune_threshold | – / – | – / – |
+
+| Strategy | Updates performed | Labels used in training | Training seconds | Inference seconds | Trees at end | Tree nodes at end |
+| --- | --- | --- | --- | --- | --- | --- |
+| keep | 0 of 2 | 0 | 4.17e-06 | 0.0226 | 100 | 31,110 |
+| incremental | 2 of 2 | 30 | 0.00558 | 0.0231 | 106 | 31,134 |
+| full_retrain | 2 of 2 | 30 | 1.73 | 0.0236 | 100 | 31,146 |
+| retune_threshold | 2 of 2 | 30 | 0.00302 | 0.0226 | 100 | 31,110 |
+
+| Update after batch | Labels released | Unseen-family labels | Shifted-benign labels |
+| --- | --- | --- | --- |
+| 3 | 10 | 0 | 0 |
+| 7 | 30 | 2 | 0 |
+
+Cache mode `off`: 0 fits done in this run, 0 reused from the cache. The training seconds of a reused fit are those recorded when it was fitted. Inference seconds and peak memory describe this run only (cached predictions are read, not computed); measure costs with `--cache off`.
+
+Checking the dataset hash
+Loading v3 training and validation flows
+Refitting the 57-feature forest on the same rows (check)
+Fitting the nine-feature forest on 1,440 training rows
+  forest_57: threshold 0.49, validation benign FPR 0.0900, recall 0.7000 (frozen before replay)
+  forest_9: threshold 0.58, validation benign FPR 0.0933, recall 0.5250 (frozen before replay)
+Loading v3 replay and the Step 1 plan
+# Feature-set comparison (exploratory)
+
+At a 10% validation false-positive budget: The 57-feature forest caught more adware on replay (74 of 174 adware flows for the nine-feature forest, 102 for the 57-feature forest). The 57-feature forest flagged 78 of 826 benign flows (9.4%); the nine-feature forest flagged 75 (9.1%). The 57-feature forest caught 28 more adware flows and flagged 3 more benign flows (+0.36 points, below the 1.0-point margin). Exploratory: this replay has been examined before.
+
+Primary comparison: row 2 against row 3. Row 1 is historical context. Thresholds were chosen on validation and frozen before any replay row was loaded; neither was adjusted on replay.
+
+| Model | Threshold | Validation benign FPR | Replay benign FPR (flagged / benign) | Precision | F1 | Recall, adware-labelled captures | Recall, known families | Recall, Selfmite | Selfmite capture repSelfmite0: caught / flows | Selfmite capture repSelfmite1: caught / flows |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 57-feature forest at 0.20 (historical context) | 0.2 | 53.67% | 56.1% (463 / 826) | 26.0% | 40.8% | 93.7% (163 / 174) | 95.4% | 90.9% | 20 / 20 (100.0%) | 40 / 46 (87.0%) |
+| 57-feature forest at its validation-selected cutoff | 0.49 | 9.00% | 9.4% (78 / 826) | 56.7% | 57.6% | 58.6% (102 / 174) | 67.6% | 43.9% | 9 / 20 (45.0%) | 20 / 46 (43.5%) |
+| Nine-feature forest at its validation-selected cutoff | 0.58 | 9.33% | 9.1% (75 / 826) | 49.7% | 45.8% | 42.5% (74 / 174) | 49.1% | 31.8% | 8 / 20 (40.0%) | 13 / 46 (28.3%) |
+
+Nine-feature minus 57-feature forest (both at validation-selected cutoffs), same flows; 95% CI resampling packages, or per-package values with fewer than 10 packages:
+
+- recall -16.1 pts (per package: -10.0, -40.0, -20.0, -20.0, -22.2, -3.3, -5.0, -15.2); known families -18.5 pts (per package: -10.0, -40.0, -20.0, -20.0, -22.2, -3.3); Selfmite -12.1 pts (per package: -5.0, -15.2)
+- benign false-positive rate -0.4 pts [-2.7, +1.5]
+
+Validation used for thresholds (v3 validation without captures whose package occurs in training): benign 5 packages / 300 flows, adware 2 packages / 120 flows; removed 1 capture(s) (60 flows) of 1 package(s) shared with training.
+
+Checks:
+
+- historical forest at 0.20 reproduces the frozen keep baseline: [[363, 463], [11, 163]] (batches identical to Step 1: True)
+- Step 1 plan: provenance hashes match; saved capture IDs match row order; rebuild identical: True
+- 57-feature forest refitted on the same rows: identical validation scores
+- features per split (max_features='sqrt'): 57-feature 7, nine-feature 3
+
+Rerun: `python3 -m experiments.feature_set_comparison --config /var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/tmpn6xqog2c/feature_set_comparison.yaml --output /var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/tmpn6xqog2c/out` (choose a new output directory).
+
+...Checking the dataset hash
+Loading v3 training and validation flows
+Refitting the 57-feature forest on the same rows (check)
+Fitting the nine-feature forest on 1,440 training rows
+  forest_57: threshold 0.49, validation benign FPR 0.0900, recall 0.7000 (frozen before replay)
+  forest_9: threshold 0.58, validation benign FPR 0.0933, recall 0.5250 (frozen before replay)
+Loading v3 replay and the Step 1 plan
+# Feature-set comparison (exploratory)
+
+At a 10% validation false-positive budget: The 57-feature forest caught more adware on replay (74 of 174 adware flows for the nine-feature forest, 102 for the 57-feature forest). The 57-feature forest flagged 78 of 826 benign flows (9.4%); the nine-feature forest flagged 75 (9.1%). The 57-feature forest caught 28 more adware flows and flagged 3 more benign flows (+0.36 points, below the 1.0-point margin). Exploratory: this replay has been examined before.
+
+Primary comparison: row 2 against row 3. Row 1 is historical context. Thresholds were chosen on validation and frozen before any replay row was loaded; neither was adjusted on replay.
+
+| Model | Threshold | Validation benign FPR | Replay benign FPR (flagged / benign) | Precision | F1 | Recall, adware-labelled captures | Recall, known families | Recall, Selfmite | Selfmite capture repSelfmite0: caught / flows | Selfmite capture repSelfmite1: caught / flows |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 57-feature forest at 0.20 (historical context) | 0.2 | 53.67% | 56.1% (463 / 826) | 26.0% | 40.8% | 93.7% (163 / 174) | 95.4% | 90.9% | 20 / 20 (100.0%) | 40 / 46 (87.0%) |
+| 57-feature forest at its validation-selected cutoff | 0.49 | 9.00% | 9.4% (78 / 826) | 56.7% | 57.6% | 58.6% (102 / 174) | 67.6% | 43.9% | 9 / 20 (45.0%) | 20 / 46 (43.5%) |
+| Nine-feature forest at its validation-selected cutoff | 0.58 | 9.33% | 9.1% (75 / 826) | 49.7% | 45.8% | 42.5% (74 / 174) | 49.1% | 31.8% | 8 / 20 (40.0%) | 13 / 46 (28.3%) |
+
+Nine-feature minus 57-feature forest (both at validation-selected cutoffs), same flows; 95% CI resampling packages, or per-package values with fewer than 10 packages:
+
+- recall -16.1 pts (per package: -10.0, -40.0, -20.0, -20.0, -22.2, -3.3, -5.0, -15.2); known families -18.5 pts (per package: -10.0, -40.0, -20.0, -20.0, -22.2, -3.3); Selfmite -12.1 pts (per package: -5.0, -15.2)
+- benign false-positive rate -0.4 pts [-2.7, +1.5]
+
+Validation used for thresholds (v3 validation without captures whose package occurs in training): benign 5 packages / 300 flows, adware 2 packages / 120 flows; removed 1 capture(s) (60 flows) of 1 package(s) shared with training.
+
+Checks:
+
+- historical forest at 0.20 reproduces the frozen keep baseline: [[363, 463], [11, 163]] (batches identical to Step 1: True)
+- Step 1 plan: provenance hashes match; saved capture IDs match row order; rebuild identical: True
+- 57-feature forest refitted on the same rows: identical validation scores
+- features per split (max_features='sqrt'): 57-feature 7, nine-feature 3
+
+Rerun: `python3 -m experiments.feature_set_comparison --config /var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/tmpn6xqog2c/feature_set_comparison.yaml --output /var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/tmpn6xqog2c/out_again` (choose a new output directory).
+
+Checking the dataset hash
+Loading v3 training and validation flows
+Refitting the 57-feature forest on the same rows (check)
+Fitting the nine-feature forest on 1,440 training rows
+  forest_57: threshold 0.49, validation benign FPR 0.0900, recall 0.7000 (frozen before replay)
+  forest_9: threshold 0.58, validation benign FPR 0.0933, recall 0.5250 (frozen before replay)
+Loading v3 replay and the Step 1 plan
+.......verify: ck: no answer in an uncapped job ({'query': 'killed (SIGKILL: OOM or cap)'})
+verify: ck-stream: no answer in an uncapped job ({'query': 'killed (SIGKILL: OOM or cap)'})
+verify: packed: no answer in an uncapped job ({'build': 'ok', 'query': 'killed (SIGKILL: OOM or cap)'})
+verify: plain: no answer in an uncapped job ({'build': 'ok', 'query': 'killed (SIGKILL: OOM or cap)'})
+.verify: rrr: missing record.json
+verify: plain: inexact (injected)
+....................................ss.........{"run_dir": "/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/verify-cell-2h3oqb9v/local-5M-B", "arms": "ck,ck-stream,packed,plain,rrr", "capped": false, "records": 5, "verified": true}
+{"run_dir": "/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/verify-cell-7kzf1g6i/local-cap-5M-B-256", "arms": "ck,ck-stream,packed,plain,rrr", "capped": false, "records": 5, "verified": false}
+{"run_dir": "/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/verify-cell-7kzf1g6i/local-cap-5M-B-256", "arms": "ck,ck-stream,packed,plain,rrr", "capped": true, "records": 5, "verified": true}
+{"run_dir": "/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/verify-cell-akbz1sii/local-5M-B", "arms": "ck,ck-stream,packed,plain,rrr", "capped": false, "records": 4, "verified": false}
+{"run_dir": "/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/verify-cell-akbz1sii/local-1M-B", "arms": "ck,ck-stream,packed,plain,rrr", "capped": true, "records": 5, "verified": false}
+14 points -> /var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/tmp3vjv2g31/report/points.csv, /var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/tmp3vjv2g31/report/report.md
+Terminating tagged instances: ['i-1']
+2026-12-04T20:14:23+00:00 watchdog armed for review until 1970-01-01T00:00:00+00:00
+2026-12-04T20:14:23+00:00 terminated ['i-1']; waiting for the terminated state
+2026-12-04T20:14:23+00:00 all watched instances are terminated
+..................................................................DRY RUN OK: review; no instance was created
+{}
+Launched i-1 for review; watchdog pid 1
+Instance running: i-1 public=None private=None
+Instance finished with run status completed
+Terminating tagged instances: ['i-1']
+{
+  "elapsed_cost_estimate": {
+    "ancillary_allowance_usd": 0.15,
+    "compute_usd": 6.104758050706651e-08,
+    "hourly_price_usd": 0.0958,
+    "hours": 6.372398800320095e-07,
+    "max_cost_usd": 5.0,
+    "minutes": 3.8234392801920575e-05,
+    "public_ipv4_usd": 3.1861994001600477e-09,
+    "root_storage_usd": 2.0950352220230448e-09,
+    "total_usd": 0.15000006632881513,
+    "within_budget": true
+  },
+  "finished_at_utc": "2026-12-04T20:14:27Z",
+  "run_id": "review",
+  "s3_uri": "s3://test/review",
+  "states": {
+    "i-1": "terminated"
+  },
+  "terminated": [
+    "i-1"
+  ],
+  "volumes": []
+}
+Collected evidence directory: /var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/tmpis5zdidm/collected-xi_2ae80
+Collected evidence directory: /var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/tmpis5zdidm/collected-5ff780i3
+Collected evidence directory: /var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/tmpis5zdidm/collected-xkqmwfvh
+.................<checkout>/pipeline/partitioning.py:116: UserWarning: Could not infer format, so each element will be parsed individually, falling back to `dateutil`. To ensure parsing is consistent and as-expected, please specify a format.
+  flows["timestamp"] = pd.to_datetime(flows["timestamp"], errors="raise")
+................WARNING: Using incubator modules: jdk.incubator.vector
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+26/12/04 15:16:05 WARN Utils: Your hostname, kalvins-MacBook-Air.local, resolves to a loopback address: 127.0.0.1; using 10.18.30.157 instead (on interface en0)
+26/12/04 15:16:05 WARN Utils: Set SPARK_LOCAL_IP if you need to bind to another address
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+26/12/04 15:16:05 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=19, family=2, type=1, proto=6, laddr=('127.0.0.1', 49234), raddr=('127.0.0.1', 49233)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49237), raddr=('127.0.0.1', 49236)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49239), raddr=('127.0.0.1', 49238)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49241), raddr=('127.0.0.1', 49240)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49243), raddr=('127.0.0.1', 49242)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49245), raddr=('127.0.0.1', 49244)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49247), raddr=('127.0.0.1', 49246)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49249), raddr=('127.0.0.1', 49248)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49251), raddr=('127.0.0.1', 49250)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49253), raddr=('127.0.0.1', 49252)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49255), raddr=('127.0.0.1', 49254)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49257), raddr=('127.0.0.1', 49256)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49259), raddr=('127.0.0.1', 49258)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49261), raddr=('127.0.0.1', 49260)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49263), raddr=('127.0.0.1', 49262)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49265), raddr=('127.0.0.1', 49264)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49267), raddr=('127.0.0.1', 49266)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49269), raddr=('127.0.0.1', 49268)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49271), raddr=('127.0.0.1', 49270)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49273), raddr=('127.0.0.1', 49272)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49275), raddr=('127.0.0.1', 49274)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49277), raddr=('127.0.0.1', 49276)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49279), raddr=('127.0.0.1', 49278)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49281), raddr=('127.0.0.1', 49280)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49283), raddr=('127.0.0.1', 49282)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49285), raddr=('127.0.0.1', 49284)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49287), raddr=('127.0.0.1', 49286)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49289), raddr=('127.0.0.1', 49288)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49291), raddr=('127.0.0.1', 49290)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49293), raddr=('127.0.0.1', 49292)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49295), raddr=('127.0.0.1', 49294)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49297), raddr=('127.0.0.1', 49296)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49299), raddr=('127.0.0.1', 49298)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49301), raddr=('127.0.0.1', 49300)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49303), raddr=('127.0.0.1', 49302)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=23, family=2, type=1, proto=6, laddr=('127.0.0.1', 49308), raddr=('127.0.0.1', 49307)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+...../Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=9, family=2, type=1, proto=6, laddr=('127.0.0.1', 49360), raddr=('127.0.0.1', 49359)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=9, family=2, type=1, proto=6, laddr=('127.0.0.1', 49362), raddr=('127.0.0.1', 49361)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=9, family=2, type=1, proto=6, laddr=('127.0.0.1', 49364), raddr=('127.0.0.1', 49363)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=9, family=2, type=1, proto=6, laddr=('127.0.0.1', 49366), raddr=('127.0.0.1', 49365)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=9, family=2, type=1, proto=6, laddr=('127.0.0.1', 49368), raddr=('127.0.0.1', 49367)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=9, family=2, type=1, proto=6, laddr=('127.0.0.1', 49370), raddr=('127.0.0.1', 49369)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=9, family=2, type=1, proto=6, laddr=('127.0.0.1', 49372), raddr=('127.0.0.1', 49371)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=9, family=2, type=1, proto=6, laddr=('127.0.0.1', 49375), raddr=('127.0.0.1', 49373)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=9, family=2, type=1, proto=6, laddr=('127.0.0.1', 49377), raddr=('127.0.0.1', 49376)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=9, family=2, type=1, proto=6, laddr=('127.0.0.1', 49379), raddr=('127.0.0.1', 49378)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=6, laddr=('127.0.0.1', 49383), raddr=('127.0.0.1', 49382)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=6, laddr=('127.0.0.1', 49385), raddr=('127.0.0.1', 49384)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=6, laddr=('127.0.0.1', 49387), raddr=('127.0.0.1', 49386)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=6, laddr=('127.0.0.1', 49389), raddr=('127.0.0.1', 49388)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.........ss................................................................s..............................ss....sssssssss.......EE....................sssssss.ssss....s<checkout>/tests/test_scheduler.py:461: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/sched-test-1d0l1bgm/coord.out' mode='a' encoding='UTF-8'>
+  dep.start('coordinator')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<checkout>/tests/test_scheduler.py:462: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/sched-test-1d0l1bgm/w1.out' mode='a' encoding='UTF-8'>
+  dep.start('worker', 'w1')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<checkout>/tests/test_scheduler.py:119: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/sched-test-1d0l1bgm/d2/coord.out' mode='a' encoding='UTF-8'>
+  self.start('coordinator')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<checkout>/tests/test_scheduler.py:121: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/sched-test-1d0l1bgm/d2/w1.out' mode='a' encoding='UTF-8'>
+  self.start('worker', w)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.<checkout>/tests/test_scheduler.py:119: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/sched-test-ok1vj5ho/coord.out' mode='a' encoding='UTF-8'>
+  self.start('coordinator')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<checkout>/tests/test_scheduler.py:121: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/sched-test-ok1vj5ho/w1.out' mode='a' encoding='UTF-8'>
+  self.start('worker', w)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<checkout>/tests/test_scheduler.py:121: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/sched-test-ok1vj5ho/w2.out' mode='a' encoding='UTF-8'>
+  self.start('worker', w)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<checkout>/tests/test_scheduler.py:121: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/sched-test-ok1vj5ho/w3.out' mode='a' encoding='UTF-8'>
+  self.start('worker', w)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.<checkout>/tests/test_scheduler.py:420: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/sched-test-znd1i1d7/coord.out' mode='a' encoding='UTF-8'>
+  dep.start('coordinator')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<checkout>/tests/test_scheduler.py:421: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/sched-test-znd1i1d7/w1.out' mode='a' encoding='UTF-8'>
+  w1 = dep.start('worker', 'w1', restarts=0)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<checkout>/tests/test_scheduler.py:429: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/sched-test-znd1i1d7/w2.out' mode='a' encoding='UTF-8'>
+  dep.start('worker', 'w2')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.<checkout>/tests/test_scheduler.py:119: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/sched-test-1i_dzahw/r1/coord.out' mode='a' encoding='UTF-8'>
+  self.start('coordinator')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<checkout>/tests/test_scheduler.py:121: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/sched-test-1i_dzahw/r1/w1.out' mode='a' encoding='UTF-8'>
+  self.start('worker', w)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<checkout>/tests/test_scheduler.py:495: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/sched-test-1i_dzahw/r2/coord.out' mode='a' encoding='UTF-8'>
+  second.start('coordinator')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<checkout>/tests/test_scheduler.py:496: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/sched-test-1i_dzahw/r2/w1.out' mode='a' encoding='UTF-8'>
+  second.start('worker', 'w1')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<checkout>/tests/test_scheduler.py:119: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/sched-test-1i_dzahw/r3/coord.out' mode='a' encoding='UTF-8'>
+  self.start('coordinator')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<checkout>/tests/test_scheduler.py:121: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/sched-test-1i_dzahw/r3/w1.out' mode='a' encoding='UTF-8'>
+  self.start('worker', w)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.<checkout>/tests/test_scheduler.py:119: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/sched-test-_0u28pq3/coord.out' mode='a' encoding='UTF-8'>
+  self.start('coordinator')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<checkout>/tests/test_scheduler.py:121: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/sched-test-_0u28pq3/w1.out' mode='a' encoding='UTF-8'>
+  self.start('worker', w)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.<checkout>/tests/test_scheduler.py:119: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/sched-test-kt6k92bn/coord.out' mode='a' encoding='UTF-8'>
+  self.start('coordinator')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<checkout>/tests/test_scheduler.py:121: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/0w/2y00tghn5t57zbc1f0st4trh0000gn/T/sched-test-kt6k92bn/w1.out' mode='a' encoding='UTF-8'>
+  self.start('worker', w)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.../Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 73589 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 73594 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 73596 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 73603 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 73605 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 73614 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+../Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 73626 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 73628 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/subprocess.py:1127: ResourceWarning: subprocess 73630 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+................s................./Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=6, laddr=('127.0.0.1', 49446), raddr=('127.0.0.1', 49445)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=6, laddr=('127.0.0.1', 49448), raddr=('127.0.0.1', 49447)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=6, laddr=('127.0.0.1', 49450), raddr=('127.0.0.1', 49449)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=6, laddr=('127.0.0.1', 49452), raddr=('127.0.0.1', 49451)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=6, laddr=('127.0.0.1', 49454), raddr=('127.0.0.1', 49453)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./Library/Frameworks/Python.framework/Versions/3.12/lib/python3.12/socket.py:778: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=6, laddr=('127.0.0.1', 49456), raddr=('127.0.0.1', 49455)>
+  self._sock = None
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.ss.................................................................................
+======================================================================
+ERROR: test_copies_keep_unique_positions_and_exact_scores (test_retrieval_scaling.ScalingTest.test_copies_keep_unique_positions_and_exact_scores)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<checkout>/tests/test_retrieval_scaling.py", line 39, in test_copies_keep_unique_positions_and_exact_scores
+    rs.verify(self.root, [1, 2], 40)
+  File "<checkout>/experiments/retrieval_scaling.py", line 73, in verify
+    guard()
+  File "<checkout>/experiments/benchmark_flow_retrieval.py", line 35, in guard
+    raise RuntimeError(f'not admitted: {available/GIB:.2f} GiB available, need {REQUIRED/GIB:.2f} GiB')
+RuntimeError: not admitted: 3.79 GiB available, need 4.50 GiB
+
+======================================================================
+ERROR: test_trial_checks_scores_and_records_measurements (test_retrieval_scaling.ScalingTest.test_trial_checks_scores_and_records_measurements)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<checkout>/tests/test_retrieval_scaling.py", line 47, in test_trial_checks_scores_and_records_measurements
+    rs.verify(self.root, [1, 2], 40)
+  File "<checkout>/experiments/retrieval_scaling.py", line 73, in verify
+    guard()
+  File "<checkout>/experiments/benchmark_flow_retrieval.py", line 35, in guard
+    raise RuntimeError(f'not admitted: {available/GIB:.2f} GiB available, need {REQUIRED/GIB:.2f} GiB')
+RuntimeError: not admitted: 3.79 GiB available, need 4.50 GiB
+
+----------------------------------------------------------------------
+Ran 653 tests in 518.851s
+
+FAILED (errors=2, skipped=32)
+{
+  "reference": {
+    "population_rows": 2800,
+    "days": [
+      "D20211004",
+      "D20211005",
+      "D20211006",
+      "D20211007",
+      "D20211008",
+      "D20211009",
+      "D20211010"
+    ],
+    "seed": 20261127,
+    "ranks": {
+      "reference_sizes": [
+        200,
+        500
+      ],
+      "reference": [
+        0,
+        500
+      ],
+      "edge_fit": [
+        500,
+        800
+      ],
+      "draws": [
+        [
+          800,
+          900
+        ]
+      ]
+    },
+    "rows_written": 900
+  },
+  "queries": {
+    "population_rows": 2800,
+    "days": [
+      "D20211011",
+      "D20211012",
+      "D20211013",
+      "D20211014",
+      "D20211015",
+      "D20211016",
+      "D20211017"
+    ],
+    "seed": 20261128,
+    "rows_written": 20
+  }
+}
+{
+  "kept": 116,
+  "dropped_constant": []
+}
+{"features": {"A": 26, "B": 116}, "reference_rows": 500, "max_bins": 10}

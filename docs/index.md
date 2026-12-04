@@ -10,6 +10,8 @@ Spark aggregation subset on EC2. See the [evaluated architecture](architecture/o
 - [Final numerical audit](reviews/2026-12-04-numerical-verification.md), [reference ledger](reviews/2026-12-04-numerical-reference-ledger.md), and [external-grader evidence access](reviews/2026-12-04-evidence-access.md): read-only verification of the research-closure tag, discrepancies and source traceability
 - [Figure-generation provenance plan](reviews/2026-12-04-figure-generation-plan.md): plotted fields, selectors, formulas, evidence levels and caption requirements
 - [Report figures and offline verification](results/report-figures/README.md): four reproducible figures, captions and compact results table
+- [Report-evidence corrections](results/report-evidence-corrections.md): current numerical wording and historical-review supersession
+- [Report-evidence verification record](results/verification/README.md): full-suite logs, environmental admission errors and offline checks
 - [Independent numerical review](reviews/2026-12-04-independent-numerical-review.md): verified report numbers, required corrections, approved figures, and a checker that runs from committed files
 - Future implementation handoffs: [adaptive PSI](plans/adaptive-psi-handoff.md) and [MSE evaluation](plans/mse-evaluation-handoff.md)
 - [Approved adaptive PSI trace-screen results](research/adaptive-psi-trace-screen.md): passive alarm attribution and policy opportunity replay; no refits or algorithm changes

@@ -20,6 +20,11 @@ at least 5% reduction, but none met the full practical-effect rule; the frozen M
 workload and 0/12 nonlinear passes. The original
 AUROC findings remain authoritative. See the [MSE report](../research/mse-evaluation.md).
 
+For report-ready corrections and source mappings, use the
+[current correction ledger](report-evidence-corrections.md) and
+[figures and offline verification guide](report-figures/README.md). The
+[test and verification record](verification/README.md) preserves both full-suite outcomes.
+
 The [adaptive trace screen](../research/adaptive-psi-trace-screen.md) shortlisted rolling 8/10 on S0:
 4–6 requests versus 14 for B3. On admitted S1 folds it requests 12–14 fits versus six for the existing
 B2 daily schedule, exceeding the 75% occupancy limit. Opus did not approve active retraining experiments.
