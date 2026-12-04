@@ -10,6 +10,8 @@ Spark aggregation subset on EC2. See the [evaluated architecture](architecture/o
 - Future implementation handoffs: [adaptive PSI](plans/adaptive-psi-handoff.md) and [MSE evaluation](plans/mse-evaluation-handoff.md)
 - [Approved adaptive PSI trace-screen results](research/adaptive-psi-trace-screen.md): passive alarm attribution and policy opportunity replay; no refits or algorithm changes
 - [Adaptive PSI publication manifest](research/adaptive-psi-trace-screen/publication-manifest.md): reviewed S3 publication and readback
+- [Exploratory MSE and nonlinear-familiarity results](research/mse-evaluation.md): LODO MSE/MAE/AUROC, nonlinear contrasts, clipping sensitivity and checksummed OOF artifacts
+- [MSE publication manifest](research/mse-evaluation/publication-manifest.md): reviewed S3 publication and readback
 
 ## Start here
 

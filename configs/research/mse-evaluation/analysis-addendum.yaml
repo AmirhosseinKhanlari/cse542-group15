@@ -1,0 +1,28 @@
+schema_version: 1
+name: cse542-mse-evaluation-prior-ols-baseline-addendum
+status: post-run-provenance-addendum-not-preregistered
+recorded_after_run: run-20261203-local1
+purpose: record_additive_ols_results_known_before_the_exploratory_extension; no threshold changes
+frozen_protocol_path: configs/research/mse-evaluation/analysis.yaml
+frozen_protocol_sha256: 3161d40cb8bf9fa6f31da44380c2bf4d58f62a716f75c9f26a220e8067fb3346
+published_source_table: docs/results/tables/psi_knn_batch.csv
+published_source_sha256: 650372a1ce15bee6bfc8708154a5cde928444d4f24d11748544a9c6356d5056a
+run_manifest_sha256: 6af5e9fa44723b17a8d611ddc30d5ebf3214aad976a33764d352267567b0972b
+
+known_additive_ols_results:
+  status: prior_published_results_used_as_parity_check_not_new_discovery
+  mse_change_formula: (1 - r2_full) / (1 - r2_psi_plus_uncertainty) - 1
+  favorable_sign: negative
+  rows:
+    - {workload: S0, uncertainty_r2: 0.172, psi_uncertainty_r2: 0.158, full_r2: 0.173, mse_change_percent: -1.8}
+    - {workload: S1_fold0, uncertainty_r2: 0.562, psi_uncertainty_r2: 0.787, full_r2: 0.797, mse_change_percent: -4.9}
+    - {workload: S1_fold1, uncertainty_r2: 0.622, psi_uncertainty_r2: 0.847, full_r2: 0.855, mse_change_percent: -5.3}
+    - {workload: S1_fold2, uncertainty_r2: 0.168, psi_uncertainty_r2: -3.397, full_r2: -2.780, mse_change_percent: -14.0}
+    - {workload: S1_fold3, uncertainty_r2: 0.064, psi_uncertainty_r2: -0.143, full_r2: -0.375, mse_change_percent: 20.3}
+    - {workload: S1_fold4, uncertainty_r2: -0.061, psi_uncertainty_r2: -0.539, full_r2: -0.592, mse_change_percent: 3.4}
+  implication:
+    s0_requirement_5_percent_met: false
+    s1_folds_favorable: 3
+    s1_folds_required: 4
+    extension_role: additive_ols_is_numeric_parity_check; interaction_and_random_forest_are_new_tests
+    thresholds_changed_after_results: false
