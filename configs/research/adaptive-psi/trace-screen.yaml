@@ -1,0 +1,122 @@
+schema_version: 1
+name: cse542-adaptive-psi-approved-trace-screen
+status: frozen-before-trace-analysis
+scope: signal-attribution-and-offline-policy-opportunity-replay-only
+base_commit: 28e14cdd2f949592a40ea61365c63114fc3fa38a
+branch: research/adaptive-psi
+no_monitor_algorithm_changes: true
+no_model_fits: true
+no_refits: true
+no_aws: true
+
+inputs:
+  collection_root: ../cse542-final-integration/results/final-evaluation/collected
+  per_run_table: ../cse542-final-integration/results/final-evaluation/tables/per-run/pipeline_runs.csv
+  source_package_s3: s3://cse542-g15/results/final-evaluation/v2/
+  raw_attempts_s3: s3://cse542-g15/results/pipeline_runner/
+  passive:
+    - role: attribution_and_policy_trace_s0_b1
+      cell_id: B1-944e8f0bab43
+      job_id: B1-944e8f0bab43.0f0e4b2214
+      run_id: final-systems-p0-202611300248
+      attempt_manifest_sha256: fd0d434b770826fce55705426c8b7b506e667438f316df41f27dde92593a2a22
+      sha256:
+        run.json: 67a4c2d764cdf69b8d33876e1059264f4fa66193f69c44a17b2958bc8f31041e
+        events.jsonl: 1df115c4c0963d4bbaf306e2c71261717451d5b6357657175c06b85d27a8ce9f
+    - role: attribution_and_policy_trace_s1_fold0
+      cell_id: Rk-615d0042125c
+      job_id: Rk-615d0042125c.7a7408eba2
+      run_id: final-p1-202611300251
+      workload_id: b516b5ffb596362bc7e3456861885c4d886b781ce99967f5fb4f18a47c3d60fb
+      attempt_manifest_sha256: c39539a16d500230b431ca85e7f256f535f110e39d015651555d0eb17f463ec0
+      sha256: {run.json: 70536a0b95e727a2144598d3c27209eb954611fe5ea2a73277596c6d808ccad1, events.jsonl: 706496abdef69629a518200325ffadb61ca8efddb5143f54daad7f42b5a7e600}
+    - role: attribution_and_policy_trace_s1_fold1
+      cell_id: Rk-9890419c66fb
+      job_id: Rk-9890419c66fb.3fba030a1b
+      run_id: final-p1-202611300251
+      workload_id: cf9fa2ccdc1a5338265dae9180c31bcf027cb90608fc174acc22995a56a916d0
+      attempt_manifest_sha256: 8f8a367116407fdf2891aacd95d813d76f8a7ffc50f938b859be28822e40ba18
+      sha256: {run.json: 353c394d0cb5684a7860691c290c925d23a49c719d38da1bc624721ab05b9e39, events.jsonl: 281bca2ccf2f2f83015597bdc11dc0ed9adba7aa82c50f9d2340390cb56a04bd}
+    - role: attribution_and_policy_trace_s1_fold2_refused_for_active_arms
+      cell_id: Rk-398ae241a359
+      job_id: Rk-398ae241a359.3531da323c
+      run_id: final-p1-202611300251
+      workload_id: 288e84e540aeadbf32bf917a77421fe869e0cd36bc973241b2316e0b6639e544
+      attempt_manifest_sha256: 20481a3f172a33bc8aec336cc3884f9dc3c871057936ee2d511d05ccc3525270
+      sha256: {run.json: ea1625603532fdd8dd7bf697cf872737cee133c7a26dbcc1f17d39ca552d6e59, events.jsonl: 7abaf530c97f4e0beff6ff0205b5f8fd0508cfa90e4064a6b0c537c89919dbd7}
+    - role: attribution_and_policy_trace_s1_fold3
+      cell_id: Rk-78c31b24b24e
+      job_id: Rk-78c31b24b24e.50d537cba5
+      run_id: final-p1-202611300251
+      workload_id: 7422e8567cbcf949bf81055a9b27fee424bd8a1297a9c6a84f8d2d8465933b22
+      attempt_manifest_sha256: 0656271bbd0ec642026319cd0ef99d17e21874ed05abd91d8ee53fbc4edfb3fe
+      sha256: {run.json: 506d76e69b393616d1746fa353cd70994547c76e703908edf5bce510c8990ccb, events.jsonl: 9cc055c8165d78278682b63c69a175cce8ac7e2d9addd7c788bd0939b75c58f3}
+    - role: attribution_and_policy_trace_s1_fold4
+      cell_id: Rk-6479b16e8b28
+      job_id: Rk-6479b16e8b28.0146ea547a
+      run_id: final-p1-202611300251
+      workload_id: be1e9c9bfb44f9acfd6b988ea08250a0c8ade8c5d0cf39e8278eb7b6f455f618
+      attempt_manifest_sha256: f71222845e772e6bb905ce3dee890c0d69657a12dc16e5d6d36a54bfa0f4ba11
+      sha256: {run.json: 613226697d3a7846de687461a3c9f450fad546f487c9b6e10b6fcfa682015049, events.jsonl: 3a2b2c5a3fe0050fc3dafa437324f81741564d04bc7078903b61d5ca81cb9c2b}
+  policy_and_label_sources:
+    s0_b3:
+      - {cell_id: B3-4262654b8dc5, seed: 42, run_id: final-retraining-202611300250, attempt_manifest_sha256: 59407732778a02c951de6e10a4678d8e877219b07ca23bab2cad9a6300b5407d, run_sha256: 4f4b5ffdf72175e1aaf808397832395c5842ce206c403f611689aa154bd8bd71, events_sha256: bee15985fbb9d06ac118484d1aab2a38c02b7de76c7f60a8a1baaa928f35951e}
+      - {cell_id: B3-a71b606056ee, seed: 43, run_id: final-retraining-202611300250, attempt_manifest_sha256: b69239ebeb2b47298181ca5466d6d92951eb422962c0eb6e25d95aa593f1b37c, run_sha256: 70faff808b4e59adc3856622b1fd0f0fd2d1fc57ded0fe09d62d173d59a752dc, events_sha256: d8d582d84aba773c2cb17769747ec1959f55fb3874db95e0bd822f225835a770}
+      - {cell_id: B3-18dbd3f31627, seed: 44, run_id: final-retraining-202611300250, attempt_manifest_sha256: 5ed09388fd662341b34ba05e33252531c63f5d6352248cefa3fabdec1dd22b8e, run_sha256: ffba304d0cb4a89d8ddbadadfe3718cbb9521c227a172ad3818946a87370a68e, events_sha256: e9fc585fe0a3bef1bff853306cd18425be192ff270183ac483268a4bf09ae4c0}
+    s1_b3_label_release_only:
+      - {cell_id: B3-cf18c06626fd, workload_id: b516b5ffb596362bc7e3456861885c4d886b781ce99967f5fb4f18a47c3d60fb, run_id: final-retraining-202611300250, attempt_manifest_sha256: f6c225dddf0c412594d1746a5bd85f264ea36ece33df247f7a8adc426fb152d8, run_sha256: 1fb48d7058289f482bdbd4bc857624ae917e37d350ba37494665a966a39245f1, events_sha256: c57f207effe5ca16dd6b02561272056a22b160688a6e8ca299b6169efc622bd8}
+      - {cell_id: B3-583d05164c3e, workload_id: cf9fa2ccdc1a5338265dae9180c31bcf027cb90608fc174acc22995a56a916d0, run_id: final-retraining-202611300250, attempt_manifest_sha256: 8c46fc1dc8b66327fd0cfb23d68a32b027ba38c3fd12ca4fa4b60b557bafab64, run_sha256: d477f735d347487f87daf86b6a59ea79e391e826a198c5155e37f78ea8ff58dd, events_sha256: cd266447b40bb8d992cd9caa110eb1f5d97200e4503ef54322e400161d5b089f}
+      - {cell_id: B3-cd081dc3f959, workload_id: 7422e8567cbcf949bf81055a9b27fee424bd8a1297a9c6a84f8d2d8465933b22, run_id: final-retraining-202611300250, attempt_manifest_sha256: 6d90e53d7a29248105972f4e61ec995d9845af973b95e348cb6beb8e459b28d8, run_sha256: 16e8c286c0dcc27b9352986d48e8689ebf5ad6d55c9365d7eefbd6886aad9dd0, events_sha256: cf99d2b27c07b3dffd10c768df7632d259f78dc6af8af5c5851bd29077d026fe}
+      - {cell_id: B3-78ed2c6f9987, workload_id: be1e9c9bfb44f9acfd6b988ea08250a0c8ade8c5d0cf39e8278eb7b6f455f618, run_id: final-retraining-202611300250, attempt_manifest_sha256: 4060a801f31a14039bd0eb676620e9e175be2bf5c47388483b6f12fb6bf8bc21, run_sha256: 403cb026c88d500fdf8dcdaa38f6674d44386bb6cd74f87ab6fb2fd2b91d06b6, events_sha256: b2e562da34f0689a6a2c2c9d90c05f91f87686197b1e8dbf4e9d4f4fec16e9bc}
+
+policy_replay:
+  duration_conversion: pipeline.kernel.labels.days_to_batches
+  baseline_cooldown_batches: 143
+  cooldown_days: {1_day: 1.0, 2_day: 2.0}
+  min_label_floor_rows: [1, 5000]
+  alarm_windows: {consecutive: 3, rolling_3_of_5: [3, 5], rolling_5_of_5: [5, 5], rolling_8_of_10: [8, 10]}
+  policies:
+    - original_b3: {rule: current_alarm, cooldown_days: 0.5, label_floor: 1}
+    - cooldown_1d: {rule: current_alarm, cooldown_days: 1.0, label_floor: 1, operational_only: true}
+    - cooldown_2d: {rule: current_alarm, cooldown_days: 2.0, label_floor: 1, operational_only: true}
+    - consecutive_3: {rule: last_3_all_alarm, cooldown_days: 0.5, label_floor: 1}
+    - rolling_3_of_5_no_gap: {rule: rolling_3_of_5, minimum_gap_batches: 1, label_floor: 1}
+    - rolling_3_of_5_gap_0_5d: {rule: rolling_3_of_5, cooldown_days: 0.5, label_floor: 1}
+    - rolling_3_of_5_gap_1d: {rule: rolling_3_of_5, cooldown_days: 1.0, label_floor: 1}
+    - rolling_5_of_5_gap_0_5d: {rule: rolling_5_of_5, cooldown_days: 0.5, label_floor: 1}
+    - rolling_8_of_10_gap_0_5d: {rule: rolling_8_of_10, cooldown_days: 0.5, label_floor: 1}
+    - alarm_label_floor_5000: {rule: current_alarm, cooldown_days: 0.5, label_floor: 5000}
+    - rolling_3_of_5_label_floor_5000: {rule: rolling_3_of_5, cooldown_days: 0.5, label_floor: 5000}
+  semantics:
+    eligible_request: signal_rule_passes_and_gap_elapsed_and_new_training_rows_at_floor
+    b3_training_view: available_released_rows_including_validation_partition
+    unique_rows_since: last_fitted_attempt
+    no_label_skip_resets_alarm_window_or_cooldown: false
+    window_reset: after_fitted_attempt; next batch starts new window
+    label_schedule_for_s1_policy_simulation: B3 events labels_released matched by workload_id
+    s1_alarm_signals: passive_Rk_model_version_0
+    s0_alarm_signals_for_policy_replay: recorded_B3_active_trace
+    max_feasible_fit_denominator: earliest_greedy_sequence_satisfying_gap_and_label_floor_without_alarm
+  screen:
+    baseline_s0_eligible_requests: 14_per_seed
+    eligible_request_reduction_minimum: 0.30
+    maximum_feasible_occupancy_each_s0_seed: 0.75
+    both_gates_required_before_rank: true
+    if_no_policy_passes: stop_timing_claim_no_fallback
+    candidate_policies_selected_after_trace_inspection: [rolling_5_of_5_gap_0_5d, rolling_8_of_10_gap_0_5d]
+  s1:
+    admission_folds: [0, 1, 3, 4]
+    fold_2_active_arms_refused: true
+    detection_alarm_deadline_batches_after_onset: 72
+    useful_fit_earliest_batch: onset_batch_plus_72
+    useful_fit_deadline_batches_after_unsuspended_b3_policy_replay: 72
+    compare_unsuspended_b3_policy_on_same_passive_rk_trace: true
+
+resources:
+  max_processes: 1
+  max_rss_gib: 4
+  max_wall_hours: 2
+  refit_or_model_fit: false
+  aws: false
+  output_pattern: results/research/adaptive-psi/trace-run-<id>/
+  s3_publication: not_authorized
