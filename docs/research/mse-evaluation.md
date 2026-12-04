@@ -12,6 +12,11 @@ The branch is `research/mse-evaluation`, independently based on corrected-main m
 committed **before model fitting** as [`analysis.yaml`](../../configs/research/mse-evaluation/analysis.yaml)
 (commit `16f3e59`, SHA-256 `3161d40cb8bf9fa6f31da44380c2bf4d58f62a716f75c9f26a220e8067fb3346`).
 The implementation commit was `67f341bde933f204362ba06979f9b4b9aa24bac4`.
+The reviewed handoff carried the known additive OLS table before fitting; the initial YAML froze its parity
+check and acceptance rules but did not duplicate those numeric rows. To preserve that original protocol rather
+than rewrite history, [`analysis-addendum.yaml`](../../configs/research/mse-evaluation/analysis-addendum.yaml)
+records the pre-existing OLS numbers as a **post-run, non-protocol provenance addendum**. No threshold or
+model choice was changed in response.
 
 - Source: six passive Rk records and six existing CAL d1-q99 JSONs, listed with attempt-manifest and input hashes
   in the protocol. Local source was `../cse542-final-integration/results/final-evaluation/{collected,cal-d1}`;
