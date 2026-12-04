@@ -60,3 +60,18 @@ python -m experiments.final_publish --prefix s3://cse542-g15/results/final-evalu
 
 AWS re-execution of a deployment uses `configs/final-experiments/tools/launch_final.sh <config> <new run id>` and needs
 owner approval ([execution handoff §5](../plans/final-evaluation-handoff.md#5-expected-outcomes-retries-and-approvals)).
+## 2026-12-03 research closure packages
+
+These are separate from the historical final-evaluation package above. Both were written create-only and
+every object was downloaded independently and SHA-256 verified after Opus review and owner approval.
+
+| Package | Private S3 prefix | Objects | Root `SHA256SUMS` SHA-256 |
+|---|---|---:|---|
+| Adaptive PSI fixed-trace screen | `s3://cse542-g15/results/research/adaptive-psi/trace-run-20261203-local9/` | 18 | `84769368597fec14498f6cf039a198370c9377f75f1adb7bf2effd17798a35ec` |
+| Exploratory MSE evaluation | `s3://cse542-g15/results/research/mse-evaluation/run-20261203-local1/` | 22 | `169af58680d1e7891c70b73a9a29a17e4ebca9affda06bc232408a30dd24df45` |
+
+The adaptive publication copy replaces the personal absolute config path in the run manifest with a
+repository-relative path and has regenerated publication checksums; the original Git evidence and source
+output checksums remain intact. See [adaptive publication details](../research/adaptive-psi-trace-screen/publication-manifest.md)
+and [MSE publication details](../research/mse-evaluation/publication-manifest.md). The bundled reports
+and proposals are snapshots at upload time; Git contains the subsequent publication records.

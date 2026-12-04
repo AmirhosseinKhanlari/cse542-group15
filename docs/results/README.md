@@ -5,6 +5,25 @@ comparisons. Verifying the gate decisions, suspension and schedule details requi
 the ledger. The Run 1 tables and pointers are in `s3://cse542-g15/results/final-evaluation/v2/` (v1 is kept
 and superseded); see the [artifact index](08-artifact-index.md) for the separate reproduction package.
 
+## Research closure (2026-12-03)
+
+[Opus's independent follow-up review](../reviews/2026-12-03-followup-research-review.md) approved closure
+with the documented corrections. Familiarity gave no practical increment beyond PSI and uncertainty in the
+tested configurations. A borderline 5% gain for additive OLS on S1 appears only when partial batches are
+excluded, and disappears with nonlinear models. Familiarity can still carry information relative to
+uncertainty alone. The frozen MSE decisions remain 0/18 workload and 0/12 nonlinear passes; the original
+AUROC findings remain authoritative. See the [MSE report](../research/mse-evaluation.md).
+
+The [adaptive trace screen](../research/adaptive-psi-trace-screen.md) shortlisted rolling 8/10 on S0:
+4–6 requests versus 14 for B3. On admitted S1 folds it requests 12–14 fits versus six for the existing
+B2 daily schedule, exceeding the 75% occupancy limit. Opus did not approve active retraining experiments.
+This is trace-selected fixed-trace development evidence, not a demonstrated live improvement.
+
+Both evidence packages are available in the private S3 locations listed in the
+[artifact index](08-artifact-index.md#2026-12-03-research-closure-packages). The work uses one dataset
+week and seven day clusters, with overlapping scenarios and post-hoc sensitivity cutoffs; none of these
+results establishes universal generalization or a deployed integration.
+
 ## Recommended reading order
 
 For independent verification of the corrected interpretations, use the [audit and correction ledger](../reviews/correction-ledger.md).

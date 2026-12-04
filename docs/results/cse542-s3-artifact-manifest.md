@@ -1,5 +1,11 @@
 # CSE542 local research artifact inventory for independent audit
 
+## Later research-closure publications
+
+The two independently reviewed follow-up packages are not part of the historical inventory counts below.
+The [closure artifact index](08-artifact-index.md#2026-12-03-research-closure-packages) records their
+S3 prefixes, object counts, SHA-256 manifests, readback verification and adaptive manifest sanitization.
+
 **Snapshot:** local worktree inventory at `f5e3dd4d6deb23dec9516671e008e815c233124b`, consolidated on the
 `research/selective-familiarity` branch. This is an artifact inventory, not a new experiment or a claim that every
 artifact is independently reproducible.
