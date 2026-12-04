@@ -447,8 +447,7 @@ def main(argv=None):
     ap.add_argument('--collection', required=True)
     ap.add_argument('--workloads', required=True)
     ap.add_argument('--out', required=True)
-    args = ap.parse_args(argv)
-    print(run(args))
+    print(run(argv))
 
 
 if __name__ == '__main__':
