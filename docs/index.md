@@ -7,6 +7,7 @@ Spark aggregation subset on EC2. See the [evaluated architecture](architecture/o
 - [Mythos audit](reviews/2026-12-03-mythos-audit.md) and [correction ledger / independent verification](reviews/correction-ledger.md)
 - [Independent review of the corrections and follow-up handoffs](reviews/2026-12-03-independent-review.md): verdicts and required amendments
 - Future implementation handoffs: [adaptive PSI](plans/adaptive-psi-handoff.md) and [MSE evaluation](plans/mse-evaluation-handoff.md)
+- [Approved adaptive PSI trace-screen results](research/adaptive-psi-trace-screen.md): passive alarm attribution and policy opportunity replay; no refits or algorithm changes
 
 ## Start here
 
