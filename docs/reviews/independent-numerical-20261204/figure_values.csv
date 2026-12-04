@@ -1,0 +1,188 @@
+figure,panel,series,x,y,y_lo,y_hi,unit,source,selector
+R1 retraining,S1,B-orc,S1 fold 1,0.0053134029956058,0.0018143718311212,0.0090868908925545,delta macro-F1 vs B0,docs/results/tables/e5_paired_differences.csv,"matrix=e5-retraining-s1,arm=B0,baseline_arm=B-orc,workload_id=cf9fa2ccdc1a5338265dae9180c31bcf027cb90608fc174acc22995a56a916d0 (sign reversed)"
+R1 retraining,S1,B2,S1 fold 1,0.0410498701948118,0.0373644811738532,0.0449766448956247,delta macro-F1 vs B0,docs/results/tables/e5_paired_differences.csv,"matrix=e5-retraining-s1,arm=B2,baseline_arm=B0,workload_id=cf9fa2ccdc1a5338265dae9180c31bcf027cb90608fc174acc22995a56a916d0"
+R1 retraining,S1,B3,S1 fold 1,0.0482560489840907,0.0443818520416547,0.0521903564037429,delta macro-F1 vs B0,docs/results/tables/e5_paired_differences.csv,"matrix=e5-retraining-s1,arm=B3,baseline_arm=B0,workload_id=cf9fa2ccdc1a5338265dae9180c31bcf027cb90608fc174acc22995a56a916d0"
+R1 retraining,S1,B-orc,S1 fold 2,0.0081038034905636,0.0045086306405751,0.0120907406009259,delta macro-F1 vs B0,docs/results/tables/e5_paired_differences.csv,"matrix=e5-retraining-s1,arm=B0,baseline_arm=B-orc,workload_id=288e84e540aeadbf32bf917a77421fe869e0cd36bc973241b2316e0b6639e544 (sign reversed)"
+R1 retraining,S1,B2,S1 fold 2,0.0260217278699442,0.0217841272278094,0.030187533415454,delta macro-F1 vs B0,docs/results/tables/e5_paired_differences.csv,"matrix=e5-retraining-s1,arm=B2,baseline_arm=B0,workload_id=288e84e540aeadbf32bf917a77421fe869e0cd36bc973241b2316e0b6639e544"
+R1 retraining,S1,B-orc,S1 fold 4,0.0052726050426534,0.0016708890213601,0.0092391457136315,delta macro-F1 vs B0,docs/results/tables/e5_paired_differences.csv,"matrix=e5-retraining-s1,arm=B0,baseline_arm=B-orc,workload_id=be1e9c9bfb44f9acfd6b988ea08250a0c8ade8c5d0cf39e8278eb7b6f455f618 (sign reversed)"
+R1 retraining,S1,B2,S1 fold 4,0.0306428696850986,0.0266241302833152,0.0345092628568671,delta macro-F1 vs B0,docs/results/tables/e5_paired_differences.csv,"matrix=e5-retraining-s1,arm=B2,baseline_arm=B0,workload_id=be1e9c9bfb44f9acfd6b988ea08250a0c8ade8c5d0cf39e8278eb7b6f455f618"
+R1 retraining,S1,B3,S1 fold 4,-0.0123305992379487,-0.0171797145158375,-0.0076891017486071,delta macro-F1 vs B0,docs/results/tables/e5_paired_differences.csv,"matrix=e5-retraining-s1,arm=B3,baseline_arm=B0,workload_id=be1e9c9bfb44f9acfd6b988ea08250a0c8ade8c5d0cf39e8278eb7b6f455f618"
+R1 retraining,S1,B-orc,S1 fold 0,0.0048373844742736,0.0035505094880955,0.0061192868339592,delta macro-F1 vs B0,docs/results/tables/e5_paired_differences.csv,"matrix=e5-retraining-s1,arm=B0,baseline_arm=B-orc,workload_id=b516b5ffb596362bc7e3456861885c4d886b781ce99967f5fb4f18a47c3d60fb (sign reversed)"
+R1 retraining,S1,B2,S1 fold 0,0.0478979696600193,0.0463240499931249,0.0494912320392281,delta macro-F1 vs B0,docs/results/tables/e5_paired_differences.csv,"matrix=e5-retraining-s1,arm=B2,baseline_arm=B0,workload_id=b516b5ffb596362bc7e3456861885c4d886b781ce99967f5fb4f18a47c3d60fb"
+R1 retraining,S1,B3,S1 fold 0,0.0032806012816228,0.0015099269654313,0.0049306586083291,delta macro-F1 vs B0,docs/results/tables/e5_paired_differences.csv,"matrix=e5-retraining-s1,arm=B3,baseline_arm=B0,workload_id=b516b5ffb596362bc7e3456861885c4d886b781ce99967f5fb4f18a47c3d60fb"
+R1 retraining,S1,B-orc,S1 fold 3,0.0053366657864002,0.002633189118723,0.0077886243598511,delta macro-F1 vs B0,docs/results/tables/e5_paired_differences.csv,"matrix=e5-retraining-s1,arm=B0,baseline_arm=B-orc,workload_id=7422e8567cbcf949bf81055a9b27fee424bd8a1297a9c6a84f8d2d8465933b22 (sign reversed)"
+R1 retraining,S1,B2,S1 fold 3,0.0318294484307437,0.0274588676159747,0.0361365144261516,delta macro-F1 vs B0,docs/results/tables/e5_paired_differences.csv,"matrix=e5-retraining-s1,arm=B2,baseline_arm=B0,workload_id=7422e8567cbcf949bf81055a9b27fee424bd8a1297a9c6a84f8d2d8465933b22"
+R1 retraining,S1,B3,S1 fold 3,0.0234548860506408,0.0193826398825768,0.0275836648711944,delta macro-F1 vs B0,docs/results/tables/e5_paired_differences.csv,"matrix=e5-retraining-s1,arm=B3,baseline_arm=B0,workload_id=7422e8567cbcf949bf81055a9b27fee424bd8a1297a9c6a84f8d2d8465933b22"
+R1 retraining,S1,B3,S1 fold 2,,,,refused at admission (no run),docs/results/04-retraining.md,HOLD rate 9.0% > 7.5%
+R2 retrieval,throughput FS-A,ck,447000,6645.547666666666,5406.939864413897,7884.155468919435,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck,reference_rows=447000,feature_set=A"
+R2 retrieval,peak memory FS-A,ck,447000,21.266666666666666,21.12324490901013,21.41008842432321,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck,reference_rows=447000,feature_set=A"
+R2 retrieval,throughput FS-B,ck,447000,804.6320000000001,740.8360341254643,868.4279658745359,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck,reference_rows=447000,feature_set=B"
+R2 retrieval,peak memory FS-B,ck,447000,96.26666666666668,96.12324490901014,96.4100884243232,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck,reference_rows=447000,feature_set=B"
+R2 retrieval,throughput FS-A,ck,1000000,3003.8486666666668,2763.9412273034263,3243.756106029907,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck,reference_rows=1000000,feature_set=A"
+R2 retrieval,peak memory FS-A,ck,1000000,44.4,44.4,44.4,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck,reference_rows=1000000,feature_set=A"
+R2 retrieval,throughput FS-B,ck,1000000,318.36033333333336,292.697755117707,344.0229115489597,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck,reference_rows=1000000,feature_set=B"
+R2 retrieval,peak memory FS-B,ck,1000000,212.30000000000004,212.29999999999995,212.30000000000013,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck,reference_rows=1000000,feature_set=B"
+R2 retrieval,throughput FS-A,ck,2000000,1543.607,1536.499243852541,1550.714756147459,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck,reference_rows=2000000,feature_set=A"
+R2 retrieval,peak memory FS-A,ck,2000000,86.33333333333333,86.18991157567677,86.47675509098988,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck,reference_rows=2000000,feature_set=A"
+R2 retrieval,throughput FS-B,ck,2000000,134.80999999999997,127.84963763109332,141.77036236890663,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck,reference_rows=2000000,feature_set=B"
+R2 retrieval,peak memory FS-B,ck,2000000,422.1000000000001,422.0999999999999,422.10000000000025,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck,reference_rows=2000000,feature_set=B"
+R2 retrieval,throughput FS-A,ck,5000000,659.2313333333333,615.6099376198451,702.8527290468214,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck,reference_rows=5000000,feature_set=A"
+R2 retrieval,peak memory FS-A,ck,5000000,212.30000000000004,212.29999999999995,212.30000000000013,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck,reference_rows=5000000,feature_set=A"
+R2 retrieval,throughput FS-B,ck,5000000,48.989666666666665,48.01463602211687,49.96469731121646,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck,reference_rows=5000000,feature_set=B"
+R2 retrieval,peak memory FS-B,ck,5000000,1051.5333333333333,1051.389911575677,1051.6767550909897,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck,reference_rows=5000000,feature_set=B"
+R2 retrieval,throughput FS-A,ck-stream,447000,6546.536,5869.002298610854,7224.069701389146,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck-stream,reference_rows=447000,feature_set=A"
+R2 retrieval,peak memory FS-A,ck-stream,447000,9.466666666666669,9.323244909010128,9.610088424323203,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck-stream,reference_rows=447000,feature_set=A"
+R2 retrieval,throughput FS-B,ck-stream,447000,810.803,729.1572999239291,892.4487000760708,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck-stream,reference_rows=447000,feature_set=B"
+R2 retrieval,peak memory FS-B,ck-stream,447000,35.5,35.5,35.5,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck-stream,reference_rows=447000,feature_set=B"
+R2 retrieval,throughput FS-A,ck-stream,1000000,2966.86,2740.1966013061183,3193.523398693882,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck-stream,reference_rows=1000000,feature_set=A"
+R2 retrieval,peak memory FS-A,ck-stream,1000000,16.233333333333334,16.089911575676794,16.376755090989874,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck-stream,reference_rows=1000000,feature_set=A"
+R2 retrieval,throughput FS-B,ck-stream,1000000,321.67966666666666,300.6906084766435,342.66872485668983,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck-stream,reference_rows=1000000,feature_set=B"
+R2 retrieval,peak memory FS-B,ck-stream,1000000,67.7,67.45158622882805,67.94841377117196,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck-stream,reference_rows=1000000,feature_set=B"
+R2 retrieval,throughput FS-A,ck-stream,2000000,1622.851,1490.3170152846108,1755.384984715389,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck-stream,reference_rows=2000000,feature_set=A"
+R2 retrieval,peak memory FS-A,ck-stream,2000000,28.5,28.5,28.5,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck-stream,reference_rows=2000000,feature_set=A"
+R2 retrieval,throughput FS-B,ck-stream,2000000,138.63566666666665,135.22033022939317,142.05100310394013,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck-stream,reference_rows=2000000,feature_set=B"
+R2 retrieval,peak memory FS-B,ck-stream,2000000,125.86666666666667,125.72324490901012,126.01008842432324,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck-stream,reference_rows=2000000,feature_set=B"
+R2 retrieval,throughput FS-A,ck-stream,5000000,676.9726666666667,605.5391168897909,748.4062164435425,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck-stream,reference_rows=5000000,feature_set=A"
+R2 retrieval,peak memory FS-A,ck-stream,5000000,67.03333333333333,66.8899115756768,67.17675509098986,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck-stream,reference_rows=5000000,feature_set=A"
+R2 retrieval,throughput FS-B,ck-stream,5000000,49.059333333333335,48.97555734659345,49.14310932007322,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck-stream,reference_rows=5000000,feature_set=B"
+R2 retrieval,peak memory FS-B,ck-stream,5000000,300.3333333333333,300.04648981802023,300.6201768486464,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=ck-stream,reference_rows=5000000,feature_set=B"
+R2 retrieval,throughput FS-A,packed,447000,1380.1176666666668,1286.3562837175928,1473.8790496157408,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=packed,reference_rows=447000,feature_set=A"
+R2 retrieval,peak memory FS-A,packed,447000,10.5,10.5,10.5,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=packed,reference_rows=447000,feature_set=A"
+R2 retrieval,throughput FS-B,packed,447000,503.3523333333333,480.7492099784793,525.9554566881874,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=packed,reference_rows=447000,feature_set=B"
+R2 retrieval,peak memory FS-B,packed,447000,30.333333333333332,30.189911575676796,30.47675509098987,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=packed,reference_rows=447000,feature_set=B"
+R2 retrieval,throughput FS-A,packed,1000000,580.5106666666667,535.6287257236719,625.3926076096615,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=packed,reference_rows=1000000,feature_set=A"
+R2 retrieval,peak memory FS-A,packed,1000000,19.466666666666665,19.323244909010125,19.610088424323205,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=packed,reference_rows=1000000,feature_set=A"
+R2 retrieval,throughput FS-B,packed,1000000,221.38699999999997,211.0405225930566,231.73347740694336,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=packed,reference_rows=1000000,feature_set=B"
+R2 retrieval,peak memory FS-B,packed,1000000,60.333333333333336,60.04648981802026,60.62017684864641,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=packed,reference_rows=1000000,feature_set=B"
+R2 retrieval,throughput FS-A,packed,2000000,286.87966666666665,276.48428245249323,297.27505088084007,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=packed,reference_rows=2000000,feature_set=A"
+R2 retrieval,peak memory FS-A,packed,2000000,35.63333333333333,35.48991157567679,35.77675509098987,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=packed,reference_rows=2000000,feature_set=A"
+R2 retrieval,throughput FS-B,packed,2000000,110.94066666666669,109.41475824265794,112.4665750906754,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=packed,reference_rows=2000000,feature_set=B"
+R2 retrieval,peak memory FS-B,packed,2000000,114.66666666666669,114.2872083633117,115.04612497002164,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=packed,reference_rows=2000000,feature_set=B"
+R2 retrieval,throughput FS-A,packed,5000000,115.56133333333332,113.04853215752746,118.07413450913918,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=packed,reference_rows=5000000,feature_set=A"
+R2 retrieval,peak memory FS-A,packed,5000000,84.26666666666667,84.12324490901014,84.41008842432319,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=packed,reference_rows=5000000,feature_set=A"
+R2 retrieval,throughput FS-B,packed,5000000,44.59,43.894987277995064,45.28501272200493,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=packed,reference_rows=5000000,feature_set=B"
+R2 retrieval,peak memory FS-B,packed,5000000,277.79999999999995,277.551586228828,278.0484137711719,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=packed,reference_rows=5000000,feature_set=B"
+R2 retrieval,throughput FS-A,plain,447000,6169.906666666667,5880.556357534251,6459.256975799082,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=plain,reference_rows=447000,feature_set=A"
+R2 retrieval,peak memory FS-A,plain,447000,12.466666666666669,12.323244909010128,12.610088424323203,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=plain,reference_rows=447000,feature_set=A"
+R2 retrieval,throughput FS-B,plain,447000,845.5713333333333,744.9768196080902,946.1658470585764,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=plain,reference_rows=447000,feature_set=B"
+R2 retrieval,peak memory FS-B,plain,447000,32.733333333333334,32.5899115756768,32.87675509098987,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=plain,reference_rows=447000,feature_set=B"
+R2 retrieval,throughput FS-A,plain,1000000,2677.8883333333333,1672.330512133678,3683.4461545329887,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=plain,reference_rows=1000000,feature_set=A"
+R2 retrieval,peak memory FS-A,plain,1000000,25.1,24.851586228828044,25.348413771171952,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=plain,reference_rows=1000000,feature_set=A"
+R2 retrieval,throughput FS-B,plain,1000000,354.2663333333333,322.7110745783789,385.8215920882878,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=plain,reference_rows=1000000,feature_set=B"
+R2 retrieval,peak memory FS-B,plain,1000000,70.4,70.4,70.4,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=plain,reference_rows=1000000,feature_set=B"
+R2 retrieval,throughput FS-A,plain,2000000,1411.668,1094.56441208834,1728.77158791166,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=plain,reference_rows=2000000,feature_set=A"
+R2 retrieval,peak memory FS-A,plain,2000000,47.56666666666666,47.42324490901012,47.7100884243232,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=plain,reference_rows=2000000,feature_set=A"
+R2 retrieval,throughput FS-B,plain,2000000,178.773,170.2688590349311,187.2771409650689,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=plain,reference_rows=2000000,feature_set=B"
+R2 retrieval,peak memory FS-B,plain,2000000,137.4,137.15158622882805,137.64841377117196,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=plain,reference_rows=2000000,feature_set=B"
+R2 retrieval,throughput FS-A,plain,5000000,546.1206666666667,489.65768838375766,602.5836449495757,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=plain,reference_rows=5000000,feature_set=A"
+R2 retrieval,peak memory FS-A,plain,5000000,112.40000000000002,112.39999999999998,112.40000000000006,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=plain,reference_rows=5000000,feature_set=A"
+R2 retrieval,throughput FS-B,plain,5000000,75.90633333333334,72.22617798239071,79.58648868427596,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=plain,reference_rows=5000000,feature_set=B"
+R2 retrieval,peak memory FS-B,plain,5000000,333.1333333333333,332.98991157567684,333.2767550909898,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=plain,reference_rows=5000000,feature_set=B"
+R2 retrieval,throughput FS-A,rrr,447000,100.07099999999998,99.29345299150958,100.8485470084904,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=rrr,reference_rows=447000,feature_set=A"
+R2 retrieval,peak memory FS-A,rrr,447000,8.533333333333333,8.389911575676795,8.676755090989872,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=rrr,reference_rows=447000,feature_set=A"
+R2 retrieval,throughput FS-B,rrr,447000,18.268666666666665,17.744588178173334,18.792745155159995,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=rrr,reference_rows=447000,feature_set=B"
+R2 retrieval,peak memory FS-B,rrr,447000,27.03333333333333,26.88991157567679,27.17675509098987,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=rrr,reference_rows=447000,feature_set=B"
+R2 retrieval,throughput FS-A,rrr,1000000,44.07566666666667,41.35704340924918,46.79428992408416,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=rrr,reference_rows=1000000,feature_set=A"
+R2 retrieval,peak memory FS-A,rrr,1000000,15.266666666666666,15.123244909010126,15.410088424323206,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=rrr,reference_rows=1000000,feature_set=A"
+R2 retrieval,throughput FS-B,rrr,1000000,8.043000000000001,7.728043077159107,8.357956922840895,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=rrr,reference_rows=1000000,feature_set=B"
+R2 retrieval,peak memory FS-B,rrr,1000000,47.93333333333334,47.7899115756768,48.07675509098988,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=rrr,reference_rows=1000000,feature_set=B"
+R2 retrieval,throughput FS-A,rrr,2000000,21.801,21.329386602633384,22.27261339736662,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=rrr,reference_rows=2000000,feature_set=A"
+R2 retrieval,peak memory FS-A,rrr,2000000,27.233333333333334,27.08991157567679,27.37675509098987,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=rrr,reference_rows=2000000,feature_set=A"
+R2 retrieval,throughput FS-B,rrr,2000000,4.059666666666667,3.930388041354711,4.188945291978622,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=rrr,reference_rows=2000000,feature_set=B"
+R2 retrieval,peak memory FS-B,rrr,2000000,90.33333333333331,90.18991157567676,90.47675509098988,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=rrr,reference_rows=2000000,feature_set=B"
+R2 retrieval,throughput FS-A,rrr,5000000,8.846333333333334,8.73431735970784,8.958349306958828,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=rrr,reference_rows=5000000,feature_set=A"
+R2 retrieval,peak memory FS-A,rrr,5000000,62.5,62.5,62.5,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=rrr,reference_rows=5000000,feature_set=A"
+R2 retrieval,throughput FS-B,rrr,5000000,1.636,1.58706816183439,1.6849318381656098,queries/s,docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=rrr,reference_rows=5000000,feature_set=B"
+R2 retrieval,peak memory FS-B,rrr,5000000,218.0666666666667,217.92324490901015,218.21008842432323,MiB (per-phase VmHWM),docs/results/tables/retrieval_scaling.csv,"experiment=R12,arm=rrr,reference_rows=5000000,feature_set=B"
+R3 memory frontier,OOM (marker at the cap),B0,128,128.0,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B0-ccde1fa5abea.8f9873d65f
+R3 memory frontier,OOM (marker at the cap),B0,192,192.0,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B0-ccde1fa5abea.f549cd3cf6
+R3 memory frontier,OOM (marker at the cap),B0,256,256.0,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B0-4e6d13d9e697.d7f053ce6e
+R3 memory frontier,OOM (marker at the cap),B0,384,384.0,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B0-cd2567bf92fc.862573505a
+R3 memory frontier,completed,B0,512,455.71484375,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B0-3ed5effbda45.dc6502ef8f
+R3 memory frontier,completed,B0,768,455.703125,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B0-c42acca2f5e2.399ae2014f
+R3 memory frontier,completed,B0,1024,455.84765625,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B0-07195109d036.ee36b52a1f
+R3 memory frontier,OOM (marker at the cap),B1,192,192.0,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B1-539d5b7af91a.8a2a160b1c
+R3 memory frontier,OOM (marker at the cap),B1,256,256.0,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B1-19a2207f78f1.afa4cfac08
+R3 memory frontier,OOM (marker at the cap),B1,384,384.0,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B1-70ea6cf13e0f.348357d4aa
+R3 memory frontier,completed,B1,512,460.49609375,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B1-cb800d79de63.54a5f96b8b
+R3 memory frontier,completed,B1,768,460.27734375,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B1-ed6ff7dd4421.bbd5f93de7
+R3 memory frontier,completed,B1,1024,460.12890625,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B1-926920803c35.67f79a6d4e
+R3 memory frontier,OOM (marker at the cap),B3,192,192.0,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B3-961ce4fedebb.7f1310e3b1
+R3 memory frontier,OOM (marker at the cap),B3,256,256.0,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B3-2f2bf45321c1.f63637b8d2
+R3 memory frontier,OOM (marker at the cap),B3,384,384.0,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B3-376a4c8ee050.af74b65c42
+R3 memory frontier,OOM (marker at the cap),B3,512,512.0,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B3-893b5973f7ef.2187c1c6e8
+R3 memory frontier,OOM (marker at the cap),B3,768,768.0,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B3-d5b138329fec.90783058a5
+R3 memory frontier,OOM (marker at the cap),B3,1024,1024.0,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B3-b314a87a2450.8d655dbbac
+R3 memory frontier,OOM (marker at the cap),B4,192,192.0,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B4-60f0118da067.a5511e1413
+R3 memory frontier,OOM (marker at the cap),B4,256,256.0,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B4-6a4ada4a3711.95454218d3
+R3 memory frontier,OOM (marker at the cap),B4,384,384.0,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B4-570ce9a5d8c9.4308ac853e
+R3 memory frontier,OOM (marker at the cap),B4,512,512.0,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B4-3ca5b9d1f544.721f12d2ef
+R3 memory frontier,OOM (marker at the cap),B4,768,768.0,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B4-24a436abb2da.117265c98f
+R3 memory frontier,completed,B4,1024,988.00390625,,,MiB (job peak),docs/results/tables/memory_frontier_cells.csv,job_id=B4-42c5571c5a4b.311108ee03
+R4 familiarity,S0,PSI+kNN - PSI (both with uncertainty),S0,0.023310197072352,0.0084726811944704,0.0421012694247278,delta AUROC,docs/results/tables/psi_knn_contrast.csv,"with_maxprob=True,workload_id=1a1109a25ce4bb4cf076a2b2fd2c26b8f378bcb36a7f209abebf851b69ab31f9"
+R4 familiarity,S1,PSI+kNN - PSI (both with uncertainty),S1 fold 2,0.0205800843094312,,,delta AUROC,docs/results/tables/psi_knn_contrast.csv,"with_maxprob=True,workload_id=288e84e540aeadbf32bf917a77421fe869e0cd36bc973241b2316e0b6639e544"
+R4 familiarity,S1,PSI+kNN - PSI (both with uncertainty),S1 fold 3,0.0001278343625493,,,delta AUROC,docs/results/tables/psi_knn_contrast.csv,"with_maxprob=True,workload_id=7422e8567cbcf949bf81055a9b27fee424bd8a1297a9c6a84f8d2d8465933b22"
+R4 familiarity,S1,PSI+kNN - PSI (both with uncertainty),S1 fold 0,-0.000350959566138,,,delta AUROC,docs/results/tables/psi_knn_contrast.csv,"with_maxprob=True,workload_id=b516b5ffb596362bc7e3456861885c4d886b781ce99967f5fb4f18a47c3d60fb"
+R4 familiarity,S1,PSI+kNN - PSI (both with uncertainty),S1 fold 4,0.0154477585299027,,,delta AUROC,docs/results/tables/psi_knn_contrast.csv,"with_maxprob=True,workload_id=be1e9c9bfb44f9acfd6b988ea08250a0c8ade8c5d0cf39e8278eb7b6f455f618"
+R4 familiarity,S1,PSI+kNN - PSI (both with uncertainty),S1 fold 1,-0.0002202904444783,,,delta AUROC,docs/results/tables/psi_knn_contrast.csv,"with_maxprob=True,workload_id=cf9fa2ccdc1a5338265dae9180c31bcf027cb90608fc174acc22995a56a916d0"
+R4 familiarity,S1,PSI+kNN - PSI (both with uncertainty),S1 mean of folds,0.0071168854382533,-0.0001767993074047,0.0153680637240199,delta AUROC,docs/results/tables/psi_knn_contrast.csv,"with_maxprob=True,workload_id=all folds"
+R5 refit timeline (optional),S1 fold 4,B2,322,,,,batch of refit,raw B2-35badbc12baf.ed4c1de1fe run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 4,B2,675,,,,batch of refit,raw B2-35badbc12baf.ed4c1de1fe run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 4,B2,976,,,,batch of refit,raw B2-35badbc12baf.ed4c1de1fe run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 4,B2,1344,,,,batch of refit,raw B2-35badbc12baf.ed4c1de1fe run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 4,B2,1689,,,,batch of refit,raw B2-35badbc12baf.ed4c1de1fe run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 4,B2,1838,,,,batch of refit,raw B2-35badbc12baf.ed4c1de1fe run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 1,B2,278,,,,batch of refit,raw B2-4364fbb81848.21426511c7 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 1,B2,580,,,,batch of refit,raw B2-4364fbb81848.21426511c7 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 1,B2,903,,,,batch of refit,raw B2-4364fbb81848.21426511c7 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 1,B2,1298,,,,batch of refit,raw B2-4364fbb81848.21426511c7 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 1,B2,1668,,,,batch of refit,raw B2-4364fbb81848.21426511c7 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 1,B2,1828,,,,batch of refit,raw B2-4364fbb81848.21426511c7 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 3,B2,320,,,,batch of refit,raw B2-54daf2d46982.92350ae492 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 3,B2,666,,,,batch of refit,raw B2-54daf2d46982.92350ae492 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 3,B2,970,,,,batch of refit,raw B2-54daf2d46982.92350ae492 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 3,B2,1341,,,,batch of refit,raw B2-54daf2d46982.92350ae492 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 3,B2,1689,,,,batch of refit,raw B2-54daf2d46982.92350ae492 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 3,B2,1839,,,,batch of refit,raw B2-54daf2d46982.92350ae492 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 0,B2,288,,,,batch of refit,raw B2-7892f822b1d6.c0da69b8f5 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 0,B2,601,,,,batch of refit,raw B2-7892f822b1d6.c0da69b8f5 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 0,B2,919,,,,batch of refit,raw B2-7892f822b1d6.c0da69b8f5 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 0,B2,1308,,,,batch of refit,raw B2-7892f822b1d6.c0da69b8f5 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 0,B2,1672,,,,batch of refit,raw B2-7892f822b1d6.c0da69b8f5 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 0,B2,1830,,,,batch of refit,raw B2-7892f822b1d6.c0da69b8f5 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 2,B2,311,,,,batch of refit,raw B2-ff061a7d8ffd.1ada763f8c run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 2,B2,650,,,,batch of refit,raw B2-ff061a7d8ffd.1ada763f8c run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 2,B2,957,,,,batch of refit,raw B2-ff061a7d8ffd.1ada763f8c run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 2,B2,1333,,,,batch of refit,raw B2-ff061a7d8ffd.1ada763f8c run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 2,B2,1685,,,,batch of refit,raw B2-ff061a7d8ffd.1ada763f8c run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 2,B2,1837,,,,batch of refit,raw B2-ff061a7d8ffd.1ada763f8c run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 1,B3,72,,,,batch of refit,raw B3-583d05164c3e.246fd91bbc run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 1,B3,215,,,,batch of refit,raw B3-583d05164c3e.246fd91bbc run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 1,B3,360,,,,batch of refit,raw B3-583d05164c3e.246fd91bbc run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 1,B3,504,,,,batch of refit,raw B3-583d05164c3e.246fd91bbc run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 1,B3,647,,,,batch of refit,raw B3-583d05164c3e.246fd91bbc run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 1,B3,790,,,,batch of refit,raw B3-583d05164c3e.246fd91bbc run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 1,B3,933,,,,batch of refit,raw B3-583d05164c3e.246fd91bbc run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 1,B3,1076,,,,batch of refit,raw B3-583d05164c3e.246fd91bbc run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 1,B3,1219,,,,batch of refit,raw B3-583d05164c3e.246fd91bbc run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 1,B3,1362,,,,batch of refit,raw B3-583d05164c3e.246fd91bbc run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 1,B3,1505,,,,batch of refit,raw B3-583d05164c3e.246fd91bbc run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 1,B3,1648,,,,batch of refit,raw B3-583d05164c3e.246fd91bbc run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 1,B3,1791,,,,batch of refit,raw B3-583d05164c3e.246fd91bbc run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 1,B3,1934,,,,batch of refit,raw B3-583d05164c3e.246fd91bbc run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 4,B3,72,,,,batch of refit,raw B3-78ed2c6f9987.9c5930c6fe run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 4,B3,215,,,,batch of refit,raw B3-78ed2c6f9987.9c5930c6fe run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 4,B3 suspended,216,,,,batch of suspension,raw B3-78ed2c6f9987.9c5930c6fe run.json,adaptation.policy.suspension
+R5 refit timeline (optional),S1 fold 3,B3,73,,,,batch of refit,raw B3-cd081dc3f959.2823e0c211 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 3,B3,219,,,,batch of refit,raw B3-cd081dc3f959.2823e0c211 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 3,B3,362,,,,batch of refit,raw B3-cd081dc3f959.2823e0c211 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 3,B3,510,,,,batch of refit,raw B3-cd081dc3f959.2823e0c211 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 3,B3,654,,,,batch of refit,raw B3-cd081dc3f959.2823e0c211 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 3,B3,797,,,,batch of refit,raw B3-cd081dc3f959.2823e0c211 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 3,B3,940,,,,batch of refit,raw B3-cd081dc3f959.2823e0c211 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 3,B3 suspended,941,,,,batch of suspension,raw B3-cd081dc3f959.2823e0c211 run.json,adaptation.policy.suspension
+R5 refit timeline (optional),S1 fold 0,B3,75,,,,batch of refit,raw B3-cf18c06626fd.9a38139f04 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 0,B3,219,,,,batch of refit,raw B3-cf18c06626fd.9a38139f04 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 0,B3,362,,,,batch of refit,raw B3-cf18c06626fd.9a38139f04 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 0,B3,506,,,,batch of refit,raw B3-cf18c06626fd.9a38139f04 run.json,adaptation.published_models[].after_batch
+R5 refit timeline (optional),S1 fold 0,B3 suspended,507,,,,batch of suspension,raw B3-cf18c06626fd.9a38139f04 run.json,adaptation.policy.suspension

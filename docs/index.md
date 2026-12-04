@@ -9,6 +9,7 @@ Spark aggregation subset on EC2. See the [evaluated architecture](architecture/o
 - [Review of the adaptive PSI and MSE follow-up research](reviews/2026-12-03-followup-research-review.md): verdicts on correctness, active retraining, publication and merging
 - [Final numerical audit](reviews/2026-12-04-numerical-verification.md), [reference ledger](reviews/2026-12-04-numerical-reference-ledger.md), and [external-grader evidence access](reviews/2026-12-04-evidence-access.md): read-only verification of the research-closure tag, discrepancies and source traceability
 - [Figure-generation provenance plan](reviews/2026-12-04-figure-generation-plan.md): plotted fields, selectors, formulas, evidence levels and caption requirements
+- [Independent numerical review](reviews/2026-12-04-independent-numerical-review.md): verified report numbers, required corrections, approved figures, and a checker that runs from committed files
 - Future implementation handoffs: [adaptive PSI](plans/adaptive-psi-handoff.md) and [MSE evaluation](plans/mse-evaluation-handoff.md)
 - [Approved adaptive PSI trace-screen results](research/adaptive-psi-trace-screen.md): passive alarm attribution and policy opportunity replay; no refits or algorithm changes
 - [Adaptive PSI publication manifest](research/adaptive-psi-trace-screen/publication-manifest.md): reviewed S3 publication and readback
