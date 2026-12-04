@@ -1,0 +1,203 @@
+schema_version: 1
+name: cse542-mse-evaluation
+status: frozen-before-fitting
+purpose: exploratory_offline_batch_error_prediction
+base_commit: 28e14cdd2f949592a40ea61365c63114fc3fa38a
+branch: research/mse-evaluation
+no_new_classifier_inference: true
+no_aws: true
+
+inputs:
+  collection_root: ../cse542-final-integration/results/final-evaluation/collected
+  cal_d1_root: ../cse542-final-integration/results/final-evaluation/cal-d1
+  published_cal_d1_s3: s3://cse542-g15/results/final-evaluation/v2/metadata/cal-d1/
+  published_raw_attempts_s3: s3://cse542-g15/results/pipeline_runner/
+  source_package_s3: s3://cse542-g15/results/final-evaluation/v2/
+  source_code: experiments/final_psi_knn.py
+  input_contract:
+    join_keys: [workload_id, batch_t]
+    order: recorded_event_order
+    same_eligible_batches_for_all_models: true
+    evaluation_rows_only: true
+    d1_validity: d1 >= 0
+    d1_share_cutoff: cal_all_flows.d1_q99
+    cutoff_comparison: strictly_greater_than
+    invalid_or_missing: fail_closed_and_report
+  cells:
+    - scenario: S0
+      workload_id: 1a1109a25ce4bb4cf076a2b2fd2c26b8f378bcb36a7f209abebf851b69ab31f9
+      cell_id: Rk-93fb83808910
+      attempt_manifest_sha256: 94bdc5b3d7817fc6153ea39b64fbb373991ef44867c545f4d8c774f900d71017
+      sha256:
+        run.json: 0f6d4f909ade84f5ed058898a37372abca4c344563a5d252de3f99d344ec58f8
+        events.jsonl: 97fe810de75c45c59809396b87896335419148bde00e1c724511655554f13b37
+        evaluation_batches.npz: ec0c21bde366ccb3bea0acda89b178984da6aa80681d6c4c088fac06257962b4
+        familiarity_d1.npy: 456cf432ce42eedd60e6d3d3f749dbb197525a802aeec0f99828cf2f6c70e3cf
+        cal_d1.json: a4c26234cf0a121f2f3e81f3e15cac59ddebf8c95ae1966631624df6ecc04f8d
+    - scenario: S1
+      fold: 0
+      workload_id: b516b5ffb596362bc7e3456861885c4d886b781ce99967f5fb4f18a47c3d60fb
+      cell_id: Rk-615d0042125c
+      attempt_manifest_sha256: c39539a16d500230b431ca85e7f256f535f110e39d015651555d0eb17f463ec0
+      sha256:
+        run.json: 70536a0b95e727a2144598d3c27209eb954611fe5ea2a73277596c6d808ccad1
+        events.jsonl: 706496abdef69629a518200325ffadb61ca8efddb5143f54daad7f42b5a7e600
+        evaluation_batches.npz: 0ee6eca5fe92aa01cf9c54604dc00e919741ec5100eaeb32a5486c6aec225bdc
+        familiarity_d1.npy: 01e491f1c71b750b316355846f0048324f59dc7713022f4c62f4cce835dc2560
+        cal_d1.json: 2e035a7ee99ca753aa06e686fc22d2939a1f078c3cf6f17e0cb8070df48045ab
+    - scenario: S1
+      fold: 1
+      workload_id: cf9fa2ccdc1a5338265dae9180c31bcf027cb90608fc174acc22995a56a916d0
+      cell_id: Rk-9890419c66fb
+      attempt_manifest_sha256: 8f8a367116407fdf2891aacd95d813d76f8a7ffc50f938b859be28822e40ba18
+      sha256:
+        run.json: 353c394d0cb5684a7860691c290c925d23a49c719d38da1bc624721ab05b9e39
+        events.jsonl: 281bca2ccf2f2f83015597bdc11dc0ed9adba7aa82c50f9d2340390cb56a04bd
+        evaluation_batches.npz: 87c34b433dfc64ccc25fc73f041fd2869eb3e05efe4d4c5f4ca26be8aeeec598
+        familiarity_d1.npy: bf0909640d1619115e07255a6bdb42db4d6e5c406b16bdf8ccbad2a3a2bfdf1c
+        cal_d1.json: d3f10568e8cbdb24dfdc226a0e9dc196dde05cfec4f89cd1b1f47e6bc668617e
+    - scenario: S1
+      fold: 2
+      workload_id: 288e84e540aeadbf32bf917a77421fe869e0cd36bc973241b2316e0b6639e544
+      cell_id: Rk-398ae241a359
+      attempt_manifest_sha256: 20481a3f172a33bc8aec336cc3884f9dc3c871057936ee2d511d05ccc3525270
+      sha256:
+        run.json: ea1625603532fdd8dd7bf697cf872737cee133c7a26dbcc1f17d39ca552d6e59
+        events.jsonl: 7abaf530c97f4e0beff6ff0205b5f8fd0508cfa90e4064a6b0c537c89919dbd7
+        evaluation_batches.npz: f6b224f55d881de7dfb7ad480e73a6138af7b7b49e267e4e2dbc15284d75c1e2
+        familiarity_d1.npy: 03e23ec89101996d74c3a6c2b36a5b682a9a0418cba5904113a440f1cd434f1d
+        cal_d1.json: 694ab7d9ffc447f04c3d565019cc0edf0124bffc4b44e059fe11765488630f97
+    - scenario: S1
+      fold: 3
+      workload_id: 7422e8567cbcf949bf81055a9b27fee424bd8a1297a9c6a84f8d2d8465933b22
+      cell_id: Rk-78c31b24b24e
+      attempt_manifest_sha256: 0656271bbd0ec642026319cd0ef99d17e21874ed05abd91d8ee53fbc4edfb3fe
+      sha256:
+        run.json: 506d76e69b393616d1746fa353cd70994547c76e703908edf5bce510c8990ccb
+        events.jsonl: 9cc055c8165d78278682b63c69a175cce8ac7e2d9addd7c788bd0939b75c58f3
+        evaluation_batches.npz: cab31bf63415158e23c510dfe1f02501022a324cc0c69091eaf02995b22e4afa
+        familiarity_d1.npy: 58a569cd93fc0dd32eb9fc44ab3b69b918af70cace3b0c80c039a546f3f95429
+        cal_d1.json: 268226e5892dd8c96d567a59c8623c69f87f65dac4538cf8e339827b27b3bb24
+    - scenario: S1
+      fold: 4
+      workload_id: be1e9c9bfb44f9acfd6b988ea08250a0c8ade8c5d0cf39e8278eb7b6f455f618
+      cell_id: Rk-6479b16e8b28
+      attempt_manifest_sha256: f71222845e772e6bb905ce3dee890c0d69657a12dc16e5d6d36a54bfa0f4ba11
+      sha256:
+        run.json: 613226697d3a7846de687461a3c9f450fad546f487c9b6e10b6fcfa682015049
+        events.jsonl: 3a2b2c5a3fe0050fc3dafa437324f81741564d04bc7078903b61d5ca81cb9c2b
+        evaluation_batches.npz: 707acb469284dce8ff630e774049d33e58b3bb7a127c4000073f27bef607c058
+        familiarity_d1.npy: 43127d13596e1b1e739d973401038adf51ce5e7a17536451f60d6d81255852be
+        cal_d1.json: b835c289efad74333b11c580789b235a5ec53f577e50e224ac3eb6d5610fbba4
+
+split:
+  grouping: STREAM day segment
+  folds: leave_one_day_out
+  days_per_workload: 7
+  preprocessing: OLS standardize each predictor on six training days; zero standard deviation becomes 1
+  random_forest_features: unscaled_original_predictors
+  target: 1 - evaluation_correct / evaluation_rows
+  target_source: evaluation-only rows from evaluation_batches.npz
+  regression_unit: one batch, equal batch weight
+  exclude_batch_when: evaluation_rows == 0 or required predictor/non-target invalid
+  common_rows_across_models: true
+  no_labels_metadata_on_right_hand_side: true
+
+models:
+  estimators:
+    - ordinary_ols
+    - all_pairwise_interaction_ols_no_squares
+    - random_forest_regressor_64_trees_depth_3_min_leaf_32_seed_42_single_thread
+  feature_sets:
+    uncertainty: [uncertain]
+    psi_uncertainty: [uncertain, psi_k, psi_mean, psi_max]
+    knn_uncertainty: [uncertain, knn_d1_mean, knn_d1_p90, d1_share_above_cal_q99]
+    full: [uncertain, psi_k, psi_mean, psi_max, knn_d1_mean, knn_d1_p90, d1_share_above_cal_q99]
+  interaction:
+    scaling: training-fold mean and standard deviation of original features
+    terms: every distinct pair product of standardized features; retain all main effects
+    squares: false
+    higher_orders: false
+    selection: false
+    solver: numpy.linalg.lstsq
+    rcond: null
+  random_forest:
+    estimator: sklearn.ensemble.RandomForestRegressor
+    n_estimators: 64
+    max_depth: 3
+    min_samples_leaf: 32
+    max_features: 1.0
+    bootstrap: true
+    criterion: squared_error
+    random_state: 42
+    n_jobs: 1
+    preprocessing: none
+  constant_baseline: mean_target_on_six_training_days
+  clipping_sensitivity: [0.0, 1.0]
+  no_hyperparameter_search: true
+
+comparisons:
+  primary: full_minus_psi_uncertainty
+  also_required:
+    - full_vs_uncertainty_alone
+    - full_vs_training_mean_constant
+    - knn_uncertainty_vs_uncertainty_alone
+    - full_minus_psi_uncertainty_vs_ordinary_ols_difference_in_differences
+    - interaction_full_minus_ols_full_difference_in_differences
+    - forest_full_minus_ols_full_difference_in_differences
+  favorable_delta_mse: negative
+  practical_effect:
+    full_vs_psi_uncertainty_relative_mse_reduction_minimum: 0.05
+    paired_day_block_percentile_ci95_must_be_favorable: true
+    s0_days_with_favorable_delta_minimum: 5
+    s0_total_days: 7
+    s1_folds_with_favorable_delta_minimum: 4
+    s1_total_folds: 5
+    full_pooled_mse_must_beat_uncertainty_alone: true
+    full_pooled_mse_must_beat_training_mean_constant: true
+    nonlinear_flag_requires_full_practical_effect_rule: true
+    nonlinear_difference_in_differences_ci95_wholly_below_zero: true
+    no_threshold_tuning_after_results: true
+  uncertainty:
+    paired_day_block_bootstrap_draws: 1000
+    seed: 0
+    ci: percentile_2_5_97_5
+    conditional_on_oof_predictions: true
+    shared_day_indices_all_models: true
+    days_as_clusters: 7
+  metrics:
+    values: [mse, rmse, mae, auroc, r2_consistency]
+    raw_predictions: true
+    clipped_sensitivity_all_models: true
+    clipped_is_not_primary_for_acceptance: true
+
+reproduction_checks:
+  published_ols_r2_precision_match: published_csv_precision
+  published_primary_auroc_match: published_csv_precision
+  no_hyperparameter_tuning: true
+  unique_oof_batch_once_per_model: true
+  same_oof_rows_all_models: true
+  deterministic_bootstrap: true
+
+execution_environment:
+  os: macOS-15.8.3-arm64
+  python: 3.12.0
+  numpy: 1.26.4
+  scikit_learn: 1.7.2
+  pandas: 2.3.3
+  pyyaml: 6.0.2
+  uv_lock_sha256: 744c62a69215096fba9726801f3b6ca415b5992641fc725723e0fd3886226dcc
+  note: locally_installed_analysis_environment; root_project_lock_recorded
+
+resources:
+  cpu_workers: 1
+  rss_limit_gib: 4
+  wall_clock_limit_hours: 2
+  aws_authorized: false
+  output_pattern: results/research/mse-evaluation/<run-id>/
+  estimated_cost_usd: 0
+
+publication:
+  automatic_on_git_push: false
+  s3_prefix_proposed_only: s3://cse542-g15/results/research/mse-evaluation/
+  requires_explicit_validation_and_owner_approval: true
