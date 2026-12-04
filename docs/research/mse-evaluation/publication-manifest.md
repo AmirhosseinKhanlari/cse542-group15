@@ -1,8 +1,11 @@
 # Proposed MSE S3 publication — pending independent review
 
-**Status: NOT PUBLISHED.** This is a proposal, not an S3 inventory or authorization. No S3 writes or instances
-were used to finish this review. Opus must review the [results and deviations](../mse-evaluation.md) before
-the owner authorizes publication.
+**Status: published after Opus review and owner authorization.** The text below records the original
+proposal. The publication used `s3://cse542-g15/results/research/mse-evaluation/run-20261203-local1/`.
+All 22 objects were created with `If-None-Match: *`, downloaded independently and SHA-256 verified.
+The root `SHA256SUMS` has SHA-256
+`169af58680d1e7891c70b73a9a29a17e4ebca9affda06bc232408a30dd24df45`.
+No EC2 instances were launched.
 
 Proposed immutable prefix:
 `s3://cse542-g15/results/research/mse-evaluation/run-20261203-local1/`.

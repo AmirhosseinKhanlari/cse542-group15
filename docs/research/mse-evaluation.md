@@ -190,4 +190,5 @@ python -m experiments.mse_evaluation \
 
 The committed bundle includes all OOF predictions, metrics and checksums; see
 [`evidence/README.md`](mse-evaluation/evidence/README.md). Proposed S3 objects and a publication gate are
-listed in [publication manifest](mse-evaluation/publication-manifest.md). **No upload has been made.**
+listed in the [publication manifest](mse-evaluation/publication-manifest.md), including the subsequently
+authorized S3 publication and independent readback.
