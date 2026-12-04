@@ -1,7 +1,13 @@
 # Proposed adaptive PSI S3 publication — pending independent review
 
-**Status: NOT PUBLISHED.** This is a proposal, not an S3 inventory or upload authorization.
-Opus review and explicit owner authorization are required before any S3 write.
+**Status: published after Opus review and owner authorization.** The text below records the original
+proposal. The publication used `s3://cse542-g15/results/research/adaptive-psi/trace-run-20261203-local9/`.
+All 18 objects were created with `If-None-Match: *`, downloaded independently and SHA-256 verified.
+The root `SHA256SUMS` has SHA-256
+`84769368597fec14498f6cf039a198370c9377f75f1adb7bf2effd17798a35ec`.
+The publication copy replaces only the personal absolute `config_path` in `evidence/trace_run_manifest.json`
+with the repository-relative path and regenerates the evidence checksums. The original committed manifest
+and original source-output checksums remain unchanged; `PUBLICATION.txt` explains the distinction.
 
 Proposed immutable prefix:
 `s3://cse542-g15/results/research/adaptive-psi/trace-run-20261203-local9/`.
