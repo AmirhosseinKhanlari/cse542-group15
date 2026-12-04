@@ -25,8 +25,9 @@ model choice was changed in response.
   matched before fitting.
 - S0 is workload `1a1109…` (2,003 batches); S1 folds 0–4 are five separate workloads (2,002–2,004 batches).
   Fold 2 is included because its **passive Rk** record exists; the active retraining refusal does not remove it.
-  Every workload has seven day segments. The join, batch order, all-row d1 offsets, evaluation denominators,
-  row IDs and d1 validity checks were enforced before model fitting.
+  Every workload has seven day segments. The driver checked batch order, unique batch indices, all-row d1
+  lengths, evaluation denominators and valid d1 values before fitting. It did not independently join or
+  compare per-flow `row_uid` arrays; it relies on the source attempt's recorded alignment and checksums.
 - Target: same-batch evaluation-only error rate. Regression is retrospective and equally weights eligible
   batches; it is not future error forecasting. Predictor sets were uncertainty alone; PSI + uncertainty;
   kNN familiarity + uncertainty; and PSI + kNN + uncertainty. Constant mean is refit on the six training days
@@ -113,3 +114,51 @@ remove or estimate the existing ≈30× Rk feature-acquisition throughput penalt
 - [Predictions, metrics, comparisons, decisions, timing and checksums](mse-evaluation/evidence/)
 - The exploratory Rk values add no justification for kNN optimization or an online trial; outcomes remain
   negative/inconclusive under the prespecified criteria. Further work needs independent days and separate review.
+
+## Verification status and issues for Opus
+
+- **Test status:** on macOS 15.8.3 arm64 / Python 3.12.0, the completed full-suite log at code/test commit
+  `11e85b0` reports **647 tests, 37 skipped, zero failures** (610 non-skipped); log SHA-256
+  `548089afa7bc9fc1198ee73efff42f3dbb84c5fb3067b21fe12dd71d9b0b5e1d`. The focused MSE tests passed
+  14/14; the standalone PSI suite passed 20/20. The full-suite log is local, not included in the evidence
+  bundle; the test command and commit are sufficient to rerun it, not to reconstruct the original log.
+- **Protocol deviation:** the reviewed handoff asks for the three no-uncertainty OLS models as additional
+  parity diagnostics. The implementation reproduced the four uncertainty-containing OLS sets only;
+  the 48 passing parity checks do not cover those three extra sets. Existing published results remain
+  unchanged. This omission does not establish a parity failure, but it is not full protocol coverage.
+- **Protocol timing:** the pre-fit YAML froze estimators, splits, input hashes and decision rules, but did
+  not include the reviewed table of already-known OLS numerical results. The table existed in the committed
+  handoff before fitting; the separately labeled `analysis-addendum.yaml` was committed after the run.
+  It is a provenance correction, not a preregistered amendment.
+- **S1 interpretation to review:** the handoff describes an unweighted five-fold mean within shared-day
+  bootstrap draws, while the code's per-workload practical decisions use each fold's own MSE, CI and
+  baseline checks plus the 4/5 favorable-fold consistency gate. It separately reports equal-fold
+  contrasts and uses an equal-fold nonlinear difference-in-differences CI for S1. No thresholds were
+  changed. Opus should confirm whether a separate scenario-level decision is needed; the existing
+  per-workload decisions are not a substitute for one.
+- **Sensitivity and resource caveats:** raw and clipped point metrics are present for every model;
+  paired intervals are for raw predictions only. The frozen two-hour CPU limit was not exceeded
+  (1,066 CPU seconds); the implementation checked wall time and peak RSS, not a hard CPU-time limit.
+  Fit/prediction timings omit some preprocessing and serialization overhead.
+- **Scope:** only one dataset week, seven day clusters and overlapping scenarios. Day-block intervals
+  are conditional on the fitted OOF models. Interaction OLS had large extrapolation outliers. A negative
+  or inconclusive result on these data is not proof of universal absence of nonlinear familiarity value.
+
+## Reproduction and proposed publication
+
+Run from the MSE worktree at execution commit `67f341b`, in an analysis environment with NumPy,
+scikit-learn and the other dependencies recorded in the run manifest, with the exact six source attempts
+and CAL files identified in the frozen YAML. Pick a **fresh output directory**, for example:
+
+```sh
+python -m experiments.mse_evaluation \
+  --config configs/research/mse-evaluation/analysis.yaml \
+  --collection ../cse542-final-integration/results/final-evaluation/collected \
+  --cal-d1 ../cse542-final-integration/results/final-evaluation/cal-d1 \
+  --tables docs/results/tables \
+  --out results/research/mse-evaluation/reproduction-20261203
+```
+
+The committed bundle includes all OOF predictions, metrics and checksums; see
+[`evidence/README.md`](mse-evaluation/evidence/README.md). Proposed S3 objects and a publication gate are
+listed in [publication manifest](mse-evaluation/publication-manifest.md). **No upload has been made.**

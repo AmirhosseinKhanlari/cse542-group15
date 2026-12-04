@@ -8,6 +8,7 @@ Spark aggregation subset on EC2. See the [evaluated architecture](architecture/o
 - [Independent review of the corrections and follow-up handoffs](reviews/2026-12-03-independent-review.md): verdicts and required amendments
 - Future implementation handoffs: [adaptive PSI](plans/adaptive-psi-handoff.md) and [MSE evaluation](plans/mse-evaluation-handoff.md)
 - [Exploratory MSE and nonlinear-familiarity results](research/mse-evaluation.md): LODO MSE/MAE/AUROC, nonlinear contrasts, clipping sensitivity and checksummed OOF artifacts
+- [MSE proposed publication manifest](research/mse-evaluation/publication-manifest.md): review-gated S3 plan, not published
 
 ## Start here
 
