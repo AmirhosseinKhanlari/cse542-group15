@@ -36,11 +36,28 @@ in the aggregate CSVs: recompute inexpensive regressions, not AWS jobs.
 ## Protocol to freeze before computing MSE
 
 Use a new driver, e.g. `experiments/mse_evaluation.py --collection DIR --cal-d1 DIR --out NEW_DIR`. Specify
-commit/config hashes and bootstrap seed in a new analysis register, without editing the final register.
+commit/config hashes and bootstrap seed in a new analysis register, without editing the final register. The
+published additive OLS already has known results; the review recomputed these from its OOF R² values:
+
+| Workload | OOF R²: uncertainty | OOF R²: PSI + uncertainty | OOF R²: full | MSE change, full vs PSI + uncertainty |
+|---|---:|---:|---:|---:|
+| S0 | 0.172 | 0.158 | 0.173 | −1.8% |
+| S1 fold 0 | 0.562 | 0.787 | 0.797 | −4.9% |
+| S1 fold 1 | 0.622 | 0.847 | 0.855 | −5.3% |
+| S1 fold 2 | 0.168 | −3.397 | −2.780 | −14.0% |
+| S1 fold 3 | 0.064 | −0.143 | −0.375 | +20.3% |
+| S1 fold 4 | −0.061 | −0.539 | −0.592 | +3.4% |
+
+MSE change is computed as `(1−R²_full)/(1−R²_PSI+uncertainty)−1`. Thus the additive OLS result misses the
+5% rule on S0, and only 3/5 S1 folds improve versus PSI+uncertainty (4/5 are required). Treat additive OLS
+as a parity check, **not a new discovery**. Only the interaction and shallow-forest fits are new tests of
+nonlinearity. Keep thresholds below unchanged regardless of this known result.
+
 Fit OLS with intercept separately within each workload, holding out each of the original seven STREAM days.
 Reuse the original fold-local standardization (zero-variance scale 1) and linear estimator. No global scaling,
-imputation, feature selection or tuning. Keep raw OLS predictions for primary comparison; do not clip only
-one model. If a [0,1]-clipped sensitivity is declared, show it for all and label separately.
+imputation, feature selection or tuning. For every model report primary raw predictions **and always report a
+sensitivity clipped to `[0,1]`**; show MSE, RMSE, MAE and AUROC for both, using the same OOF rows. Only the
+unclipped metrics determine the prespecified effect criteria; do not select a clipping rule by results.
 
 | Model | Inputs |
 |---|---|
@@ -63,10 +80,11 @@ OLS fits as secondary parity checks. No search or post-hoc model selection:
 | Shallow forest | `sklearn.ensemble.RandomForestRegressor(n_estimators=64, max_depth=3, min_samples_leaf=32, max_features=1.0, bootstrap=True, criterion="squared_error", random_state=42, n_jobs=1)` on unscaled inputs. No tuning, feature selection or early stopping. | Threshold and non-additive effects; identical tree capacity with/without familiarity |
 
 Compute all metrics below on the **same held-out predictions** for each estimator. Within family let
-`D = MSE(full) − MSE(PSI + uncertainty)`; also compute kNN + uncertainty minus uncertainty alone. Negative
-favors familiarity. A better full forest than full OLS alone does not show that linearity hid a familiarity
-effect. Compare `D_interaction − D_OLS` and `D_forest − D_OLS` on paired batches; likewise report each
-no-kNN nonlinear control vs no-kNN OLS. Record all comparisons, including nulls, with seed 0 for resampling.
+`D = MSE(full) − MSE(PSI + uncertainty)`; also report kNN + uncertainty minus uncertainty alone and full
+minus uncertainty alone. Negative favors familiarity. A better full forest than full OLS alone does not show
+that linearity hid a familiarity effect. Compare `D_interaction − D_OLS` and `D_forest − D_OLS` on paired
+batches (negative favors a larger nonlinear familiarity increment); likewise report each no-kNN nonlinear
+control vs no-kNN OLS. Record all comparisons, including nulls, with seed 0 for resampling.
 
 1. Save one held-out prediction per eligible batch/model, with scenario, fold, held-out day, batch, eval count,
    observed error, prediction and squared/absolute residual. Record train/test day IDs and fold-local transform.
@@ -101,13 +119,22 @@ original `tables/`; record source cells, versioned manifest and skipped inputs. 
 verify the interaction column count/order and train-only statistics on a toy two-day fixture; one-feature
 interaction parity; forest depth/leaf bounds, deterministic seed and identical held-out IDs for all families.
 
-**Proposed thresholds for Opus approval before scoring.** Report an exploratory practically meaningful
-increment for a family/scenario only if full vs PSI + uncertainty reduces pooled MSE by ≥5% relative,
-paired 95% interval for `D` excludes zero on the favorable side, and day-level ΔMSE favors full on ≥5/7
-days (for S1 use equal-fold means per calendar day and require favorable ΔMSE on ≥4/5 folds). Flag evidence
-that additive OLS underestimated familiarity only if the nonlinear family's paired difference-in-differences
-also favors it with interval excluding zero. Report both nonlinear contrasts separately as exploratory;
-neither licenses a detector or an online trial. Reject an **online** recommendation if added feature collection
+**Decision rule (Opus-approved; freeze verbatim in the register).** To call a familiarity-enhanced full model
+meaningfully better in a workload/scenario, it must satisfy *all* of the following on raw OOF predictions:
+(1) full beats PSI + uncertainty by ≥5% pooled batch-weighted MSE; (2) paired 95% day-block interval for
+`D = MSE(full)−MSE(PSI+uncertainty)` excludes zero favorably; (3) per-day ΔMSE favors full on ≥5/7 S0
+days, or for S1 the per-fold ΔMSE is favorable on ≥4/5 folds (also report the unweighted five-fold mean);
+and (4) full also has lower pooled MSE than both uncertainty alone and the training-fold constant-mean
+baseline, computed separately within each workload. S1 folds remain separate workloads; do not aggregate their batches to manufacture pooled improvement.
+Always show `[0,1]`-clipped sensitivity for every model, but clipping cannot rescue a failed raw-prediction rule.
+
+Only declare **meaningful nonlinear familiarity improvement** if an interaction or forest full model first
+passes every criterion above, **and** its paired difference-in-differences versus additive OLS
+(`D_nonlinear − D_OLS`) has a day-block 95% interval wholly below zero. This prevents a favorable difference
+from an OLS comparator that is itself worse than the constant. Show both contrasts separately and the
+no-familiarity control; otherwise call it null or inconclusive. The uncertainty/constant checks prevent
+mistaking repair of a poor PSI+uncertainty baseline for kNN value. Do not change these rules after seeing fits.
+None of the exploratory results licenses a detector or online trial. Reject an **online** recommendation if added feature collection
 and scoring reduce baseline throughput by >10%; a meaningful offline improvement can still be reported.
 Run sequentially on one CPU worker, ≤4 GiB process RSS, ≤2 CPU-hours for the full offline matrix; stop rather
 than increasing depth, trying seeds or dropping difficult folds. Write to `results/research/mse-evaluation/<run-id>/`;
