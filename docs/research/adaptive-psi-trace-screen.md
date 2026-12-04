@@ -25,9 +25,12 @@ monitoring improvement. The full machine-readable output, input hashes and outpu
   manifests/schedules/plans; the eight generated evidence files pass `SHA256SUMS`.
 - Config SHA-256: `ddd03368df8a8ff4b7d8ff3c9546a07df5b108977798b8b402848bf30d68b578`;
   register commit `f070f9587cbe761cda71beb86112807b742b00e4`; execution commit
-  `5263069389d5f43ef8eb8f907be93068dc3cb345`. Run directory was
+  `5263069389d5f43ef8eb8f907be93068dc3cb345`. The final run directory was
   `results/research/adaptive-psi/trace-run-20261203-local9/` (local, ignored); S3 publication was not authorized.
-  The committed `evidence/trace_run_manifest.json` and input-verification table link this summary to source digests.
+  Earlier `local1`–`local8` runs were implementation/debug attempts (some failed before output, some produced
+  superseded trace-only files); they performed no model fits and are not cited as findings. Their ignored local
+  directories are retained. The committed `evidence/trace_run_manifest.json` and input-verification table link
+  this final summary to source digests.
   The CSVs are normalized from the generator's CRLF to LF for Git; `source-output-SHA256SUMS.txt` retains the
   original generator's output hashes, and the bundle `SHA256SUMS` verifies the normalized committed copy.
 
