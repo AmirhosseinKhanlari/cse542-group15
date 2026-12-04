@@ -2,7 +2,8 @@
 
 **Conclusion:** no estimator/predictor set met the frozen criteria for a practically meaningful familiarity benefit.
 The ordinary additive OLS reproduction matched the published AUROC/R² values to floating-point precision. Interaction
-OLS was unstable on several folds before clipping; shallow Random Forest was more stable but adding familiarity did
+OLS generalized poorly on several folds before clipping (outlier extrapolation, not demonstrated numerical instability);
+shallow Random Forest was more stable but adding familiarity did
 not deliver the required MSE gain over the same estimator without familiarity. This is exploratory one-week evidence,
 not a replacement for the preregistered AUROC endpoint and not evidence for an online detector.
 

@@ -60,7 +60,7 @@ uv run python docs/reviews/independent-numerical-20261204/verify_from_github.py
 
 The checker prints `ok` for each comparison and ends with `all checks pass`; it recomputes
 all 55 paired macro-F1 intervals from compact per-batch class counts, plus selected retrieval,
-capacity, cost-related and reproducibility numbers. It does not need AWS credentials.
+capacity and reproducibility numbers. It does not need AWS credentials.
 This recomputes statistics from preserved derived measurements; it does **not** establish
 that original AWS measurements were recorded correctly. Original attempt manifests and raw
 objects remain private. The compact package contains no per-flow labels, row IDs or features.

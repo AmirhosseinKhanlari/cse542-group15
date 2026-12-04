@@ -106,7 +106,7 @@ def main():
         else:
             ax.plot(i, val, "o", color="#d55e00", markersize=4)
     ax.axhline(0, color="black", lw=.7)
-    ax.set(xticks=range(len(order)), xticklabels=order, ylabel="Δ OOF AUROC: full − (PSI + uncertainty)")
+    ax.set(xticks=range(len(order)), xticklabels=order, ylabel="Δ OOF AUROC")
     ax.tick_params(axis="x", labelrotation=35)
     save(fig, "familiarity_increment")
 
