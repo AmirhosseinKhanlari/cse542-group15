@@ -17,7 +17,10 @@ identical prediction trace (audit identity check).
 | raw_stream | 18,761 [17,988, 19,534] | 44.0 |
 
 - **Measured:** streaming from the materialized (columnar, pre-binned) workload is 3.5× faster than streaming the raw
-  HDF5; the one-time build (56 s) is recovered after **1.3–1.5 replays**. Preloading into memory removes the difference
+  HDF5; the one-time E1 build is recovered after approximately **1.4–1.7 replays across three campaigns**
+  using matched streaming repeats and each campaign's own build time. The earlier `e1_break_even.csv`
+  mixes strategy pairs and uses another cell's build time; do not use it for this range.
+  Preloading into memory removes the difference
   (no break-even: the saved read time is ≈ 0).
 - **Why:** raw streaming re-decodes and re-selects HDF5 rows each batch; materialization moves that to one offline pass.
 - **Limitation:** raw reads are likely page-cache warm on these hosts (the handoff's measurement boundary), so the raw

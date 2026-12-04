@@ -7,11 +7,17 @@ and superseded); see the [artifact index](08-artifact-index.md) for the separate
 
 ## Research closure (2026-12-03)
 
+[Independent numerical review (2026-12-04)](../reviews/2026-12-04-independent-numerical-review.md)
+supersedes earlier review wording where they differ, including the former claim that the S1 additive
+gain appears only after partial batches are excluded. The historical reviews remain unchanged.
+
 [Opus's independent follow-up review](../reviews/2026-12-03-followup-research-review.md) approved closure
 with the documented corrections. Familiarity gave no practical increment beyond PSI and uncertainty in the
-tested configurations. A borderline 5% gain for additive OLS on S1 appears only when partial batches are
-excluded, and disappears with nonlinear models. Familiarity can still carry information relative to
-uncertainty alone. The frozen MSE decisions remain 0/18 workload and 0/12 nonlinear passes; the original
+tested configurations. Additive OLS shows an approximately 5% gain on S1 with all batches, but it is not
+reliable across folds; excluding partial batches improves consistency. The random forest shows no practical
+increment. Familiarity can still carry information relative to uncertainty alone. Four of 18 cases reached
+at least 5% reduction, but none met the full practical-effect rule; the frozen MSE decisions remain 0/18
+workload and 0/12 nonlinear passes. The original
 AUROC findings remain authoritative. See the [MSE report](../research/mse-evaluation.md).
 
 The [adaptive trace screen](../research/adaptive-psi-trace-screen.md) shortlisted rolling 8/10 on S0:

@@ -13,7 +13,7 @@ Table: [`tables/retrieval_scaling.csv`](tables/retrieval_scaling.csv) (`experime
 [`figures/r12_retrieval_scaling.png`](figures/r12_retrieval_scaling.png). 3 repeats per (rows, feature set); 1,000
 queries per arm except RRR (200); every arm exact on its tested queries.
 
-| 5M reference rows | qps, FS-A (22 feat.) | qps, FS-B (111 feat.) | peak MiB, FS-A | peak MiB, FS-B |
+| 5M reference rows | qps, FS-A (22 feat.) | qps, FS-B (110 feat.) | peak MiB, FS-A | peak MiB, FS-B |
 |---|---|---|---|---|
 | ck | 659 | 49.0 | 212 | 1,052 |
 | ck-stream | 677 | 49.1 | 67 | 300 |
@@ -26,12 +26,12 @@ queries per arm except RRR (200); every arm exact on its tested queries.
 - **ck-stream keeps ck's speed with a smaller construction peak:** ck/ck-stream peak = 3.2–3.5× at 5M,
   2.25–3.35× at smaller sizes. Both serve the same bitmap representation (5M persistent index:
   61.4 MiB on A, 290.9 MiB on B for either arm). The build peak is not a steady-state serving saving.
-- **Bitmaps beat the packed scan on FS-A by 4.7–5.8× at 5M**; on FS-B (wide, 111 features) plain is fastest and the
+- **Bitmaps beat the packed scan on FS-A by 4.7–5.8× at 5M**; on FS-B (wide, 110 final retrieval features) plain is fastest and the
   arms converge (packed within 1.1× of ck), consistent with the prior M4-Q crossover (bitmap advantage shrinks at broad
   radii; FS-B crossover near r ≈ 65 of 111, prior evidence).
 - **rrr has the smallest peak** (FS-B 5M: 218 MiB, −35% vs plain, −22% vs packed). Run 1 fastest-arm qps / RRR
   qps ranges from **44 to 77** across R1/R2 size × feature-set cells; on R4's matched 800 queries at 2M the ratios
-  are **48 (B) and 84 (A)**. Prior M4-M1 separately reported 41–45% index bytes saved, 70–140× slower batch queries.
+  are **48 (B) and 84 (A)**. Prior M4-M1 separately reported 41–45% index bytes saved; its mixed-run slowdown upper bound is not independently traceable and should not be quoted.
 - **Across three independent campaigns** ([10](10-reproducibility.md)) the arm ranking is the same at every size and
   feature set, with two qualifications. ck and ck-stream are tied (qps ratio 0.88–1.03; their order varies by run). In
   one cell (FS-A, 1M, Run 2), ck fell just behind plain.
@@ -56,7 +56,7 @@ was observed.** The cause is consistent with the bitmap arms degrading slightly 
 qps slope −1.09 to −1.17 vs −0.97 to −1.01 for packed), but no hardware counters were recorded, so any mechanism
 (cache or memory bandwidth) is a hypothesis (**H**).
 
-**Extrapolated (not measured).** A least-squares line of log(ratio) on log10(rows), pooled over the three campaigns,
+**Historical extrapolation, not independently verified or recommended for report use.** A least-squares line of log(ratio) on log10(rows), pooled over the three campaigns,
 falls by 0.34 per decade (SE 0.025). It reaches 1.0, where packed would match ck-stream, at about **9M reference rows**
 (7.1–12.3M when the slope varies by ±2 SE; 9.9M, range 7.3–16.9M, when fitted on ≥ 1M rows only). For ck vs packed the
 estimate is 8.6M (5.8–16.9M). Treat this as a projection:
@@ -80,7 +80,8 @@ MiB, FS-B; an arm killed at its cap is recorded inside a verified job (`nested_o
 At 2M rows: 128 MiB admits ck-stream and rrr; 256 MiB all but ck; ≥ 512 MiB all. packed is on the 128 MiB boundary
 at 2M (uncapped peak 111–115 MiB): killed in Runs 1 and 2, completed in Run 3 ([10](10-reproducibility.md#the-frontier-observation-and-how-it-relates-to-250--250)). **Measured:** under tight caps the
 compressed (rrr) and streamed (ck-stream) layouts are the only ones that run; ck's in-memory construction needs 2 GiB
-at 5M × 111 features.
+at 5M × 110 recorded retrieval features. The earlier M4-Q FS-B study used 111 features;
+the final pipeline uses 109.
 
 ## R4 matched queries and R7
 
@@ -96,7 +97,7 @@ dropped before launch.
 |---|---|
 | Color classes **failed** the packed-size gate on FS-B at 1M: 459 classes vs threshold 448; 24 of 28 merges were zero-padding artifacts; colour layout 2.5% larger than packed. Real redundancy is row duplication after binning. | [M1–M3 results](../../experiments/cesnet-tls22/M1-M3-RESULTS.md#verdict) |
 | Colours (D/Dk) gave **no measurable query speedup**; k-stop (Ck) beat packed at every tested point (1,685 timed trials, all exact). | [M4-Q results](../../experiments/cesnet-tls22/M4-Q-RESULTS.md#1-executive-summary) |
-| Native class-grouped RRR: 41–45% index bytes saved, 73–78% lower query RSS (streaming ≈ 79% of the reduction), 208/208 exact; 70–140× slower. Not full Mantis (no CQF/MST). | [M4-M1 results](../../experiments/cesnet-tls22/M4-M1-RESULTS.md#research-question-and-deployment) |
+| Native class-grouped RRR: 41–45% index bytes saved, 73–78% lower query RSS (streaming ≈ 79% of the reduction), 208/208 reported exact. Historical mixed-run slowdown upper bound is not verified. Not full Mantis (no CQF/MST). | [M4-M1 results](../../experiments/cesnet-tls22/M4-M1-RESULTS.md#research-question-and-deployment) |
 
 **Why the Mantis idea under-delivered here (evidence + hypothesis):** Mantis' colour classes compress sets that many
 k-mers share; binned flow tokens have few shared posting sets (measured: 459 classes ≈ packed size), so colour dedup

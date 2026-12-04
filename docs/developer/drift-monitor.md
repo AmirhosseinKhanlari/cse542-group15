@@ -11,7 +11,7 @@ B1 is built from the existing standalone detector `drift_detection/drift_psi.py`
 
 | Step | Implementation | Semantics |
 | --- | --- | --- |
-| Feature selection | The model's feature set (FS-B, 111 features; constants dropped by `fit_reference` on EDGE rows) | Same as the detector's `select_features` / `fit_reference` |
+| Feature selection | Final pipeline FS-B uses 109 features; constants are dropped by `fit_reference` on EDGE rows. Final standalone retrieval uses 110; earlier M4-Q used 111. | Same as the detector's `select_features` / `fit_reference` |
 | Binning | `bin_indices` with the workload schema's decile edges | Unchanged |
 | Reference distribution | Expected proportions of the REF rows (TRAIN ranks < `reference.rows`), `_smooth(bincount)` | Identical to `_proportions` (tested exactly); the rule of the familiarity bridge's `psi_reference` |
 | PSI per feature | `psi_from_bins` | Equals `score_window`: on real data the difference was exactly 0.0 |

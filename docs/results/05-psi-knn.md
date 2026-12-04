@@ -28,9 +28,11 @@ Tables: [`tables/psi_knn_contrast.csv`](tables/psi_knn_contrast.csv), [`psi_knn_
 | Scenario | Δ AUROC [CI95] | Δ R² [CI95] |
 |---|---|---|
 | S0 | **+0.023 [+0.008, +0.042]** | +0.015 [+0.007, +0.022] |
-| S1, mean of 5 folds | +0.007 [−0.0001, +0.015] | per fold only |
+| S1, mean of 5 folds | +0.007 [−0.0002, +0.015] | per fold only |
 
 S0 absolute values (with uncertainty): uncertainty alone AUROC 0.668, PSI 0.660, kNN 0.674, PSI + kNN 0.684 (R² 0.16–0.17).
+The S1 interval resamples folds, not independent weeks; two folds contribute nearly all the gain.
+The separate MSE extension reports a day-bootstrap interval with a different resampling unit.
 On S1, PSI with uncertainty already separates post-onset batches well (out-of-fold AUROC ≥ 0.96 on 3 of 5 folds,
 0.78 and 0.86 on the others); adding kNN changes the per-fold AUROC by −0.0003 to +0.021.
 

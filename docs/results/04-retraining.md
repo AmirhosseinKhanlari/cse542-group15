@@ -26,7 +26,7 @@ its Clopper–Pearson upper bound 10.7% exceeds the limit, but the frozen rule u
 | S1 fold 0 | +0.048 | +0.003 | +0.005 |
 | S1 fold 1 | +0.041 | **+0.048** | +0.005 |
 | S1 fold 2 | +0.026 | refused | +0.008 |
-| S1 fold 3 | +0.032 | +0.024 | +0.005 |
+| S1 fold 3 | +0.032 | +0.023 | +0.005 |
 | S1 fold 4 | +0.031 | **−0.012 (inferior)** | +0.005 |
 
 All B2 and B3 entries except fold 0 B3 (small but CI > 0) have CIs far from 0; accuracy moves the same way (B2 +0.028

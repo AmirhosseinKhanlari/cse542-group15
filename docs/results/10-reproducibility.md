@@ -26,8 +26,9 @@ frontier exception to one tier-A comparison. Execution log:
 Every campaign rebuilt its own workloads, models, indexes and environments. The only shared inputs are frozen ones,
 verified by hash: the XS file, the retrieval recipes and the `mantis_bench` binary. Instance type m7i-flex.large; the
 job records name the same CPU in every campaign (Intel Xeon Platinum 8488C, 551/551 pipeline jobs). With an EC2 preflight
-($0.03), the total for the three campaigns is **≈ $7.28 of the $35 authorization** (estimates from instance lifetimes,
-not an invoice; [`tables/repro_costs.csv`](tables/repro_costs.csv)).
+($0.03, not independently verified), the historically reported total was ≈ $7.28. The three campaign
+estimates themselves sum to **$7.25** (instance lifetimes, not an invoice;
+[`tables/repro_costs.csv`](tables/repro_costs.csv)).
 
 ## Result by tier
 

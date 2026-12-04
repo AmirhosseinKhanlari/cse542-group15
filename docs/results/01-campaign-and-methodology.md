@@ -50,7 +50,8 @@ answers what"](../plans/pipeline-ablation-architecture.md). In short:
 - **Labels:** 5% of flows labelled (25 per 500-flow batch), delay 0.25 day; validation share 0.3 for the gate.
   Evaluation uses only evaluation-only rows (never labelled).
 - **Retrieval scalability (R):** w40full-r1 recipes at 447K / 1M / 2M / 5M reference rows, feature sets A (22) and B
-  (111), 1,000 queries (R1/R2; 200 for RRR) or 800 matched queries for all arms (R4).
+  (110), 1,000 queries (R1/R2; 200 for RRR) or 800 matched queries for all arms (R4). Earlier M4-Q used
+  111 FS-B features; the final pipeline uses 109.
 
 ## Controls, pre-registration and statistics
 

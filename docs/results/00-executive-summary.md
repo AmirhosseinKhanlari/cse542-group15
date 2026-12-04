@@ -15,8 +15,8 @@ checks pass** ([07](07-execution-cost-audit.md), [`tables/audit_status_counts.cs
 
 **Positive (measured)**
 
-1. **Exact historical retrieval scales to 5M flows with bounded memory, and the representation choice matters.** All
-   arms are exact on every run. At 5M rows the k-stop bitmap arms are fastest (feature set A: ck 659 q/s, ck-stream 677
+1. **Exact historical retrieval was measured up to 5M flows; representation choice matters.** Peak memory grows with
+   reference size. Every arm that completed was exact on its tested queries. At 5M rows the k-stop bitmap arms are fastest (feature set A: ck 659 q/s, ck-stream 677
    q/s vs packed 116 q/s); **streaming construction reduces ck's 5M build peak by a factor of 3.2–3.5** (A: 67 vs 212 MiB; B: 300 vs
    1,052 MiB). The built indexes occupy equal space. RRR alone completes at a 256 MiB cap at 5M FS-B;
    in Run 1 the fastest arm delivered 44–77× its throughput across R1/R2 cells (48–84× on R4 matched queries). ([03](03-retrieval-and-mantis.md))
@@ -30,7 +30,7 @@ checks pass** ([07](07-execution-cost-audit.md), [`tables/audit_status_counts.cs
    [0.790, 0.825] (3 seeds); doubling trees instead gives 0.759; 40 × 4,096 is refused by the 64 MiB model budget.
    ([03](03-retrieval-and-mantis.md#e4b-fixed-memory-capacity))
 4. **Systems:** materializing the stream gives 3.5× the throughput of raw HDF5 streaming (66.5K vs 18.8K flows/s) and
-   pays for itself after 1.3–1.5 replays; B0 throughput is flat from 250K to 4M stream flows (72–80K flows/s)
+   pays for itself after about 1.4–1.7 replays across three campaigns; B0 throughput is flat from 250K to 4M stream flows (72–80K flows/s)
    while process peak RSS grows from 281.8 to 1,101.8 MiB;
    L1 instrumentation costs 7% (B0) / 16% (B1) throughput in this campaign (B0: 2–8% across three campaigns,
    host-dependent; [10](10-reproducibility.md)). ([02](02-systems.md))
@@ -40,7 +40,7 @@ checks pass** ([07](07-execution-cost-audit.md), [`tables/audit_status_counts.cs
 **Negative or null (measured)**
 
 6. **kNN familiarity adds little beyond PSI + uncertainty.** Pre-registered contrast (PSI+kNN vs PSI, both with the
-   uncertainty share): S0 Δ AUROC +0.023 [0.008, 0.042] (small); S1 +0.007 [−0.0001, 0.015] (not demonstrated). At
+   uncertainty share): S0 Δ AUROC +0.023 [0.008, 0.042] (small); S1 +0.007 [−0.0002, 0.015] (fold bootstrap; not demonstrated). At
    flow level d1 (AUROC 0.69–0.73) is dominated by 1 − max-probability (0.89–0.91); combining adds nothing. Online use
    stays unadmitted (calibration not run): outcome categories **(a)** and, for S1/flow level, **(b)**. ([05](05-psi-knn.md))
 7. **The gate judged 13 fitted candidates per run and deployed 1–2.** Early checks lacked validation rows;
@@ -67,7 +67,7 @@ reported separately); B1k/B5 (kNN in the alarm rule / retrieval-triggered retrai
 ## Reproducibility
 
 The executed matrix (250 jobs) was run **three times** on fresh AWS instances (Runs 2 and 3 from one tagged commit
-and `uv.lock`; ≈ $7.28 in total for all three). Results: predictions byte-identical in 175/175 cells, job outcome
+and `uv.lock`; ≈ $7.25 for all three, excluding an unverified ~$0.03 preflight). Results: predictions byte-identical in 175/175 cells, job outcome
 classes identical in 250/250, 1,255/1,256 identity comparisons equal, and **all 96 paired claims unchanged**. One retrieval arm
 nested in a memory-capped job (packed, 2M rows, 128 MiB) was killed at the cap in two runs and completed in the third:
 a boundary flip (214/215 nested arm statuses identical). Extending the job-level frontier exception to nested arms was post hoc. Peak memory reproduces to 0.1% (median). Timing varies with the host (median 5–10% from Run 1, 13–15%

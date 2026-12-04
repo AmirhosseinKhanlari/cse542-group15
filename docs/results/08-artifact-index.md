@@ -42,7 +42,7 @@ reproduce_local`. Filter it by `matrix` / `arm` / `cell_id`; `superseded_by` mar
 | PSI + kNN contrast; CAL d1 reconstruction | `tables/summary/psi_knn_*.csv`, `metadata/cal-d1/*.json` | S0 `Rk-93fb83808910`; S1 `Rk-615d0042125c` (f0), `Rk-9890419c66fb` (f1), `Rk-398ae241a359` (f2), `Rk-78c31b24b24e` (f3), `Rk-6479b16e8b28` (f4) | systems and P1 prefixes |
 | Spark gangs 3,765 → 8,142 flows/s | `tables/summary/spark_scaling.csv`, `aws_costs_s3.csv` | `B1d-a1fd0fa9e76c.0b1ad0aacd` (1+1), `B1d-78bfac0be94c.2f69e776d9` (1+3); staged input under `distributed-inputs/` | `pipeline_runner/final-spark-202611300500/` |
 | Spark failure evidence | `outcomes/failed.csv` | `B1d-*.e2298be96a`, `B1d-*.4a6dea9d68` (`logs/online.log`) | `pipeline_runner/final-spark-202611300428/` |
-| E1 materialization 3.5×, break-even 1.3–1.5 | `tables/summary/pipeline_summary.csv`, `e1_break_even.csv` | `e1-ingestion` cells | systems prefix |
+| E1 materialization 3.5×, break-even 1.4–1.7 across campaigns | `tables/summary/pipeline_summary.csv`, matched per-run E1 read/build times; historical `e1_break_even.csv` mixes strategies | `e1-ingestion` cells | systems prefix |
 | Cost ≈ $2.42, 29.4 node-hours | `tables/summary/aws_costs*.csv` | — | CloudTrail + launch records |
 | Audit 218 ok / 0 missing / 15 identity checks | `manifests/matrix_audit*.csv`, `manifests/inventory.csv`, `manifests/SHA256SUMS` | all | all |
 

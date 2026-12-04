@@ -35,7 +35,7 @@ frozen register [`configs/bench/preregistration.yaml`](configs/bench/preregistra
   Frequent alarms saturated the S0 cooldown; post-update HOLD checks suspended B3 on three of four admitted S1 folds.
   The gate deployed 1–2 of 13 fitted candidates per run. No matched version crossed the tenure-accuracy harm
   threshold, but fold-4 B3 lost 0.0123 whole-stream macro-F1 vs frozen. Synchronous refits exceeded 1 GiB on the 1M stream;
-  Mantis colour classes did not compress binned flow tokens; FAISS familiarity costs 30× pipeline throughput.
+  Mantis colour classes missed the packed-size gate on prior FS-B at 1M rows (FS-A differed); FAISS familiarity costs 30× pipeline throughput.
 - **Integrity:** 218 audited cells ok, 0 missing or invalid; ≈ $2.42 of AWS for 29.4 node-hours.
 
 ## Architecture and data flow

@@ -61,7 +61,7 @@ Only three of five S1 folds have lower additive full-model MSE than PSI + uncert
 The S0 result also misses the 5% practical threshold. The original additive AUROC parity checks passed: all
 48 published OOF R²/AUROC values (six workloads × four model sets × two metrics) differed by at most
 `4.3×10⁻¹⁵`, well within the frozen `5×10⁻⁷` tolerance. The preregistered AUROC results remain the
-source of record: S0 +0.023 [0.008, 0.042] and S1 +0.007 [−0.0001, 0.015] for PSI + kNN versus PSI with
+source of record: S0 +0.023 [0.008, 0.042] and S1 +0.007 [−0.0002, 0.015] (fold bootstrap) for PSI + kNN versus PSI with
 uncertainty. This extension also computes paired day-block AUROC intervals conditional on the fitted OOF
 predictions; these use the MSE extension's resampling scheme and do not replace the original preregistered
 intervals. MSE does not replace the preregistered endpoint.
@@ -77,7 +77,7 @@ wholly below zero. No threshold was tuned after seeing outcomes.
 
 | Result | Finding |
 |---|---|
-| Strict practical rule | **0 of 18** workload × estimator full-model rows passed (six workloads × three estimator families). |
+| Strict practical rule | **0 of 18** workload × estimator full-model rows passed (six workloads × three estimator families); four achieved at least 5% reduction but failed other conditions. |
 | Nonlinear familiarity rule | **0 of 12** interaction/forest workload rows passed the full rule plus favorable difference-in-differences. |
 | S0 additive OLS | Full MSE 0.0006855 vs 0.0006981 (PSI + uncertainty), a 1.8% gain; paired CI excludes zero, but effect is below 5%. It is 0.2% lower than uncertainty alone. |
 | S0 interaction OLS | Full MSE 0.0006927 vs 0.0007007 (1.1%); worse than uncertainty alone. Difference-in-differences vs additive OLS is **unfavorable**, +`4.55×10⁻⁶` [3.43×10⁻⁷, `8.42×10⁻⁶`]. |
@@ -99,7 +99,7 @@ The run produced 156,247 OOF batch/model prediction records; `metrics.csv` has 1
 `daily_metrics.csv` 1,092 rows, paired contrasts 450 rows, nonlinear differences 60 rows and S1 equal-fold
 comparisons 85 rows. All output hashes are recorded in the committed evidence package. The 34 MiB source
 `predictions.csv` is stored there as deterministic gzip; its decompressed SHA-256 matches the original run
-manifest. No result was uploaded to S3.
+manifest. The reviewed evidence was subsequently published to S3; see the publication manifest below.
 
 Execution on macOS 15.8.3 arm64, Python 3.12.0, NumPy 1.26.4 and scikit-learn 1.7.2 took 1,059 s wall / 1,066 s
 process CPU, with 328,056,832 bytes peak RSS—within the frozen single-worker, 4 GiB, 2-hour budget. The 504
@@ -141,9 +141,10 @@ applying the frozen rule, yielded:
 
 The sole workload pass in each filtered analysis is additive OLS S1 fold 3 (6.4%). Cutoffs were selected
 after seeing results: this is sensitivity analysis, not a revision of the frozen 0/18 and 0/12 decisions.
-Familiarity gave no practical increment beyond PSI and uncertainty in the tested configurations. A
-borderline 5% gain for additive OLS on S1 appears only when partial batches are excluded, and disappears
-with nonlinear models. This does not imply that familiarity carries no information: on S1 it lowers error
+Familiarity gave no practical increment beyond PSI and uncertainty in the tested configurations. Additive
+OLS shows about a 5% S1 gain with all batches, but the interval includes zero and only 3/5 folds favor it;
+excluding partial batches improves consistency. The random forest shows no practical increment.
+This does not imply that familiarity carries no information: on S1 it lowers error
 by 5–17% relative to uncertainty alone.
 
 - **Test status:** on macOS 15.8.3 arm64 / Python 3.12.0, the completed full-suite log at code/test commit
