@@ -108,6 +108,22 @@ on every admitted fold. The frozen tie-break selects **rolling 8/10, 0.5-day gap
 an endorsement or a retraining-quality result. These two windows were chosen after inspecting traces, so this
 screen is development evidence.
 
+The 14-to-4–6 request reduction applies to **S0 only**. On the S1 passive-signal replay the same
+policy uses nearly all feasible half-day opportunities:
+
+| Workload | Original B3 requests | Rolling 8/10 requests | Share of feasible fits |
+|---|---:|---:|---:|
+| S0, seeds 42 / 43 / 44 | 14 | 6 / 5 / 4 | 29–43% |
+| S1 fold 0 | 14 | 14 | 100% |
+| S1 folds 1, 3, 4 | 14 | 12 | 86% |
+
+S1 fold 2 was not admitted. The S1 counts exceed the 75% occupancy limit on every admitted fold,
+and exceed the existing B2 daily schedule's six refits; B2 improved macro-F1 on all five S1 folds.
+In the only unsuspended active S1 B3 trace (fold 1), 95% of post-onset batches alarmed despite
+14 refits. Opus therefore found an active experiment unjustified; reconsider only after a new
+trace screen meets the occupancy limit on S1 as well as S0, using B2 as a baseline. Passing the
+response-delay gate does not establish that an earlier fit has useful labels or improves quality.
+
 ### S1 detection versus useful post-label response
 
 Detection uses the first raw combined alarm at/after onset. The separate useful-response clock starts at
