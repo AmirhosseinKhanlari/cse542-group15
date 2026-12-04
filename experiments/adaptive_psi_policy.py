@@ -155,7 +155,6 @@ def simulate_policy(events: list[dict], labels: list[int], gap: int, floor: int,
     flags = [bool((event.get('signals') or {}).get('alarm', False)) for event in events]
     fit_batches, reasons = [], Counter()
     history, released_since_fit, last_fit = [], 0, None
-    eligible_bitmap = []
     for t, (event, count) in enumerate(zip(events, labels)):
         released_since_fit += int(count)
         history.append(flags[t])
@@ -164,7 +163,6 @@ def simulate_policy(events: list[dict], labels: list[int], gap: int, floor: int,
         labels_ok = released_since_fit >= floor
         in_horizon = t < len(events) - 1
         eligible = evidence and gap_ok and labels_ok and in_horizon and admission_allowed
-        eligible_bitmap.append(eligible)
         if not admission_allowed:
             reasons['admission_refused'] += int(evidence and gap_ok and labels_ok and in_horizon)
         elif not in_horizon:
@@ -190,7 +188,7 @@ def simulate_policy(events: list[dict], labels: list[int], gap: int, floor: int,
             prev = t
     return {'fit_batches': fit_batches, 'eligible_count': len(fit_batches), 'max_feasible_fit_count': len(max_fits),
             'occupancy': len(fit_batches) / len(max_fits) if max_fits else None,
-            'max_feasible_batches': max_fits, 'reasons': dict(reasons), 'eligible_bitmap': eligible_bitmap}
+            'max_feasible_batches': max_fits, 'reasons': dict(reasons)}
 
 
 def cooldown_for(policy: dict, schedule: np.ndarray) -> int:
@@ -249,7 +247,6 @@ def run(argv=None):
     b3_s1 = {s['workload_id']: loaded[s['cell_id']] for s in cfg['inputs']['policy_and_label_sources']['s1_b3_label_release_only']}
     policy_specs = [(name, policy) for item in cfg['policy_replay']['policies'] for name, policy in item.items()]
     attribution_rows, episode_rows, active_rows, active_signal_rows, replay_rows, response_rows = [], [], [], [], [], []
-    trace_meta = {}
 
     for wid, record in passive_by_workload.items():
         spec = record['spec']
@@ -355,7 +352,6 @@ def run(argv=None):
                    'fit_batches': simulation['fit_batches'], 'max_feasible_batches': simulation['max_feasible_batches'],
                    'reasons': simulation['reasons'], 'operational_only': bool(policy.get('operational_only', False))}
             replay_rows.append(row)
-            trace_meta[f'S0:{wid}:seed{seed}:{pname}'] = simulation
 
     # S1 signals are passive Rk (version 0); use matched B3 label release counts only, never B3's active signals.
     for wid, passive in passive_by_workload.items():
@@ -442,7 +438,6 @@ def run(argv=None):
                                 'max_feasible_batches': simulation['max_feasible_batches'],
                                 'reasons': simulation['reasons'], 'admitted_for_active_arms': admitted,
                                 'operational_only': bool(policy.get('operational_only', False))})
-            trace_meta[f'S1:{wid}:{pname}'] = simulation
 
     # Two S0 screening gates apply to every seed before candidate ranking.
     excluded = set(cfg['policy_replay']['screen']['exclude_from_timing_shortlist'])
@@ -504,7 +499,7 @@ def run(argv=None):
                 'workload_ids': sorted(passive_by_workload.keys()),
                 'inputs_verified': input_verify, 'screening': screening,
                 'shortlisted_policy': shortlist[0]['policy'] if shortlist else None,
-                'stop_timing_claim': not bool(shortlist), 'observed_trace_counts': trace_meta,
+                'stop_timing_claim': not bool(shortlist),
                 'resources': {'wall_seconds': elapsed, 'peak_rss_bytes': peak_rss_bytes(),
                               'rss_limit_bytes': 4*1024**3, 'wall_limit_seconds': 7200,
                               'model_fit': False, 'refit': False, 'aws': False},
