@@ -64,13 +64,13 @@ unsuspended counterfactual.
 
 In passive S1 Rk, pre-onset alarm rates (days D20211011–12, before onset D20211013) are:
 
-| Fold | Pre-onset batches | Combined alarms | PSI alarms | Uncertainty alarms | Combined rate |
-|---:|---:|---:|---:|---:|---:|
-| 0 | 602 | 300 | 8 | 298 | 49.8% |
-| 1 | 581 | 187 | 2 | 185 | 32.2% |
-| 2 | 651 | 289 | 1 | 289 | 44.4% |
-| 3 | 667 | 235 | 8 | 231 | 35.2% |
-| 4 | 676 | 264 | 16 | 254 | 39.1% |
+| Fold | Pre-onset batches | Combined alarms | PSI alarms | Uncertainty alarms | Combined rate | Initial HOLD-null point rate |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 602 | 300 | 8 | 298 | 49.8% | 3.5% |
+| 1 | 581 | 187 | 2 | 185 | 32.2% | 1.0% |
+| 2 | 651 | 289 | 1 | 289 | 44.4% | 9.0%; active admission refused |
+| 3 | 667 | 235 | 8 | 231 | 35.2% | 3.5% |
+| 4 | 676 | 264 | 16 | 254 | 39.1% | 7.0% |
 
 Every admitted passive Rk trace's first alarm was at the onset batch itself (delay 0). That does **not** make a
 retraining fit useful before the 72-batch label delay. The unchanged-model rates are not the same estimand as
@@ -152,9 +152,10 @@ arrays. Command used for the final trace output (choose a new output directory w
 python -m experiments.adaptive_psi_policy \
   --collection ../cse542-final-integration/results/final-evaluation/collected \
   --workloads ../cse542-final-integration/results/final-evaluation/workloads \
-  --out results/research/adaptive-psi/<new-run-id>
+  --out results/research/adaptive-psi/reproduction-20261203
 ```
 
 The script verifies the registered attempt hashes, run/event files, workload manifest, schedule and label-plan
 hashes before replay. Do not edit the final preregistration or reuse an output directory. Generated output is
-checksummed locally; this run was **not uploaded to S3**.
+checksummed locally; this run was **not uploaded to S3**. The proposed, review-gated objects are in the
+[publication manifest](adaptive-psi-trace-screen/publication-manifest.md).
