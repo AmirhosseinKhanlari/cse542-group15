@@ -44,7 +44,7 @@ probe), one cell per cap, cgroup `memory.max` = cap, no swap.
 | B3 (drift-triggered retraining) | **none ≤ 1,024 MiB** | — | 1,024 MiB |
 | B3, TRAIN 400K (E4b retraining) | none at 1,024 MiB | — | 1,024 MiB (3 seeds) |
 
-- **Measured:** inference and monitoring fit in 512 MiB; **retraining sets the memory floor.** B3 was OOM-killed at
+- **Measured on this 1M-flow workload:** inference and monitoring fit in 512 MiB. B3 was OOM-killed at
   every cap including 1,024 MiB.
 - **Diagnosis (measured, from the B3 1,024 MiB per-batch trace):** steady resident memory is flat (RssAnon ≈ 505–530 MiB
   from model v2 to v13), so deployed models are not retained; the **refit transient** grows with the accumulated
@@ -67,8 +67,9 @@ Table: [`tables/e6_scalability.csv`](tables/e6_scalability.csv). 3 repeats.
 | B3 throughput | 1,871 | 5,137 | 9,974 |
 | B3 peak (MiB) | 1,039 | 1,410 | 2,535 |
 
-- **Measured:** frozen and monitored serving scale linearly (constant throughput); memory grows with the materialized
-  stream held by the process (4M: 1.1 GiB for B0).
+- **Measured:** serving throughput is roughly constant but process memory is not bounded in stream length.
+  B0 process peak RSS was 281.8 → 445.5 → 1,101.8 MiB even with streaming reads (250K → 1M → 4M flows).
+  These are process peaks, distinct from the whole-job cgroup peaks above. The table does not isolate allocations.
 - **B3 throughput rises with stream size** because refits are tied to stream *days* (cooldown 0.5 day), not flows:
   the same number of synchronous refits is amortized over more flows. TRAIN 400K retraining (E6 retraining-scale):
   2,477 flows/s, peak 1,874 MiB.

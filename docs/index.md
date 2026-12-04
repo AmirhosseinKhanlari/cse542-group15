@@ -1,6 +1,12 @@
 # CSE 542 Group 15 documentation
 
-This is the starting point for teammates. The current project studies **scalable, memory-efficient adaptive network traffic classification with distributed drift detection**, preserving binary Random Forest and PSI behavior while measuring replay, monitoring and selective-retraining costs. The [AWS pipeline](developer/aws.md) runs existing experiments on EC2; a PSI-only distributed monitoring benchmark ran on EC2 (2026-11-26), while distributed inference and integrated monitoring remain planned. **Current research organization and priorities: [research roadmap](plans/research-roadmap.md)** (primary contribution: memory-efficient exact historical categorical kNN retrieval for offline analysis; adaptive retraining as a separate track; Android historical similarity as an exploratory application).
+The final CESNET-TLS22 evaluation ran integrated monitoring, delayed-label retraining, validation and a multi-host
+Spark aggregation subset on EC2. See the [evaluated architecture](architecture/overview.md) and
+[final results](results/README.md). The [research roadmap](plans/research-roadmap.md) and Android guides document earlier stages.
+
+- [Mythos audit](reviews/2026-12-03-mythos-audit.md) and [correction ledger / independent verification](reviews/correction-ledger.md)
+- [Independent review of the corrections and follow-up handoffs](reviews/2026-12-03-independent-review.md): verdicts and required amendments
+- Future implementation handoffs: [adaptive PSI](plans/adaptive-psi-handoff.md) and [MSE evaluation](plans/mse-evaluation-handoff.md)
 
 ## Start here
 
@@ -16,11 +22,11 @@ This is the starting point for teammates. The current project studies **scalable
 | [Upstream integration plan](plans/upstream-integration-plan.md) | Proposed (not executed): canonical `upstream` remote, branch ancestry, fast-forward sync of `main`, stacked PR composition, review notes for merge `fdea671` |
 | [Workstreams and implementation prompts](plans/workstreams.md) | Proposed workstreams (AWS, adaptive, Android, retrieval), dependencies, owned files, acceptance criteria and implementation prompts |
 | [Scalable adaptive replay roadmap](plans/scalable-adaptive-replay.md) | Track-B (adaptive retraining) roadmap: research questions RQ1–RQ3, architecture, MVP, acceptance criteria, benchmarks and risks |
-| [Pipeline ablation architecture](plans/pipeline-ablation-architecture.md) | Approved direction with team decisions (section 0.3); audit, workload design, component contracts, B0–B5 and retrieval ablation matrix, benchmark methodology, staged plan, backend integration contract. M1–M4 implemented; M5 (mergeable PSI) next |
+| [Pipeline ablation architecture](plans/pipeline-ablation-architecture.md) | Historical staged plan, team decisions, component contracts and B0–B5 ablations; use the final methodology for executed coverage |
 | [CESNET workload generator](developer/workload-generator.md) | Implemented (M1): bounded, deterministic, hash-pinned workloads (roles, schedule, label plan, schema); observed vs simulated vs injected semantics; differential checks against M2; measured cost |
 | [Experiment framework](developer/experiment-framework.md) | Implemented (M1): `python -m pipeline.bench` registry, matrices, resume and skip-verified, local and container executors, run-record schema with explicit missing values, aggregation; B0 and ingestion-strategy results; M2–M4 measurements (coordinator, B1 monitoring, retraining costs, memory caps) |
 | [Shared coordinator and label store](developer/coordinator.md) | Implemented (M2): one ordered replay loop for every arm, differentially equal to `run_strategy`; component contracts; label populations, leakage rules, memory and disk label stores; B0 equal to M1; how M3 plugs in |
-| [Retrieval integration boundary](developer/retrieval-integration.md) | M2 contract for the backend workstream: interface, semantics, exactness gate, metadata, candidate status and unresolved dependencies; no backend integrated |
+| [Retrieval integration boundary](developer/retrieval-integration.md) | Historical M2 contract: interface, semantics, exactness gate, metadata and dependencies before integration |
 | [Retrieval backend adapter](developer/retrieval-backends.md) | Native `mantis_bench` backends (packed, Ck, Mantis Plain/RRR) in `pipeline/kernel/retrieval_native.py`; semantics, verified interchangeability with FAISS/oracle, why end-to-end native-vs-FAISS cost comparisons stay blocked |
 | [B1 PSI drift monitor](developer/drift-monitor.md) | Implemented (M3): passive PSI monitor from the unchanged `drift_psi`, calibrate phase, label isolation, differential checks against the standalone detector, B0 vs B1 cost, memory caps, alarm statistics and limits, how M4 consumes drift events |
 | [Retraining and the validation gate](developer/retraining.md) | Implemented (M4, engineering runs): full refit on base + released labels, B2 / B2r / B3 / B4u / B4 / B-orc, multi-class gate, safe model replacement, uncertainty recalibration with a fixed PSI reference, calibration admission, retraining costs and memory |
@@ -100,7 +106,7 @@ This is the starting point for teammates. The current project studies **scalable
 | [Consolidated final AWS matrix](../configs/final-experiments/final/README.md) | **For review before launch:** 361 final pipeline cells + 44 retrieval jobs as P0 / P1 / post-freeze / P2 deployments with node-hours, elapsed time, cost, controls, preparation, E4b review, pre-registration proposals and blocked experiments |
 | [Fixed-memory capacity assessment](plans/fixed-memory-capacity-assessment.md) | Fixed-memory RF capacity vs accuracy is feasible (whole-job budgets, capacities within the 64 MiB model budget); the combined retrieval-memory hypothesis needs a persistent native session and a multi-million-row pipeline reference, and is uninformative at REF 160K |
 | [Scheduler integration handoff](plans/scheduler-integration-handoff.md) | Contracts the pipeline and retrieval workstreams keep, runtime facilities (pins, system packages, gangs, `{slice}`), the `--only` B2r fix and open items |
-| [Unattended experiment scheduler (AWS)](developer/aws-scheduler.md) | Implemented and locally verified (2026-11-29), not yet run on EC2: static coordinator + workers over S3, hash-pinned plans and code bundles, per-job cgroup limits and instrumentation, verified checkpoints, resume, expiry and cleanup; [launch package](../configs/final-experiments/README.md) |
+| [Unattended experiment scheduler (AWS)](developer/aws-scheduler.md) | Static coordinator and workers over S3, per-job limits, verified checkpoints, resume and cleanup; used for the final campaigns |
 | [Distributed PSI on Spark (AWS)](developer/aws-spark.md) | Multi-node EC2 Spark cluster: the handoff's PSI-first suite on the 130 development windows (exact parity with the sequential reference and the saved trace, 1/2/4 worker hosts; run 2026-11-26: all 52 runs exact) and the completed flows benchmark (variants S, D1-D4, 1/2/4 workers, x1/x10: D4 overtakes sequential between 1 and 2 workers) |
 | [Exact flow retrieval on AWS](developer/aws-retrieval.md) | The handoff's 18-trial EC2 subset (1,000 and 30,000 rows) and cgroup memory budgets on verified synthetic copies, plus the bounded brute-force plans; run 2026-11-26 |
 | [Local research follow-ups](developer/local-research-followups.md) | Factorial k/radius sweeps with located crossovers, opt-in k-aware bitmap extraction (Ck/Dk), weighted row deduplication over distinct (vector, label) pairs (Bw), guarded staging of an independent real 60K reference, and heap by phase (counting allocator); exact on synthetic fixtures and a 4K smoke run, not yet benchmarked at scale or on AWS |
@@ -111,6 +117,7 @@ This is the starting point for teammates. The current project studies **scalable
 | Page | What it covers |
 | --- | --- |
 | [Curated local experiment archive](experiment-results/kalvin-local-s3-archive.md) | Verified aggregate S3 archive for Rust kNN, bitmap/indexing, memory, certificates and completed retraining evidence |
+| [S3 research artifact inventory](results/cse542-s3-artifact-manifest.md) | Indexed local worktree evidence, existing S3 packages, checksums, exclusions and Windows/WSL retrieval |
 | [Placeholder sweep results](experiment-results/placeholder-sweep.md) | Detector checks for different batch sizes, adware shares and Selfmite shares |
 | [Update-strategy results](experiment-results/update-comparison.md) | Results of the update-strategy and update-policy comparisons |
 | [Stage 0 results](experiment-results/retraining-stage0.md) | Reproduction check and matched-FPR results |
@@ -130,11 +137,12 @@ This is the starting point for teammates. The current project studies **scalable
 | [Interim research assessment](plans/research-assessment-interim.md) | Earlier assessment, kept for the record |
 | [Local pipeline reference](local-pipeline.md) | Detailed partitioning instructions and work log |
 
-The synthetic demo uses mocks. A standalone Random Forest baseline is implemented. A calibrated drift detector adapter and synthetic integration demo are available, with mixed-batch detector checks on real data. An offline update comparison is implemented: step 1 (keep / incremental / full retrain / threshold only, scheduled updates) and step 2 (scheduled versus alarm-triggered updates). Their fits and predictions are cached, so reruns take a fraction of the first run's time with identical results; every run directory is a self-describing snapshot. The [AWS pipeline](developer/aws.md) runs these experiments unchanged on EC2 from frozen inputs in S3; its first full run reproduces the local results except where trees are retrained (scikit-learn version, being pinned). Pipeline-integrated retraining and cost-aware decisions remain to be implemented.
 | [Architecture](architecture/overview.md) | Pipeline stages, ownership boundaries, and implementation status |
 | [Feature-set comparison](developer/feature-set-comparison.md) | Nine published flow features against the 57-feature forest at the same validation false-positive budget |
 | [Feature-set comparison results](experiment-results/feature-set-comparison.md) | Results of the feature-set comparison (implemented; not yet run on the real data) |
 | [Plans and decisions](plans/next-steps.md) | Integration work and decisions still open |
-The synthetic demo uses mocks. A standalone Random Forest baseline is implemented. A calibrated drift detector adapter and synthetic integration demo are available, with mixed-batch detector checks on real data. An offline update comparison is implemented: step 1 (keep / incremental / full retrain / threshold only, scheduled updates) and step 2 (scheduled versus alarm-triggered updates). A feature-set comparison (nine published features against the 57-feature forest, thresholds chosen on validation at the same false-positive budget) is implemented and tested on synthetic data; it has not yet been run on the real data. The update experiments' fits and predictions are cached, so reruns take a fraction of the first run's time with identical results; every run directory is a self-describing snapshot. Pipeline-integrated retraining, cost-aware decisions and AWS integration remain to be implemented.
+
+The historical Android synthetic demo uses mocks. Its offline update and feature-set studies are separate from
+the integrated CESNET replay and evaluation above.
 
 The final-test captures of `splits/app_groups_v3.json` are reserved for the final evaluation, and the pipeline's row readers refuse to read them. Experiments written before 2026-11-20 read v1 replay, which contains those captures; to reproduce their historical results, run them with `CSE542_ALLOW_FINAL_TEST=1`. See [app groups](data/app-groups.md#final-test-guard).

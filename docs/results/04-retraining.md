@@ -17,7 +17,7 @@ Alarm-triggered arms (B3, B4u, B4) run only where the initial HOLD-null false-al
 3.5%, fold 1 1.0%, **fold 2 9.0% (refused: B3, B4u, B4; its 5 B2r jobs blocked)**, fold 3 3.5%, fold 4 7.0% (admitted;
 its Clopper–Pearson upper bound 10.7% exceeds the limit, but the frozen rule uses the point rate). The register's note
 "fold 0: 15%" came from an earlier pilot configuration; in this frozen run fold 0 passed and fold 2 failed. Scheduled
-(B2), random (B2r) and oracle (B-orc) controls run on every fold.
+(B2) and oracle (B-orc) controls ran on every fold; B2r required a completed B3 count.
 
 ## Does retraining help? (vs frozen B0)
 
@@ -37,33 +37,58 @@ version's tenure beats the frozen model (mean Δ accuracy +0.011 to +0.012, `e5_
 - **Measured:** under the injected unseen-app arrival, retraining recovers 2.6–4.8 points of macro-F1 with a fixed
   schedule; drift-triggered retraining is less consistent.
 - **The oracle single retrain gains only +0.005 to +0.008.** B-orc was planned as an upper bound for any trigger; it
-  is not, because it refits once. **What drives the gain is accumulating labels over repeated refits, not detecting
-  the onset** (measured: B2's 6 refits beat B-orc on every fold by +0.018 to +0.043).
+  is not. It refits once, at onset + 72 batches, when labels from the onset batch first become available.
+  On fold 4, at batch 748, at most 25 of 16,925 released labels came from batch 676; none came from later batches.
+  B2's six refits beat B-orc on every fold (+0.018 to +0.043); the gains vs B0 were about 3–10× as large.
+  Timing, number of fits and exposure to later labels all differ. Their contributions cannot be separated here.
 
 ## Does drift timing help? (B3 vs B2r and B2)
 
 - **S0, B3 − B2r** (random times, same number of refits; timing seeds 0, 1, 2): non-inferior in all comparisons, point
-  differences +0.001 to +0.002 macro-F1, never superior. **No information in alarm timing was detected.**
+  differences +0.001 to +0.002 macro-F1, never superior. **Timing freedom was limited.** B3 used all 14 feasible
+  refits: for seed 42 the first three were at batches 76, 225 and 370, the last at 1,970 (gaps 143–151;
+  cooldown 143). B2r had only `2001 − 72 − 13 × 143 = 70` spare batch positions to distribute across
+  the entire schedule; its three first refits were at 73, 74 and 79. These near-periodic policies do not
+  establish whether informative alarm timing helps when schedules can differ materially.
 - **S0, B3 − B2:** +0.0035, non-inferior.
-- **S1, B3 − B2:** worse on folds 0 (−0.045), 3 (−0.008), 4 (−0.043); better on fold 1 (+0.007). The PSI-triggered
-  schedule refits at different times and counts per fold (2–14 refits vs B2's 6), and fewer, mistimed refits lose to
-  the daily schedule.
+- **S1, B3 − B2:** worse on folds 0 (−0.045), 3 (−0.008), 4 (−0.043); better on fold 1 (+0.007).
+  B3 continued to record alarms but permanently stopped acting on them after a post-refit HOLD check exceeded 7.5%.
+  On two folds updates stopped before the injection. This explains the missing update opportunities; the quality
+  effect of suspension alone was not measured. B4u continued (14 refits; fold 4 macro-F1 0.7479 vs B2 0.7461)
+  but also withheld validation labels, so it is not a suspension-only control.
+
+| B3 fold | Pre-onset alarms / batches | Onset batch | Failed HOLD rate | Suspended from batch | Refits | Later alarms suppressed |
+|---|---:|---:|---:|---:|---:|---:|
+| 0 | 261/602 | 602 | 12.5% | 507 | 4 | 1,448 |
+| 1 | 167/581 | 581 | — | never | 14 | 0 |
+| 3 | 241/667 | 667 | 8.5% | 941 | 7 | 1,019 |
+| 4 | 306/676 | 676 | 10.5% | 216 | 2 | 1,535 |
+
+On S0, B3 alarmed on 749, 757 and 798 of 2,003 batches (seeds 42–44: 37.4%, 37.8%, 39.8%).
+On S1, 28.7–45.3% of pre-onset batches alarmed, vs 1–7% on initial HOLD for admitted folds.
+These are combined monitor alarms on naturally varying traffic, not proven false positives or PSI-only rates.
+After a swap the uncertainty threshold is recalibrated; the PSI reference stays fixed. Persistent reference
+mismatch is one possible explanation, not a demonstrated cause. See the [verification ledger](../reviews/correction-ledger.md).
 
 ## Does the gate prevent harm? (B4 vs B4u)
 
 | | S1 folds 0, 1, 3, 4 | S0 (3 seeds) |
 |---|---|---|
 | B4u − B4, Δ macro-F1 | +0.022, +0.013, +0.004 (n.s.), +0.005 | +0.006 (non-inferior) |
-| B4 decisions per run | 1–2 accepted, **32–63 insufficient evidence**, 11–12 rejected after judging | 1–2 accepted, ≈ 35 insufficient, ≈ 11 rejected (means over seeds) |
+| B4 fitted candidates per run | 13 judged, 1–2 deployed | 13 judged, 1–2 deployed |
 | B4u deployments | 14 | 14 |
 
-- **Measured:** the gate mostly could not judge: with 5% labels and a 0.3 validation share, most candidates had fewer
-  than the required 1,000 validation flows or 10 clusters. It accepted 1–2 models per run and **cost 0.4–2.2 points of
-  macro-F1** relative to deploying every candidate on S1.
-- **No harmful deployment occurred in any arm** (every deployed version's tenure accuracy ≥ frozen − 0.0052; threshold
-  −0.01; `e5_deployments_summary.csv`, versions with a matched frozen B0). So these streams contained no harm for the
-  gate to prevent. This is not evidence that gating is unnecessary in general: the drift is injected and benign to
-  retraining.
+- **Early opportunities:** all “too few” decisions occurred in batches 72–209 across the seven completed E5 B4 runs.
+  They fitted no candidate. The first fit in each run had 1,002–1,033 validation rows.
+- **Later decisions:** of the 52 fitted candidates on S1, five deployed. Of the other 47, 28 were classified as
+  regressions, 18 had negligible gain, and one gain lacked bootstrap confirmation. Of the 28 regressions,
+  25 exceeded the class-recall loss limit (including 14 that also lost macro-F1); three lost macro-F1 alone.
+  A recall veto occurred even with a +0.033 validation macro-F1 gain. The published “insufficient” counter
+  combines pre-fit checks with the one fitted candidate whose gain lacked bootstrap confirmation.
+  B4u − B4 was +0.004 to +0.022 macro-F1 (three of four folds superior).
+- **Harm depends on the endpoint:** none of 608 matched version tenures crossed the −0.01 **accuracy** threshold
+  vs frozen (minimum −0.0052). On the primary, whole-stream **macro-F1** endpoint, fold-4 B3 was inferior to
+  frozen: −0.0123 [−0.0172, −0.0077]. This is not a per-version macro-F1 test or evidence of universal safety.
 - **Caveat:** "harm vs frozen", not vs the incumbent, because the incumbent's counterfactual is observed only for
   version 0.
 
@@ -76,6 +101,6 @@ retraining arms 5–17K flows/s, because refits are synchronous (serving stalls 
 ## Limitations
 
 One week of CESNET-TLS22 XS with a synthetic within-day order; S1 drift is an artificial app holdout; CATEGORY labels
-(no unseen-class claim); one model family; synchronous retraining; S1 has one seed per fold; the gate's evidence
-thresholds were never met at this label rate (the result says more about evidence starvation than about gate
-correctness).
+(no unseen-class claim); one model family; synchronous retraining; S1 has one seed per fold. Paired intervals
+resample batch blocks within the observed days, not new weeks, seeds or independent arrivals. No arm isolated
+the gate's recall criterion, the value of onset knowledge, or the quality effect of suspension.

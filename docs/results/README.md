@@ -1,11 +1,14 @@
 # Final results (CSE542 group 15)
 
-Self-contained documentation of the final experimental campaign. **No S3 download is needed to read it**: the
-numbers come from the small CSVs in [`tables/`](tables/). Every row of those CSVs names the published table it came from
-(`source`, `s3` columns), so each claim can be traced to the detailed, hash-verified evidence in
-`s3://cse542-g15/results/final-evaluation/v2/` (v1 is the first publication, kept and superseded; index: [08-artifact-index](08-artifact-index.md)).
+**No S3 download is needed to read the results.** The small CSVs in [`tables/`](tables/) cover the headline
+comparisons. Verifying the gate decisions, suspension and schedule details requires the run records linked in
+the ledger. The Run 1 tables and pointers are in `s3://cse542-g15/results/final-evaluation/v2/` (v1 is kept
+and superseded); see the [artifact index](08-artifact-index.md) for the separate reproduction package.
 
 ## Recommended reading order
+
+For independent verification of the corrected interpretations, use the [audit and correction ledger](../reviews/correction-ledger.md).
+Git contains the report tables; the private, checksummed S3 packages and raw attempts are the source of record.
 
 | # | Document | For | Time |
 |---|---|---|---|

@@ -11,7 +11,7 @@ bitmaps), **ck** (bitmap with exact k-stop), **ck-stream** (ck with streamed two
 
 Table: [`tables/retrieval_scaling.csv`](tables/retrieval_scaling.csv) (`experiment = R12`); figure:
 [`figures/r12_retrieval_scaling.png`](figures/r12_retrieval_scaling.png). 3 repeats per (rows, feature set); 1,000
-queries; every arm exact on every run.
+queries per arm except RRR (200); every arm exact on its tested queries.
 
 | 5M reference rows | qps, FS-A (22 feat.) | qps, FS-B (111 feat.) | peak MiB, FS-A | peak MiB, FS-B |
 |---|---|---|---|---|
@@ -23,13 +23,15 @@ queries; every arm exact on every run.
 
 - **Measured:** throughput falls roughly in proportion to reference size for every arm (447K → 5M, 11.2× the rows:
   10–16× fewer qps); peak memory grows about linearly.
-- **ck-stream keeps ck's speed at 3.2–3.5× lower peak memory** (streamed construction never holds the decoded matrix).
-  This is the best speed/memory point measured.
+- **ck-stream keeps ck's speed with a smaller construction peak:** ck/ck-stream peak = 3.2–3.5× at 5M,
+  2.25–3.35× at smaller sizes. Both serve the same bitmap representation (5M persistent index:
+  61.4 MiB on A, 290.9 MiB on B for either arm). The build peak is not a steady-state serving saving.
 - **Bitmaps beat the packed scan on FS-A by 4.7–5.8× at 5M**; on FS-B (wide, 111 features) plain is fastest and the
   arms converge (packed within 1.1× of ck), consistent with the prior M4-Q crossover (bitmap advantage shrinks at broad
   radii; FS-B crossover near r ≈ 65 of 111, prior evidence).
-- **rrr has the smallest footprint** (FS-B 5M: 218 MiB, −35% vs plain, −22% vs packed) **at 30–75× lower throughput**
-  than the fastest arm, matching the prior M4-M1 result (41–45% index bytes saved, 70–140× slower batch queries).
+- **rrr has the smallest peak** (FS-B 5M: 218 MiB, −35% vs plain, −22% vs packed). Run 1 fastest-arm qps / RRR
+  qps ranges from **44 to 77** across R1/R2 size × feature-set cells; on R4's matched 800 queries at 2M the ratios
+  are **48 (B) and 84 (A)**. Prior M4-M1 separately reported 41–45% index bytes saved, 70–140× slower batch queries.
 - **Across three independent campaigns** ([10](10-reproducibility.md)) the arm ranking is the same at every size and
   feature set, with two qualifications. ck and ck-stream are tied (qps ratio 0.88–1.03; their order varies by run). In
   one cell (FS-A, 1M, Run 2), ck fell just behind plain.

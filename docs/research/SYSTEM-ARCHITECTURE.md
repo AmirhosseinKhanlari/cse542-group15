@@ -1,5 +1,7 @@
 # System architecture and implementation status
 
+**Historical research snapshot.** For the subsequently evaluated CESNET system, see the [architecture overview](../architecture/overview.md).
+
 ## Architecture at a glance
 
 The repository contains multiple implemented research systems. Their juxtaposition in this snapshot does not mean they are wired into one production or evaluation pipeline.
