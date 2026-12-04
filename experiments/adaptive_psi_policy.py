@@ -248,7 +248,7 @@ def run(argv=None):
     b3_s0 = [loaded[s['cell_id']] for s in cfg['inputs']['policy_and_label_sources']['s0_b3']]
     b3_s1 = {s['workload_id']: loaded[s['cell_id']] for s in cfg['inputs']['policy_and_label_sources']['s1_b3_label_release_only']}
     policy_specs = [(name, policy) for item in cfg['policy_replay']['policies'] for name, policy in item.items()]
-    attribution_rows, episode_rows, active_rows, replay_rows, response_rows = [], [], [], [], []
+    attribution_rows, episode_rows, active_rows, active_signal_rows, replay_rows, response_rows = [], [], [], [], [], []
     trace_meta = {}
 
     for wid, record in passive_by_workload.items():
@@ -294,6 +294,26 @@ def run(argv=None):
         policy = adaptation.get('policy') or {}
         suspension = policy.get('suspension') or {}
         actual = adaptation.get('published_models') or []
+        grouped = defaultdict(Counter)
+        for event in record['events']:
+            t = int(event['t'])
+            phase = ('not_suspended' if suspension.get('suspended_from_batch') is None else
+                     'before_suspension' if t < int(suspension['suspended_from_batch']) else 'after_suspension')
+            key = (str(event.get('segment')), int(event.get('model_version', 0)), phase)
+            sig = event.get('signals') or {}
+            for name in ('psi', 'uncertain', 'flag', 'alarm'):
+                grouped[key][name] += int(bool(sig.get('alarm' if name == 'alarm' else f'alarm_{name}', False)))
+        for (segment, version, phase), counts in grouped.items():
+            active_signal_rows.append({'cell_id': record['spec']['cell_id'], 'run_id': record['run_id'],
+                                       'segment': segment, 'model_version': version, 'suspension_phase': phase,
+                                       'batches': sum(int(str(e.get('segment')) == segment and
+                                                               int(e.get('model_version', 0)) == version and
+                                                               (('not_suspended' if suspension.get('suspended_from_batch') is None else
+                                                                 'before_suspension' if int(e['t']) < int(suspension['suspended_from_batch']) else
+                                                                 'after_suspension') == phase)) for e in record['events']),
+                                       'alarm_psi': counts['psi'], 'alarm_uncertain': counts['uncertain'],
+                                       'alarm_flag': counts['flag'], 'alarm_union': counts['alarm'],
+                                       'interpretation': 'active B3 context only; post-suspension model is not counterfactual'})
         return {'cell_id': record['spec']['cell_id'], 'run_id': record['run_id'],
                 'actual_fit_batches': [int(v['after_batch']) for v in actual if 'after_batch' in v],
                 'actual_alarm_batches': int(adaptation.get('drift_alarms', 0)),
@@ -473,6 +493,7 @@ def run(argv=None):
     write_csv(out / 'signal_attribution.csv', attribution_rows)
     write_csv(out / 'signal_episodes.csv', episode_rows)
     write_csv(out / 'observed_b3_updates.csv', active_rows)
+    write_csv(out / 'active_b3_signal_context.csv', active_signal_rows)
     write_csv(out / 'policy_replay.csv', replay_rows)
     write_csv(out / 's1_onset_response.csv', response_rows)
     manifest = {'schema_version': 1, 'config_path': str(config_path), 'config_sha256': sha256(config_path),
@@ -488,7 +509,10 @@ def run(argv=None):
                               'rss_limit_bytes': 4*1024**3, 'wall_limit_seconds': 7200,
                               'model_fit': False, 'refit': False, 'aws': False},
                 'environment': {'platform': platform.platform(), 'python': sys.version, 'numpy': np.__version__},
-                'interpretation': 'alarms and fit requests are trace-derived opportunities; no counterfactual quality'}
+                'interpretation': 'alarms and fit requests are trace-derived opportunities; no counterfactual quality',
+                'outputs': ['input_verification.csv', 'signal_attribution.csv', 'signal_episodes.csv',
+                            'observed_b3_updates.csv', 'active_b3_signal_context.csv', 'policy_replay.csv',
+                            's1_onset_response.csv']}
     (out / 'trace_run_manifest.json').write_text(json.dumps(manifest, indent=2, allow_nan=False) + '\n')
     checks = [f'{sha256(f)}  {f.name}' for f in sorted(out.iterdir()) if f.is_file() and f.name != 'SHA256SUMS']
     (out / 'SHA256SUMS').write_text('\n'.join(checks) + '\n')
