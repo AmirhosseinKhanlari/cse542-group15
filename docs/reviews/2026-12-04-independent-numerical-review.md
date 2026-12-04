@@ -103,7 +103,7 @@ are in [`figure_values.csv`](independent-numerical-20261204/figure_values.csv).
 
 - **With `main` alone:** displayed means, ratios and claim categories, plus the MSE metrics from committed predictions. Not the
   per-repeat AWS results or the retraining intervals.
-- **With this branch's [evidence](independent-numerical-20261204/evidence/) (4.8 MB):** per-run results for all three campaigns,
+- **With this branch's [evidence](independent-numerical-20261204/evidence/) (5.0 MB):** per-run results for all three campaigns,
   the tenure table and per-batch class counts. It holds no flow features, row IDs or per-flow labels.
 - **One command** checks the main results in a few seconds, including all 55 retraining intervals:
 
