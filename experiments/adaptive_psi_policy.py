@@ -8,6 +8,7 @@ import json
 import os
 import platform
 import resource
+import subprocess
 import sys
 import time
 from collections import Counter, defaultdict
@@ -42,8 +43,10 @@ def locate_cell(collection_root: Path, cell_id: str):
 
 def load_registered(spec: dict, collection_root: Path) -> dict:
     run_id, job_id, rec, attempt = locate_cell(collection_root, spec['cell_id'])
-    if run_id != spec['run_id'] or job_id != spec['job_id']:
-        raise ValueError(f'run/job identity mismatch for {spec["cell_id"]}')
+    if spec.get('run_id') and run_id != spec['run_id']:
+        raise ValueError(f'run identity mismatch for {spec["cell_id"]}')
+    if spec.get('job_id') and job_id != spec['job_id']:
+        raise ValueError(f'job identity mismatch for {spec["cell_id"]}')
     if rec.get('outcome') not in ('verified', 'envelope_verified'):
         raise ValueError(f'{spec["cell_id"]} is not a completed verified record: {rec.get("outcome")}')
     manifest_path = attempt / 'SHA256SUMS'
@@ -424,7 +427,9 @@ def run(argv=None):
     write_csv(out / 'policy_replay.csv', replay_rows)
     write_csv(out / 's1_onset_response.csv', response_rows)
     manifest = {'schema_version': 1, 'config_path': str(config_path), 'config_sha256': sha256(config_path),
-                'config_commit': '36dad528f64208772f87c874d15edf376516daf8',
+                'config_commit': subprocess.check_output(
+                    ['git', 'log', '-1', '--format=%H', '--', str(config_path.relative_to(config_path.parents[2]))],
+                    cwd=config_path.parents[2], text=True).strip(),
                 'execution_commit': os.popen('git rev-parse HEAD').read().strip(),
                 'workload_ids': sorted({x['workload_id'] for x in passive_by_workload}),
                 'inputs_verified': input_verify, 'screening': screening,
