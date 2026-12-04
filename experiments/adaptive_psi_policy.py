@@ -473,7 +473,7 @@ def run(argv=None):
                     ['git', 'log', '-1', '--format=%H', '--', str(config_path.relative_to(config_path.parents[2]))],
                     cwd=config_path.parents[2], text=True).strip(),
                 'execution_commit': os.popen('git rev-parse HEAD').read().strip(),
-                'workload_ids': sorted({x['workload_id'] for x in passive_by_workload}),
+                'workload_ids': sorted(passive_by_workload.keys()),
                 'inputs_verified': input_verify, 'screening': screening,
                 'shortlisted_policy': shortlist[0]['policy'] if shortlist else None,
                 'stop_timing_claim': not bool(shortlist), 'observed_trace_counts': trace_meta,
