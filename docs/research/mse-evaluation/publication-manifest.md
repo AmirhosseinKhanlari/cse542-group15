@@ -20,7 +20,7 @@ Confirm the prefix is empty and choose another version if it is not; never overw
 
 The run's raw attempt locations and digests are in the protocol and `evidence/run_manifest.json`; original
 campaign artifacts stay at their existing S3 URIs and are **not copied or replaced**. The complete local suite
-log is not in this bundle; its path and SHA-256 are in the result report.
+log is not in this bundle; its SHA-256 is in the result report.
 
 After explicit approval: assemble a fresh local staging directory, generate a file-level SHA-256 manifest that
 includes this proposal, final result report, Git execution/config commits, the exact chosen objects and the

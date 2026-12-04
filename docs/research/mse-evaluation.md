@@ -117,6 +117,35 @@ remove or estimate the existing ≈30× Rk feature-acquisition throughput penalt
 
 ## Verification status and issues for Opus
 
+### Independent review and partial-batch sensitivity
+
+Opus's independent review at `2531395` reproduced the frozen 0/18 workload passes and found that
+all three estimators fail the S1 scenario-level decision on the frozen data. The review also ran all
+36 omitted no-uncertainty OLS parity checks (maximum difference `2e-16`) and verified that row IDs
+match workload labels in all six workloads, with exact per-batch evaluation counts and d1 means.
+Those independent checks close the parity and alignment disclosures below; the original driver did not
+itself perform the per-flow ID comparison.
+
+Tiny partial batches can cause poor generalization: S1 fold 2 includes an 11-flow batch and PSI up to
+226 training standard deviations; on folds 2–4 one held-out day accounts for over 99% of interaction
+OLS error. Opus's independent QR solver agreed within `4e-12` and condition numbers were at most 107,
+so the review did not attribute this to a coding error or numerical instability. Its same-model refits,
+applying the frozen rule, yielded:
+
+| Batches kept | Dropped of 12,019 | Workload passes of 18 | S1 additive OLS, full vs PSI + uncertainty | Interaction OLS | Forest |
+|---|---:|---:|---|---|---|
+| All (frozen) | 0 | 0 | −5.1%, CI includes 0, 3/5 folds: fails | fails | fails |
+| ≥100 flows | 6 | 1 | −5.2%, CI includes 0, 5/5 folds: fails | −0.6%: fails | −0.6%: fails |
+| ≥250 flows | 17 | 1 | −5.5%, CI just excludes 0, 5/5 folds: passes | −0.2%: fails | −0.5%: fails |
+| 500 flows only | 41 | 1 | −5.5%, CI just excludes 0, 5/5 folds: passes | −0.1%: fails | −0.3%: fails |
+
+The sole workload pass in each filtered analysis is additive OLS S1 fold 3 (6.4%). Cutoffs were selected
+after seeing results: this is sensitivity analysis, not a revision of the frozen 0/18 and 0/12 decisions.
+Familiarity gave no practical increment beyond PSI and uncertainty in the tested configurations. A
+borderline 5% gain for additive OLS on S1 appears only when partial batches are excluded, and disappears
+with nonlinear models. This does not imply that familiarity carries no information: on S1 it lowers error
+by 5–17% relative to uncertainty alone.
+
 - **Test status:** on macOS 15.8.3 arm64 / Python 3.12.0, the completed full-suite log at code/test commit
   `11e85b0` reports **647 tests, 37 skipped, zero failures** (610 non-skipped); log SHA-256
   `548089afa7bc9fc1198ee73efff42f3dbb84c5fb3067b21fe12dd71d9b0b5e1d`. The focused MSE tests passed
