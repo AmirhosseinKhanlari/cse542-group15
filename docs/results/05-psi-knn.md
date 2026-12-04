@@ -16,7 +16,8 @@ Tables: [`tables/psi_knn_contrast.csv`](tables/psi_knn_contrast.csv), [`psi_knn_
   uncertainty alone. Report out-of-fold R² and AUROC for flagging worst-decile batches (S0) or post-onset batches (S1).
 - **CAL d1 was not recorded by the cells.** It was reconstructed with the cells' own backend code from the bitwise
   rebuilt workloads; the reconstruction reproduced the recorded STREAM d1 **byte for byte** on 41 batches spread over
-  all 7 days for every workload. CAL q0.99 = 34 (S0), 38–39 (S1). Nothing was fitted on STREAM.
+  all 7 days for every workload. CAL q0.99 = 34 (S0), 38–39 (S1). This threshold used no STREAM labels;
+  the offline regressions fit on six STREAM days and predict the seventh.
 - **Flow level:** AUROC of d1, of 1 − max-probability, and of both (logistic, leave-one-day-out) for misclassification
   on evaluation-only rows (labels rebuilt from the pinned workload).
 

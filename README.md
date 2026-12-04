@@ -1,7 +1,7 @@
 # CSE 542 Group 15: scalable, memory-efficient adaptive traffic classification
 
 An adaptive network-traffic classification pipeline evaluated on CESNET-TLS22: a Random Forest serves a replayed flow
-stream in batches, a PSI drift monitor raises alarms, delayed labels drive retraining (optionally behind a validation
+stream in batches, a PSI and uncertainty monitor raises alarms, delayed labels drive retraining (optionally behind a validation
 gate), and exact kNN retrieval over historical flows is studied both as a drift signal ("familiarity") and as a
 memory-efficient index (packed, bitmap, k-stop, streaming and Mantis-inspired RRR backends; FAISS in the pipeline).
 The final campaign ran a frozen, pre-registered matrix on AWS on 2026-11-30.
@@ -27,13 +27,14 @@ frozen register [`configs/bench/preregistration.yaml`](configs/bench/preregistra
 
 ## Main results (details and caveats in [docs/results](docs/results/00-executive-summary.md))
 
-- **Positive:** the streaming k-stop bitmap (ck-stream) matches the fastest exact retrieval arm at 3.2–3.5× less
-  memory up to 5M rows; scheduled retraining recovers 2.6–4.8 macro-F1 points under injected unseen-app drift; a
+- **Positive:** at 5M rows the streaming k-stop bitmap matches ck throughput with a 3.2–3.5× smaller construction
+  peak and equal persistent index size; scheduled retraining recovers 2.6–4.8 macro-F1 points under injected unseen-app drift; a
   deeper forest (20 × 4,096 leaves) gains 5 points within a 1,024 MiB budget; materialized streaming is 3.5× faster
   than raw HDF5; multi-host Spark aggregation is correct and scales ×2.16 from 1+1 to 1+3 workers.
-- **Negative / null:** kNN familiarity adds little beyond PSI + model uncertainty (S0 +0.023 AUROC, S1 n.s.); no
-  timing advantage for drift-triggered retraining; the validation gate mostly lacked evidence at 5% labels and cost
-  quality without preventing observed harm; synchronous retraining (not retrieval) sets the memory floor (B3 > 1 GiB);
+- **Negative / null:** kNN familiarity adds little beyond PSI + model uncertainty (S0 +0.023 AUROC, S1 n.s.).
+  Frequent alarms saturated the S0 cooldown; post-update HOLD checks suspended B3 on three of four admitted S1 folds.
+  The gate deployed 1–2 of 13 fitted candidates per run. No matched version crossed the tenure-accuracy harm
+  threshold, but fold-4 B3 lost 0.0123 whole-stream macro-F1 vs frozen. Synchronous refits exceeded 1 GiB on the 1M stream;
   Mantis colour classes did not compress binned flow tokens; FAISS familiarity costs 30× pipeline throughput.
 - **Integrity:** 218 audited cells ok, 0 missing or invalid; ≈ $2.42 of AWS for 29.4 node-hours.
 
@@ -197,7 +198,8 @@ uv run python -m experiments.final_figures --tables docs/results/tables --out do
 ```
 
 Full rebuild from raw attempts (collect → tables → PSI+kNN → audit): [final-results handoff §8](docs/plans/final-results-handoff.md#8-reproduce-the-tables).
-Independent AWS reproduction campaigns (three runs, functional results identical): [docs/results/10-reproducibility](docs/results/10-reproducibility.md); protocol and log in [docs/plans](docs/plans/reproducibility-protocol.md).
+Independent AWS reproduction campaigns (predictions and job outcomes identical; one nested retrieval arm differed):
+[reproducibility results](docs/results/10-reproducibility.md) and [preregistered protocol](docs/plans/reproducibility-protocol.md).
 
 ## Documentation map
 

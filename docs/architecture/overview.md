@@ -1,8 +1,28 @@
 # Architecture overview
 
-The project builds a drift-aware Android adware detector that updates its model only when a candidate is validated as better ([goal and roadmap](../project-roadmap.md)). Development is local first; AWS integration is owned by a teammate.
+## Evaluated CESNET-TLS22 system
 
-## Current local pipeline
+`pipeline/workload` builds disjoint TRAIN, CAL, HOLD and STREAM roles and the delayed-label plan. The
+`pipeline/kernel/coordinator.py` replay loop scores each batch with the currently deployed Random Forest.
+`monitor.py` compares features to TRAIN and records PSI and model uncertainty; CAL sets thresholds and HOLD
+checks the combined alarm rate. Optional passive FAISS retrieval records familiarity. Neither evaluation labels
+nor the injected onset enter the monitor. Labels released after the configured delay are available to `adapt.py`
+for scheduled or alarm-triggered full refits. B4 withholds validation labels and tests the candidate against
+the incumbent before swapping. A swap recalibrates uncertainty, retaining the original PSI reference; B3
+suspends alarm-triggered updates after a failed HOLD check. Model versions, predictions and update reasons are
+recorded per run. S1's oracle control alone uses onset metadata to schedule its fit.
+
+The scheduler ran these arms on EC2, including a multi-host Spark aggregation subset. Standalone native
+retrieval benchmarks measured construction peaks and query performance separately from in-pipeline FAISS.
+For the executed arms and deferred comparisons see [methodology](../results/01-campaign-and-methodology.md)
+and [results](../results/README.md).
+
+## Historical Android prototype
+
+The following describes the **earlier Android system**, including its then-proposed work. Its mock decision
+engine is not used for the CESNET evaluation. See the [original roadmap](../project-roadmap.md).
+
+### Android local pipeline
 
 ```text
 Cleaned Parquet -> disk-backed global sort -> sorted Parquet
@@ -17,7 +37,7 @@ Retraining is studied **offline**, in separate experiments that replay batches w
 
 For the exact component contracts, see [developer interfaces](../developer/interfaces.md).
 
-## Proposed pipeline (not implemented)
+### Proposed Android pipeline
 
 ```text
 replay batches -> classifier -> drift detector -> (drift + enough labels?) -> train candidate(s)
@@ -25,7 +45,7 @@ replay batches -> classifier -> drift detector -> (drift + enough labels?) -> tr
                -> deploy if improvement and safety criteria are met, else keep the current model
 ```
 
-## Implementation status
+### Android implementation status at the time
 
 | Component | Status |
 | --- | --- |

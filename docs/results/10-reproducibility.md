@@ -1,14 +1,15 @@
 # Reproducibility: three independent AWS campaigns
 
 **Verdict.** The full executed matrix was run three times on fresh AWS instances (250 jobs per campaign). Every
-functional result reproduced exactly. Every conclusion in the [executive summary](00-executive-summary.md) holds in
-all three campaigns. Performance numbers moved from run to run because each campaign ran on different instances
+prediction digest, job outcome and paired claim category reproduced. One nested retrieval-arm status differed.
+Performance numbers moved from run to run on different instances
 (different hosts) of the same instance type and CPU. Ratios measured within one deployment moved much less than
 absolute throughput. Two numbers are **not robust** and must be reported as ranges: the E7 L1 instrumentation
 overhead and absolute B0 throughput.
 
 The acceptance criteria were written and committed before any reproduction result existed
-([reproducibility protocol](../plans/reproducibility-protocol.md)); they were not changed afterwards. Execution log:
+([reproducibility protocol](../plans/reproducibility-protocol.md)); the analysis later extended the tier-C
+frontier exception to one tier-A comparison. Execution log:
 [reproducibility progress](../plans/reproducibility-progress.md).
 
 ## Campaigns
@@ -34,7 +35,7 @@ Comparison of all three campaigns, every comparable cell: `python -m experiments
 
 | Tier | What is compared | Result |
 |---|---|---|
-| A. Deterministic identity | input hashes, workload ids and row identities, PSI histograms and alarm traces, familiarity d1, retrieval exactness, and the completed/killed status of every arm nested in a retrieval job | **1,256 checks: 0 failures.** Nested arm status: 214 / 215 identical; the one difference is a protocol frontier observation (below) |
+| A. Deterministic identity | input hashes, workload ids and row identities, PSI histograms and alarm traces, familiarity d1, retrieval exactness, and nested arm status | **1,255 / 1,256 equal** under strict identity. Nested arm status: 214 / 215 identical. Published `pass` includes one post-hoc exception (below) |
 | B. Model behaviour | `prediction_digest`, accuracy, macro-F1, deployed versions, retrains, gate decisions | **175 / 175 cells byte-identical in all three runs** (stricter than the ±0.002 tolerance) |
 | C. Outcome classes | verified / envelope-verified / OOM / refused / blocked per **job** | **250 / 250 jobs identical** (including the 22 memory-capped pipeline cells eligible for the frontier exception: none flipped) |
 | D. Performance | 3,395 cell × metric comparisons | memory reproduces (median deviation 0.1%); timing varies by host (below); 298 flags > 25%, all explained |
@@ -61,8 +62,9 @@ Outcomes are compared at two levels:
 R3 (memory caps), FS-B, 2M reference rows, 128 MiB cap, arm `packed`: OOM-killed at the cap in Runs 1 and 2,
 completed in Run 3. Uncapped, this arm peaks at 111.5–114.8 MiB in all runs. The cgroup cap must also hold the harness
 and the kernel's file cache, so the arm sits on its feasibility boundary. The protocol (tier C) expects such cells to
-flip: "OOM-killed at the cap … may flip; reported as a frontier observation, not a failure". The comparison applies
-that rule to arms nested in R3's capped cells (`experiments.repro_compare.nested_frontier`, unit-tested). The row
+flip at **job level**: "OOM-killed at the cap … may flip; reported as a frontier observation, not a failure".
+Tier A required exact nested statuses. After Run 3, `experiments.repro_compare.nested_frontier` extended the
+job exception to nested arms. This is a plausible boundary interpretation, not a preregistered tier-A pass. The row
 stays in the table with `equal=False`. **Report:** at 2M rows FS-B, 128 MiB is the boundary for `packed`; the 256 MiB
 and 5M-row frontier statements in [03](03-retrieval-and-mantis.md#r3-memory-caps-feasibility-frontier) are unaffected.
 
@@ -124,7 +126,7 @@ Selected rows:
 | E6 B0 throughput at 250K / 1M / 4M (K flows/s) | 72.0 / 78.8 / 80.3 | 63.5 / 67.0 / 72.8 | 73.7 / 72.4 / 74.7 | 0.05–0.08 |
 | **E7 B0 L1 instrumentation overhead** | **6.7%** | **2.3%** | **7.8%** | **0.52** |
 
-**Reading.** Functional results are exact. Memory results and within-deployment ratios (bitmap vs scan, FAISS cost,
+**Reading.** Model predictions are exact across campaigns. Memory results and within-deployment ratios (bitmap vs scan, FAISS cost,
 Spark scaling) are stable to a few percent. Absolute throughput varies by up to 15% between campaigns, and the E7
 overhead varies by a factor of three. The E7 overhead is the difference of two similar throughputs measured in separate
 jobs, so host variation dominates it.
@@ -157,8 +159,7 @@ delete the EventBridge expiry schedules. No compute was running. Cleanup was rer
 
 ## How to use this in the report
 
-- Cite functional results (accuracy, macro-F1, PSI, alarms, retrieval exactness, memory frontiers, claims) as
-  **reproduced exactly in three independent campaigns**.
+- Cite the exact denominators above. Qualify retrieval memory-frontier reproducibility with the one nested flip.
 - Report **ratios measured within one deployment** for performance comparisons; give absolute throughput as a range
   over campaigns (e.g. B0 at 4M: 72.8–80.3K flows/s).
 - Report the E7 instrumentation overhead as **2–8% (B0), host-dependent**, not as a single number.

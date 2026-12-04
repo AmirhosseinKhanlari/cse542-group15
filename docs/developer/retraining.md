@@ -130,7 +130,7 @@ Retraining is **synchronous**: no flow is classified while a candidate is fitted
 ## M5 additions
 
 - **Delay and cooldown in synthetic days** (`labels.delay_days`, `retraining.cooldown_days`): converted at run time as days × mean batches per STREAM day. 0.25 day is 3 batches at 100K (500-flow batches) and about 344 at full XS. Within-day order is synthetic, so a "day" is a share of the replay, not wall-clock time. The resolved batch counts are recorded (`coordinator.label_store.delay_batches`, `adaptation.delay_batches`, `adaptation.cooldown_batches`).
-- **Suspension after a failed recalibration** (`retraining.admission.on_recalibration_failure: suspend`, alarm-triggered arms only): once a post-update HOLD-null rate exceeds `holdout_null_max_factor` × α, later alarms open no opportunity. They are still recorded, and `adaptation.suspension` records the failing check and the number of alarms not acted on. It requires `recalibration_holdout_check`.
+- **Suspension after a failed recalibration** (`retraining.admission.on_recalibration_failure: suspend`, alarm-triggered arms only): once a post-update HOLD-null rate exceeds `holdout_null_max_factor` × α, later alarms open no opportunity. They are still recorded, and `adaptation.policy.suspension` records the failing check and the number of alarms not acted on. It requires `recalibration_holdout_check`. For final B3, this happened on three admitted S1 folds; final B4u used `continue` ([E5 results](../results/04-retraining.md)).
 
 ## Engineering-run results (S0 / S1 100K, S0 10K; details in [the experiment framework](experiment-framework.md#m4-measurements))
 

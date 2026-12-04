@@ -30,10 +30,10 @@ reproduce_local`. Filter it by `matrix` / `arm` / `cell_id`; `superseded_by` mar
 
 | Conclusion | Package table(s) (`…/v2/` +) | Cells (cell id / job id) | Deployment raw prefix |
 |---|---|---|---|
-| ck-stream = ck speed at 3.2–3.5× less memory; rrr smallest, 30–75× slower | `tables/summary/retrieval_summary.csv`, `tables/per-run/retrieval_runs.csv` | `R12-<rows>-<fs>-rep<k>` | `pipeline_runner/final-retrieval-202611300321/` |
+| ck-stream ≈ ck speed with 3.2–3.5× smaller build peak at 5M; RRR smallest, 44–77× slower in R12 | `tables/summary/retrieval_summary.csv`, `tables/per-run/retrieval_runs.csv` | `R12-<rows>-<fs>-rep<k>` | `pipeline_runner/final-retrieval-202611300321/` |
 | R3 cap frontier (only rrr at 256 MiB, 5M FS-B) | `tables/per-run/retrieval_runs.csv` (`experiment=R3`) | `R3-5000000-B-cap256`, `R3-2000000-B-cap128`, … | same |
 | B2 / B3 / B-orc vs frozen on S1; timing and gate contrasts | `tables/summary/paired_claims.csv`, `paired_differences.csv` | matrices `e5-retraining-s1`, `e5-gate-s1`, `e5-trigger-s0*` (per-cell ids in `artifact_index.csv`) | `pipeline_runner/final-retraining-202611300250/` |
-| Gate mostly lacked evidence | `tables/per-run/pipeline_runs.csv` (`gate_rejected_insufficient`, `gate_rejected_judged`, `retrain_deployed`) | `e5-gate-s1` B4, `e5-retraining-s0` B4 | same |
+| Early evidence checks vs 13 fitted candidates judged per run | raw `run.json`: `adaptation.update_log`, `adaptation.update_opportunities.decisions_by_reason`; the two summary rejection counters alone do not separate pre-fit from post-fit | `e5-gate-s1` B4, `e5-retraining-s0` B4 | same |
 | B3 OOM ≤ 1,024 MiB; refit-transient diagnosis | `outcomes/oom.csv`, `tables/per-run/pipeline_runs.csv` | `B3-b314a87a2450` (job `B3-b314a87a2450.8d655dbbac`; its `events.jsonl` holds the per-batch memory trace) | same |
 | B4 completes at 1,024 MiB | `outcomes/recovered.csv` | `B4-42c5571c5a4b.311108ee03` | same |
 | EC2 OOM positive control | `outcomes/oom.csv` (label `oom-probe-ec2`) | `B0-ccde1fa5abea.8f9873d65f` (128 MiB) | `pipeline_runner/final-systems-p0-202611300248/` |

@@ -33,10 +33,10 @@ answers what"](../plans/pipeline-ablation-architecture.md). In short:
 | B1 / B1m / B1d | PSI + uncertainty drift monitor: sequential / mergeable (process pool) / Spark | B1 vs B0 (monitor cost); E3 |
 | R0 / Rk | no retrieval / passive exact kNN familiarity (FAISS) recorded per flow, never in the alarm rule | Rk vs R0 (E4) |
 | B2 | retrain at each STREAM day boundary (6 refits) | operational default |
-| B2r | retrain at random times, matched to B3's realized count (timing seeds 0–2) | B3 vs B2r: information in alarm timing |
-| B3 | retrain on PSI alarms (cooldown 0.5 day) | vs B2 and B2r |
+| B2r | random times matched to B3 count and minimum gap (timing seeds 0–2 on S0) | timing contrast has little freedom on S0 |
+| B3 | retrain on combined alarms; 0.5-day cooldown; suspend after failed post-update HOLD check | vs B2 and B2r |
 | B4u / B4 | B3 training on labels minus the gate's validation share; B4 also gates deployment | B4 vs B4u: the gate's decision effect |
-| B-orc | one retrain at the first opportunity after the true onset (S1) | intended upper bound for any trigger |
+| B-orc | one retrain when onset-batch labels first arrive (S1) | single-refit control with no later labels |
 
 ## Data and workloads
 
@@ -50,7 +50,7 @@ answers what"](../plans/pipeline-ablation-architecture.md). In short:
 - **Labels:** 5% of flows labelled (25 per 500-flow batch), delay 0.25 day; validation share 0.3 for the gate.
   Evaluation uses only evaluation-only rows (never labelled).
 - **Retrieval scalability (R):** w40full-r1 recipes at 447K / 1M / 2M / 5M reference rows, feature sets A (22) and B
-  (111), 1,000 queries (R1/R2) or 800 matched queries for all arms (R4).
+  (111), 1,000 queries (R1/R2; 200 for RRR) or 800 matched queries for all arms (R4).
 
 ## Controls, pre-registration and statistics
 

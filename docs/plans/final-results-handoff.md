@@ -25,7 +25,7 @@ each Markdown title.
 | `final-retrieval-202611300247` | superseded (staging bug) | 43 infrastructure |
 | `final-spark-202611300428` | superseded (multi-host input bug) | 2 failed |
 
-Audit: 218 ok, 32 expected negative, 108 deferred, 36 not run by design, **0 missing / invalid / unexpected**; 15/15
+Audit: 218 ok, 32 observed negative (`expected_negative` in the published schema), 108 deferred, 36 not run by design, **0 missing / invalid / unexpected inventory rows**; 15/15
 identity checks. Cost ≈ $2.42 (29.4 node-hours). **v1 → v2:** v1 (published first, unchanged in S3) had
 `gate_rejected_insufficient` always 0 (the coordinator logs those decisions as `insufficient evidence: …`) and the
 retrieval harness's −1 "not measured" sentinel as a number in R4 `single_p50_ms`. v2 fixes both; all other numbers are

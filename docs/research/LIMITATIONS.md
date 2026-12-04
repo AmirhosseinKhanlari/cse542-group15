@@ -1,5 +1,8 @@
 # Limitations and claim boundaries
 
+These track notes predate the final campaigns. For the evaluated system see the [campaign limitations](../results/07-execution-cost-audit.md#remaining-limitations-and-missing-evidence)
+and [retraining endpoints and controls](../results/04-retraining.md).
+
 ## Track A — exact retrieval systems
 
 - The evidence is for **offline exact batch retrieval**, not real-time network classification or a new kNN algorithm. M4-Q verifies tie-inclusive vote counts and selected per-distance cells; it does not return or compare ordered neighbor identities.

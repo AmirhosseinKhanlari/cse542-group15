@@ -43,16 +43,21 @@ unchanged, and is superseded.
 
 [`tables/audit_status_counts.csv`](tables/audit_status_counts.csv) and
 [`tables/audit_identity_checks.csv`](tables/audit_identity_checks.csv) (full per-cell list: `manifests/matrix_audit.csv`
-in the package). Every cell of the frozen inventories (349 pipeline cells, 44 retrieval jobs) was matched to its
-outcome:
+in the package). **349 unique pipeline inventory cells + one extra probe job + 44 retrieval jobs = 394 rows**.
+`B0-ccde1fa5abea` has both a regular 192 MiB job and the explicitly labelled 128 MiB OOM probe. Of the 394
+rows, 250 were in the executed comparison (including refusals and blocked jobs); 144 were deferred or not run.
 
 | Status | Cells / jobs |
 |---|---|
 | ok (verified or envelope-verified) | 218 |
-| expected negative (OOM 21, refused 6, blocked 5) | 32 |
+| observed negative (OOM 21, refused 6, blocked 5) | 32 |
 | deferred (E3 aggregation, Free plan) | 108 |
 | not run by design (native pipeline backends 25, Spark gangs outside P2-minimal 10, R7-perf 1) | 36 |
 | missing / invalid / unexpected | **0** |
+
+`expected_negative` is the published audit category for **any** OOM, refusal or blocked dependency, not a
+prediction for that cell (`experiments/final_audit.py`). In particular B3 OOM at 768–1,024 MiB exceeded the
+pilot expectation. Zero `unexpected` is an inventory/accounting result.
 
 Identity checks (15/15 pass): one workload id per spec across all workers; identical prediction traces across E1
 ingestion strategies and E7 instrumentation levels; byte-identical `familiarity_d1` across Rk repeats. Every collected
@@ -66,19 +71,25 @@ workers for the same training key while predictions are identical, so model iden
 before the final fixes, 630 tests ran and **7 failed** (3 failures, 4 errors; 31 skipped). These 7 were already failing
 before the uv migration and the reproduction tooling. The drift suite (`python3 drift_detection/test_drift_psi.py`)
 passes 20/20. Four of the seven were stale or order-dependent **tests**, fixed by test-only changes. Three are
-documented here and still fail by design.
+documented here as observations on that machine.
 
 | Test | Cause | Resolution | Affects experimental validity? |
 |---|---|---|---|
 | `test_psi_dev.SparkEqualsSequential` and `test_spark_psi.SparkVariantsEqualSequential` (2 errors) | **Order-dependent.** Spark copies its session conf into JVM system properties, and the py4j JVM outlives `spark.stop()`. After the B1d local-mode test in `test_psi_aggregation` (which enables a Spark event log in its temp dir), every later `SparkSession` in the same test process inherits `spark.eventLog.dir` pointing at the deleted directory and fails to start. Each passes when run alone. | **Fixed (test only):** the B1d test clears `spark.eventLog.enabled` / `spark.eventLog.dir` from the JVM on cleanup. Verified: the sequence fails without the fix (2 errors) and passes with it (21 tests). | **No.** Every AWS job is its own process with a fresh JVM, and its event-log directory belongs to that run. The engine code is unchanged. |
 | `test_retraining.test_m4_arms_through_the_runner` (failure) | **Stale expectation.** The test asserted that a `purpose: final` run is refused because "the pre-registration is not frozen". It read the real register, which has been frozen since the final evaluation (`status: frozen`, 2026-11-30). | **Fixed (test only):** the refusal is now checked against a temporary draft register, and the real frozen register must admit final runs. | **No.** The guard works as intended; the final runs were correctly admitted. |
 | `test_aws_contract.test_experiment_wrappers_write_to_output` (failure) | **Classification.** The legacy `aws_run.sh` contract requires job wrappers in `scripts/` to honor `$OUTPUT`. `spark_gang_primary.sh` / `spark_gang_member.sh` are B1d gang helpers started by the scheduler (results collected from scheduler attempts), not `aws_run.sh` jobs. | **Fixed (test only):** both are listed in the test's `NOT_JOBS`, like `test`, `cache`, `report`. | **No.** |
-| `test_aws_contract.test_scripts_are_executable_in_git` (failure) | `scripts/ec2/runner-guest.sh` is committed without the executable bit (mode 100644). `scripts/lib/uv_pins.sh` was also flagged; it is a sourced library and is now excluded from the check (test only). | **Documented, not changed.** The guest bootstrap always runs it as `exec bash scripts/ec2/runner-guest.sh`, so the mode is never used. Changing a launched guest file after the evaluation closed is out of scope. One-line fix for later: `git update-index --chmod=+x scripts/ec2/runner-guest.sh`. | **No.** Every deployment's user data runs it through `bash`. The one bootstrap failure (Run 3 Spark, package-mirror outage) stopped before this script ran ([10](10-reproducibility.md#failures-and-recoveries-during-the-reproductions)). |
+| `test_aws_contract.test_scripts_are_executable_in_git` (failure) | `scripts/ec2/runner-guest.sh` was tracked as 100644. | Corrected to 100755 in the separate review commit `d68dd93`; script bytes unchanged. | **No.** Campaign bootstrap invoked it through `bash`. |
 | `test_retrieval_scaling.ScalingTest` (2 errors) | **Resource admission.** `experiments/retrieval_scaling.verify` calls the benchmark's host guard, which refuses to start unless 4.5 GiB of memory is available (4 GiB host reserve + one 512 MiB retrieval process). The development machine had 4.19 GiB available when the suite ran. | **Documented, not changed.** The guard is deliberate: it protects the machine, and the reserve must not be overridden. The tests pass on a host with ≥ 4.5 GiB free. | **No.** The guard applies to local benchmark runs; the AWS retrieval jobs ran under their own cgroup caps and all completed arms are exact. |
 
-After the fixes: 633 tests run (the Spark class's 3 tests now execute instead of one class-setup error), 602 pass, 31
-are skipped, and 3 fail: the executable-bit check and the two memory-admission refusals above. None is unexplained.
-No production or experiment code was changed for these fixes.
+| Snapshot / host | Tests counted | Passed | Skipped | Failures or errors |
+|---|---:|---:|---:|---:|
+| Post-campaign macOS ARM64 report | 633 | 599 implied | 31 | 3 (mode and two resource refusals) |
+| Mythos pre-fix Linux audit | 633 | 596 | 36 | 1 (mode) |
+| Review, macOS 15.8.3 arm64, Python 3.12.0, after mode fix | 633 | 596 | 37 | 0 |
+
+The historical Mac prose said “602 pass”; 602 is the non-skipped count including the three unsuccessful
+tests. A full original log is not attached. Skips depend on host and installed tools; Linux skip identities were
+not verified. On the review host the separate PSI suite passed 20/20 and the AWS contract tests passed 8/8.
 
 ## Remaining limitations and missing evidence
 
@@ -95,4 +106,10 @@ No production or experiment code was changed for these fixes.
   fold 0 passed (3.5%) and fold 2 failed (9.0%). Fold 4 passed on the point rate (7.0%) although its Clopper–Pearson
   upper bound (10.7%) exceeds the limit; the CP rule was not part of the frozen admission.
 - **Retrieval memory vs forest capacity** (E4b) are separate measurements; combining them is a projection.
+- **Timing and safety:** high combined alarm rates saturated the S0 cooldown; three S1 B3 folds suspended.
+  Neither timing nor suspension's quality effect was isolated. The oracle lacked later post-onset labels.
+  Tenure accuracy does not certify macro-F1 or per-class safety ([04](04-retraining.md)).
+- **Sampling:** the E5 intervals resample batches within the seven observed days; S1 has one seed per fold.
+  The S0 familiarity interval has only seven day clusters. Repeating identical workloads on three hosts does
+  not supply three independent traffic samples.
 - **Cost** is an estimate from lifetimes and list prices, not billing data.
