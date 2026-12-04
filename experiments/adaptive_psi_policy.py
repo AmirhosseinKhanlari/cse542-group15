@@ -361,7 +361,7 @@ def run(argv=None):
         if not onset_batches:
             raise ValueError(f'no S1 onset day in passive trace {wid}')
         onset_batch = min(onset_batches)
-        fold = next(int(s['role'].split('fold')[-1]) for s in passive_specs if s['cell_id'] == passive['spec']['cell_id'])
+        fold = next(int(s['fold']) for s in passive_specs if s['cell_id'] == passive['spec']['cell_id'])
         admitted = fold in cfg['policy_replay']['s1']['admission_folds']
         base_policy = next(p for name, p in policy_specs if name == 'original_b3')
         base_gap = cooldown_for(base_policy, schedule)

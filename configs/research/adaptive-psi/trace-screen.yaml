@@ -25,6 +25,7 @@ inputs:
         run.json: 67a4c2d764cdf69b8d33876e1059264f4fa66193f69c44a17b2958bc8f31041e
         events.jsonl: 1df115c4c0963d4bbaf306e2c71261717451d5b6357657175c06b85d27a8ce9f
     - role: attribution_and_policy_trace_s1_fold0
+      fold: 0
       cell_id: Rk-615d0042125c
       job_id: Rk-615d0042125c.7a7408eba2
       run_id: final-p1-202611300251
@@ -32,6 +33,7 @@ inputs:
       attempt_manifest_sha256: c39539a16d500230b431ca85e7f256f535f110e39d015651555d0eb17f463ec0
       sha256: {run.json: 70536a0b95e727a2144598d3c27209eb954611fe5ea2a73277596c6d808ccad1, events.jsonl: 706496abdef69629a518200325ffadb61ca8efddb5143f54daad7f42b5a7e600}
     - role: attribution_and_policy_trace_s1_fold1
+      fold: 1
       cell_id: Rk-9890419c66fb
       job_id: Rk-9890419c66fb.3fba030a1b
       run_id: final-p1-202611300251
@@ -39,6 +41,7 @@ inputs:
       attempt_manifest_sha256: 8f8a367116407fdf2891aacd95d813d76f8a7ffc50f938b859be28822e40ba18
       sha256: {run.json: 353c394d0cb5684a7860691c290c925d23a49c719d38da1bc624721ab05b9e39, events.jsonl: 281bca2ccf2f2f83015597bdc11dc0ed9adba7aa82c50f9d2340390cb56a04bd}
     - role: attribution_and_policy_trace_s1_fold2_refused_for_active_arms
+      fold: 2
       cell_id: Rk-398ae241a359
       job_id: Rk-398ae241a359.3531da323c
       run_id: final-p1-202611300251
@@ -46,6 +49,7 @@ inputs:
       attempt_manifest_sha256: 20481a3f172a33bc8aec336cc3884f9dc3c871057936ee2d511d05ccc3525270
       sha256: {run.json: ea1625603532fdd8dd7bf697cf872737cee133c7a26dbcc1f17d39ca552d6e59, events.jsonl: 7abaf530c97f4e0beff6ff0205b5f8fd0508cfa90e4064a6b0c537c89919dbd7}
     - role: attribution_and_policy_trace_s1_fold3
+      fold: 3
       cell_id: Rk-78c31b24b24e
       job_id: Rk-78c31b24b24e.50d537cba5
       run_id: final-p1-202611300251
@@ -53,6 +57,7 @@ inputs:
       attempt_manifest_sha256: 0656271bbd0ec642026319cd0ef99d17e21874ed05abd91d8ee53fbc4edfb3fe
       sha256: {run.json: 506d76e69b393616d1746fa353cd70994547c76e703908edf5bce510c8990ccb, events.jsonl: 9cc055c8165d78278682b63c69a175cce8ac7e2d9addd7c788bd0939b75c58f3}
     - role: attribution_and_policy_trace_s1_fold4
+      fold: 4
       cell_id: Rk-6479b16e8b28
       job_id: Rk-6479b16e8b28.0146ea547a
       run_id: final-p1-202611300251
