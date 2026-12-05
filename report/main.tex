@@ -204,7 +204,7 @@ Keeping a traffic classifier up to date requires balancing classification perfor
 
 We built a resource-aware adaptive classification framework using CESNET-TLS22, incorporating a bounded-memory workload generator, a Random Forest classifier, PSI and uncertainty monitoring, delayed label availability, scheduled, alarm-triggered and gated retraining, a standalone exact kNN retrieval engine in Rust, Spark-based distributed PSI computation, and an EC2 experiment scheduler. Under kernel-enforced memory budgets, we evaluated retrieval efficiency, monitoring effectiveness, and adaptation cost.
 
-In standalone benchmarks with up to five million reference flows, all retrieval implementations produced exact results. At this scale, a two-pass streaming construction method preserved the query throughput of the k-stop bitmap index while reducing peak construction memory by 3.2–3.5×. RRR compression was the only evaluated representation to complete retrieval under a 256 MiB memory cap on the larger feature set at five million reference flows, although it was 44–77× slower than the fastest evaluated layouts.
+In standalone benchmarks with up to five million reference flows, all completed retrieval configurations matched the exact oracle. At this scale, a two-pass streaming construction method preserved the query throughput of the k-stop bitmap index while reducing peak construction memory by 3.2–3.5×. RRR compression was the only evaluated representation to complete retrieval under a 256 MiB memory cap on the larger feature set at five million reference flows, although it was 44–77× slower than the fastest evaluated layouts.
 
 Across five injected-drift scenarios, daily retraining improved
 macro-F1 by 2.6--4.8 percentage points over the frozen baseline,
@@ -222,7 +222,7 @@ exceeded a 1~GiB memory budget.
 
 Distributed PSI computation achieved a 2.16× throughput improvement when scaling from one to three Spark workers while preserving identical monitoring results.
 
-Our results demonstrate that exact retrieval can be made more memory-efficient, but improved retrieval efficiency does not necessarily justify its use in adaptive classification. Retraining cost and the reliability of monitoring-based adaptation decisions remain primary challenges under constrained resources. Functional results were reproduced across three independent AWS campaigns using 69 instances at an estimated total cost of \$7.28.
+Our results demonstrate that exact retrieval can be made more memory-efficient, but improved retrieval efficiency does not necessarily justify its use in adaptive classification. Retraining cost and the reliability of monitoring-based adaptation decisions remain primary challenges under constrained resources. Functional results were reproduced across three independent AWS campaigns using 69 instances.
 
 \end{abstract}
 
@@ -653,7 +653,7 @@ fitted discretization boundaries account for differences
 from the pipeline's 109 features and the earlier
 exploratory representation of 111 features.
 
-All retrieval configurations are verified against the
+All completed retrieval configurations are verified against the
 exact oracle. The standalone Rust engine is evaluated
 separately from the pipeline's FAISS-based familiarity
 component.
@@ -709,7 +709,8 @@ swap disabled. Peak job memory is measured using
 \texttt{memory.peak}, and out-of-memory failures are
 retained as experimental outcomes. We distinguish
 peak job memory, persistent index size, and temporary
-construction and query allocations.
+construction and query allocations. Standalone retrieval
+scaling instead reports per-phase process VmHWM.
 
 %-------------------------------------------------------------------------------
 \section{Monitoring and Familiarity Formulation}
@@ -779,8 +780,8 @@ configuration, leaving its $\alpha/3$ budget unused.
 
 \paragraph{Admission and recalibration.}
 Alarm-triggered adaptation is enabled only if the
-combined alarm rate on 200 independent HOLD-null
-windows does not exceed $1.5\alpha=7.5\%$.
+combined alarm rate on 200 windows sampled from the separate
+HOLD-null subset does not exceed $1.5\alpha=7.5\%$.
 After deployment, only the uncertainty threshold
 is recalibrated; the PSI reference and thresholds
 remain fixed. B3 permanently suspends further
@@ -1459,13 +1460,9 @@ because synchronous fitting interrupts serving.
 \begin{figure}[t]
     \centering
     \includegraphics[width=\linewidth]{figures/familiarity_gain.pdf}
-    \caption{Incremental AUROC from adding familiarity
-    to PSI and classifier uncertainty. S0 measures
-    degradation prediction using day-block bootstrap
-    intervals; S1 measures onset detection using
-    fold-level bootstrap intervals. S1 points without
-    error bars are individual folds; the mean's interval
-    does not represent independent weeks.}
+    \caption{AUROC gain from familiarity beyond PSI and
+    uncertainty. S0 uses a day-bootstrap interval; S1 uses
+    a fold-bootstrap interval. Folds are not independent weeks.}
     \label{fig:familiarity-gain}
 \end{figure}
 
@@ -1653,11 +1650,9 @@ hash-verified inputs.
         Median timing deviation & 5--15\% \\
         Execution campaigns & 3 \\
         EC2 instances & 69 \\
-        Estimated cost & \$7.28 \\
         \hline
     \end{tabular}
-    \caption{Reproduction summary across AWS campaigns.
-    Cost is estimated rather than invoiced.}
+    \caption{Reproduction summary across AWS campaigns.}
     \label{tab:reproducibility}
 \end{table}
 
@@ -1875,8 +1870,7 @@ on different datasets or hardware architectures.
 
 Performance measurements remain sensitive to
 runtime conditions, caching behavior, and
-memory-budget boundaries. Reported AWS execution
-costs are estimates rather than invoiced values.
+memory-budget boundaries.
 
 %-------------------------------------------------------------------------------
 \section{Conclusion and Future Work}

@@ -3,7 +3,7 @@
 This directory contains the manuscript, its existing architecture diagram and USENIX style,
 four principal figures and three optional supplementary figures. The branch includes
 `report-evidence-ready-20261204` (`93f5e2e`). No AWS credentials or raw datasets are needed.
-The manuscript is still a draft; no 15-page claim is made.
+The final build is 14 pages including references on the verified TeX Live 2026 host.
 
 ## Prerequisites
 
@@ -11,11 +11,11 @@ The manuscript is still a draft; no 15-page claim is made.
   `uv sync --frozen --group analysis`. Recipes invoke `uv run --frozen --group analysis`; no
   separate package manager or local absolute path is used.
 - A TeX distribution with `latexmk`, `pdflatex`, BibTeX and packages used by `main.tex`,
-  including TikZ/PGF and the USENIX style's dependencies. `pdfinfo` is needed by `just pages`.
+  including TikZ/PGF and the USENIX style's dependencies. `just pages` uses `pdfinfo`,
+  or Swift and PDFKit on macOS.
   The bibliography is inline in `main.tex` and is emitted by LaTeX's `filecontents`.
-- On the preparation host, `latexmk`, `pdflatex`, BibTeX and `pdfinfo` were not on `PATH`.
-  Nothing was installed at system level. Thus the PDF page count, rendered document, and
-  compiler-level citation/cross-reference warnings remain **unverified**.
+- On the verification host, TeX Live was available via `PATH="/Library/TeX/texbin:$PATH"`.
+  No system software was installed.
 
 ## Commands (run from `report/`)
 
@@ -26,7 +26,7 @@ The manuscript is still a draft; no 15-page claim is made.
 | `just verify` | Check evidence manifests, figure mappings, references and byte-for-byte figure regeneration; run the independent compact numerical checker. |
 | `just build` | `latexmk -pdf` with BibTeX as needed; stop on TeX errors. |
 | `just all` | Verify, regenerate and build. |
-| `just pages` | Use `pdfinfo` to report page count and whether it is at most 15. |
+| `just pages` | Count pages with `pdfinfo` or macOS PDFKit; fail if over 15. |
 | `just clean` | `latexmk -c` removes TeX auxiliary files; figure assets and source are not removed. |
 | `just open` | Open `main.pdf` using `open` or `xdg-open`. |
 | `just export` | Create `report-overleaf.zip` with `main.tex`, the style, architecture and all graphics referenced by `main.tex`. It refuses to overwrite an existing ZIP. |
@@ -62,23 +62,18 @@ performs static checks for labels, inline citations and referenced files. The co
 recomputes aggregate statistics and paired intervals from preserved derived counts; this is
 not independent confirmation of the original AWS instrumentation.
 
-## Editorial flags—not silently changed
+## Final evidence qualifications
 
-- In the abstract, “all retrieval implementations produced exact results” should specify
-  **completed** runs; 15 of 215 memory-capped arm attempts were killed.
-- The abstract's estimated **$7.28** includes an independently unverified approximately
-  $0.03 preflight. The three campaign estimates themselves sum to approximately **$7.25**.
-- The manuscript calls the 200 HOLD-null windows “independent.” HOLD-null is separate from
-  calibration, but the windows reuse one HOLD day and are not independent future-day samples.
-- The manuscript uses “peak job memory” for several standalone retrieval results. The plotted
-  source is per-phase process **VmHWM**, not the job cgroup `memory.peak`; the figure and its
-  adjacent text are labeled accordingly.
+- Exactness applies to completed retrieval configurations, not killed attempts.
+- The manuscript omits the total cost estimate because the preflight component is unverified.
+- HOLD-null windows come from a separate subset of one HOLD day; they are not independent
+  future-day samples.
+- Standalone retrieval scaling uses per-phase process **VmHWM**, not job cgroup `memory.peak`.
 - Earlier figure placeholders for retrieval scaling, the refit memory trace and combined alarm
   behavior were removed from the main figure flow. Their existing label names remain in the
   relevant text; the latter two figure-number references were removed because no corresponding
   main-report figure is included. The scaling and alarm evidence is available as supplementary
   graphics; no unsupported refit-memory time series was invented.
 
-The report's wording, typography, remaining numerical claims and any page-limit reduction need
-the separate editorial pass. The published numerical correction ledger is
+The published numerical correction ledger is
 [`docs/results/report-evidence-corrections.md`](../docs/results/report-evidence-corrections.md).

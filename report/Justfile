@@ -18,8 +18,7 @@ all: verify figures build
 
 pages:
     @test -f main.pdf || { echo "main.pdf is not built"; exit 1; }
-    @command -v pdfinfo >/dev/null || { echo "pdfinfo is required to count pages"; exit 1; }
-    @pages=$(pdfinfo main.pdf | awk '/^Pages:/ {print $2}'); test -n "$pages"; echo "Pages: $pages"; if [ "$pages" -le 15 ]; then echo "Within 15-page limit"; else echo "Exceeds 15-page limit (editorial pass pending)"; fi
+    @if command -v pdfinfo >/dev/null; then pages=$(pdfinfo main.pdf | awk '/^Pages:/ {print $2}'); elif [ "$(uname -s)" = Darwin ] && command -v swift >/dev/null; then pages=$(swift -e 'import Foundation; import PDFKit; guard let p = PDFDocument(url: URL(fileURLWithPath: CommandLine.arguments[1])) else { exit(1) }; print(p.pageCount)' main.pdf); else echo "pdfinfo or macOS Swift/PDFKit is required"; exit 1; fi; test -n "$pages"; echo "Pages: $pages"; if [ "$pages" -le 15 ]; then echo "Within 15-page limit"; else echo "Exceeds 15-page limit"; exit 1; fi
 
 clean:
     @command -v latexmk >/dev/null || { echo "latexmk is required for safe auxiliary cleanup"; exit 1; }

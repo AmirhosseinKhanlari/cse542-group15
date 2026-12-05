@@ -23,3 +23,14 @@ split*_seed*/
 # Rust build output (rust/flow_index).
 rust/*/target/
 .venv/
+
+# Generated report outputs; sources, inline bibliography, and figures remain tracked.
+/report/main.aux
+/report/main.bbl
+/report/main.bib
+/report/main.blg
+/report/main.fdb_latexmk
+/report/main.fls
+/report/main.log
+/report/main.out
+/report/main.pdf

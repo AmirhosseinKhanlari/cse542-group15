@@ -9,6 +9,10 @@ The final campaign ran a frozen, pre-registered matrix on AWS on 2026-11-30.
 **Findings and report material: start at [`docs/results/`](docs/results/README.md)** (executive summary, per-family
 results, report-writing guide, curated CSVs, figures, artifact index).
 
+The submission manuscript, figure provenance, and reproducible build instructions are in
+[`report/README.md`](report/README.md). From `report/`, use `just verify`, `just figures`,
+`just build`, and `just pages`; `just export` creates the Overleaf source archive.
+
 ## Research questions
 
 | Family | Question |

@@ -110,20 +110,34 @@ def main():
     save(fig, "memory_frontier")
 
     r4 = [r for r in data if r["figure"] == "R4 familiarity"]
-    fig, ax = plt.subplots(figsize=(3.35, 2.3))
+    fig, ax = plt.subplots(figsize=(3.35, 2.8))
     order = ["S0", *[f"S1 fold {i}" for i in range(5)], "S1 mean of folds"]
-    for i, name in enumerate(order):
+    positions = [6, 4, 3, 2, 1, 0, -1]
+    for pos, name in zip(positions, order):
         r = next(r for r in r4 if r["x"] == name)
         v = float(r["y"])
         if r["y_lo"]:
             lo, hi = float(r["y_lo"]), float(r["y_hi"])
-            ax.errorbar(i, v, yerr=[[v-lo], [hi-v]], fmt="o", ms=4, capsize=2,
+            ax.errorbar(v, pos, xerr=[[v-lo], [hi-v]], fmt="o", ms=4, capsize=2,
                         color="#0072B2")
         else:
-            ax.plot(i, v, "s", ms=3.5, color="#D55E00")
-    ax.axhline(0, color="black", lw=.6)
-    ax.set(xticks=range(7), xticklabels=["S0", "F0", "F1", "F2", "F3", "F4", "S1 mean"],
-           ylabel="Δ OOF AUROC", xlabel="S0: worst error   |   S1: post-onset")
+            ax.plot(v, pos, "s", ms=3.5, color="#D55E00")
+    ax.axvline(0, color="black", lw=.7, ls="--")
+    ax.axhline(5, color="0.7", lw=.5)
+    ax.set(yticks=positions,
+           yticklabels=["S0 aggregate", "S1 fold 0", "S1 fold 1", "S1 fold 2",
+                        "S1 fold 3", "S1 fold 4", "S1 aggregate"],
+           xlim=(-.006, .047), ylim=(-1.7, 6.8),
+           xlabel="Δ out-of-fold AUROC")
+    ax.text(.98, 6.55, "S0: degradation prediction", transform=ax.get_yaxis_transform(),
+            ha="right", va="center", fontsize=6)
+    ax.text(.98, 4.55, "S1: drift-onset detection", transform=ax.get_yaxis_transform(),
+            ha="right", va="center", fontsize=6)
+    ax.legend(handles=[
+        Line2D([], [], marker="o", color="#0072B2", ls="none", ms=4, label="Aggregate (95% CI)"),
+        Line2D([], [], marker="s", color="#D55E00", ls="none", ms=3.5, label="Individual fold"),
+    ], loc="lower center", bbox_to_anchor=(.5, 1.01), ncol=2, frameon=False,
+       handletextpad=.4, columnspacing=1)
     save(fig, "familiarity_gain")
 
     fig, axes = plt.subplots(2, 2, figsize=(3.35, 3.25), sharex=True)
