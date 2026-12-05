@@ -1,0 +1,33 @@
+set shell := ["sh", "-cu"]
+
+default:
+    @just --list
+
+figures:
+    cd .. && uv run --frozen --group analysis python report/scripts/figures.py
+
+verify:
+    cd .. && uv run --frozen --group analysis python report/scripts/verify.py
+    cd .. && OPENBLAS_NUM_THREADS=1 uv run --frozen --group analysis python docs/reviews/independent-numerical-20261204/verify_from_github.py
+
+build:
+    @command -v latexmk >/dev/null || { echo "latexmk and a TeX distribution are required"; exit 1; }
+    latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
+
+all: verify figures build
+
+pages:
+    @test -f main.pdf || { echo "main.pdf is not built"; exit 1; }
+    @command -v pdfinfo >/dev/null || { echo "pdfinfo is required to count pages"; exit 1; }
+    @pages=$(pdfinfo main.pdf | awk '/^Pages:/ {print $2}'); test -n "$pages"; echo "Pages: $pages"; if [ "$pages" -le 15 ]; then echo "Within 15-page limit"; else echo "Exceeds 15-page limit (editorial pass pending)"; fi
+
+clean:
+    @command -v latexmk >/dev/null || { echo "latexmk is required for safe auxiliary cleanup"; exit 1; }
+    latexmk -c
+
+open:
+    @test -f main.pdf || { echo "main.pdf is not built"; exit 1; }
+    @if command -v open >/dev/null; then open main.pdf; elif command -v xdg-open >/dev/null; then xdg-open main.pdf; else echo "No platform PDF opener found"; exit 1; fi
+
+export:
+    cd .. && uv run --frozen --group analysis python report/scripts/export.py
