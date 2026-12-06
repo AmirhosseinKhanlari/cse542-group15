@@ -170,6 +170,88 @@
   year      = {2012},
   pages     = {15--28}
 }
+
+@InProceedings{jancicka24,
+  author    = {Jan{\v{c}}i{\v{c}}ka, Luk{\'a}{\v{s}}
+               and Soukup, Dominik and Koumar, Josef
+               and N{\v{e}}mec, Filip
+               and {\v{C}}ejka, Tom{\'a}{\v{s}}},
+  title     = {{MFWDD}: Model-based Feature Weight Drift
+               Detection Showcased on {TLS} and {QUIC}
+               Traffic},
+  booktitle = {International Conference on Network
+               and Service Management (CNSM)},
+  year      = {2024},
+  pages     = {1--5},
+  doi       = {10.23919/CNSM62983.2024.10814630}
+}
+
+@Article{malekghaini23,
+  author  = {Malekghaini, Navid and Akbari, Elham
+             and Salahuddin, Mohammad A.
+             and Limam, Noura and Boutaba, Raouf
+             and Mathieu, Bertrand and Moteau, Stephanie
+             and Tuffin, St{\'e}phane},
+  title   = {Deep Learning for Encrypted Traffic
+             Classification in the Face of Data Drift:
+             An Empirical Study},
+  journal = {Computer Networks},
+  year    = {2023},
+  volume  = {225},
+  pages   = {109648},
+  doi     = {10.1016/j.comnet.2023.109648}
+}
+
+@Article{yurdakul20,
+  author  = {Yurdakul, Bilal and Naranjo, Joshua},
+  title   = {Statistical Properties of the Population
+             Stability Index},
+  journal = {Journal of Risk Model Validation},
+  year    = {2020},
+  volume  = {14},
+  number  = {4},
+  pages   = {89--100},
+  doi     = {10.21314/JRMV.2020.227}
+}
+
+@Article{sethi17,
+  author  = {Sethi, Tegjyot Singh
+             and Kantardzic, Mehmed},
+  title   = {On the Reliable Detection of Concept Drift
+             from Streaming Unlabeled Data},
+  journal = {Expert Systems with Applications},
+  year    = {2017},
+  volume  = {82},
+  pages   = {77--99},
+  doi     = {10.1016/j.eswa.2017.04.008}
+}
+
+@InProceedings{oneil97,
+  author    = {O'Neil, Patrick and Quass, Dallan},
+  title     = {Improved Query Performance with
+               Variant Indexes},
+  booktitle = {ACM SIGMOD International Conference
+               on Management of Data},
+  year      = {1997},
+  pages     = {38--49},
+  doi       = {10.1145/253260.253268}
+}
+
+@InProceedings{sun22,
+  author    = {Sun, Yiyou and Ming, Yifei
+               and Zhu, Xiaojin and Li, Yixuan},
+  title     = {Out-of-Distribution Detection with
+               Deep Nearest Neighbors},
+  booktitle = {International Conference on
+               Machine Learning (ICML)},
+  year      = {2022},
+  volume    = {162},
+  series    = {Proceedings of Machine Learning Research},
+  pages     = {20827--20840},
+  url       = {https://proceedings.mlr.press/v162/sun22d.html}
+}
+
+
 \end{filecontents}
 
 %-------------------------------------------------------------------------------
@@ -181,552 +263,678 @@
 
 % make title bold and 14 pt font (Latex default is non-bold, 16 pt)
 \title{\Large \bf Resource-Aware Adaptive Traffic Classification: \\
-  Evaluating Drift Monitoring, Exact Retrieval, and Retraining under Enforced Memory Budgets}
+  Exact Retrieval, Drift Monitoring, and Retraining
+under Memory Budgets}
 
 %for single author (just remove % characters)
 \author{
-{\rm Kalvin Liang Wu}\\
-Stony Brook University
-\and
-{\rm Wenjun Fan}\\
-Stony Brook University
-\and
-{\rm Ralf Pacia}\\
-Stony Brook University
-} % end author
+Kalvin Liang Wu \qquad Wenjun Fan \qquad Ralf Pacia\\
+Wosheng Deng \qquad Amirhossein Khanlari\\[3pt]
+\textit{Stony Brook University}
+}
 
 \maketitle
 
 %-------------------------------------------------------------------------------
 \begin{abstract}
 %-------------------------------------------------------------------------------
-Keeping a traffic classifier up to date requires balancing classification performance against the computational and memory costs of retraining. Periodic retraining can improve classification performance, but repeatedly fitting a model on an accumulating labeled dataset introduces substantial memory overhead and serving interruptions. Selective retraining based on the Population Stability Index (PSI) offers a potential alternative. However, distribution shifts do not necessarily correspond to classification degradation. This motivates our investigation of k-nearest-neighbor (kNN) familiarity as an additional monitoring signal and of memory-efficient exact retrieval.
+Adaptive traffic classification must balance classification
+quality against the computational and memory costs of
+monitoring, similarity search, and retraining.
+We implemented a resource-aware experimental framework
+using CESNET-TLS22, incorporating deterministic workloads,
+delayed supervision, alternative retraining policies, and
+kernel-enforced memory budgets. We also developed a two-pass
+streaming bitmap construction method for exact, tie-inclusive
+categorical retrieval. At five million reference flows,
+streaming construction reduces peak construction memory by
+factors of 3.2--3.5 while preserving exactness and comparable
+query throughput.
 
-We built a resource-aware adaptive classification framework using CESNET-TLS22, incorporating a bounded-memory workload generator, a Random Forest classifier, PSI and uncertainty monitoring, delayed label availability, scheduled, alarm-triggered and gated retraining, a standalone exact kNN retrieval engine in Rust, Spark-based distributed PSI computation, and an EC2 experiment scheduler. Under kernel-enforced memory budgets, we evaluated retrieval efficiency, monitoring effectiveness, and adaptation cost.
-
-In standalone benchmarks with up to five million reference flows, all completed retrieval configurations matched the exact oracle. At this scale, a two-pass streaming construction method preserved the query throughput of the k-stop bitmap index while reducing peak construction memory by 3.2–3.5×. RRR compression was the only evaluated representation to complete retrieval under a 256 MiB memory cap on the larger feature set at five million reference flows, although it was 44–77× slower than the fastest evaluated layouts.
-
-Across five injected-drift scenarios, daily retraining improved
-macro-F1 by 2.6--4.8 percentage points over the frozen baseline,
-whereas PSI-and-uncertainty-triggered retraining produced changes
-ranging from $-1.2$ to $+4.8$ percentage points and failed the
-monitor admission criterion in one scenario. Adding exact kNN
-familiarity, computed using FAISS, to PSI and uncertainty
-improved batch-level degradation prediction AUROC by 0.023 on
-traffic without injected drift, but did not establish a
-statistically significant improvement in drift-onset detection
-under fold-bootstrap analysis. Computing familiarity reduced
-pipeline throughput by approximately $30\times$. At one million
-stream flows, synchronous, ungated alarm-triggered retraining
-exceeded a 1~GiB memory budget.
-
-Distributed PSI computation achieved a 2.16× throughput improvement when scaling from one to three Spark workers while preserving identical monitoring results.
-
-Our results demonstrate that exact retrieval can be made more memory-efficient, but improved retrieval efficiency does not necessarily justify its use in adaptive classification. Retraining cost and the reliability of monitoring-based adaptation decisions remain primary challenges under constrained resources. Functional results were reproduced across three independent AWS campaigns using 69 instances.
-
+Across five injected-drift folds, daily retraining improves
+macro-F1 by 2.6--4.8 percentage points over the frozen
+classifier, whereas alarm-triggered retraining yields
+inconsistent gains. Exact nearest-neighbor
+familiarity provides limited incremental monitoring utility
+while reducing pipeline throughput by approximately $30\times$.
+For one million stream flows, inference and monitoring
+complete under a 512~MiB budget, whereas ungated
+alarm-triggered retraining fails even under 1~GiB.
+The principal conclusions remain consistent across three
+independent AWS execution campaigns. These findings
+demonstrate that efficient retrieval, informative monitoring,
+and memory-feasible adaptation are distinct challenges,
+requiring joint consideration of monitoring utility,
+retraining decisions, and peak update costs.
 \end{abstract}
 
 
+
 %-------------------------------------------------------------------------------
-\section{Introduction}
+\section{Introduction and Contributions}
 %-------------------------------------------------------------------------------
+\subsection{Motivation and Research Gap}
 
-A traffic classifier encounters new applications and changing traffic mixes after deployment. A common adaptation strategy is to monitor the input distribution, detect drift, and retrain the classifier. However, this process introduces computational and memory costs that resource-constrained deployments cannot ignore: monitoring runs on every batch, a similarity-search index grows as historical observations accumulate, and cumulative-label retraining repeatedly fits a model using an expanding labeled dataset.
+Network traffic classifiers must adapt to evolving traffic
+patterns, emerging applications, and changes in application
+composition after deployment. Although periodic retraining
+can improve classification quality as new labeled observations
+become available, it introduces computational overhead,
+additional memory consumption, and potential interruptions
+to classification services. These costs are particularly
+important in resource-constrained deployments, where monitoring,
+inference, and model updates must operate within a limited
+resource budget.
 
-Our project began with an Android adware classifier and a Population Stability Index (PSI) monitor. We distinguished three evaluation groups: benign traffic, previously observed adware, and traffic from an unseen adware family. The monitor generated no alarms on the 21 batches meeting the recall-degradation criterion for the unseen family. Frozen, scheduled-retraining, and alarm-triggered classifiers achieved recall of 64.2\%, 64.0\%, and 64.1\%, respectively. On this particular family and recorded traffic stream, neither retraining strategy demonstrated reliable improvement.
+A common approach to reducing unnecessary retraining is to
+monitor incoming traffic and trigger adaptation when distribution
+shifts are detected. However, changes in the input distribution
+$P(X)$ do not necessarily imply degradation in classification
+performance, which also depends on the conditional distribution
+$P(Y \mid X)$. Consequently, detecting distribution shifts and
+identifying beneficial retraining opportunities are distinct
+problems.
 
-These preliminary results motivated the investigation of a second monitoring signal, k-nearest-neighbor (kNN) familiarity, defined as the distance to the nearest historical flow. However, exact familiarity computation introduces additional computational and memory costs as the reference dataset grows. These costs motivated a broader systems investigation using the larger CESNET-TLS22 dataset.
+Our initial investigation of Android adware classification
+illustrated this distinction. A Population Stability Index (PSI)
+monitor generated no alarms across 21 batches that satisfied
+the recall-degradation criterion for a previously unseen adware
+family. Neither scheduled nor alarm-triggered retraining
+demonstrated reliable improvement on that particular traffic
+stream. These observations motivated our investigation of
+nearest-neighbor familiarity as a complementary monitoring
+signal.
 
-These observations motivate our central research question:
+Unlike marginal distribution monitoring, familiarity measures
+the similarity of incoming observations to historical feature
+combinations. However, exact nearest-neighbor computation
+introduces additional computational and memory costs as the
+reference dataset grows. This raises a further question:
+whether improving retrieval efficiency can make familiarity
+sufficiently useful and affordable for adaptive classification.
+
+Retraining introduces a separate resource challenge.
+Selective adaptation may reduce the number of model updates,
+but synchronous retraining on an accumulating labeled dataset
+can still exceed the available memory budget during an
+individual refit. Therefore, reducing retraining frequency
+does not necessarily guarantee resource-feasible adaptation.
+
+These observations motivate an experimental investigation
+that considers retrieval efficiency, monitoring utility,
+and retraining cost jointly rather than evaluating each
+component in isolation. Using CESNET-TLS22, we investigate
+the following central research question:
 
 \begin{quote}
-    \itshape
-    How do retrieval efficiency, monitoring effectiveness, and
-    adaptation cost interact when an adaptive traffic classifier
-    operates under a fixed memory budget?
+\textit{How do retrieval efficiency, monitoring utility,
+and retraining cost interact when adaptive traffic
+classification operates under enforced memory budgets?}
 \end{quote}
 
-To investigate this question, we make the following contributions:
+
+\subsection{Project Contributions}
+
+Our project makes three contributions:
 
 \begin{enumerate}
-    \item \textbf{Workload generation.}
-    A bounded-memory, deterministic workload generator with
-    data-leakage checks, content-addressed manifests, and
-    controlled application-holdout scenarios for evaluating
-    injected drift.
 
-    \item \textbf{Exact retrieval.}
-    An exact, tie-inclusive categorical kNN retrieval engine
-    supporting packed, bitmap, streaming-construction, and
-    RRR-compressed layouts, evaluated on reference datasets
-    ranging from 447K to 5M flows under memory budgets
-    ranging from 128~MiB to 2~GiB.
+\item \textbf{Resource-Aware Experimental Framework.}
+We implemented a modular adaptive traffic classification
+framework using CESNET-TLS22, supporting deterministic
+workloads, delayed supervision, drift monitoring, and
+multiple retraining policies. The framework includes
+standalone exact retrieval and distributed PSI components,
+supported by AWS-based execution under kernel-enforced
+memory budgets.
 
-    \item \textbf{Familiarity evaluation.}
-    A pre-registered evaluation of the incremental benefit of
-    kNN familiarity beyond PSI and classifier uncertainty,
-    showing limited practical improvement under the tested
-    workloads.
+\item \textbf{Low-Memory Exact Categorical Retrieval.}
+We developed a Rust-based two-pass streaming bitmap
+construction method that avoids materializing the complete
+decoded reference matrix while preserving exact,
+tie-inclusive retrieval. At five million reference flows,
+it reduces peak construction memory by factors of
+3.2--3.5 with comparable query throughput.
+All completed retrieval configurations agree with
+the exact oracle.
 
-    \item \textbf{Adaptive classification.}
-    A modular classification pipeline supporting scheduled,
-    alarm-triggered, and validation-gated retraining, with
-    controlled ablations and an experimentally characterized
-    memory feasibility frontier.
+\item \textbf{Monitoring and Retraining under Memory Budgets.}
+We conducted controlled baseline and ablation experiments
+to characterize monitoring utility, adaptation effectiveness,
+and resource feasibility. The results reveal inconsistent
+benefits from alarm-triggered retraining, limited incremental
+value from exact familiarity, and substantial transient
+memory costs during synchronous retraining.
 
-    \item \textbf{Distributed monitoring.}
-    A Spark-based MapReduce implementation of PSI, demonstrating
-    horizontal throughput scaling while preserving identical
-    monitoring results.
-
-    \item \textbf{Experimental reproducibility.}
-    An audited experimental methodology incorporating
-    kernel-enforced memory budgets, pre-registered evaluation
-    criteria, and three independent AWS execution campaigns
-    with predefined reproduction criteria.
 \end{enumerate}
+
+The principal experimental conclusions remain consistent
+across three independent AWS execution campaigns involving
+69 EC2 instances, establishing a reproducible empirical
+basis for resource-aware adaptive traffic classification.
 
 
 
 %-------------------------------------------------------------------------------
 \section{Background and Related Work}
+\label{sec:related_work}
 %-------------------------------------------------------------------------------
+\paragraph{Encrypted traffic classification and data drift.}
+The widespread adoption of encrypted communication protocols,
+such as Transport Layer Security (TLS) and QUIC, limits the
+effectiveness of traditional payload-based traffic inspection.
+Machine learning-based traffic classification instead relies
+on observable information, including flow statistics, packet
+sizes, transmission directions, and packet timing patterns.
+Random Forest classifiers~\cite{breiman01} provide a
+practical approach to classification using these structured
+features. The CESNET-TLS22 dataset introduced by Luxemburk
+and \v{C}ejka~\cite{luxemburk23} provides real-world
+encrypted traffic observations for evaluating fine-grained
+traffic classification.
 
-\paragraph{Distribution shift and concept drift.}
-A deployed classifier may experience changes in the joint
-distribution of inputs and labels, $P(X,Y)$, over
-time~\cite{gama14}. Label-free distribution monitors can
-observe changes in the input distribution $P(X)$, but
-classification performance also depends on the conditional
-distribution $P(Y \mid X)$. Rabanser et al.~\cite{rabanser19}
-distinguish detecting distribution shifts from determining
-whether those shifts are harmful to a deployed model.
-Population Stability Index (PSI) measures changes in marginal
-feature distributions, whereas nearest-neighbor distance
-captures familiarity with historical feature combinations.
-Our work investigates whether these complementary signals
-provide sufficient information to guide model adaptation.
-\paragraph{Similarity search.}
-FAISS~\cite{johnson21} provides efficient exact and
-approximate similarity-search implementations. In our
-categorical feature representation, distances are discrete
-integers, and multiple reference flows may share the
-$k$-th smallest distance. Returning exactly $k$ neighbors
-may therefore exclude tied observations and alter
-classification votes. Our standalone retrieval engine
-requires exact, tie-inclusive results. Within the
-classification pipeline, we use FAISS's exhaustive binary
-index to compute exact nearest-neighbor distances for
+However, classification models trained on historical traffic
+may become less effective as applications, protocols, and
+network conditions evolve. Malekghaini et
+al.~\cite{malekghaini23} empirically demonstrate
+classification degradation under temporal data drift using
+real-world TLS and QUIC traffic. Their study also examines
+how different feature representations influence model
+robustness over time.
+
+Jan\v{c}i\v{c}ka et al.~\cite{jancicka24} propose
+Model-based Feature Weight Drift Detection (MFWDD), which
+combines feature-level distribution changes with feature
+importance derived from the classifier. Their evaluation
+on CESNET-TLS-Year22 and CESNET-QUIC22 demonstrates the
+potential of drift-guided retraining to maintain classification
+performance. These studies motivate adaptive traffic
+classification, while our work specifically investigates
+the resource costs and practical effectiveness of adaptation
+under delayed supervision and enforced memory budgets.
+
+\paragraph{Distribution monitoring and model-aware drift detection.}
+Concept drift describes changes in the data-generating process
+over time~\cite{gama14}. Given input features $X$ and
+class labels $Y$, the joint distribution can be expressed as
+
+\[
+P_t(X,Y) = P_t(X)P_t(Y \mid X),
+\]
+
+where $t$ denotes time. Changes in the marginal distribution
+$P_t(X)$ do not necessarily imply changes in the conditional
+distribution $P_t(Y \mid X)$ or deterioration in classification
+performance. Rabanser et al.~\cite{rabanser19}
+distinguish detecting dataset shifts from determining whether
+those shifts are harmful to a deployed model.
+
+The Population Stability Index (PSI) measures differences
+between reference and observed feature distributions through
+their discretized bin frequencies. PSI is related to the
+symmetrized Kullback--Leibler divergence and provides a
+computationally straightforward mechanism for monitoring
+unlabeled observations.
+
+Yurdakul and Naranjo~\cite{yurdakul20}
+investigate the statistical properties of PSI and identify
+limitations of conventional fixed thresholds, such as 0.10
+and 0.25, which do not explicitly account for statistical
+error rates. Their analysis shows that the sampling behavior
+of PSI depends on sample sizes and the number of bins.
+This motivates our use of empirically calibrated per-feature
+thresholds and independent monitor admission checks rather
+than universal PSI thresholds.
+
+Model-aware monitoring provides a complementary approach.
+Sethi and Kantardzic~\cite{sethi17} introduce
+Margin Density Drift Detection (MD3), which monitors changes
+in the proportion of observations located within a classifier's
+uncertainty region. By incorporating information about the
+learned decision boundary, MD3 aims to distinguish potentially
+harmful changes from irrelevant distribution shifts.
+
+Similarly, MFWDD~\cite{jancicka24} incorporates
+model-derived feature importance into distribution monitoring.
+These approaches highlight the importance of considering
+classifier behavior when interpreting changes in incoming data.
+Our framework combines PSI with Random Forest prediction
+uncertainty, without directly reproducing MD3 or MFWDD.
+We further evaluate whether these monitoring signals identify
+beneficial adaptation opportunities when labels are delayed
+and model updates incur substantial resource costs.
+
+\paragraph{Nearest-neighbor familiarity and exact similarity search.}
+Distance-based out-of-distribution (OOD) detection provides
+another mechanism for identifying observations that differ
+from historical data. Sun et al.~\cite{sun22}
+demonstrate the effectiveness of non-parametric nearest-neighbor
+distances for OOD detection in learned feature spaces,
+without requiring a parametric assumption about the underlying
+feature distribution.
+
+Inspired by this approach, we investigate nearest-neighbor
+familiarity using discretized network traffic features rather
+than learned deep representations. Whereas PSI measures
+feature-level marginal changes, nearest-neighbor distance
+captures the similarity of an observation to historical
+feature combinations. Nevertheless, unfamiliar observations
+are not necessarily misclassified, and the incremental
+monitoring value of familiarity must be evaluated empirically.
+
+FAISS~\cite{johnson21} provides efficient exact
+and approximate similarity-search implementations. Our
+classification pipeline uses exhaustive binary search through
+FAISS to compute exact nearest-neighbor distances for passive
 familiarity monitoring.
-\paragraph{Bitmap indexing and succinct representations.}
-Computing exact nearest-neighbor distances against a growing
-reference dataset introduces increasing computational and
-memory costs. This motivated our investigation of bitmap-based
-indexing and compressed representations as alternatives to
-exhaustive row-wise scanning.
 
-Mantis~\cite{pandey18} is an exact sequence-search index that
-maps $k$-mers to sets of experiments through a counting
+In the standalone categorical retrieval problem, distances
+are discrete mismatch counts, and multiple reference flows
+may share the $k$-th smallest distance. Returning exactly
+$k$ neighbors can therefore arbitrarily exclude tied
+observations and alter class votes. We instead require
+exact, tie-inclusive retrieval, making the result independent
+of the ordering of reference observations.
+
+\paragraph{Bitmap indexing and memory-efficient representations.}
+Bitmap indexes represent sets of matching records using
+bit vectors, enabling efficient set operations through
+word-level Boolean instructions. O'Neil and
+Quass~\cite{oneil97} investigate variant index
+structures, including projection and bit-sliced indexes,
+and demonstrate their advantages for selected database
+aggregation and predicate-evaluation workloads.
+
+These techniques provide a foundation for our categorical
+retrieval engine. Feature-bin posting bitmaps identify
+matching reference flows, while bit-sliced counters accumulate
+feature matches across multiple reference rows in parallel.
+However, query efficiency alone does not determine whether
+an index can be constructed and queried within a fixed
+memory budget.
+
+Mantis~\cite{pandey18} provides an example of
+memory-efficient exact sequence search through a counting
 quotient filter and a color-class representation. Identical
-sets of experiments are stored once, reducing redundancy
-across the index. Mantis further uses RRR-compressed bit
-vectors to reduce storage requirements.
+sets of experiments share a common representation, reducing
+redundant storage. Mantis also employs succinct bit vectors
+to represent these sets.
 
-RRR~\cite{raman02} represents each fixed-size bitmap block
-using its population count and its combinatorial rank among
-blocks with the same population count. This representation
-approaches zero-order entropy while supporting local decoding.
+The RRR representation introduced by Raman et
+al.~\cite{raman02} supports succinct storage of
+bit vectors through combinatorial encoding. Compression can
+reduce persistent index storage, although decoding introduces
+additional computational overhead.
 
-Our retrieval problem has a related structure: determining
-which historical flows contain a particular feature-bin token.
-If multiple tokens occur in identical sets of reference flows,
-color-class deduplication could reduce index storage.
-Furthermore, compressed bitmap representations could improve
-retrieval feasibility under restricted memory budgets.
+Motivated by these techniques, our standalone retrieval
+experiments compare packed scanning, uncompressed bitmap
+layouts, color-class deduplication, and RRR-compressed
+representations. Our specific technical contribution focuses
+on reducing transient construction memory through two-pass
+streaming bitmap construction, rather than introducing
+bitmap indexing or succinct compression as new techniques.
+We distinguish persistent index storage, temporary construction
+allocations, and query scratch space because each contributes
+differently to memory feasibility.
 
-However, the effectiveness of these techniques depends on
-the redundancy and distribution of the indexed data.
-Discretized network traffic features may exhibit different
-redundancy patterns from genomic sequences. We therefore
-investigate whether Mantis-inspired color classes, bitmap
-postings, and succinct representations provide similar
-benefits for exact categorical similarity search.
+\paragraph{Distributed processing and research positioning.}
+MapReduce~\cite{dean04} provides a distributed
+processing model based on partition-local computation and
+aggregation. Apache Spark~\cite{zaharia12}
+extends distributed data processing through resilient
+distributed datasets and efficient reuse of intermediate data.
 
-\paragraph{Distributed data processing.}
-MapReduce~\cite{dean04} expresses data processing through
-partition-local map operations and associative aggregation.
-Apache Spark~\cite{zaharia12} extends distributed data
-processing through resilient distributed datasets.
-Because the feature histograms required by PSI can be
-aggregated through integer addition, distributed workers
-can compute partial histograms without approximating the
-result. We investigate the scalability of this approach
-within a traffic classification framework using a Random
-Forest classifier~\cite{breiman01} and the CESNET-TLS22
-dataset~\cite{luxemburk23}.
+PSI is compatible with distributed histogram aggregation
+because feature-bin counts can be computed independently
+across partitions and combined through exact integer addition.
+Our standalone Spark implementation evaluates the horizontal
+scalability of this computation while preserving monitoring
+semantics.
+
+Together, existing research provides foundations for traffic
+classification under drift, model-aware monitoring,
+nearest-neighbor detection, efficient retrieval, and distributed
+processing. Our work complements these directions through a
+controlled systems evaluation of their interactions under
+enforced memory budgets. Rather than assuming that improved
+retrieval efficiency or more sensitive drift detection
+necessarily leads to effective adaptation, we separately
+evaluate monitoring utility, retrieval correctness and
+efficiency, classification quality, and retraining feasibility.
+
 
 %-------------------------------------------------------------------------------
-\section{Experimental Design}
-\label{sec:experimental-design}
+\section{Problem Formulation and Objectives}
+\label{sec:problem_formulation}
 %-------------------------------------------------------------------------------
 
-Our experimental design separates retrieval efficiency,
-monitoring effectiveness, and adaptation cost. To isolate
-the effects of individual components, we evaluate different
-system configurations using shared workloads, controlled
-model parameters, and enforced memory budgets.
+\subsection{Problem Definition and Constraints}
 
+We consider adaptive traffic classification over a sequence
+of incoming flow batches $\{\mathcal{B}_t\}_{t=1}^{T}$,
+where each flow is represented by a feature vector
+$x \in \mathbb{R}^{F}$ and associated with a traffic
+category $y \in \mathcal{Y}$. A classifier $h_t$, initially
+trained on a historical dataset $\mathcal{D}_0$, produces
+predictions for batch $\mathcal{B}_t$ before any adaptation
+based on that batch takes place. As traffic characteristics
+evolve, changes in the underlying distribution may reduce
+classification quality.
+
+The system must determine whether incoming traffic exhibits
+meaningful changes, whether additional similarity-based
+monitoring provides useful information, and whether model
+updates can be performed within the available resources.
+We formulate this as an empirical study of the trade-offs
+among classification quality, monitoring utility, retrieval
+efficiency, and adaptation cost.
+
+The experimental framework operates under the following
+constraints:
+
+\begin{itemize}
+
+    \item \textbf{Enforced memory budgets.}
+    Each experimental job operates under a memory budget
+    $M_{\mathrm{budget}}$ enforced by Linux cgroups with
+    swap disabled. Successful execution requires
+
+    \[
+    M_{\mathrm{peak}} \leq M_{\mathrm{budget}},
+    \]
+
+    where $M_{\mathrm{peak}}$ denotes measured peak job
+    memory. Out-of-memory failures are retained as
+    experimental outcomes rather than excluded.
+
+    \item \textbf{Delayed and partial supervision.}
+    Ground-truth labels are unavailable during online
+    prediction and monitoring. Only a predefined subset
+    of stream labels becomes available after a controlled
+    delay, restricting the information that can be used
+    for adaptation.
+
+    \item \textbf{Temporal integrity and evaluation isolation.}
+    Offline preparation uses historical traffic, while
+    adaptation relies exclusively on labels released by
+    the current replay time. Evaluation-only observations
+    are excluded from model updates.
+
+    \item \textbf{Exact retrieval semantics.}
+    Standalone categorical retrieval must preserve exact
+    feature-mismatch distances and include all qualifying
+    neighbors tied at the retrieval boundary, subject to
+    the specified search radius. Memory and throughput
+    improvements must not compromise retrieval correctness.
+
+    \item \textbf{Controlled model adaptation.}
+    Retraining uses a Random Forest classifier fitted from
+    scratch on the initial training data and accumulated
+    released training labels. Model updates occur
+    synchronously, exposing their temporary memory
+    requirements and impact on serving throughput.
+
+\end{itemize}
+
+Rather than assuming that a single configuration
+simultaneously optimizes all performance dimensions, we
+compare alternative retrieval layouts, monitoring signals,
+and retraining policies under controlled workloads and
+resource constraints.
+
+\subsection{Research Objectives}
+
+Our investigation is organized around three objectives.
+
+\paragraph{O1: Exact retrieval efficiency and memory feasibility.}
+Determine how categorical retrieval representations and
+index construction strategies affect memory consumption
+and query performance. In particular, evaluate whether
+two-pass streaming bitmap construction reduces transient
+construction memory while preserving exact, tie-inclusive
+retrieval and comparable query throughput. Retrieval
+correctness is assessed against an exact oracle, while
+efficiency is evaluated using peak memory, index size,
+query throughput, and successful execution under enforced
+memory budgets.
+
+\paragraph{O2: Monitoring utility and incremental signal value.}
+Determine whether exact nearest-neighbor familiarity provides
+additional information beyond PSI and classifier uncertainty.
+We distinguish batch-level classification degradation
+prediction from injected-drift onset detection and evaluate
+the incremental predictive value of familiarity against its
+computational overhead. Familiarity is studied as a passive
+monitoring signal rather than an active retraining trigger.
+
+\paragraph{O3: Adaptation effectiveness and resource feasibility.}
+Determine how scheduled, alarm-triggered, and validation-gated
+retraining policies affect classification quality and resource
+consumption under delayed supervision. We compare macro-F1,
+retraining frequency, serving throughput, and peak job memory
+to identify when adaptation is beneficial and when its
+resource requirements become infeasible.
+
+These objectives are supported by deterministic workload
+generation, controlled baseline and ablation comparisons,
+and reproducible cloud execution. Standalone distributed
+PSI experiments additionally evaluate monitoring scalability
+while preserving computational equivalence. Together, these
+evaluations characterize the practical trade-offs of
+resource-aware adaptive traffic classification without
+assuming that improvements in individual components
+necessarily translate into effective end-to-end adaptation.
+
+%-------------------------------------------------------------------------------
+\section{System Architecture and Design Rationale}
+\label{sec:architecture}
+%-------------------------------------------------------------------------------
+
+\subsection{Overall Architecture}
 
 \begin{figure*}[t]
     \centering
     \includegraphics[width=\textwidth]{architecture.png}
-    \caption{Architecture of the resource-aware adaptive traffic
-    classification framework. Offline preparation constructs
-    the workload, trains the initial classifier, and calibrates
-    monitoring thresholds. Each incoming batch is classified
-    and monitored using PSI and classifier uncertainty.
-    Exact kNN familiarity is computed passively using FAISS
-    and does not trigger adaptation. The Rust retrieval engine
-    and distributed Spark PSI implementation are evaluated
-    in separate experimental harnesses.}
+    \caption{Architecture of the resource-aware adaptive
+    traffic classification framework. Offline preparation
+    constructs workloads, trains the initial classifier,
+    and calibrates monitoring thresholds. The online pipeline
+    performs classification, monitoring, and conditional
+    adaptation using delayed labels. FAISS-based familiarity
+    is evaluated passively, while the Rust retrieval engine
+    and distributed Spark PSI are evaluated independently.}
     \label{fig:architecture}
 \end{figure*}
 
+Figure~\ref{fig:architecture} illustrates our resource-aware
+adaptive traffic classification framework. The architecture
+separates offline preparation, online classification and
+adaptation, and standalone experimental components, supported
+by a shared resource-controlled execution infrastructure.
+
+The online pipeline contains two logical paths: a serving
+path that performs classification and monitoring, and a
+conditional adaptation path that updates the deployed model
+using delayed supervision. Both paths share the incumbent
+classifier and execute within the same batch-processing loop.
+Retraining is synchronous rather than an independently
+provisioned background service.
+
+The standalone retrieval and distributed PSI components
+isolate specific computational problems from the classification
+pipeline. This separation allows retrieval efficiency,
+monitoring utility, and adaptation feasibility to be evaluated
+independently without attributing standalone improvements
+to untested end-to-end integrations.
 
 
-\subsection{Dataset}
+\subsection{Offline Preparation and Online Pipeline}
 
-We use CESNET-TLS22~\cite{luxemburk23}, a dataset of
-encrypted network traffic collected from the CESNET2
-backbone. The classification pipeline uses the XS subset,
-containing approximately 10 million flows collected
-between October 4 and October 17, 2021, covering
-191 applications and 21 traffic categories.
+\noindent\textbf{Offline preparation.}
+Deterministic workloads are constructed from CESNET-TLS22
+and organized into four primary roles: TRAIN for initial model
+fitting, CAL for monitor calibration, HOLD for independent
+admission checks, and STREAM for online replay. Two additional
+subsets derived from TRAIN, EDGE and REF, provide feature
+discretization boundaries and historical reference observations,
+respectively.
 
-Each flow contains 116 raw features, including eight
-statistical features, 18 TCP-flag features, and 90
-packet-sequence features describing the timing, direction,
-and size of the first 30 packets.
+Offline preparation produces replay shards, the initial
+Random Forest classifier, reference distributions, monitoring
+thresholds, and a deterministic label-release schedule.
+Workload manifests and content hashes establish input identity
+across experimental configurations.
 
-The dataset preserves collection days but does not provide
-timestamps within each day. We therefore preserve the
-observed day boundaries and construct a deterministic
-synthetic ordering within each day. Consequently, our
-experiments reproduce day-level temporal changes rather
-than the original packet arrival sequence.
+\smallskip
+\noindent\textbf{Online classification and monitoring.}
+Each incoming batch is classified using the incumbent model
+before any adaptation associated with that batch occurs.
+When monitoring is enabled, the pipeline computes Population
+Stability Index (PSI) and prediction uncertainty, combining
+them into an alarm used by the corresponding retraining
+policies.
 
-The classification task predicts traffic categories rather
-than individual application identities.
+An optional familiarity branch computes exact
+nearest-neighbor distances against historical reference flows
+using FAISS. Its outputs are recorded for offline analysis
+but do not participate in the online alarm rule. This design
+isolates the incremental information and computational cost
+of familiarity from changes in adaptation behavior.
 
+Ground-truth labels are managed separately from incoming
+features. Only observations selected by the predefined
+label-release schedule become available to adaptation after
+the specified delay. Evaluation-only observations remain
+excluded from model updates.
 
-\subsection{Workload Generator}
-\label{sec:workload-generator}
+\smallskip
+\noindent\textbf{Conditional adaptation and model lifecycle.}
+The adaptation path supports scheduled, alarm-triggered,
+and validation-gated retraining. A retraining opportunity
+results in a model fit only when new training labels are
+available and the applicable policy requirements are satisfied.
 
-To ensure reproducibility and fair comparisons across
-experimental configurations, we construct deterministic
-workloads that are materialized on disk and subsequently
-replayed by the classification pipeline. The workload
-generator reads the SHA-256-pinned HDF5 source file in
-two passes.
+Each candidate Random Forest is fitted from scratch using
+the initial training dataset and accumulated released
+training labels. In the validation-gated configuration,
+candidate acceptance additionally depends on performance
+against the incumbent on separately reserved validation data.
 
-\paragraph{Two-pass workload generation.}
-During the first pass, the generator reads only the
-application and category labels in fixed-size chunks.
-Rows are assigned to workload roles based on their
-collection days and application-holdout constraints.
-Within each role, rows are selected using seeded hash
-values, ensuring deterministic sampling and allowing
-smaller workloads to be constructed as prefixes of
-larger workloads under the same configuration.
+An accepted candidate replaces the incumbent for subsequent
+batches, followed by uncertainty-threshold recalibration
+and applicable monitor admission checks. PSI reference
+distributions and thresholds remain fixed. Rejected candidates
+leave the incumbent unchanged.
 
-During the second pass, the generator streams the full
-records, projects the selected rows onto the required
-feature columns, and writes them into per-role, per-day
-Parquet shards in replay order using bounded on-disk
-buffers. Features and labels are stored separately
-with identical batch boundaries.
-
-The two-pass design separates global row selection
-from feature materialization. This avoids loading the
-entire feature matrix into memory while preserving
-deterministic workload construction. Memory consumption
-still grows with the label metadata and selection keys,
-but the full feature volume does not accumulate in memory.
-
-\paragraph{Workload roles.}
-The dataset is partitioned into four primary roles:
-TRAIN (October 4, 5, 6, and 9; 160K flows),
-CAL (October 7 and 10; 100K flows),
-HOLD (October 8; 20K flows), and
-STREAM (October 11--17; 1M flows in approximately
-2,003 batches).
-
-HOLD is further partitioned by a deterministic hash
-into a selection subset and a separate null subset
-for monitor admission testing.
-
-EDGE and REF are hash-ranked prefixes of TRAIN.
-Decile bin boundaries are fitted on the 20,000 EDGE
-flows, and features that remain constant on this
-sample are removed, leaving 109 of the original
-116 features for the classification pipeline.
-
-REF provides the expected feature distributions for
-PSI and the historical reference flows for familiarity
-computation. Its default size is 20K flows, increasing
-to 160K in selected S0 familiarity experiments.
-
-\paragraph{Leakage prevention.}
-The four primary workload roles use disjoint
-collection days, with STREAM occurring strictly
-after the training, calibration, and admission
-periods. Feature shards exclude label and key
-columns, which is verified during both workload
-construction and consumption.
-
-The stream reader does not access the label directory.
-Labels become available to the adaptation mechanism
-only through the predefined release schedule.
-For injected-drift scenarios, held-out applications
-are excluded from all offline roles and from STREAM
-before the designated drift onset.
-
-Exact duplicate records between TRAIN and STREAM
-are disclosed but not removed.
-
-\paragraph{Workload identity and reproducibility.}
-Each workload is identified by two hashes:
-\texttt{workload\_id}, which incorporates the workload
-specification, source data, and generator implementation,
-and \texttt{content\_id}, which incorporates the
-generated file digests.
-
-These identifiers distinguish the requested workload
-from its actual materialized contents. Workload
-construction on Linux and macOS produced identical
-content identifiers, and experimental jobs verify
-artifact hashes before execution.
+Because model fitting occurs synchronously, adaptation
+temporarily interrupts serving and may require the simultaneous
+allocation of training data, incumbent and candidate models,
+and fitting workspace. The architecture therefore exposes
+both the execution cost and transient memory requirements
+of individual model updates.
 
 
-\subsection{Delayed Label Availability}
-\label{sec:delayed-labels}
+\subsection{Standalone Experimental Components}
 
-STREAM rows are partitioned using a seeded row hash into
-label-eligible and evaluation-only subsets, each containing
-approximately 50\% of the stream.
+\noindent\textbf{Exact categorical retrieval engine.}
+A standalone Rust engine evaluates exact, tie-inclusive
+categorical retrieval over discretized reference and query
+flows. It supports packed scanning, uncompressed bitmap
+layouts, two-pass streaming construction, and RRR-compressed
+representations, together with a separate color-class
+deduplication experiment.
 
-For each full 500-flow batch, the 25 eligible rows with
-the smallest salted hash values are selected for labeling,
-corresponding to 5\% of incoming flows. Their labels are
-released after a delay of 0.25 synthetic days, equivalent
-to approximately 72 batches in the one-million-flow workload.
+The benchmark distinguishes persistent index storage,
+temporary construction allocations, and query scratch space.
+Retrieval outputs are verified against exact oracle results.
+Although this engine addresses the similarity-search problem
+underlying familiarity, it does not replace FAISS in the
+evaluated online classification pipeline.
 
-The label-release schedule is determined during workload
-generation, ensuring that all experimental arms receive
-identical labeling opportunities.
+\smallskip
+\noindent\textbf{Distributed PSI computation.}
+A standalone Apache Spark implementation evaluates horizontal
+monitoring scalability through partition-local histogram
+computation and centralized aggregation. Workers produce
+feature-bin counts, which are combined before PSI calculation
+and alarm evaluation. Classification and uncertainty
+estimation remain centralized.
 
-Both B4 and B4u allocate 30\% of released labels to
-validation using a separate seeded hash, while the remaining
-70\% are available for retraining. The training and
-validation subsets are disjoint by construction.
+This separation preserves sequential monitoring semantics
+while allowing the scalability of histogram aggregation
+to be evaluated independently.
 
-Classification performance is measured exclusively on
-evaluation-only rows, whose ground-truth labels are never
-released to the adaptation mechanism.
-
-
-\subsection{Traffic and Drift Scenarios}
-\label{sec:drift-scenarios}
-
-We construct two workload scenarios to evaluate monitoring
-effectiveness and model adaptation under different traffic
-conditions.
-
-\paragraph{S0: Original traffic.}
-S0 preserves the original application composition and
-collection days without artificially injecting drift.
-This scenario captures naturally occurring changes in
-traffic composition and provides a baseline for evaluating
-monitoring and adaptation under ordinary traffic conditions.
-
-\paragraph{S1: Injected application drift.}
-S1 simulates the arrival of previously unseen applications.
-The 191 applications are grouped by their majority traffic
-category. Within each category, applications are ordered
-using the deterministic hash
-\texttt{mix64(20261128 XOR APP)}
-and assigned round-robin to five holdout groups.
-
-Assignment restarts at the first group for each category.
-Because several categories contain fewer than five
-applications, the resulting groups have unequal sizes,
-ranging from 32 to 47 applications.
-
-For each fold $i$, applications in holdout group $i$ are
-excluded from TRAIN, CAL, HOLD, and STREAM before
-October 13. From October 13 onward, these applications
-become eligible for stream selection at their observed
-traffic frequencies.
-
-The five folds share the same experimental configuration,
-including collection days, drift onset, workload caps,
-labeling rate, and label-delay policy. However, their
-selected flows and label-release schedules may differ
-because of their application compositions.
-
-Table~\ref{tab:drift-scenarios} summarizes the five
-injected-drift workloads and their monitor admission
-results.
+\smallskip
+\noindent\textbf{Shared experimental execution infrastructure.}
+An AWS EC2-based scheduler coordinates experimental jobs
+across worker instances. Linux cgroups enforce per-job
+memory budgets with swap disabled. Execution outcomes,
+resource measurements, and experimental artifacts are
+recorded, including out-of-memory failures. Hash-verified
+artifacts and persistent execution records support controlled
+comparisons, recovery, and reproducibility.
 
 
-\begin{table}[t]
-    \centering
-    \small
-    \setlength{\tabcolsep}{4pt}
-    \begin{tabular}{crrrl}
-        \hline
-        \textbf{Fold} &
-        \textbf{Apps} &
-        \textbf{Share} &
-        \textbf{HOLD} &
-        \textbf{Admission} \\
-        \hline
-        0 & 47 & 26.6\% & 3.5\% & Pass \\
-        1 & 41 & 29.7\% & 1.0\% & Pass \\
-        2 & 36 & 15.3\% & 9.0\% & Fail \\
-        3 & 35 & 15.6\% & 3.5\% & Pass \\
-        4 & 32 & 12.8\% & 7.0\% & Pass \\
-        \hline
-    \end{tabular}
-    \caption{Injected-drift scenarios. Apps denotes the
-    number of held-out applications, Share denotes their
-    fraction of post-onset stream traffic, and HOLD denotes
-    the combined monitor alarm rate on the independent
-    admission workload. The admission threshold is 7.5\%.}
-    \label{tab:drift-scenarios}
-\end{table}
+\subsection{Design Rationale}
 
+\noindent\textbf{Separation of experimental concerns.}
+Efficient retrieval, informative monitoring, and effective
+adaptation are distinct system requirements. Evaluating
+them separately improves the interpretability of controlled
+comparisons, although standalone improvements do not establish
+end-to-end performance gains.
 
+\smallskip
+\noindent\textbf{Deterministic workloads and delayed supervision.}
+Materialized workloads provide consistent observations,
+batch boundaries, and labeling opportunities across
+experimental configurations. Delayed supervision prevents
+adaptation from relying on immediately available ground truth.
+These choices improve experimental control at the cost of
+additional preprocessing and storage, while synthetic
+within-day ordering cannot reproduce actual traffic arrivals.
 
-The classification task predicts one of 21 traffic
-categories rather than individual applications.
-Consequently, most held-out applications belong to
-categories already represented in the training data.
+\smallskip
+\noindent\textbf{Exactness and memory-efficient retrieval.}
+Exact, tie-inclusive retrieval avoids approximation error
+and arbitrary exclusion of tied neighbors. Two-pass streaming
+construction trades an additional input traversal for reduced
+temporary memory while preserving the posting representation
+and query kernel. Compression instead targets persistent
+storage at the cost of decoding overhead.
 
-One exception occurs in fold 0, which withholds
-\texttt{amazon-alexa}, the only application belonging
-to the Virtual Assistant category. This category is
-therefore entirely unseen during initial training in
-that fold.
+\smallskip
+\noindent\textbf{Controlled model adaptation.}
+A common Random Forest fitting procedure isolates the effects
+of retraining schedules, monitoring decisions, and candidate
+acceptance. Synchronous cumulative-data retraining exposes
+the resource requirements of individual updates, which
+selective triggering alone cannot necessarily bound.
 
-The post-onset application shares describe changes in
-traffic composition rather than directly measuring
-drift severity. A larger share of unseen applications
-does not necessarily imply greater classification
-degradation.
+\smallskip
+\noindent\textbf{Resource enforcement and reproducibility.}
+Kernel-enforced memory budgets distinguish actual execution
+feasibility from unconstrained memory measurements.
+Retaining failed jobs prevents resource-infeasible
+configurations from being excluded, while deterministic
+artifacts and independent execution campaigns support
+reproducible experimental comparisons.
 
-Although the five folds evaluate different application
-compositions, they share collection days, model settings,
-and overlapping training data. They should therefore
-not be interpreted as five statistically independent
-datasets.
-
-
-
-\subsection{Retrieval Reference Sets}
-\label{sec:retrieval-workloads}
-
-The standalone retrieval benchmarks use nested reference
-datasets of 447K, 1M, 2M, and 5M flows from the complete
-week-40 CSV release of CESNET-TLS22. Applications held
-out in fold 0 and flows matching earlier XS samples are
-excluded from reference construction.
-
-Queries are selected from the week-41 release, with
-precomputed exact oracle results for each reference size.
-The primary benchmark uses 1,000 fixed queries, while
-selected compression experiments use 200 queries.
-
-We evaluate two categorical feature representations:
-FS-A (22 features) and FS-B (110 features). Independently
-fitted discretization boundaries account for differences
-from the pipeline's 109 features and the earlier
-exploratory representation of 111 features.
-
-All completed retrieval configurations are verified against the
-exact oracle. The standalone Rust engine is evaluated
-separately from the pipeline's FAISS-based familiarity
-component.
-
-
-\subsection{Experimental Controls and Statistical Analysis}
-\label{sec:statistical-analysis}
-
-\paragraph{Pre-registration.}
-Experimental configurations, seeds, admission criteria,
-validation criteria, and primary analyses were specified
-before the final campaigns. Compared configurations use
-shared workloads and controlled model parameters.
-Subsequent exploratory analyses do not modify the
-original acceptance criteria.
-
-\paragraph{Evaluation metrics.}
-We use macro-F1 to account for category imbalance,
-averaging per-category F1 scores over categories present
-in the evaluation data. Monitoring effectiveness is
-evaluated using AUROC.
-
-\paragraph{Paired bootstrap.}
-We measure macro-F1 differences between configurations
-on identical evaluation-only flows. Batches are resampled
-with replacement within each stream day using 1,000
-bootstrap resamples. The 2.5th and 97.5th percentiles
-form the paired 95\% confidence interval.
-
-A configuration is superior or inferior if every seed's
-interval excludes zero in the same direction, and
-non-inferior if every lower bound exceeds the
-pre-registered margin of $-0.01$. S0 retraining
-comparisons use three model seeds, while each S1 fold
-uses one.
-
-\paragraph{Familiarity analysis.}
-We use leave-one-day-out cross-validation to evaluate
-batch-level degradation prediction on S0 and drift-onset
-detection on S1. Confidence intervals for incremental
-AUROC use day-block bootstrap resampling on S0 and
-fold-level bootstrap resampling on S1. The S1 folds
-are not statistically independent.
-
-\paragraph{Systems metrics.}
-Retrieval and pipeline throughput are measured in
-queries/s and flows/s, respectively. Systems measurements
-report means and $t$-based 95\% confidence intervals over
-three to five repeats, where applicable.
-
-Memory budgets are enforced using Linux cgroups with
-swap disabled. Peak job memory is measured using
-\texttt{memory.peak}, and out-of-memory failures are
-retained as experimental outcomes. We distinguish
-peak job memory, persistent index size, and temporary
-construction and query allocations. Standalone retrieval
-scaling instead reports per-phase process VmHWM.
 
 %-------------------------------------------------------------------------------
-\section{Monitoring and Familiarity Formulation}
-\label{sec:monitoring}
+\section{Algorithms and Methods}
+\label{sec:methods}
 %-------------------------------------------------------------------------------
 
-\subsection{PSI Monitor}
-\label{sec:psi}
 
-For each feature $f$, we use decile boundaries fitted
-on EDGE. Let $e_{f,b}$ and $a_{f,b}$ denote the
-proportions of reference and current batch flows in
-bin $b$, respectively. Both distributions are smoothed
-by clipping proportions below $\varepsilon=10^{-4}$
-and renormalizing. The Population Stability Index is
+\subsection{Drift Monitoring and Familiarity}
 
+\paragraph{Population Stability Index.}
+For each feature $f$, let $e_{f,b}$ and $a_{f,b}$ denote
+the proportions of reference and current batch observations
+in bin $b$, respectively. Both distributions are smoothed
+by clipping small proportions and renormalizing. The
+Population Stability Index (PSI) is defined as
 \begin{equation}
     \mathrm{PSI}_f =
     \sum_b (a_{f,b}-e_{f,b})
@@ -734,1212 +942,1058 @@ and renormalizing. The Population Stability Index is
     \label{eq:psi}
 \end{equation}
 
-\paragraph{Calibration.}
-We construct 200 null windows of 500 flows from CAL,
-each containing flows from a single collection day.
-The per-feature threshold $T_f$ is the 99th percentile
-of its calibration PSI values. We define the aggregate
-exceedance count as
-
+The per-feature threshold $T_f$ is estimated from the
+99th percentile of PSI values on CAL windows. We define
+the aggregate exceedance count and its calibrated
+threshold as
 \begin{equation}
-    K = |\{f : \mathrm{PSI}_f > T_f\}|.
-    \label{eq:psi-exceedance}
+\begin{aligned}
+    K &= \left|\{f:\mathrm{PSI}_f>T_f\}\right|,\\
+    m &= \min\left\{j:
+    \widehat{\Pr}_{\mathrm{CAL}}(K\geq j)
+    \leq \alpha/3\right\},
+\end{aligned}
+    \label{eq:psi_calibration}
 \end{equation}
+where $\alpha$ is the nominal false-alarm budget.
+Empirical calibration accounts for dependencies among
+features without assuming their independence.
 
-Given a nominal false-alarm budget $\alpha=0.05$,
-we select the smallest integer $m$ satisfying
-$\widehat{\Pr}_{\mathrm{CAL}}(K\geq m)\leq\alpha/3$.
-This empirical calibration accounts for dependencies
-among features without assuming independence.
-
-\paragraph{Classifier uncertainty.}
-For a batch of $n$ flows, we measure the proportion
-of low-confidence predictions:
-
+\paragraph{Classifier uncertainty and alarm rule.}
+For a batch of $n_t$ flows, classifier uncertainty is
+measured as the fraction of low-confidence predictions.
+The uncertainty score and combined alarm rule are
 \begin{equation}
-    u = \frac{1}{n}\sum_{i=1}^{n}
+\begin{aligned}
+    u_t &=
+    \frac{1}{n_t}\sum_{i=1}^{n_t}
     \mathbf{1}\left[
-        \max_c \widehat{p}(c\mid x_i)<0.8
-    \right].
-    \label{eq:uncertainty}
+    \max_{c\in\mathcal{Y}}\hat{p}_t(c\mid x_i)<\tau
+    \right],\\
+    A_t &= (K_t\geq m)\lor(u_t>T_u),
+\end{aligned}
+    \label{eq:combined_alarm}
 \end{equation}
+where $\tau$ is the prediction-confidence threshold and
+$T_u$ is the $(1-\alpha/3)$ quantile of uncertainty scores
+on CAL. The remaining $\alpha/3$ budget is unused in
+the multiclass monitor.
 
-The uncertainty threshold $T_u$ is the
-$(1-\alpha/3)$ quantile of uncertainty scores
-computed on CAL using the frozen classifier.
-The combined alarm rule is
+Alarm-triggered adaptation is admitted only if the
+combined alarm rate on independent HOLD-null windows
+does not exceed $1.5\alpha$. After model deployment,
+the uncertainty threshold is recalibrated, while PSI
+references and thresholds remain fixed.
 
+\paragraph{Nearest-neighbor familiarity.}
+Given a categorical query $q$, a reference flow $r$,
+and the valid query feature set $V(q)$, we define
 \begin{equation}
-    \mathrm{Alarm}=(K\geq m)\lor(u>T_u).
-    \label{eq:combined-alarm}
-\end{equation}
-
-The original binary monitor's third signal,
-positive-prediction rate, is disabled in the multiclass
-configuration, leaving its $\alpha/3$ budget unused.
-
-\paragraph{Admission and recalibration.}
-Alarm-triggered adaptation is enabled only if the
-combined alarm rate on 200 windows sampled from the separate
-HOLD-null subset does not exceed $1.5\alpha=7.5\%$.
-After deployment, only the uncertainty threshold
-is recalibrated; the PSI reference and thresholds
-remain fixed. B3 permanently suspends further
-alarm-triggered updates if post-deployment admission
-fails.
-
-PSI detects marginal distribution changes rather
-than classification degradation. Harmless traffic
-changes can produce alarms, while changes in
-$P(Y\mid X)$ may occur without detectable marginal
-shifts.
-
-%-------------------------------------------------------------------------------
-\subsection{Familiarity}
-\label{sec:familiarity}
-%-------------------------------------------------------------------------------
-
-Familiarity complements marginal distribution monitoring
-by measuring the similarity of individual flows to
-historical feature combinations.
-
-Each discretized flow is represented by categorical
-bin indices. Given query $q$, reference flow $r$,
-and valid query features $V(q)$, we define
-
-\begin{equation}
-    d(q,r)=
-    \sum_{f\in V(q)}\mathbf{1}[q_f\neq r_f],
-    \label{eq:categorical-distance}
-\end{equation}
-
-and the nearest-neighbor familiarity score as
-
-\begin{equation}
-    d_1(q)=\min_{r\in\mathrm{REF}}d(q,r).
+\begin{aligned}
+    d(q,r) &=
+    \sum_{f\in V(q)}\mathbf{1}[q_f\neq r_f],\\
+    d_1(q) &= \min_{r\in\mathrm{REF}}d(q,r).
+\end{aligned}
     \label{eq:familiarity}
 \end{equation}
 
-Larger distances indicate less familiar feature
-combinations, but do not necessarily imply
-classification errors.
+Exact nearest-neighbor distances are computed using
+FAISS. Each batch is summarized by its mean distance,
+90th-percentile distance, and fraction exceeding the
+CAL 99th-percentile distance. Ordinary least squares
+regression with leave-one-day-out cross-validation
+evaluates their incremental predictive value beyond PSI
+and classifier uncertainty. Familiarity remains a
+passive monitoring signal and does not trigger
+retraining.
 
-For standalone retrieval, let $t_k(q)$ denote the
-$k$-th smallest reference distance. Given a maximum
-radius $\rho$, the tie-inclusive neighbor set is
+\subsection{Exact Categorical Retrieval}
 
+\paragraph{Tie-inclusive retrieval semantics.}
+Let $t_k(q)$ denote the $k$-th smallest reference distance
+and $\rho$ the maximum search radius. The exact
+tie-inclusive neighbor set is
 \begin{equation}
-    N_{k,\rho}(q)=
-    \{r\in\mathrm{REF}:d(q,r)\leq\min(t_k(q),\rho)\}.
-    \label{eq:tie-inclusive-knn}
+    \mathcal{N}_{k,\rho}(q)=
+    \left\{r\in\mathrm{REF}:
+    d(q,r)\leq\min(t_k(q),\rho)\right\}.
+    \label{eq:tie_inclusive}
 \end{equation}
+Including all observations at the cutoff distance
+preserves retrieval semantics independently of reference
+row ordering.
 
-Including all observations tied at the cutoff makes
-retrieval independent of reference row ordering.
-The standalone Rust engine implements this formulation,
-while the classification pipeline computes exact
-nearest-neighbor distances using FAISS~\cite{johnson21}.
+\paragraph{Packed scan and bitmap retrieval.}
+The packed baseline stores each categorical feature
+in four bits, packing 16 features into a 64-bit word.
+Categorical mismatches are computed using XOR,
+within-field bit folding, and population counts.
+For $N$ reference flows and $F$ features, packed storage
+requires $8N\lceil F/16\rceil$ bytes.
 
-\paragraph{Offline evaluation.}
-For each batch, we record the mean and 90th percentile
-of nearest-neighbor distances and the fraction exceeding
-the CAL 99th-percentile distance.
-
-We use ordinary least squares regression to predict
-the error rate of evaluation-only flows from
-combinations of PSI features ($K$, mean and maximum PSI),
-familiarity statistics, and classifier uncertainty.
-The primary comparison measures the incremental
-benefit of adding familiarity to PSI and uncertainty.
-
-Using leave-one-stream-day-out cross-validation,
-we evaluate out-of-fold AUROC for two objectives:
-identifying worst-decile error batches on S0
-(degradation prediction), and distinguishing
-pre-onset from post-onset batches on S1
-(drift-onset detection).
-
-Familiarity is recorded passively during replay.
-It does not participate in the online alarm rule
-or directly trigger retraining.
-
-%-------------------------------------------------------------------------------
-\section{Exact Retrieval Engine}
-\label{sec:retrieval-engine}
-%-------------------------------------------------------------------------------
-
-We implement a standalone Rust retrieval engine to evaluate
-the computational and memory costs of exact categorical
-similarity search over growing reference datasets.
-
-The engine computes class-by-distance counts to obtain
-exact, tie-inclusive votes for specified values of $k$
-and search radius $\rho$. We evaluate five configurations:
-\texttt{packed}, \texttt{plain}, \texttt{ck},
-\texttt{ck-stream}, and \texttt{rrr}, with correctness
-verified against precomputed exact oracle results.
-
-%-------------------------------------------------------------------------------
-\subsection{Packed Scan}
-\label{sec:packed-scan}
-%-------------------------------------------------------------------------------
-
-The packed representation provides an exhaustive-search
-baseline. Each categorical feature occupies four bits,
-allowing 16 features to be stored in a 64-bit word.
-The reference matrix is transposed to provide contiguous
-access to corresponding feature groups across rows.
-
-Categorical mismatches are computed using XOR, bitwise
-folding within each four-bit field, and population counts.
-This counts mismatched features rather than mismatched
-individual bits.
-
-For $N$ reference rows and $F$ features, packed storage
-requires $8N\lceil F/16\rceil$ bytes, and each query
-requires $O(N\lceil F/16\rceil)$ packed-word operations,
-in addition to histogram updates.
-
-%-------------------------------------------------------------------------------
-\subsection{Bitmap Retrieval}
-\label{sec:bitmap-index}
-%-------------------------------------------------------------------------------
-
-The bitmap representation constructs an inverted index
-over feature-bin tokens. Each nonempty token $(f,b)$
-has a posting bitmap $B_{f,b}$ identifying reference
-rows whose feature $f$ belongs to bin $b$.
-
-For query $q$, categorical distance is obtained from
-the number of matching features:
-
+The bitmap representation instead associates each
+nonempty feature-bin token $(f,b)$ with a posting
+bitmap $B_{f,b}$. Categorical distances are obtained
+from feature-match counts:
 \begin{equation}
     d(q,r)=|V(q)|-
-    \sum_{f\in V(q)} B_{f,q_f}[r].
+    \sum_{f\in V(q)}B_{f,q_f}[r].
+    \label{eq:bitmap_distance}
 \end{equation}
 
-We accumulate matching-feature counts using bit-sliced
-carry-save counters, processing 64 reference rows in
-parallel. The counters require
+Bit-sliced carry-save counters accumulate matches across
+64 reference rows in parallel using
 $P=\lceil\log_2(F+1)\rceil$ bit planes.
+For $L$ nonempty tokens, posting storage requires
+$8L\lceil N/64\rceil$ bytes, excluding class masks
+and metadata, while counter scratch space requires
+$8P\lceil N/64\rceil$ bytes.
 
-For $T$ nonempty tokens, uncompressed posting storage is
-$8T\lceil N/64\rceil$ bytes, excluding class masks and
-metadata.
+The exact \emph{k-stop} algorithm extracts distance
+levels in ascending order. Equality masks are intersected
+with class bitmaps to obtain class-by-distance counts.
+Extraction stops when at least $k$ neighbors have been
+counted or the search radius is exhausted. The entire
+final distance level is retained, preserving all ties.
+Although k-stop avoids unnecessary distance-level
+extraction, it still processes the selected postings
+across the reference dataset.
 
-\paragraph{Exact $k$-stop extraction.}
-\label{sec:k-stop}
-
-After accumulating match counts, we extract reference
-rows in ascending distance order. For each distance,
-an equality mask identifies matching rows, and population
-counts against class bitmaps produce class-by-distance
-counts.
-
-Extraction stops once the requested number of neighbors
-is reached or the search radius is exhausted. The entire
-final distance level is counted, preserving all ties
-at the retrieval boundary.
-
-The counter planes require $8P\lceil N/64\rceil$ bytes
-of scratch storage, approximately 4.4~MB at five million
-rows with seven planes.
-
-While $k$-stop avoids unnecessary distance-level
-extraction, it still processes the selected posting
-bitmaps across the entire reference dataset. Comparisons
-against the packed baseline therefore include differences
-in both representation and query processing.
-
-%-------------------------------------------------------------------------------
-\subsection{Index Construction and Compression}
-\label{sec:streaming-construction}
-%-------------------------------------------------------------------------------
-
-\paragraph{Streaming construction.}
-The original \texttt{ck} implementation decodes the
-complete reference matrix before constructing its posting
-bitmaps. At five million rows and 110 features, this
-temporary 8-bit matrix alone requires 550~MB.
+\paragraph{Two-pass streaming bitmap construction.}
+The original \texttt{ck} implementation materializes
+the complete decoded reference matrix before constructing
+posting bitmaps, requiring an additional $NF$ bytes
+for eight-bit categorical values.
 
 Our \texttt{ck-stream} implementation eliminates this
-allocation through two streaming passes with input reads
-capped at 8~MiB. The first pass discovers nonempty
-tokens and assigns posting identifiers; the second
-constructs their posting bitmaps. SHA-256 digests verify
-that both passes consume identical inputs.
+temporary allocation through two streaming passes:
+the first discovers nonempty tokens and assigns posting
+identifiers, while the second populates their bitmaps.
+Input reads are capped at 8~MiB, and SHA-256 digests
+verify input consistency across both passes.
 
-Both configurations produce identical postings and
-use the same query kernel, isolating the effect of
-construction strategy on peak memory.
+Both methods produce identical postings and use the
+same query kernel, isolating construction strategy
+as the source of memory differences. Streaming reduces
+temporary construction memory but does not eliminate
+the growth of persistent index storage.
 
-\paragraph{Chunked and compressed bitmaps.}
-\label{sec:rrr-compression}
+\paragraph{Compression and deduplication.}
+RRR compression~\cite{raman02} represents
+63-bit bitmap blocks using their population counts and
+combinatorial ranks, trading storage efficiency for
+decoding overhead. A separate Mantis-inspired
+experiment~\cite{pandey18} deduplicates identical
+posting bitmaps through shared color classes.
+Unlike streaming construction, these techniques target
+persistent index storage.
 
-The \texttt{plain} and \texttt{rrr} configurations
-partition postings into 64,512-row segments and process
-queries in batches, allowing decoded segments to be
-reused across multiple queries.
+\subsection{Retraining and Validation Policies}
 
-The \texttt{plain} configuration stores uncompressed
-bitmap words, whereas \texttt{rrr} uses RRR
-compression~\cite{raman02}. RRR represents each 63-bit
-block using its population count and combinatorial rank,
-reducing storage at the cost of additional decoding.
+\paragraph{Retraining opportunities.}
+We compare daily scheduled retraining, alarm-triggered
+retraining subject to cooldown and monitor admission,
+and validation-gated adaptation. Matched-random
+retraining controls for realized attempt counts and
+minimum separation between attempts. An onset-informed
+policy performs a single refit when labels associated
+with the injected-drift onset become available.
 
-These configurations isolate the trade-off between
-bitmap compression and query-processing overhead.
+A retraining opportunity is skipped if no new training
+labels have been released. Each candidate Random Forest
+is fitted synchronously from scratch:
+\begin{equation}
+    h_t^{\mathrm{cand}} =
+    \operatorname{FitRF}
+    \left(\mathcal{D}_0\cup
+    \mathcal{L}_t^{\mathrm{train}}\right),
+    \label{eq:candidate_training}
+\end{equation}
+where $\mathcal{D}_0$ is the initial training dataset
+and $\mathcal{L}_t^{\mathrm{train}}$ contains accumulated
+released training observations.
+
+\paragraph{Validation gate.}
+The gated and corresponding ungated configurations
+reserve 30\% of released labels for validation.
+The gated policy additionally requires at least 1,000
+validation flows from 10 distinct batches before fitting.
+Candidate deployment requires a macro-F1 improvement of
+at least 0.01, no recall loss greater than 0.05 for
+categories with at least 30 validation flows, a positive
+10th percentile of improvement under paired cluster
+bootstrap, and compliance with a 64~MiB model-size
+budget. Rejected candidates leave the incumbent
+unchanged but still incur fitting costs.
+
+\paragraph{Retraining memory requirements.}
+With $N_0$ initial training rows, $L_t$ released
+training labels, and $F$ float32 features, the training
+matrix requires
+\begin{equation}
+    S_{\mathrm{train}}(t)=4F(N_0+L_t)
+    \quad\text{bytes}.
+    \label{eq:training_memory}
+\end{equation}
+During fitting, the training matrix, incumbent forest,
+candidate forest, and temporary fitting allocations
+may coexist. Consequently, reducing retraining frequency
+does not necessarily bound the peak memory required
+by an individual model update.
+
+\subsection{Distributed Histogram Aggregation}
+
+Given a batch partitioned into $S$ shards, each Spark
+worker computes local 64-bit integer feature-bin
+histograms $c_{f,b}^{(s)}$. The coordinator aggregates
+these counts as
+\begin{equation}
+    c_{f,b}=\sum_{s=1}^{S}c_{f,b}^{(s)}.
+    \label{eq:distributed_histogram}
+\end{equation}
+
+Because integer addition is exact and associative,
+aggregated counts preserve the sequential histogram
+semantics. Normalization, smoothing, PSI computation,
+and alarm evaluation are performed only after
+aggregation. Classifier uncertainty remains on the
+coordinator. This approach avoids approximation from
+partition-local PSI calculations and preserves monitoring
+equivalence across worker configurations.
 
 %-------------------------------------------------------------------------------
-\subsection{Mantis-Inspired Color Classes}
-\label{sec:color-classes}
+\section{Implementation and GitHub Source Code Walkthroughs}
+\label{sec:repository}
+%-------------------------------------------------------------------------------
+\subsection{Repository Organization and Frozen Version}
+
+The source code is maintained in the
+\href{https://github.com/AmirhosseinKhanlari/cse542-group15}
+{CSE 542 Group 15 GitHub repository}.
+The repository is organized by functional responsibility:
+\path{pipeline/workload/} implements workload generation;
+\path{pipeline/kernel/} contains classification, monitoring,
+and adaptation components; and \path{pipeline/bench/}
+provides benchmark execution. The \path{rust/} and
+\path{spark/} directories contain native exact retrieval
+and distributed PSI implementations, respectively.
+The \path{scheduler/} manages resource-constrained experiment
+execution, while \path{configs/}, \path{experiments/},
+and \path{tests/} contain experimental specifications,
+analysis tools, and verification routines.
+Technical documentation and curated evidence are maintained
+under \path{docs/}.
+
+The November 30, 2026 evaluation was frozen at
+commit \texttt{78cd301}
+(tag \path{final-evaluation-launch-r2}).
+Two documented execution fixes addressed retrieval binary
+validation (\texttt{18fd13d}) and multi-host Spark input
+staging (\texttt{b9976e7}), without changing the corresponding
+experimental matrices.
+The pre-registration and benchmark configurations reside
+under \path{configs/bench/}, with Python dependencies
+pinned through \path{uv.lock}.
+The final submission is identified by commit
+\texttt{e7295cf} (tag \path{final-submission-20261204}),
+following the research-closure snapshot
+(\texttt{f7b6f0e}).
+Curated results are committed to the repository, while
+complete final-evaluation artifacts are retained in a
+versioned private S3 archive with SHA-256 manifests.
+
+\subsection{Workload Generation and Data Validation}
+
+The workload generator in \path{pipeline/workload/} consumes
+YAML specifications and SHA-256-pinned HDF5 inputs.
+The CLI delegates construction to \texttt{generate.build()}.
+In \path{generate.py}, \verb|_scan_labels()| and
+\verb|_select()| perform chunked label scanning,
+application-holdout filtering, and deterministic hash-ranked
+row selection. The second pass uses \verb|_write_day()|
+to project selected records and restore replay order through
+disk-backed buckets, avoiding full feature-matrix allocation.
+Feature shards and label sidecars are written as separate
+Parquet files with identical row-group boundaries.
+
+Each workload contains a feature schema, batch schedule,
+label-release plan, and integrity manifest.
+The \path{manifest.py} module distinguishes
+\verb|workload_id|, derived from the resolved specification,
+source digest, and generator code hashes, from
+\verb|content_id|, derived from the generated file content
+digests. Separate file-byte hashes support integrity
+verification.
+
+Before atomic publication, \texttt{generate.check()}
+enforces role disjointness, temporal ordering, application-holdout
+constraints, feature--label alignment, schema consistency,
+and label-plan eligibility and budgets.
+Failed checks abort construction. Exact feature-vector
+duplicates across TRAIN and STREAM are disclosed rather
+than removed. At consumption time, \texttt{manifest.verify()}
+checks file completeness and integrity, with optional
+content-digest recomputation. In \path{reader.py},
+\texttt{StreamReader} accesses feature shards without opening
+label sidecars, \texttt{LabelOracle} releases planned labels
+through \texttt{ReplayPlan}, and \texttt{EvaluationLabels}
+provides separate post-hoc ground-truth access.
+
+Standalone retrieval datasets are prepared independently
+under \path{experiments/cesnet-tls22/shared/}, using nested
+reference sets, frozen feature schemas, hash-pinned recipes,
+and independent dataset integrity checks.
+
+\subsection{Classification Pipeline and Model Lifecycle}
+
+The classification pipeline is executed through
+\path{pipeline/bench/}, where configuration-selected arms
+determine the enabled components and their dependencies.
+All arms share the \texttt{Coordinator} implemented in
+\path{pipeline/kernel/coordinator.py}.
+Its \verb|_step()| method reads each batch, performs inference
+with the current model, writes predictions, observes monitoring
+signals, releases delayed labels, and evaluates update
+opportunities. Disabled components are represented by
+\texttt{None}, rather than substituted with alternative
+algorithms. Batch events record prediction-time model versions,
+signals, and component-level execution times.
+
+The \texttt{MulticlassForest} in \path{model.py} extends the
+existing Random Forest classifier to a fixed global label
+space, assigning zero probability to classes absent from
+training. The \path{training.py} module trains, reuses, or
+adopts initial model artifacts. Model keys incorporate workload
+content, feature schema, training settings, and code hashes.
+Artifact loading verifies SHA-256 and input compatibility,
+while serialized model-size checks enforce the configured
+capacity budget.
+
+Released supervision is managed by the \texttt{LabelStore},
+which supports in-memory and disk-backed storage and separate
+training and validation views. In \path{adapt.py},
+\texttt{RefitUpdater} skips fitting when the optional gate
+finds insufficient validation evidence and checks label delay
+and validation isolation before training.
+Each candidate is fitted synchronously from scratch on the
+original TRAIN data and selected released labels, using the
+initial model's hyperparameters and seed.
+
+After fitting, the updater checks the candidate's serialized
+size and, when gating is enabled, compares its predictions
+with those of the incumbent on the same validation records.
+Accepted candidates are published as versioned, SHA-256-pinned
+artifacts and installed through
+\texttt{RetrainableForest.deploy()}.
+Rejected candidates leave the incumbent unchanged.
+\texttt{ModelVersions} records each effective deployment
+after batch $t$, with the new version becoming active at
+batch $t+1$. Synchronous updates stall replay and therefore
+contribute directly to online execution costs.
+
+Following deployment, the coordinator invokes
+\verb|monitor.model_changed()| to recalibrate the uncertainty
+threshold on the original CAL windows while preserving the
+PSI reference and thresholds. Configurable policy wrappers
+support cooldown control and suspension of subsequent
+alarm-triggered updates following failed recalibration
+admission. FAISS-based familiarity remains a passive
+monitoring signal and does not trigger retraining in the
+evaluated pipeline.
+
+\subsection{Rust Retrieval Implementation}
+
+The native retrieval engine is implemented in
+\path{rust/flow_index/}, a single-threaded Rust crate
+without external dependencies.
+The \verb|mantis_bench| executable provides the build and
+query interfaces for five evaluated backends, orchestrated
+by \path{experiments/cesnet-tls22/shared/scalability.py}
+over shared reference and query arrays.
+
+The packed backend uses \verb|packed_stream::build()|
+to construct a four-bit packed reference file through
+chunked input reads. A separate query process loads the
+file and invokes \verb|retrieve_many()| with
+\verb|Method::Histogram|, computing full distance histograms
+and exact votes across the reference population.
+
+The conventional bitmap backend constructs token postings
+through \verb|BitmapKnnIndex::new()| after materializing the
+reference matrix. Its streamed counterpart, Ck-stream,
+uses \verb|stream_neutral()| for two-pass construction
+with bounded input buffering and SHA-256 verification.
+Both representations invoke the same
+\verb|histogram_kstop()| query kernel, isolating construction
+memory from persistent index size and retrieval semantics.
+The streamed implementation uses a single neutral class
+with implicit labels in the evaluated configuration.
+
+The Mantis-inspired backends share the builder in
+\path{mantis.rs}, selecting \verb|Layout::Plain| or
+\verb|Layout::Rrr| with \verb|Grouping::Tokens|.
+Both construct serialized indexes that are subsequently
+loaded into heap memory and queried through
+\verb|histogram_kstop_batched()|.
+This comparison isolates bitmap encoding and its associated
+decoding overhead rather than evaluating the complete
+Mantis architecture. Unlike Ck and Ck-stream, the packed,
+Plain, and RRR backends execute construction and querying
+in separate processes.
+
+The \texttt{check()} function in \path{scalability.py}
+verifies tie-inclusive votes against independent oracles.
+Packed histograms must match all distance cells, whereas
+k-stop outputs must match through the largest requested
+$k$'s cutoff and contain zeros beyond it.
+Verification occurs outside timed query regions, with
+uncompleted executions retained as explicit outcomes.
+These native backends are evaluated independently of the
+classification pipeline, whose familiarity component uses
+FAISS rather than the Rust implementations.
+
+\subsection{Distributed PSI and Experiment Execution}
+
+The \path{pipeline/kernel/aggregation.py} module implements
+\texttt{MergeableEngine} for inline and process-pool
+aggregation over memory, Parquet, or precomputed bin inputs.
+Its subclass, \texttt{SparkEngine}, reuses task construction
+and reduction while replacing partition execution with Spark.
+Each batch launches one Spark job, distributing versioned
+tasks defined in \path{spark/psi_dev.py}.
+Workers execute \verb|count_shard()|, returning integer
+histograms without accessing models or labels.
+The driver invokes \verb|reduce_window()| to validate
+partition identities, completeness, and counts before
+computing PSI. Classification, uncertainty estimation,
+and alarm decisions remain centralized.
+
+For multi-host execution, \verb|stage_store_to_s3()|
+publishes prepared Parquet shards through create-only,
+SHA-256-verified uploads.
+Executors read their assigned row groups from S3, with
+remote reads included in online aggregation latency.
+
+The independent experiment scheduler in \path{scheduler/}
+executes hash-pinned plans through pipeline CLI or specialized
+benchmark commands. Its \texttt{Coordinator} reconstructs
+scheduling state from S3 records, assigns exclusive workers,
+and reserves multi-node gangs for distributed experiments.
+The primary waits for member readiness before execution.
+Workers prepare pinned environments, stage verified inputs,
+and invoke \verb|limits.run_limited()|.
+
+On EC2, benchmark commands execute within per-node systemd
+cgroup envelopes enforcing memory limits, disabled swap,
+CPU quotas, and service runtime limits.
+The scheduler records cgroup memory peaks and CPU usage
+when available, distinguishing nested phase OOM events
+from job-level budget failures.
+Workers publish attempt artifacts and SHA-256 manifests
+before completion reports.
+The coordinator verifies artifact integrity and reruns
+pipeline verification for benchmark jobs, supporting
+policy-controlled retries and verified checkpoint reuse.
+
+
+\subsection{Verification and Reproducibility}
+
+Software correctness is assessed through unit, integration,
+and differential tests covering workload integrity, retrieval
+exactness, aggregation equivalence, and experiment execution.
+The successful full-suite run recorded 621 passed and
+32 skipped tests, with no failures or errors.
+
+The \path{experiments/final_audit.py} script reconciles
+collected results against frozen experiment inventories,
+checking coverage, outcome validity, and cross-cell
+identities while retaining negative and deferred outcomes.
+The \path{artifact_index.csv} links experimental cells
+to configurations, execution records, and SHA-256-verified
+artifacts. Committed compact evidence supports verification
+without AWS credentials, including 55 paired macro-F1
+intervals, while complete raw artifacts remain in private
+S3 storage.
+
+Three independent AWS campaigns, each comprising 250 jobs,
+rebuilt workloads, models, indexes, and environments from
+frozen inputs on fresh instances.
+The \path{experiments/repro_compare.py} script matches
+experimental cells and evaluates five reproducibility tiers:
+deterministic identity, model behaviour, job outcomes,
+performance variability, and paired-claim consistency.
+Strict identity results are retained separately from
+adjusted acceptance decisions, including one post-hoc
+exception for a nested retrieval arm at its memory
+feasibility frontier. Performance comparisons quantify
+cross-campaign deviations rather than requiring identical
+execution times.
+
+
+%-------------------------------------------------------------------------------
+\section{Experimental Setup}
+\label{sec:experimental-setup}
 %-------------------------------------------------------------------------------
 
-Inspired by Mantis~\cite{pandey18}, we investigate
-whether feature-bin tokens with identical posting
-bitmaps can share a common representation.
 
-For $T$ tokens producing $C$ distinct posting bitmaps,
-color-class deduplication reduces posting storage from
-$8T\lceil N/64\rceil$ to $8C\lceil N/64\rceil$ bytes,
-excluding mapping overhead. Its effectiveness therefore
-depends on the redundancy of posting sets.
+\subsection{Datasets and Workloads}
 
-We evaluate color-class deduplication separately from
-RRR compression. Our implementation does not reproduce
-the complete Mantis architecture, including its counting
-quotient filter or subsequent MST-based compression.
+The classification experiments use the SHA-256-pinned
+CESNET-TLS22 XS dataset, containing approximately 10 million
+encrypted traffic flows collected from October 4 to 17, 2021,
+covering 191 applications and 21 traffic categories. The
+classification target is traffic category rather than application
+identity. Of the 116 raw features, 109 are retained after
+constant-feature removal. Collection-day boundaries are
+preserved, while within-day ordering is generated deterministically
+because original intra-day timestamps are unavailable.
 
-Throughout the evaluation, we distinguish persistent
-index storage, construction transients, query scratch
-space, and peak cgroup memory. Streaming construction
-targets construction transients, whereas RRR changes
-the persistent representation.
+The default workload partitions the dataset into TRAIN
+(October 4, 5, 6, and 9; 160K flows), CAL (October 7 and 10;
+100K), HOLD (October 8; 20K), and STREAM (October 11--17;
+1M). EDGE and REF are deterministic subsets of TRAIN,
+containing 20K flows by default. HOLD is divided into
+selection and independent admission subsets.
 
-%-------------------------------------------------------------------------------
-\section{Retraining and Validation Lifecycle}
-\label{sec:retraining}
-%-------------------------------------------------------------------------------
+We evaluate two traffic scenarios: S0 preserves the original
+application composition, while S1 introduces previously unseen
+applications through five deterministic application-holdout folds.
+Each fold excludes 32--47 applications from offline preparation
+and pre-onset traffic, allowing them to enter STREAM from
+October 13 onward. Approximately half of STREAM is reserved
+exclusively for evaluation; the remaining half is eligible for
+delayed labeling.
 
-We evaluate multiple retraining policies to investigate
-whether selective adaptation improves classification
-quality while reducing computational costs.
-Table~\ref{tab:pipeline-arms} summarizes the experimental
-configurations and their primary comparisons.
+The standard replay uses 500-flow batches. Scalability experiments
+vary STREAM over 250K, 1M, and 4M flows and initial TRAIN
+over 160K and 400K flows. Familiarity experiments use 160K
+reference flows on S0 and 20K on S1. Distributed PSI uses
+5,000-flow batches.
+
+Standalone retrieval benchmarks use nested reference sets of
+447K, 1M, 2M, and 5M flows from the complete week-40 CSV
+release, excluding fold-0 held-out applications and flows matching
+earlier XS samples. Queries originate from week 41, using 1,000
+fixed queries in the primary benchmarks and 200 in selected
+compression experiments. Two categorical feature sets are evaluated:
+FS-A (22 features) and FS-B (110 features), with independently
+fitted discretization boundaries.
+
+\subsection{Baselines and Ablation Configurations}
+
+Experiments use targeted controlled comparisons rather than a
+full factorial design. Compared configurations share workloads,
+initial models, label-release schedules, and non-target parameters
+where applicable. Table~\ref{tab:experimental-arms} summarizes
+the principal pipeline configurations.
 
 \begin{table}[t]
     \centering
     \small
     \setlength{\tabcolsep}{3pt}
-    \begin{tabular}{
-        @{}l
-        p{0.43\columnwidth}
-        p{0.31\columnwidth}@{}
-    }
+    \renewcommand{\arraystretch}{1.08}
+    \begin{tabular}{@{}p{0.12\columnwidth}
+                       p{0.40\columnwidth}
+                       p{0.39\columnwidth}@{}}
         \hline
-        \textbf{Arm} &
-        \textbf{Configuration} &
-        \textbf{Comparison} \\
+        \textbf{Arm} & \textbf{Configuration}
+        & \textbf{Primary comparison} \\
         \hline
-        B0 & Frozen classifier & Baseline \\
-        B1 & PSI and uncertainty & B0 \\
-        R0 & No familiarity & Retrieval baseline \\
-        Rk & Exact FAISS familiarity & R0 \\
-        B2 & Daily retraining & B0 \\
-        B3 & Alarm-triggered retraining & B2, B2r \\
-        B2r & Matched-random retraining & B3 \\
-        B4u & Ungated with validation holdout & B4 \\
-        B4 & Validation-gated retraining & B4u \\
-        B-orc & Onset-informed single refit & B2, B3 \\
+        B0    & Frozen classifier
+              & Classification baseline \\
+        B1    & PSI and uncertainty
+              & B0: monitoring cost \\
+        B2    & Daily retraining
+              & B0: adaptation benefit \\
+        B3    & Alarm-triggered retraining
+              & B2: selective timing \\
+        B2r   & Matched-random retraining
+              & B3: timing utility \\
+        B4u   & Ungated, validation holdout
+              & B4: gate ablation \\
+        B4    & Validation-gated retraining
+              & B4u: gating policy \\
+        B-orc & Onset-informed single refit
+              & B2/B3: onset-informed control \\
+        R0    & No familiarity
+              & Retrieval-cost baseline \\
+        Rk    & Exact FAISS familiarity
+              & R0: familiarity cost \\
         \hline
     \end{tabular}
-    \caption{Pipeline configurations and primary
-    experimental comparisons.}
-    \label{tab:pipeline-arms}
+    \caption{Pipeline baselines and controlled ablation configurations.}
+    \label{tab:experimental-arms}
 \end{table}
 
-\subsection{Retraining Policies}
-\label{sec:retraining-policies}
+B2r matches B3's realized retraining-attempt count and minimum
+separation, whereas B2 follows six daily retraining opportunities.
+B4 and B4u share the same training--validation allocation and
+continue after failed post-update admission checks in the
+gate-comparison experiments. B-orc uses privileged onset
+information on S1 but is not a performance upper bound.
 
-B2 schedules six retraining opportunities at stream-day
-boundaries. B3 triggers retraining on a monitor alarm,
-subject to a cooldown of 0.5 synthetic days
-(approximately 143 batches at 1M flows).
-B2r randomly schedules opportunities with the same
-realized attempt count and minimum separation as B3,
-using three timing seeds on S0.
+Standalone retrieval uses exhaustive packed scanning as the
+performance baseline against \texttt{plain}, \texttt{ck},
+\texttt{ck-stream}, and \texttt{rrr}. The \texttt{ck} versus
+\texttt{ck-stream} comparison isolates construction strategy,
+while \texttt{plain} versus \texttt{rrr} evaluates compression.
+Precomputed exact oracle results provide the correctness reference.
 
-B-orc performs a single refit when labels from the
-injected onset batch become available. It uses privileged
-knowledge of the drift onset and is evaluated only on S1.
-It is not an upper bound on adaptation performance.
+Familiarity effectiveness is evaluated offline by comparing
+uncertainty, PSI plus uncertainty, familiarity plus uncertainty,
+and their combination. Familiarity remains passive and never
+triggers retraining. Additional systems comparisons evaluate raw
+HDF5 versus materialized Parquet replay, alternative classifier
+capacities under fixed memory, and pipeline scalability.
+Distributed aggregation compares one- and three-worker Spark
+configurations; matched single-machine performance baselines
+were deferred.
 
-\subsection{Retraining and Validation}
-\label{sec:retraining-lifecycle}
+\subsection{Hardware and Software Environment}
 
-Retraining occurs synchronously within the batch loop.
-An opportunity is skipped if no new labels have become
-available. Otherwise, a new Random Forest is fitted
-from scratch on TRAIN and all released training labels,
-using 20 trees, at most 2,048 leaves per tree, one
-training thread, and a controlled seed.
+The AWS evaluation runs in EC2 region \texttt{us-east-2},
+using a \texttt{t3.small} experiment coordinator with 2~GiB
+of nominal memory and \texttt{m7i-flex.large} workers with
+two vCPUs and 8~GiB each. Workers use Intel Xeon Platinum
+8488C processors and x86-64 architecture. Experiment jobs are
+isolated through systemd-managed cgroup v2, with a 200\%
+CPU quota, experiment-specific memory limits, and swap disabled.
 
+The software environment comprises Ubuntu 24.04 LTS, CPython
+3.12, NumPy 1.26.4, scikit-learn 1.7.2, SciPy 1.15.2,
+pandas 2.3.3, PyArrow 23.0.1, and PyTables 3.11.1.
+Familiarity uses FAISS CPU 1.12.0, while distributed aggregation
+uses PySpark 4.0.1 and OpenJDK 17. Native retrieval uses a
+SHA-256-pinned \texttt{mantis\_bench} executable; its repository
+build configuration specifies Rust 1.100.0, the x86-64-v3
+target, and release optimization level 3. The original campaign
+uses pinned dependencies, while the reproduction campaigns
+use a frozen lockfile with uv 0.13.9.
+
+\subsection{Parameters and Evaluation Metrics}
+
+The default Random Forest contains 20 trees with at most
+2,048 leaves per tree, one training thread, and a 64~MiB
+per-model-version budget. Fixed-memory capacity experiments
+vary tree counts (20 and 40) and leaf limits (2,048 and 4,096)
+under a 1,024~MiB job budget.
+
+PSI uses decile discretization, smoothing $\epsilon=10^{-4}$,
+a per-feature calibration quantile of 0.99, and a nominal
+false-alarm budget $\alpha=0.05$. Calibration and admission
+each use 200 null windows of 500 flows. The low-confidence
+threshold is 0.8, and the HOLD admission limit is 7.5\%.
+
+The labeling budget is 25 flows per full batch (5\%), released
+after 0.25 synthetic days. Alarm-triggered retraining applies
+a cooldown of 0.5 synthetic days after each attempt.
 B4 and B4u reserve 30\% of released labels for validation.
-B4 additionally requires at least 1,000 validation
-flows from 10 distinct batches before fitting.
+B4 requires at least 1,000 validation flows from 10 batches,
+a macro-F1 gain of 0.01, a positive one-sided 90\% bootstrap
+lower bound, and a maximum supported-class recall loss of 0.05.
 
-\paragraph{Validation gate.}
-\label{sec:validation-gate}
-B4 evaluates the candidate and incumbent on identical
-validation flows. Deployment requires:
+The registered pipeline memory-cap sweep evaluates B0, B1,
+B3, and B4 at 192, 256, 384, 512, 768, and 1,024~MiB.
+Standalone retrieval budgets range from 128~MiB to 2~GiB.
+Effectiveness experiments use separate, larger job envelopes
+of 3--4~GiB rather than the restrictive feasibility sweep.
 
-\begin{itemize}
-    \item Macro-F1 improvement of at least 0.01.
-    \item Recall loss no greater than 0.05 for any
-    category with at least 30 validation flows.
-    \item A positive 10th percentile of macro-F1
-    improvement over 1,000 paired cluster-bootstrap
-    resamples, clustered by originating batch.
-    \item Compliance with the 64~MiB model-size budget.
-\end{itemize}
+The default model seed is 42. S0 effectiveness and capacity
+comparisons use seeds 42, 43, and 44, while each S1 fold
+uses seed 42. Matched-random timing uses seeds 0, 1, and 2
+on S0 and seed 0 on S1. Calibration and validation bootstrap
+use seed 0; application-holdout assignment and label planning
+use seed 20261128.
 
-B4u uses the same training-validation allocation without
-the quality gate, isolating the effect of candidate
-acceptance. Rejected candidates leave the incumbent
-unchanged but still incur fitting costs.
+Classification quality is primarily measured by macro-F1
+on evaluation-only flows, supplemented by accuracy and
+per-class recall. Paired differences use 1,000 day-stratified
+batch-bootstrap resamples, 95\% confidence intervals, and
+a non-inferiority margin of $-0.01$. For multi-seed comparisons,
+superiority or inferiority requires consistent interval exclusion
+of zero across seeds, while non-inferiority requires every
+lower bound to exceed the specified margin.
 
-Deployed candidates serve the next batch, after
-recalibration of the uncertainty threshold as described
-in Section~\ref{sec:psi}. B3 suspends further updates
-if post-deployment monitor admission fails.
+Monitoring effectiveness uses out-of-fold AUROC under
+leave-one-stream-day-out cross-validation, targeting worst-decile
+error batches on S0 and pre-/post-onset discrimination on S1.
+Incremental AUROC intervals use day-block and fold-level
+bootstrap resampling, respectively. Systems metrics include
+throughput, execution time, refit and deployment counts,
+index size, peak memory, and completion or OOM outcomes.
+Retrieval correctness requires exact oracle agreement.
 
-\subsection{Retraining Memory}
-\label{sec:retraining-memory}
+\subsection{Measurement and Reproduction Procedure}
 
-Cumulative-label retraining increases the training
-matrix size throughout replay. With $N_0$ initial
-training rows, $L_t$ released training labels, and
-$F$ float32 features, the feature matrix requires
+Workload generation, initial training, calibration, aggregation
+preparation, online replay, and evaluation are measured as
+separate execution phases. Wall-clock and CPU times are recorded,
+with process RSS sampled every 20~ms by default, including
+child processes. Pipeline throughput is reported in flows/s,
+including synchronous retraining during replay, while standalone
+retrieval throughput is reported in queries/s separately from
+index construction. Peak job memory uses cgroup v2
+\texttt{memory.peak}; retrieval scaling uses per-phase process
+\texttt{VmHWM}. OOM failures are retained as experimental
+outcomes rather than discarded.
 
-\begin{equation}
-    S_{\mathrm{train}}(t)=4F(N_0+L_t)
-    \quad \text{bytes}.
-\end{equation}
+Headline systems comparisons generally use five repetitions,
+while retrieval scaling, pipeline scalability, and Spark
+comparisons use three. The registered pipeline memory-cap
+sweep uses one execution per configuration. Repeated systems
+measurements report means and $t$-based 95\% confidence
+intervals where applicable; effectiveness comparisons distinguish
+model seeds from timing repetitions.
 
-The default workload uses $N_0=160{,}000$ and $F=109$.
-The training matrix, incumbent forest, candidate forest,
-and fitting allocations coexist during retraining,
-increasing peak memory and interrupting serving.
+The experimental register was frozen on November 30, 2026,
+using offline data and engineering runs rather than STREAM
+evaluation outcomes. The original AWS evaluation and two
+subsequent reproduction campaigns use fresh instances,
+hash-verified inputs, and fixed implementation configurations.
+Workloads, models, and indexes are regenerated for independent
+reproduction. Predefined acceptance criteria assess deterministic
+artifact identity, model behavior, outcome classes, and
+stability of experimental conclusions, while runtime and
+memory variability are reported separately. 
 
-Validation gating can avoid some fits but does not
-bound the memory required by an individual refit.
 
-%-------------------------------------------------------------------------------
-\section{Distributed PSI and Execution Infrastructure}
-\label{sec:distributed-execution}
-%-------------------------------------------------------------------------------
+\paragraph{Figure and table reproduction.}
+Check out \texttt{final-submission-20261204} and use the
+frozen configurations in \path{configs/bench/} to identify
+experimental arms (Table~1). Figure~\ref{fig:architecture}
+summarizes the pipeline and standalone components described
+in Section~4. Figure~2 uses Run~1 retrieval measurements
+at 5M reference flows from the benchmark orchestrated by
+\texttt{scalability.py}. Figure~3 uses paired macro-F1
+differences and day-stratified bootstrap intervals across
+the five S1 folds. Figure~4 uses S0 memory-cap sweep
+outcomes and cgroup memory peaks. Figure~5 uses out-of-fold
+AUROC differences with day- and fold-level bootstrap
+intervals. The \texttt{artifact\_index.csv} links experimental
+cells to configurations and verified artifacts. Committed
+evidence supports numerical verification without AWS
+credentials; complete raw artifacts remain in private
+S3 storage.
 
-\subsection{Distributed PSI}
-\label{sec:spark-psi}
-
-We implement distributed PSI using MapReduce-style
-aggregation~\cite{dean04} on Apache
-Spark~\cite{zaharia12}. Each 5,000-flow batch is
-partitioned into Parquet shards accessible through S3.
-
-Map tasks compute 64-bit integer feature-bin histograms,
-and the reducer aggregates the partial counts:
-
-\begin{equation}
-    c_{f,b}=\sum_{s=1}^{S}c_{f,b}^{(s)}.
-\end{equation}
-
-Integer addition is exact and associative. The
-coordinator applies smoothing, logarithmic transformations,
-and the alarm rule only after aggregation, preserving
-equivalence with sequential PSI computation.
-
-Classifier uncertainty remains on the coordinator.
-Tasks carry feature-order, reference, threshold, and
-model-version identifiers, allowing incompatible or
-incomplete partition results to be rejected.
-
-Distributed execution introduces scheduling, data-access,
-communication, and synchronization overhead. Our
-experiments measure horizontal scaling within Spark,
-rather than speedup over an optimized single-machine
-implementation.
-
-\subsection{Experimental Infrastructure}
-\label{sec:ec2-scheduler}
-
-We use a lightweight EC2 scheduler to execute experiments
-under controlled resource limits. A \texttt{t3.small}
-coordinator manages \texttt{m7i-flex.large} workers
-with two vCPUs and 8~GiB of memory.
-
-Direct EC2 execution provides control over native
-binaries, process instrumentation, multi-host Spark
-execution, and kernel-enforced memory budgets.
-
-Each job runs in a transient systemd slice with
-\texttt{MemoryMax} set to the experimental budget,
-\texttt{MemorySwapMax=0}, and a two-core CPU quota.
-Peak memory is measured using \texttt{memory.peak},
-while out-of-memory kills are identified through
-\texttt{memory.events}.
-
-Experiment coordination and recovery use create-only
-S3 records. Input and output artifacts are verified
-using SHA-256 digests, allowing interrupted campaigns
-to resume while preserving experiment provenance.
 
 
 %-------------------------------------------------------------------------------
-\section{Results}
+\section{Results, Ablation, and Implications}
 \label{sec:results}
 %-------------------------------------------------------------------------------
+\subsection{Exact Retrieval and Memory Trade-offs}
+\label{sec:results-retrieval}
 
-We evaluate retrieval efficiency, adaptation effectiveness,
-monitoring utility, and resource feasibility under enforced
-memory budgets.
-
-%-------------------------------------------------------------------------------
-\subsection{Exact Retrieval}
-\label{sec:retrieval-results}
-%-------------------------------------------------------------------------------
-
-All completed retrieval configurations produced exact
-results against the precomputed oracle.
-Figure~\ref{fig:retrieval-tradeoff} compares throughput
-and per-phase process peak memory at five million reference flows.
+All completed retrieval configurations agree exactly with the
+precomputed oracle. Figure~\ref{fig:retrieval-tradeoff}
+summarizes the throughput--memory trade-offs at 5M
+reference flows.
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=\linewidth]{figures/retrieval_tradeoff.pdf}
-    \caption{Run-1 mean throughput versus per-phase peak
-    VmHWM at 5M reference flows (three repeats). Filled and
-    open markers denote FS-A (22 features) and FS-B (110).
-    The dotted line marks 256~MiB, not a cgroup feasibility
-    measurement. RRR used 200 queries; other arms used 1,000.
-    Packed computes full histograms; bitmap arms use $k$-stop.}
+    \includegraphics[width=\columnwidth]
+        {figures/retrieval_tradeoff.pdf}
+    \caption{Mean retrieval throughput versus per-phase peak
+    VmHWM at 5M reference flows (three repetitions, Run~1).
+    Filled and open markers denote FS-A and FS-B.
+    The dotted line marks 256~MiB, not an enforced memory
+    limit. RRR uses 200 queries; other arms use 1,000.
+    Packed computes full histograms, while bitmap arms
+    use k-stop.}
     \label{fig:retrieval-tradeoff}
 \end{figure}
 
-\paragraph{Streaming construction.}
-At 5M reference flows, \texttt{ck-stream} reduces peak
-per-phase process peak memory from 212 to 67~MiB on FS-A and from 1,052
-to 300~MiB on FS-B, corresponding to reductions by
-factors of 3.2 and 3.5, respectively.
+\textbf{Streaming construction.}
+Compared with \texttt{ck}, \texttt{ck-stream} reduces peak
+construction memory from 212 to 67~MiB on FS-A and from
+1,052 to 300~MiB on FS-B, corresponding to reductions of
+$3.2\times$ and $3.5\times$. Query throughput remains
+comparable (677 versus 659 queries/s on FS-A and 49.1 versus
+49.0 on FS-B), with unchanged persistent index size.
+This ablation isolates the benefit of eliminating the
+decoded reference matrix during construction.
 
-Query throughput remains comparable to \texttt{ck}:
-677 versus 659 queries/s on FS-A and 49.1 versus
-49.0 queries/s on FS-B. The improvement comes from
-eliminating the decoded reference matrix rather than
-reducing persistent index storage.
+\textbf{Throughput and compression.}
+At 5M rows, uncompressed bitmap layouts achieve
+$4.7$--$5.8\times$ packed throughput on FS-A, although
+their advantage decreases on FS-B as reference size grows.
+On FS-B, RRR reaches a peak VmHWM of 218~MiB and is the
+only evaluated representation completing at 5M rows under
+an enforced 256~MiB budget. However, its throughput is
+$44$--$77\times$ lower than that of the fastest layouts.
+Earlier Mantis-inspired color-class deduplication also fails
+to improve storage over packed encoding. These results
+demonstrate distinct construction, storage, and query-cost
+trade-offs rather than a universally superior representation.
 
-\paragraph{Bitmap retrieval and scalability.}
-On FS-A, uncompressed bitmap configurations achieve
-4.7--5.8$\times$ the throughput of the packed baseline
-at 5M rows. On FS-B, the throughput advantage of
-\texttt{ck-stream} decreases from approximately
-1.6$\times$ at 447K rows to 1.45$\times$ at 1M,
-1.25$\times$ at 2M, and 1.1$\times$ at 5M.
+\subsection{Retraining Effectiveness and Resource Feasibility}
+\label{sec:results-retraining}
 
-At 5M rows, \texttt{plain} achieves the highest FS-B
-throughput of 75.9 queries/s, compared with
-44.6 queries/s for \texttt{packed}.
-
-\label{fig:retrieval-scaling}
-
-Increasing reference size by 11.2$\times$ reduces
-throughput by approximately 10--16$\times$, while
-memory grows approximately linearly.
-The decreasing bitmap advantage on FS-B may reflect
-memory-bandwidth or cache pressure, although hardware
-performance counters were not collected.
-
-Packed-versus-bitmap comparisons also include differences
-in distance extraction because packed computes all
-distance levels, whereas bitmap retrieval uses $k$-stop.
-
-\paragraph{RRR compression.}
-At 5M FS-B reference flows, \texttt{rrr} reaches
-218~MiB of per-phase process peak memory, 35\% below \texttt{plain}
-and 22\% below \texttt{packed}.
-
-RRR is the only evaluated representation to complete
-this workload under a 256~MiB cap. No representation
-completes at 5M under 128~MiB, whereas \texttt{ck-stream}
-and \texttt{rrr} complete at 2M rows under that cap.
-
-However, RRR throughput is 44--77 times lower than
-that of the fastest evaluated layouts in the reported
-final comparisons. Matched-query measurements also
-show substantial decoding overhead.
-
-\paragraph{Mantis-inspired color classes.}
-In the earlier 1M-row, 111-feature FS-B experiment,
-487 nonempty token bitmaps collapse into only 459
-distinct color classes. The resulting representation
-requires 57.38 bytes per reference row, compared
-with 56.00 bytes for packed storage, an increase
-of approximately 2.5\%.
-
-Color-class deduplication therefore provides neither
-a storage advantage over packed encoding nor a
-demonstrated query-throughput advantage under our
-evaluated feature representation.
-
-%-------------------------------------------------------------------------------
-\subsection{Retraining Effectiveness}
-\label{sec:retraining-results}
-%-------------------------------------------------------------------------------
+\textbf{Scheduled versus alarm-triggered adaptation.}
+Daily retraining (B2) improves macro-F1 by 2.6--4.8
+percentage points across all five injected-drift folds,
+with paired 95\% confidence intervals above zero
+(Figure~\ref{fig:retraining-effect}).
+Alarm-triggered retraining (B3) produces changes ranging
+from $-1.2$ to $+4.8$ points and underperforms B2 in three
+of four admitted folds. Fold~2 fails initial HOLD admission,
+while post-update admission failures suspend adaptation in
+several other folds.
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=\linewidth]{figures/retraining_effect.pdf}
-    \caption{Macro-F1 change relative to the frozen
-    classifier across five S1 folds. Error bars represent
-    paired day-stratified batch-bootstrap 95\% confidence
-    intervals; one model seed per fold. B3 is
-    refused in fold 2 because the monitor fails HOLD
-    admission. The dashed line denotes the one-point
-    non-inferiority margin.}
+    \includegraphics[width=\columnwidth]
+        {figures/retraining_effect.pdf}
+    \caption{Macro-F1 change relative to frozen B0 across
+    five S1 folds, with paired day-stratified bootstrap
+    95\% confidence intervals and one model seed per fold.
+    B3 is refused in fold~2. The dashed line denotes the
+    one-percentage-point non-inferiority margin.}
     \label{fig:retraining-effect}
 \end{figure}
 
-\paragraph{Scheduled versus alarm-triggered adaptation.}
-Daily retraining (B2) improves macro-F1 by 4.8, 4.1,
-2.6, 3.2, and 3.1 percentage points across folds
-0--4, with all paired confidence intervals above zero
-(Figure~\ref{fig:retraining-effect}).
-
-Alarm-triggered retraining (B3) produces improvements
-of 0.3, 4.8, and 2.3 percentage points in folds 0, 1,
-and 3, respectively, but loses 1.2 points in fold 4.
-Fold 2 fails initial admission with a HOLD alarm rate
-of 9.0\%, exceeding the 7.5\% threshold.
-
-B3 underperforms daily retraining in three of the four
-admitted folds. Its realized refit count ranges from
-two to fourteen. Post-deployment monitor admission
-failures suspend further adaptation in several folds.
-
-Thus, B3 performance reflects the combined effects
-of the alarm rule, cooldown, label availability, and
-post-deployment admission rather than PSI alone.
-
-\paragraph{Matched-random and onset-informed adaptation.}
+\textbf{Timing and validation ablations.}
 On S0, B3 is non-inferior to matched-random retraining
-(B2r) across all three comparisons but never demonstrates
-superiority. Frequent alarms saturate the cooldown,
-leaving limited variation in feasible retraining times.
+(B2r) but demonstrates no superiority. Frequent alarms
+saturate the cooldown, limiting timing selectivity.
+The onset-informed single refit (B-orc) improves macro-F1
+by only 0.5--0.8 points on S1, although its comparison with
+B2 also reflects different opportunities to accumulate labels.
 
-The onset-informed policy (B-orc) improves macro-F1
-by 0.5--0.8 percentage points over the frozen model.
-Daily retraining achieves larger improvements in all
-five folds, but also incorporates additional labels
-through repeated updates. This comparison does not
-isolate the effect of retraining timing.
+Validation-gated retraining (B4) deploys only one or two
+of approximately 13 fitted candidates per run. Nevertheless,
+the matched ungated configuration (B4u) achieves higher
+macro-F1 point estimates on the admitted S1 folds.
+No observed tenure-level accuracy loss crosses the specified
+harm threshold, leaving the protective value of gating
+unestablished. Rejected candidates still incur fitting costs.
 
-\paragraph{Validation gate.}
-\label{sec:gate-results}
-
-Each B4 run makes 32--63 insufficient-evidence
-decisions before fitting approximately 13 candidates.
-Of these candidates, 11--12 are rejected and only
-one or two are deployed.
-
-Relative to B4, ungated B4u improves macro-F1 point
-estimates by approximately 2.2, 1.3, 0.4, and 0.5
-percentage points in the admitted S1 comparisons;
-the 0.4-point difference is inconclusive.
-
-The worst observed tenure-level accuracy difference
-relative to the frozen classifier is $-0.0052$,
-within the configured $-0.01$ tolerance. Consequently,
-our experiments do not establish the protective
-value of the validation gate under this criterion.
-
-Rejected candidates still incur fitting costs, so
-reducing deployments does not proportionally reduce
-retraining overhead.
-
-%-------------------------------------------------------------------------------
-\subsection{Memory Feasibility Frontier}
-\label{sec:memory-results}
-%-------------------------------------------------------------------------------
+\textbf{Memory feasibility.}
+Figure~\ref{fig:memory-frontier} shows that B0 and B1
+complete under 512~MiB, while B4 requires 1,024~MiB
+among the tested budgets, reaching a peak of 988~MiB.
+B3 fails at every tested cap up to 1~GiB.
+Its refitting transient increases from 839~MiB during
+the first fit to 1,001~MiB during the thirteenth, with
+the fourteenth exceeding the enforced limit.
+Thus, controlling update frequency alone does not bound
+retraining memory.
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=\linewidth]{figures/memory_frontier.pdf}
-    \caption{Memory feasibility under enforced cgroup
-    limits for the S0 workload with 1M stream flows
-    and 160K initial training flows. Filled markers show
-    measured peaks of successful jobs; crossed open markers
-    denote OOM failures placed at the cap, not unconstrained
-    peak measurements. Marker shape distinguishes arms.}
+    \includegraphics[width=\columnwidth]
+        {figures/memory_frontier.pdf}
+    \caption{Memory feasibility for the S0 workload with
+    1M stream flows and 160K initial training flows.
+    Filled markers indicate successful jobs and measured
+    peaks; crossed open markers indicate OOM failures
+    positioned at the enforced cap, not measured
+    unconstrained peaks.}
     \label{fig:memory-frontier}
 \end{figure}
 
-\begin{table}[t]
-    \centering
-    \small
-    \setlength{\tabcolsep}{4pt}
-    \begin{tabular}{lrrr}
-        \hline
-        \textbf{Arm} &
-        \textbf{Min. cap} &
-        \textbf{Peak} &
-        \textbf{Fail cap} \\
-        \hline
-        B0 & 512 & 456 & 384 \\
-        B1 & 512 & 461 & 384 \\
-        B4 & 1,024 & 988 & 768 \\
-        B3 & -- & -- & 1,024 \\
-        \hline
-    \end{tabular}
-    \caption{Memory feasibility in MiB. Min. cap is
-    the lowest successful tested budget; Fail cap
-    is the highest tested failing budget.
-    B3 fails at every tested cap up to 1,024~MiB.}
-    \label{tab:memory-frontier}
-\end{table}
-
-\paragraph{Inference versus retraining.}
-At 1M stream flows, inference and monitoring complete
-under 512~MiB, while ungated alarm-triggered retraining
-fails at every tested cap up to 1~GiB
-(Table~\ref{tab:memory-frontier}).
-
-Validation-gated retraining completes at 1~GiB,
-reaching a peak of 988~MiB. It performs fewer fits
-and reserves 30\% of released labels for validation;
-our evaluation does not isolate these effects.
-
-Increasing initial training size from 160K to 400K
-also results in B3 failing under the 1~GiB budget.
-
-\label{fig:refit-memory-trace}
-
-\paragraph{Growing retraining transients.}
-Between refits, anonymous memory remains approximately
-505--530~MiB. However, the measured refit transient
-increases from 839~MiB during the first fit to
-1,001~MiB during the thirteenth. The fourteenth fit
-exceeds the enforced memory limit.
-
-This pattern is consistent with cumulative training
-data and the simultaneous allocations required during
-model replacement.
-
-At 4M stream flows, even the frozen classifier reaches
-1,144~MiB of peak job memory because the pipeline
-retains the materialized stream. Neither workload
-materialization nor selective retraining therefore
-guarantees bounded pipeline memory.
-
-\paragraph{Model capacity and serving cost.}
-In a separate 1~GiB familiarity experiment, increasing
+Synchronous retraining also reduces serving throughput
+from approximately 63K--73K to 5K--17K flows/s.
+In a separate 1~GiB FAISS-based experiment, increasing
 forest capacity from 2,048 to 4,096 leaves per tree
-improves macro-F1 from 0.755 to 0.807. Whether native
-retrieval savings can support this larger classifier
-remains untested.
+improves macro-F1 from 0.755 to 0.807. Reallocating native
+retrieval memory savings to classifier capacity remains
+untested.
 
-Across the retraining experiments, frozen classification
-achieves approximately 63K--73K flows/s, while
-retraining configurations achieve 5K--17K flows/s
-because synchronous fitting interrupts serving.
+\subsection{Monitoring Effectiveness and Ablation}
+\label{sec:results-monitoring}
 
-%-------------------------------------------------------------------------------
-\subsection{Monitoring Effectiveness}
-\label{sec:familiarity-results}
-%-------------------------------------------------------------------------------
+\textbf{Incremental familiarity benefit.}
+On S0, uncertainty alone achieves an out-of-fold AUROC
+of 0.668, compared with 0.660 for PSI plus uncertainty
+and 0.684 when familiarity is additionally included.
+The reported incremental AUROC gain is 0.023
+(95\% CI: $[0.008,0.042]$).
+On S1, the mean gain is only 0.007
+($[-0.0002,0.015]$), providing no statistically established
+incremental benefit (Figure~\ref{fig:familiarity-gain}).
 
 \begin{figure}[t]
     \centering
-    \includegraphics[width=\linewidth]{figures/familiarity_gain.pdf}
-    \caption{AUROC gain from familiarity beyond PSI and
-    uncertainty. S0 uses a day-bootstrap interval; S1 uses
-    a fold-bootstrap interval. Folds are not independent weeks.}
+    \includegraphics[width=\columnwidth]
+        {figures/familiarity_gain.pdf}
+    \caption{Incremental out-of-fold AUROC from familiarity
+    beyond PSI and uncertainty. S0 evaluates degradation
+    prediction using day-bootstrap intervals; S1 evaluates
+    drift-onset discrimination using fold-bootstrap intervals.
+    Folds are not independent weeks.}
     \label{fig:familiarity-gain}
 \end{figure}
 
-\paragraph{Incremental familiarity benefit.}
-Table~\ref{tab:familiarity-s0} compares the four
-predictor configurations for degradation prediction
-on S0.
+\textbf{Computational cost.}
+With a 160K-flow reference, exact FAISS familiarity reduces
+pipeline throughput from 29,901 to 993 flows/s, approximately
+a $30\times$ slowdown, without changing predictions.
+The limited predictive improvement does not justify this
+continuous computation cost under the evaluated conditions.
+The standalone Rust retrieval engine was not integrated
+into the pipeline, and no online familiarity-triggered
+adaptation benefit is established.
 
-\begin{table}[t]
-    \centering
-    \small
-    \begin{tabular}{lr}
-        \hline
-        \textbf{Monitoring signals} & \textbf{AUROC} \\
-        \hline
-        Uncertainty & 0.668 \\
-        PSI + uncertainty & 0.660 \\
-        Familiarity + uncertainty & 0.674 \\
-        PSI + familiarity + uncertainty & 0.684 \\
-        \hline
-    \end{tabular}
-    \caption{Out-of-fold degradation-prediction
-    AUROC on S0.}
-    \label{tab:familiarity-s0}
-\end{table}
+Combined alarm rates reach 36.4\% on S0 and
+72.3--84.9\% on S1. These frequent alarms further explain
+cooldown saturation and the limited selectivity of the
+evaluated retraining policy.
 
-Adding familiarity to PSI and uncertainty improves
-AUROC by 0.023 on S0, with a 95\% interval of
-$[0.008,0.042]$. On S1, the mean improvement is
-0.007, with a fold-bootstrap interval of
-$[-0.0002,0.015]$
-(Figure~\ref{fig:familiarity-gain}).
+\subsection{System Scalability and Reproducibility}
+\label{sec:results-scalability}
 
-The S1 incremental benefit is therefore not statistically
-established under this analysis. PSI and uncertainty
-already achieve AUROC of at least 0.96 in three folds,
-and approximately 0.78 and 0.86 in the remaining two.
+\textbf{Pipeline scalability.}
+Across 250K--4M stream flows, frozen classification
+maintains approximately 72K--80K flows/s, while monitoring
+reduces throughput by 56--60\%. Materialized Parquet replay
+achieves $3.5$--$4.0\times$ raw HDF5 throughput across
+campaigns, amortizing preparation costs after approximately
+1.4--1.7 replays. However, retaining the materialized stream
+raises frozen-classifier peak memory to 1,144~MiB at 4M flows.
 
-\paragraph{Flow-level error prediction.}
-Nearest-neighbor distance achieves AUROC of 0.69--0.73
-for identifying misclassified flows, while Random
-Forest uncertainty achieves 0.89--0.91. Combining
-the signals provides no demonstrated additional
-improvement.
+\textbf{Distributed aggregation.}
+With 5,000-flow batches, Spark throughput increases from
+3,765 to 8,142 flows/s when scaling from one to three
+workers, achieving $2.16\times$ speedup and 72\% parallel
+efficiency with identical PSI values, alarm decisions,
+and predictions. This establishes horizontal scalability
+within Spark, not acceleration over optimized sequential
+execution.
 
-Follow-up MSE and nonlinear regression experiments
-produce similar conclusions. Four of 18 comparisons
-achieve at least a 5\% MSE improvement, but none
-satisfies the complete practical-effect acceptance
-rule. Interaction and nonlinear regression models
-also fail to establish robust incremental benefits.
+\textbf{Reproducibility.}
+Across three independent AWS campaigns, 1,255/1,256
+strict identity checks and 175/175 model-behavior comparisons
+pass, with all 96 evaluated conclusions unchanged.
+Median memory deviation is 0.1\%, while median timing
+deviations range from 5--15\%. One packed retrieval
+configuration changes from failure to completion at the
+128~MiB boundary, demonstrating sensitivity near tight
+resource limits.
 
-\paragraph{Familiarity overhead.}
-With a 160K-flow reference dataset, exact FAISS
-familiarity reduces pipeline throughput from 29,901
-to 993 flows/s, a slowdown of approximately
-$30\times$, while predictions remain identical.
+\subsection{Implications}
+\label{sec:results-implications}
 
-The limited monitoring benefit does not justify this
-measured overhead under our conditions. The standalone
-Rust retrieval engine was not integrated into the
-pipeline, so we do not establish its end-to-end
-performance relative to FAISS.
-
-%-------------------------------------------------------------------------------
-\subsection{Alarm Frequency and Accumulation}
-\label{sec:alarm-accumulation}
-%-------------------------------------------------------------------------------
-
-The passive S0 monitoring trace produces 729 alarms
-across 2,003 batches (36.4\%), despite the absence
-of artificially injected drift.
-
-Of these batches, 300 alarm exclusively on PSI,
-422 exclusively on classifier uncertainty, and seven
-on both signals. Classifier uncertainty therefore
-accounts for the larger share of exclusive alarms.
-
-Across the five passive S1 workloads, combined
-alarm rates range from 72.3\% to 84.9\%.
-
-\label{fig:alarm-behavior}
-
-\paragraph{Rolling accumulation.}
-A follow-up fixed-trace experiment evaluates requiring
-at least eight alarms within the most recent ten
-batches, subject to cooldown and label availability.
-
-On S0, this policy reduces simulated retraining
-requests from 14 to 4--6, a reduction of
-approximately 57--71\%.
-
-However, the admitted S1 folds still generate
-approximately 12--14 simulated requests, compared
-with six actual daily refits.
-
-The rolling policy reduces isolated requests but
-does not sufficiently suppress persistent alarms
-during injected drift. Because this experiment
-replays existing traces without updating classifiers,
-it does not establish classification quality or
-measured resource savings for an active accumulation
-policy.
-
-%-------------------------------------------------------------------------------
-\subsection{Systems Scalability}
-\label{sec:scalability-results}
-%-------------------------------------------------------------------------------
-
-\begin{table}[t]
-    \centering
-    \small
-    \setlength{\tabcolsep}{4pt}
-    \begin{tabular}{lrrr}
-        \hline
-        & \multicolumn{3}{c}{\textbf{Stream flows}} \\
-        \textbf{Arm} &
-        \textbf{250K} &
-        \textbf{1M} &
-        \textbf{4M} \\
-        \hline
-        B0 & 72,043 & 78,816 & 80,261 \\
-        B1 & 31,690 & 33,631 & 32,403 \\
-        B3 & 1,871 & 5,137 & 9,974 \\
-        \hline
-    \end{tabular}
-    \caption{Representative pipeline throughput in
-    flows/s on S0.}
-    \label{tab:pipeline-scaling}
-\end{table}
-
-\paragraph{Pipeline scalability.}
-Frozen throughput remains approximately 72K--80K
-flows/s from 250K to 4M stream flows
-(Table~\ref{tab:pipeline-scaling}). Monitoring
-reduces throughput by approximately 56--60\%.
-
-Alarm-triggered retraining throughput increases
-from 1,871 to 9,974 flows/s as stream size grows,
-partly because refitting overhead is amortized over
-more flows.
-
-\paragraph{Workload materialization.}
-Materialized Parquet replay achieves 3.5--4.0$\times$
-the throughput of raw HDF5 streaming across the
-three campaigns. Including construction costs,
-materialization breaks even after approximately
-1.4--1.7 replays.
-
-\paragraph{Distributed PSI.}
-With 5,000-flow batches, Spark throughput increases
-from 3,765 flows/s with one worker to 8,142 flows/s
-with three workers, corresponding to
-2.16$\times$ scaling and 72\% parallel efficiency.
-
-Across campaigns, the observed scaling factor ranges
-from 2.09$\times$ to 2.16$\times$, with identical PSI,
-alarm decisions, and predictions.
-
-The matched single-machine baselines were deferred;
-therefore, these measurements establish horizontal
-scalability within Spark rather than speedup over
-optimized sequential execution.
-
-%-------------------------------------------------------------------------------
-\subsection{Reproducibility}
-\label{sec:reproducibility-results}
-%-------------------------------------------------------------------------------
-
-We repeat the final experimental evaluation across
-three AWS campaigns using fresh instances and
-hash-verified inputs.
-
-\begin{table}[t]
-    \centering
-    \small
-    \begin{tabular}{lr}
-        \hline
-        \textbf{Criterion} & \textbf{Result} \\
-        \hline
-        Strict identity checks & 1,255/1,256 \\
-        Model behavior comparisons & 175/175 \\
-        Conclusions unchanged & 96/96 \\
-        Median memory deviation & 0.1\% \\
-        Median timing deviation & 5--15\% \\
-        Execution campaigns & 3 \\
-        EC2 instances & 69 \\
-        \hline
-    \end{tabular}
-    \caption{Reproduction summary across AWS campaigns.}
-    \label{tab:reproducibility}
-\end{table}
-
-The principal reproduction exception occurs at the
-128~MiB memory boundary: packed retrieval at 2M
-reference flows fails in Runs 1 and 2 but completes
-in Run 3.
-
-All principal model-behavior comparisons and
-pre-registered conclusions remain unchanged.
-Experimental configurations, evidence manifests,
-numerical recomputation scripts, and figure inputs
-are retained to support independent verification.
+The results distinguish three requirements for resource-aware
+adaptive classification: efficient signal computation,
+informative monitoring, and feasible model adaptation.
+Streaming construction substantially improves exact retrieval
+efficiency, but computational efficiency alone does not
+establish monitoring utility. Similarly, detecting distribution
+changes does not guarantee beneficial retraining decisions:
+scheduled adaptation remains competitive with the evaluated
+selective policies. Finally, reducing deployment frequency
+does not eliminate cumulative training and temporary fitting
+allocations. Effective resource-aware adaptation must therefore
+jointly consider predictive value, update policy, and peak
+resource consumption rather than optimize individual
+components in isolation.
 
 
 %-------------------------------------------------------------------------------
-\section{Discussion and Limitations}
-\label{sec:discussion}
-%-------------------------------------------------------------------------------
-
-Our experimental results demonstrate that retrieval
-efficiency, monitoring effectiveness, and adaptation
-cost are related but distinct challenges.
-
-Optimizing an individual computational component does
-not necessarily improve the effectiveness of the
-overall adaptation strategy.
-
-%-------------------------------------------------------------------------------
-\subsection{Retrieval Efficiency Versus Monitoring Value}
-%-------------------------------------------------------------------------------
-
-The standalone retrieval experiments demonstrate
-that exact categorical similarity search can be
-implemented using substantially different memory
-and computational trade-offs.
-
-Streaming index construction removes a large
-temporary allocation without changing the resulting
-index. RRR compression improves retrieval feasibility
-under tighter memory budgets, while uncompressed
-bitmap representations generally provide higher
-throughput.
-
-However, improving the efficiency of a monitoring
-signal does not establish that the signal is
-sufficiently informative.
-
-Although familiarity provides some information about
-classification errors, our experiments demonstrate
-limited incremental benefit beyond PSI and classifier
-uncertainty. The measured computational overhead
-therefore remains difficult to justify for continuous
-familiarity monitoring under the evaluated conditions.
-
-This distinction is important for resource-constrained
-system design: a computationally efficient component
-is useful only when the information or functionality
-it provides contributes sufficiently to the overall
-system objective.
-
-%-------------------------------------------------------------------------------
-\subsection{Choosing an Adaptation Strategy}
-%-------------------------------------------------------------------------------
-
-Daily retraining consistently improves classification
-quality across the five injected-drift scenarios.
-This suggests that scheduled adaptation is a reasonable
-baseline when relevant labels accumulate continuously
-and sufficient resources are available for model
-updates.
-
-PSI remains useful as a label-free monitor of
-distribution changes. In environments with relatively
-stable traffic and occasional distribution changes,
-a validated selective adaptation policy could
-potentially avoid unnecessary scheduled refits.
-
-However, our evaluation does not establish that the
-current PSI-and-uncertainty trigger achieves this
-objective. Frequent alarms, cooldown saturation,
-and post-deployment admission failures limit the
-effectiveness of the evaluated policy.
-
-The potential role of familiarity differs from that
-of PSI. Marginal distribution monitoring can fail to
-detect changes in relationships between features,
-while nearest-neighbor distance may capture unfamiliar
-feature combinations.
-
-Such situations provide a theoretical motivation for
-combining PSI and familiarity. Nevertheless, we do
-not directly establish that familiarity improves
-adaptation under these specific forms of distribution
-shift.
-
-For the evaluated CESNET-TLS22 workloads, scheduled
-retraining provides the most consistent quality
-improvement, while PSI and uncertainty provide
-monitoring information that could inform future
-adaptation policies.
-
-%-------------------------------------------------------------------------------
-\subsection{The Retraining Bottleneck}
-%-------------------------------------------------------------------------------
-
-Our memory-constrained experiments identify
-synchronous cumulative-label retraining as a
-major resource bottleneck.
-
-The training dataset grows as additional labels
-become available, while retraining temporarily
-requires both the incumbent and candidate models.
-
-Reducing the number of retraining operations can
-reduce cumulative computational overhead and serving
-interruptions. It does not necessarily prevent an
-individual refit from exceeding the available
-memory budget.
-
-Consequently, selective triggering alone is
-insufficient to guarantee memory-bounded adaptation.
-A practical system must also control the amount of
-training data retained, the model capacity, and
-the temporary memory required during updates.
-
-Potential approaches include bounded training
-windows, representative label retention, incremental
-learning, or retraining in a separately provisioned
-execution environment.
-
-These approaches remain future work rather than
-measured improvements of the present system.
-
-%-------------------------------------------------------------------------------
-\subsection{Limitations}
+\section{Limitations and Threats to Validity}
 \label{sec:limitations}
 %-------------------------------------------------------------------------------
 
-\paragraph{Dataset and temporal ordering.}
-Our classification experiments use one dataset with
-seven stream days. Because the XS source does not
-provide original within-day timestamps, we impose
-a deterministic synthetic ordering.
+\textbf{Dataset and external validity.}
+The classification evaluation uses a single dataset with seven
+stream days. Since CESNET-TLS22 XS lacks original within-day
+timestamps, deterministic synthetic ordering preserves daily
+traffic composition but not the actual fine-grained arrival
+process. The injected S1 application holdouts may favor
+retraining by introducing previously unavailable examples into
+the labeled training data. Consequently, the observed adaptation
+benefits cannot be directly generalized to natural concept drift,
+unseen traffic categories, or longer deployment periods.
 
-Consequently, the replay preserves collection-day
-information but does not reproduce the original
-fine-grained arrival process.
+\textbf{Internal and statistical validity.}
+The five S1 folds share collection days and overlapping training
+data, with only one model seed per fold, limiting statistical
+independence and generalization. Repeated admission checks
+reuse the same HOLD-null windows and therefore do not establish
+monitor reliability on future traffic. Frequent alarms, cooldown
+constraints, and post-update admission failures jointly influence
+selective retraining outcomes, preventing attribution of
+performance differences solely to drift detection. Furthermore,
+the evaluation is restricted to Random Forest classifiers with
+synchronous cumulative-data retraining; alternative learning
+and label-retention strategies may yield different trade-offs.
 
-\paragraph{Injected drift.}
-The S1 scenarios introduce artificial application
-holdouts followed by their later appearance in the
-stream.
+\textbf{Experimental scope and construct validity.}
+Familiarity is evaluated as a passive monitoring signal rather
+than an active adaptation trigger. Fixed-trace alarm-accumulation
+experiments do not establish classification improvements or
+measured resource savings. The native Rust retrieval engine is
+evaluated independently of the FAISS-based pipeline, preventing
+end-to-end claims about bitmap retrieval integration. Retrieval
+results are limited to five million reference flows and depend
+on feature discretization and query configurations. Similarly,
+Spark experiments establish horizontal scalability but lack
+matched optimized single-machine baselines.
 
-Although this provides a controlled adaptation
-experiment, it may favor retraining by introducing
-previously unavailable examples into the labeled
-dataset. The five folds also share collection days,
-model configurations, and overlapping training data.
+\textbf{Measurement and reproducibility.}
+Closed-loop replay throughput does not characterize latency under
+real-world arrival processes. Performance and memory feasibility
+remain sensitive to caching, runtime conditions, and enforced
+resource boundaries. Although independent AWS campaigns
+strengthen reproducibility, they repeat controlled configurations
+rather than establish generalization across datasets, hardware
+architectures, or production environments.
 
-The results therefore cannot be generalized directly
-to arbitrary natural concept drift.
-
-\paragraph{Model and adaptation policy.}
-Our evaluation primarily considers Random Forest
-classifiers with synchronous retraining from scratch
-on cumulative labeled data.
-
-Other model families, incremental learning methods,
-and bounded-history retraining policies may produce
-different resource and classification-quality
-trade-offs.
-
-\paragraph{Monitoring effectiveness.}
-Familiarity is evaluated as a passive signal rather
-than an active retraining trigger.
-
-The follow-up alarm-accumulation experiments replay
-fixed monitoring traces and do not perform active
-model updates. Therefore, reduced simulated request
-counts do not establish equivalent classification
-quality or measured resource savings.
-
-The small number of collection days and overlapping
-drift folds also limit the strength of statistical
-generalization.
-
-\paragraph{Retrieval integration.}
-The Rust retrieval engine is evaluated independently
-of the FAISS-based classification pipeline.
-
-We therefore cannot establish end-to-end throughput
-improvements from replacing FAISS with the native
-bitmap representations.
-
-The retrieval experiments are limited to a maximum
-of five million reference flows, and their results
-depend on the selected feature discretization and
-query configurations.
-
-\paragraph{Distributed execution.}
-The Spark experiments establish scalability from
-one to three workers, but do not include the
-deferred matched single-machine baselines.
-
-Consequently, we cannot conclude that distributed
-PSI is preferable to optimized in-process monitoring
-at the evaluated workload sizes.
-
-\paragraph{Measurement and reproducibility.}
-The experimental campaigns provide repeated
-measurements under controlled execution
-configurations, rather than independent evaluations
-on different datasets or hardware architectures.
-
-Performance measurements remain sensitive to
-runtime conditions, caching behavior, and
-memory-budget boundaries.
 
 %-------------------------------------------------------------------------------
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
 %-------------------------------------------------------------------------------
 
-We investigate the relationship between retrieval
-efficiency, monitoring effectiveness, and adaptation
-cost in a resource-aware adaptive traffic
-classification framework.
 
-Our framework combines deterministic workload
-generation, exact categorical similarity search,
-distribution and uncertainty monitoring, delayed
-supervision, multiple retraining policies, distributed
-PSI computation, and kernel-enforced experimental
-resource limits.
+This work investigates the trade-offs among retrieval efficiency,
+monitoring effectiveness, and adaptation cost in resource-constrained
+network traffic classification. We develop a reproducible experimental
+framework combining deterministic workload generation, exact
+categorical retrieval, PSI and uncertainty monitoring, delayed
+supervision, alternative retraining policies, distributed histogram
+aggregation, and kernel-enforced resource constraints.
 
-The standalone retrieval evaluation demonstrates
-that streaming index construction can substantially
-reduce peak memory while preserving exact retrieval
-performance. RRR compression further extends retrieval
-feasibility under restricted memory budgets, although
-at a considerable throughput cost.
+Our evaluation demonstrates that streaming index construction
+reduces peak construction memory by $3.2$--$3.5\times$ while
+preserving exact retrieval and comparable query throughput.
+RRR compression extends retrieval feasibility under tighter memory
+budgets at a substantial throughput cost. Daily retraining consistently
+improves macro-F1 by 2.6--4.8 percentage points across the evaluated
+injected-drift scenarios, whereas alarm-triggered adaptation
+demonstrates no consistent advantage over scheduled or matched-random
+policies. Exact familiarity provides limited incremental monitoring
+value relative to its measured computational overhead.
+Furthermore, synchronous cumulative-data retraining remains a
+major resource bottleneck despite selective triggering and validation
+gating. These findings demonstrate that efficient signal computation,
+informative monitoring, and memory-feasible adaptation must be
+evaluated jointly rather than optimized in isolation.
 
-The classification experiments demonstrate that
-daily retraining consistently improves macro-F1
-under the evaluated injected-drift scenarios.
-However, selective retraining based on PSI and
-classifier uncertainty does not consistently
-outperform scheduled adaptation.
+Future work should investigate bounded-history retraining,
+representative label retention, and incremental learning to control
+training growth and transient memory consumption. Adaptive monitoring
+references and more selective triggering policies could help distinguish
+emerging drift from persistent distribution changes. Integrating the
+native retrieval engine into the classification pipeline would enable
+direct evaluation of its end-to-end benefits, while selective
+familiarity computation could reduce unnecessary query costs.
+Distributed PSI should also be compared against optimized single-machine
+implementations. Finally, evaluation on additional datasets, longer
+observation periods, and naturally occurring drift is necessary to
+assess broader applicability. Overall, this work provides an empirical
+foundation for designing adaptive traffic classification systems that
+balance predictive quality, computational efficiency, and resource
+feasibility.
 
-Nearest-neighbor familiarity provides additional
-information in some configurations, but does not
-demonstrate sufficiently robust incremental benefits
-to justify its measured computational overhead.
 
-Our results identify the cost of synchronous
-retraining and the reliability of adaptation
-decisions as important remaining challenges.
 
-In particular, efficiently computing a monitoring
-signal does not guarantee that the signal identifies
-beneficial retraining opportunities. Similarly,
-reducing retraining frequency does not guarantee
-that individual model updates remain within a
-fixed memory budget.
 
-Future work should investigate bounded-history
-or incremental retraining, adaptive monitoring
-references, and policies that distinguish newly
-emerging drift from persistent distribution changes.
 
-Additional evaluation should compare distributed
-monitoring against optimized single-machine
-implementations, integrate the native retrieval
-engine into the classification pipeline, and
-examine selective familiarity computation only
-where its incremental value can be established.
 
-Finally, evaluating natural drift across additional
-datasets and longer observation periods would
-improve our understanding of how these findings
-generalize to deployed network traffic classifiers.
 
-Overall, our work provides a reproducible experimental
-framework and empirical characterization of the
-quality, performance, and memory trade-offs involved
-in resource-constrained adaptive classification.
+
 
 
 \nocite{*}
