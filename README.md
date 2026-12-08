@@ -8,7 +8,7 @@ This project implements and evaluates a resource-aware adaptive network-traffic 
 
 The main experimental campaign was executed on AWS on November 30, 2026, followed by two independent reproduction campaigns. This README documents the actual implementation, frozen versions, execution entry points, and procedures for reproducing and verifying the reported results.
 
-**Start here:** [Final results](docs/results/README.md) · [Submission manuscript and build instructions](report/README.md) · [Documentation index](docs/index.md)
+**Start here:** [Final results](docs/results/README.md) · [Report and build instructions](report/README.md) · [Documentation index](docs/index.md)
 
 ## Contents
 
@@ -21,7 +21,9 @@ The main experimental campaign was executed on AWS on November 30, 2026, followe
 
 ## 1. Repository and frozen version
 
-The source code is maintained in this CSE 542 Group 15 GitHub repository. Use the final submission tag for reproduction, rather than the moving default branch.
+Source repository: [AmirhosseinKhanlari/cse542-group15](https://github.com/AmirhosseinKhanlari/cse542-group15).
+Use the exact **report source commit** to reproduce a specific revision of the PDF.
+The experimental snapshots are pinned separately:
 
 | Snapshot | Commit (short SHA) | Tag / purpose |
 |---|---|---|
@@ -29,17 +31,23 @@ The source code is maintained in this CSE 542 Group 15 GitHub repository. Use th
 | Retrieval execution fix | `18fd13d` | Retrieval binary validation |
 | Spark execution fix | `b9976e7` | Multi-host Spark input staging |
 | Research closure | `f7b6f0e` | Research-closure snapshot |
-| Final submission | `e7295cf` | **`final-submission-20261204`** |
+| Reproduction campaigns | `dc335cc` | `repro-launch-v2` |
+| Frozen code, evidence, and preceding manuscript | `e7295cf` | `final-submission-20261204` |
 
-The two execution fixes did not change the corresponding experimental matrices. The final submission contains the curated evidence and report material. Subsequent documentation changes should not be confused with the frozen experimental implementation.
+The two execution fixes did not change the corresponding experimental matrices. The revised report and README
+use the same implementation and evidence as `e7295cf`; checking out that tag gives the **preceding** manuscript.
 
-Clone this repository using the URL under GitHub's **Code** menu, then run the following commands from its root. In an existing clone:
+Clone the repository and replace `REPLACE_WITH_REPORT_SOURCE_COMMIT` with the commit of the report
+revision you want to build. In an existing clone, start at `git fetch`.
 
 ```sh
-git fetch --tags origin
-git checkout --detach final-submission-20261204
-git rev-parse --short HEAD    # expected: e7295cf (prefix)
-git status --short           # expected: no tracked or untracked changes in a clean checkout
+git clone https://github.com/AmirhosseinKhanlari/cse542-group15.git
+cd cse542-group15
+git fetch origin --tags
+REPORT_COMMIT=REPLACE_WITH_REPORT_SOURCE_COMMIT
+git checkout --detach "$REPORT_COMMIT"
+git rev-parse HEAD           # expected: the selected report source commit
+git status --short           # expected: empty in a clean checkout
 ```
 
 The experimental register is [`configs/bench/preregistration.yaml`](configs/bench/preregistration.yaml), with individual matrices under [`configs/bench/final/`](configs/bench/final/) and the frozen cell inventory in [`configs/bench/final/inventory.json`](configs/bench/final/inventory.json). See the [final experiment matrix](docs/plans/final-experiment-matrix.md#families-questions-and-admission-rules) for hypotheses, configurations, and admission rules.
@@ -109,7 +117,7 @@ The `pipeline.workload` CLI delegates construction to `generate.build()` in [`pi
 |---|---|
 | TRAIN | 160K flows; initial Random Forest training |
 | CAL | 100K; monitoring calibration |
-| HOLD | 20K; selection and independent monitor admission checks |
+| HOLD | 20K; disjoint selection and HOLD-null subsets |
 | STREAM | 1M; seven-day online replay, normally in 500-flow batches |
 | EDGE / REF | TRAIN-derived subsets for discretization and historical retrieval; 20K each by default, with experiment-specific REF sizes |
 
@@ -131,7 +139,7 @@ The benchmark CLI resolves the selected experiment arm and invokes the shared `C
 | `RetrainableForest.deploy()` / `ModelVersions` | Installs an accepted, versioned model for the next batch; rejected candidates leave the incumbent unchanged. |
 | `monitor.model_changed()` | Recalibrates uncertainty using CAL after deployment; preserves PSI reference distributions and thresholds. Applicable policies can suspend updates after failed admission. |
 
-The default forest uses 20 trees, at most 2,048 leaves per tree, one training thread, seed 42 and a 64 MiB serialized model budget. PSI uses per-feature decile bins and CAL-derived thresholds. The combined alarm fires when the number of PSI threshold exceedances reaches its calibrated cutoff **or** the low-confidence prediction fraction exceeds its threshold. HOLD provides independent admission checks; B3 uses a 0.5-synthetic-day cooldown.
+The default forest uses 20 trees, at most 2,048 leaves per tree, one training thread, seed 42 and a 64 MiB serialized model budget. PSI uses per-feature decile bins and CAL-derived thresholds. The combined alarm fires when the number of PSI threshold exceedances reaches its calibrated cutoff **or** the low-confidence prediction fraction exceeds its threshold. The 200 admission windows are sampled from the separate HOLD-null subset; they can reuse rows from the same HOLD day. Admission uses the observed combined rate, with a 7.5% limit. B3 uses a 0.5-synthetic-day cooldown.
 
 The B4 validation gate reserves 30% of released labels for validation and requires at least 1,000 validation flows from 10 distinct batches before fitting. Deployment requires a macro-F1 gain of at least 0.01, acceptable supported-class recall losses, a positive paired-bootstrap lower bound and compliance with the model-size budget. Rejected candidates still incur fitting costs.
 
@@ -226,7 +234,9 @@ Groups can be combined. Include every optional group needed by the selected expe
 
 ## 4. Reproduction procedure
 
-Choose the scope appropriate to your access and resources. All paths below assume the frozen submission checkout in Section 1. Keep regenerated outputs separate from committed evidence where practical.
+Choose the scope appropriate to your access and resources. For the revised report use the source
+checkout in Section 1; for historical launch and reproduction jobs use their respective snapshots.
+Keep regenerated outputs separate from committed evidence.
 
 | Path | What it verifies / reproduces | Access required |
 |---|---|---|
@@ -238,28 +248,8 @@ Choose the scope appropriate to your access and resources. All paths below assum
 
 ### 4.1 Path A — verify published results without AWS credentials
 
-1. Check out `final-submission-20261204` as described in Section 1.
-2. Open the [results index](docs/results/README.md), [executive summary](docs/results/00-executive-summary.md), [curated tables](docs/results/tables/) and [figures](docs/results/figures/).
-3. Use [`artifact_index.csv`](docs/results/tables/artifact_index.csv) together with [`inventory.json`](configs/bench/final/inventory.json) to identify each experiment cell, its configuration and associated execution evidence.
-4. Regenerate the result figures from committed tables using the analysis dependencies:
-
-```sh
-uv sync --frozen --group analysis
-uv run python -m experiments.final_figures \
-    --tables docs/results/tables --out results/local-figures
-```
-
-The expected result is a set of regenerated analysis figures under `results/local-figures/`. Compare their underlying values and trends against the committed figures and the final report; this does not regenerate raw predictions or prove original timing measurements independently.
-
-| Report item | Evidence / reproduction source | Expected result to check |
-|---|---|---|
-| Figure 1 — Architecture | Report source and [architecture overview](docs/architecture/overview.md) | Offline preparation, online replay/adaptation, and separate experimental components |
-| Figure 2 — Retrieval throughput vs. memory | R1–R4 retrieval evidence, Run 1 at 5M references, `scalability.py` | ck-stream construction peak 212 → 67 MiB (FS-A), 1,052 → 300 MiB (FS-B); comparable ck query throughput |
-| Figure 3 — Macro-F1 change | E5 retraining, paired day-stratified bootstrap intervals | B2 gains 0.026–0.048 across five S1 folds; B3 fold 2 refused admission |
-| Figure 4 — Memory feasibility | E2 cap sweep, S0 with 1M stream flows | B0/B1 complete at 512 MiB; B4 at 1,024 MiB; B3 fails through 1,024 MiB |
-| Figure 5 — Familiarity AUROC gain | Offline PSI+kNN analysis, leave-one-day-out scores | S0 +0.023, 95% CI [0.008, 0.042]; S1 +0.007, CI [-0.0002, 0.015] |
-
-The committed compact evidence includes 55 paired macro-F1 intervals, as documented in the report. Consult [`report/README.md`](report/README.md) for exact manuscript figure provenance, build prerequisites and source export. After installing its documented tools, the report-specific commands are:
+Use [`report/README.md`](report/README.md) for the provenance of every manuscript figure and
+table and for build prerequisites. From the repository root:
 
 ```sh
 cd report
@@ -267,9 +257,33 @@ just verify
 just figures
 just build
 just pages
-# Optional: just export   # Overleaf source archive
+# Optional: just export   # fresh Overleaf source archive
 cd ..
 ```
+
+The report workflow regenerates the quantitative graphics under `report/figures/`, builds
+`report/main.pdf`, and checks the 15-page limit. It recomputes selected statistics, including
+55 paired macro-F1 intervals, without rebuilding predictions or remeasuring AWS runs.
+
+| Report item | Evidence / reproduction source | Expected result to check |
+|---|---|---|
+| Figure 1 — Architecture | Report source and [architecture overview](docs/architecture/overview.md) | Offline preparation, online replay/adaptation, and separate experimental components |
+| Figure 2 — Retrieval throughput vs. memory | Run-1 R12 at 5M references | Query throughput and maximum per-phase process VmHWM; 256 MiB line is a reference, not cap evidence |
+| Figure 3 — Macro-F1 change | E5 retraining, paired day-stratified bootstrap intervals | B2 gains 0.026–0.048 across five S1 folds; B3 fold 2 refused admission |
+| Figure 4 — Memory feasibility | E2 cap sweep, S0 with 1M stream flows | B0/B1 complete at 512 MiB; B4 at 1,024 MiB; B3 fails through 1,024 MiB |
+| Figure 5 — Familiarity AUROC gain | Offline addition of kNN to PSI and uncertainty, leave-one-day-out scores | S0 +0.023, 95% CI [0.008, 0.042]; S1 +0.007, fold CI [-0.0002, 0.015] |
+
+For the separate [analysis figures](docs/results/figures/) and curated tables:
+
+```sh
+uv run --frozen --group analysis python -m experiments.final_figures \
+    --tables docs/results/tables --out results/local-figures
+```
+
+Use [`artifact_index.csv`](docs/results/tables/artifact_index.csv) and
+[`inventory.json`](configs/bench/final/inventory.json) for cell IDs, configurations, and evidence
+locations. The archived index's pipeline `repeat` column is malformed; use the frozen cell axes
+or per-run tables for repeat selection. Neither the index nor the archived measurements was changed.
 
 ### 4.2 Path B — reproduce a local classification experiment
 
@@ -355,10 +369,14 @@ The documented harness command pattern is:
 ```sh
 uv run python experiments/cesnet-tls22/shared/scalability.py cell \
     --bench <binary> --recipe-dir <recipe> \
-    --rows 447000 --fs A --out results/r12 --limit 1000
+    --rows 447000 --fs A --work results/r12-stage --out results/r12 \
+    --limit 1000 --rrr-limit 200
 ```
 
-Replace `<binary>` with the built executable path and `<recipe>` with the prepared local recipe directory before running; do not paste the placeholders literally into a shell. Use the frozen harness configuration for the remaining row counts, feature sets, repetitions and memory limits. A successful run must agree with the exact oracle; inspect construction and query memory separately, as well as query throughput and persistent index size. Building locally does not establish that the binary has the same SHA-256 as the original AWS binary.
+Replace `<binary>` and `<recipe>` with local paths before running. Use the
+[frozen retrieval submission](configs/final-experiments/submissions/p0-retrieval.yaml) for the complete
+parameters and capped cases. Inspect each arm's `record.json` under `results/r12/` for oracle agreement
+and phase-specific metrics. A local build need not have the same SHA-256 as the original AWS binary.
 
 **Spark PSI.** Install Java 17 and `uv sync --frozen --group spark`. The repository includes `configs/bench/final/e3-aggregation-spark-local.yaml` for local Spark experiments and `configs/final-experiments/final/aws/final-spark-cluster.yaml` for the multi-host gang deployment. The local comparison is not a completed final-campaign result. Use the [Spark guide](docs/developer/aws-spark.md) for setup and the AWS procedure below for the reported multi-host comparison. Check that histogram counts, PSI values, alarms and predictions agree across matched configurations; speedup is measured within Spark (one versus three workers), not against an optimized sequential baseline.
 
@@ -375,21 +393,26 @@ aws s3 cp s3://cse542-g15/results/final-evaluation/v2/ \
 (cd results/final-evaluation/v2 && shasum -a 256 -c manifests/SHA256SUMS)
 
 uv run python -m experiments.final_key_results \
-    --tables results/final-evaluation/v2 --out docs/results/tables
+    --tables results/final-evaluation/v2 --out results/local-tables
 
 uv run python -m experiments.final_figures \
-    --tables docs/results/tables --out docs/results/figures
+    --tables results/local-tables --out results/local-figures-from-v2
 ```
 
-Expected results: successful manifest verification, regenerated key-result tables in `docs/results/tables/` and plots in `docs/results/figures/`. These commands may overwrite generated files; use a separate clean checkout or preserve the original evidence for comparison. The commands rebuild analysis outputs from the collected package, rather than rerunning the experiments.
+Expected results: successful manifest verification, derived tables and analysis plots under `results/`.
+These commands rebuild analysis outputs from collected artifacts. The archived `e1_break_even.csv`
+does not support the corrected headline range; use the compact numerical checker, which pairs the
+streaming runs and their own campaign build times.
 
-For the full rebuild from raw attempts (collection, tables, PSI+kNN analysis and audit), follow [final-results handoff, Section 8](docs/plans/final-results-handoff.md#8-reproduce-the-tables). Raw attempts are stored under `s3://cse542-g15/results/pipeline_runner/<run id>/`. Compare regenerated numerical results with the committed evidence and the expected values in Section 4.1.
+For a rebuild from raw attempts, see [final-results handoff, Section 8](docs/plans/final-results-handoff.md#8-reproduce-the-tables).
+The handoff's historical `experiment/final-evaluation` checkout can be replaced by the applicable pinned
+snapshot in Section 1. Collection and local analysis do not require the optional publication step.
 
 ### 4.5 Path E — independently rerun the AWS experiments
 
 This path requires team-authorized AWS permissions, the private input archive and appropriate EC2/S3 resources. It incurs cloud costs. Use the frozen deployment specifications and the [final-evaluation handoff](docs/plans/final-evaluation-handoff.md), rather than constructing a new matrix from the headline results.
 
-1. Start from the frozen submission and inspect the original launch snapshot and documented execution fixes in Section 1. Select the corresponding deployment under `configs/final-experiments/`.
+1. Start from the relevant launch or reproduction snapshot in Section 1 and use the documented execution fixes. Select its deployment under `configs/final-experiments/`.
 2. Configure the AWS CLI profile `cse542`, region `us-east-2`, and authorized access to `cse542-g15`. Verify inputs, environment groups, deployment budget and runtime limits.
 3. From a clean tree, use the documented launcher command pattern (replace both placeholders; add `--gang` for the multi-host Spark deployment):
 
@@ -408,7 +431,8 @@ The original evaluation and two subsequent campaigns used fresh EC2 instances, r
 
 ### 5.1 Software correctness tests
 
-Install the full dependency set and the toolchains required by the selected tests (including Java 17 for Spark).
+Install the full dependency set and required toolchains, including Java 17 for Spark. The retrieval
+scaling tests need at least 4.5 GiB of available host memory for the test admission guard.
 
 ```sh
 uv sync --frozen --group dev
@@ -449,7 +473,16 @@ Use the [preregistered protocol](docs/plans/reproducibility-protocol.md) for mat
 
 ### 5.4 Ownership
 
-<!-- To be completed by the group members: document actual component ownership, implementation responsibilities, and contributions. -->
+Attributions draw on source diffs, campaign records, and author/co-author history, including
+integration and recorded AI assistance. They describe contributions without assigning exclusive ownership.
+
+| Contributor | Evidence-backed responsibilities | Attribution |
+|---|---|---|
+| Kalvin Liang Wu | Implemented CESNET workload generation, delayed-label refitting, and validation gating. Evaluated retraining and introduced kNN familiarity after identifying limitations in classification performance. Framed hypotheses and preregistered controlled retrieval, familiarity, and adaptation ablations. Extended the Rust port with streaming bitmaps, Mantis-inspired class grouping, and RRR; evaluated exactness and efficiency and analyzed negative and inconclusive results. Developed the subsequent final-evaluation scheduler and campaign protocols, compared results across campaigns, curated experimental evidence, and built the report figure/build workflow. | **Contributor account:** progression from evaluating retraining to introducing familiarity. **Documented:** [preregistration](configs/bench/preregistration.yaml), workload/refit (`f72cc59`, `4ca8d28`), retrieval (`d39abf8`, `ac3416b`), [familiarity](docs/results/05-psi-knn.md), [alarm replay](docs/research/adaptive-psi-trace-screen.md), label follow-up (`a533a72`), scheduler (`a3e69a0`), [campaign protocol and comparison](docs/results/10-reproducibility.md) (`5929f9e`, `dc335cc`, `86a756c`), and evidence curation (`e1cfdf7`, `93f5e2e`). **Shared:** integrated Wenjun's detector and Spark work and extended Ralf's native port. |
+| Wenjun Fan | Developed the original PSI, uncertainty and flag-rate detector and tests, distributed Spark PSI, and a Spark exact retrieval baseline. Built EC2 staging, launch, cost and benchmark tooling; designed scaling comparisons, checked exactness against shared oracles, and documented when distribution did not improve performance. | **Documented:** `2227276`, `25a6d92`, `651e64c`, `99894cc`, `f6839fa`, `630149a`; [AWS](docs/developer/aws.md), [Spark](docs/developer/aws-spark.md) and [retrieval](docs/developer/aws-rust.md) guides. **Shared:** components were adapted for the final evaluation. |
+| Ralf Pacia | Proposed the original classifier-retraining approach. Developed Android flow cleaning and replay metadata, and investigated extractor and capture-date confounds. Wrote the original native Rust port and implemented packed and bitmap kNN, with parity checks, benchmarks, tests, and documentation. | **Contributor account:** original retraining proposal. **Documented:** `e5ab5ab`, `7c394a0`, `f86f66c`, `2badd24`, `31f5e52`; co-credit on the v2 cleaner integration (`aa08d07`). **Shared:** bounded brute-force implementation (`da4c2ce`) and the memory study credited to Kalvin in the [EC2 runbook](docs/developer/aws-retrieval.md). |
+| Wosheng Deng | Reorganized the report around three contributions and added the problem formulation, literature coverage and implementation walkthrough; revised the README's setup, reproduction, and verification guidance. | **Documented:** `c4e65eb` changes the manuscript and README. |
+| Amirhossein Khanlari | | |
 
 ## 6. Main findings and limitations
 
