@@ -478,25 +478,129 @@ Use the [preregistered protocol](docs/plans/reproducibility-protocol.md) for mat
 Attributions draw on source diffs, campaign records, and author/co-author history, including
 integration and recorded AI assistance. They describe contributions without assigning exclusive ownership.
 
-| Contributor | Evidence-backed responsibilities | Attribution |
-|---|---|---|
-| Kalvin Liang Wu | See [technical workstreams](#kalvin-liang-wu-technical-workstreams) for responsibilities and sources. | **Contributor account:** introduced kNN familiarity after evaluating Ralf's proposed retraining approach and proposed migrating retrieval to Rust. **Shared:** integrated Wenjun's detector and Spark work and extended Ralf's native port. |
-| Wenjun Fan | Designed and implemented the standalone Android family-holdout drift experiment, including its own app-disjoint splits, replay windows, and split manifests. Developed and tested the PSI, uncertainty, and flag-rate monitor. Built the original EC2 staging, launch, cost, and benchmark tooling, with hash-verified frozen inputs, Git code bundles, one job per instance, AWS contract tests, and isolated dependencies with lockfile support. Implemented distributed Spark PSI and [a separate Spark exact-retrieval baseline](experiments/spark_knn.py). Designed and documented multi-host scaling and exactness comparisons against shared oracles, including cases where distribution did not improve performance. Ran the EC2 evaluation of Ralf's bounded brute-force backend, including the enforced memory-cap sweep. | **Documented:** [standalone Android drift methodology](drift_detection/README_drift.md) (`2227276`); [early AWS protocol](docs/developer/aws.md), `tests/test_aws_contract.py`, and environment pinning (`6b760e8`, `25a6d92`, `2bf4cc4`, `8511b89`); [Spark PSI](docs/developer/aws-spark.md) (`651e64c`, `99894cc`), [Spark exact-retrieval results](docs/developer/aws-rust.md#spark-baseline-ec2-results-2026-11-27-cluster-spark-1127-1644) (`9aa4742`, `f6839fa`, `17146c4`, `630149a`), and [bounded brute force on EC2](docs/developer/aws-retrieval.md) (`d4718d2`, `be6f8e6`). **Shared:** the detector and Spark components were adapted for the final evaluation. |
-| Ralf Pacia | Proposed the original classifier-retraining approach. Developed Android flow cleaning and replay metadata, and investigated extractor and capture-date confounds. Implemented `BoundedBruteForce` and its initial benchmark harness and tests. Wrote the original native Rust port and implemented packed and bitmap kNN, with parity checks, benchmarks, tests, and documentation. | **Contributor account:** original retraining proposal. **Documented:** `e5ab5ab`, `7c394a0`, `f86f66c`, `da4c2ce`, `2badd24`, `31f5e52`; co-credit on the v2 cleaner integration (`aa08d07`). Kalvin's [local memory study](docs/developer/bounded-brute-force.md) and Wenjun's [EC2 evaluation](docs/developer/aws-retrieval.md) used Ralf's implementation. |
-| Wosheng Deng | Substantially restructured the existing manuscript around three contributions, expanded the related work, and added a formal problem formulation and dedicated source-code walkthrough. Introduced the current README structure and expanded its setup, execution, reproduction, and verification guidance. | **Documented:** `c4e65eb` changes the manuscript and README. |
-| Amirhossein Khanlari | Independent final-stage manuscript review and numerical verification, including figure reproducibility, headline statistics, cross-checking quantitative claims against experimental evidence, and identifying reporting discrepancies. | **Contributor account:** independent final-stage manuscript review and numerical verification, reported without modifying tracked files; corrections were implemented separately. |
+#### Kalvin Liang Wu
 
-#### Kalvin Liang Wu: technical workstreams
+- **Android replay and retraining.** Built the initial classifier and orchestrator, disk-backed
+  Parquet merge sort, app partitioning, and replay. Added the later shared app groups,
+  package-disjoint splits, and reserved-test guard. Evaluated retraining and implemented replay
+  snapshots and cache fingerprint invalidation.
+  - **Documented:** [Android partitioning](docs/data/partitioning.md),
+    [shared app groups](docs/data/app-groups.md), [retraining](docs/experiment-results/update-comparison.md),
+    and [snapshots and caching](docs/developer/caching.md) (`49a6b8c`, `75a2a91`, `1aba9aa`, `fc55744`, `2ff9ea7`).
 
-| Workstream | Evidence-backed responsibilities | Sources |
-|---|---|---|
-| Android replay and retraining | Built the initial classifier and orchestrator, disk-backed Parquet merge sort, app partitioning, and replay. Added the later shared app groups, package-disjoint splits, and reserved-test guard. Evaluated retraining and implemented replay snapshots and cache fingerprint invalidation. | [Android partitioning](docs/data/partitioning.md), [shared app groups](docs/data/app-groups.md), [retraining](docs/experiment-results/update-comparison.md), [snapshots and caching](docs/developer/caching.md) (`49a6b8c`, `75a2a91`, `1aba9aa`, `fc55744`, `2ff9ea7`). |
-| CESNET workloads and ingestion | Led the CESNET-TLS22 transition and designed the shared offline/online architecture. Implemented bounded, content-addressed workloads with deterministic sampling and schedules, separate feature and label shards, and a coordinator with partitioned delayed-label storage, refits, and validation gating. Implemented four equivalent ingestion modes and evaluated materialization throughput and break-even. | [CESNET architecture](docs/plans/pipeline-ablation-architecture.md), [workload and ingestion](docs/developer/workload-generator.md), [coordinator](docs/developer/coordinator.md), [ingestion results](docs/results/02-systems.md#e1-ingestion) (`eccd163`, `ec4eb3e`, `f72cc59`, `96d937e`, `4ca8d28`). |
-| Exact retrieval and memory | Built the project's Python/NumPy categorical retrieval, bitmap indexes, and Mantis-inspired posting-list grouping before Ralf's Rust port. Implemented exact FAISS and extended the Rust port with streaming bitmaps, color classes, and RRR. Ran the local memory study of Ralf's `BoundedBruteForce`, distinguishing build allocations, retained memory, and query scratch. | [Python retrieval](docs/developer/flow-retrieval-benchmark.md), [memory analysis](docs/developer/bounded-brute-force.md), [FAISS](docs/developer/faiss-knn.md), and Rust extensions (`49eb034`, `6d5cec2`, `3ec4dff`, `d0fc0fc`, `2c10339`, `d39abf8`, `eff8ea9`, `ac3416b`). |
-| Verification and measurement | Designed layered verification and implemented checks for workload determinism and leakage, gate isolation, retrieval exactness, and equivalence across tested execution modes and instrumentation levels. Defined the final timing, process/cgroup memory, and instrumentation contract. | [Test design](docs/plans/pipeline-ablation-architecture.md#10-correctness-and-regression-testing-strategy), [measurement contract](docs/developer/experiment-framework.md) (`ec4eb3e`, `f72cc59`, `96d937e`, `4ca8d28`, `4be006a`, `a04a609`). |
-| Controlled studies | Pursued kNN familiarity after evaluating retraining. Preregistered and ran studies of retrieval, familiarity, selective familiarity, label timing and recency, and memory, documenting negative and inconclusive results. | [Preregistration](configs/bench/preregistration.yaml), [familiarity](docs/results/05-psi-knn.md), [alarm replay](docs/research/adaptive-psi-trace-screen.md), and follow-ups (`9bc3fc2`, `a533a72`, `2c10f49`, `2ee6a6c`). |
-| AWS scheduling and reproducibility | Built the later scheduler with pinned job identities, create-only S3 records, gang scheduling, resume, and expiry. Froze inventories, audited coverage and outcomes, coordinated three campaigns, and preregistered and analyzed reproducibility across tiers A–E. | [Scheduler](docs/developer/aws-scheduler.md), [campaign protocol](docs/plans/reproducibility-protocol.md), [comparison](docs/results/10-reproducibility.md) (`a3e69a0`, `ec9b3da`, `af6fc0e`, `d5c5ef0`, `5929f9e`, `dc335cc`, `86a756c`). |
-| Manuscript and build | Introduced the first repository-tracked manuscript, including its research narrative, methods, results, and limitations. Integrated numerical evidence, developed the figure, LaTeX build, and verification workflow, and applied review-backed corrections. | [Report guide](docs/results/09-report-writing-guide.md), [build](report/README.md) (`e1cfdf7`, `f9f113f`, `93f5e2e`, `376f6e4`, `e7295cf`, `ebd5a52`, `33529e1`). |
+- **CESNET workloads and ingestion.** Led the CESNET-TLS22 transition and designed the shared
+  offline/online architecture. Implemented bounded, content-addressed workloads with deterministic
+  sampling and schedules, separate feature and label shards, and a coordinator with partitioned
+  delayed-label storage, refits, and validation gating. Implemented four equivalent ingestion modes
+  and evaluated materialization throughput and break-even.
+  - **Documented:** [CESNET architecture](docs/plans/pipeline-ablation-architecture.md),
+    [workload and ingestion](docs/developer/workload-generator.md),
+    [coordinator](docs/developer/coordinator.md), and [ingestion results](docs/results/02-systems.md#e1-ingestion)
+    (`eccd163`, `ec4eb3e`, `f72cc59`, `96d937e`, `4ca8d28`).
+  - **Shared:** Integrated Wenjun's detector and Spark work.
+
+- **Exact retrieval and memory.** Built the project's Python/NumPy categorical retrieval, bitmap
+  indexes, and Mantis-inspired posting-list grouping before Ralf's Rust port. Implemented exact FAISS.
+  Ran the local memory study of Ralf's `BoundedBruteForce`, distinguishing build allocations,
+  retained memory, and query scratch.
+  - **Documented:** [Python retrieval](docs/developer/flow-retrieval-benchmark.md),
+    [memory analysis](docs/developer/bounded-brute-force.md), and [FAISS](docs/developer/faiss-knn.md)
+    (`49eb034`, `6d5cec2`, `3ec4dff`, `d0fc0fc`, `2c10339`).
+  - **Shared:** Extended Ralf's native port with streaming bitmaps, color classes, and RRR
+    (`d39abf8`, `eff8ea9`, `ac3416b`).
+  - **Contributor account:** Proposed migrating retrieval to Rust.
+
+- **Verification and measurement.** Designed layered verification and implemented checks for
+  workload determinism and leakage, gate isolation, retrieval exactness, and equivalence across
+  tested execution modes and instrumentation levels. Defined the final timing, process/cgroup
+  memory, and instrumentation contract.
+  - **Documented:** [Test design](docs/plans/pipeline-ablation-architecture.md#10-correctness-and-regression-testing-strategy)
+    and [measurement contract](docs/developer/experiment-framework.md)
+    (`ec4eb3e`, `f72cc59`, `96d937e`, `4ca8d28`, `4be006a`, `a04a609`).
+
+- **Controlled studies.** Pursued kNN familiarity after evaluating retraining. Preregistered and
+  ran studies of retrieval, familiarity, selective familiarity, label timing and recency, and
+  memory, documenting negative and inconclusive results.
+  - **Documented:** [Preregistration](configs/bench/preregistration.yaml),
+    [familiarity](docs/results/05-psi-knn.md), [alarm replay](docs/research/adaptive-psi-trace-screen.md),
+    and follow-ups (`9bc3fc2`, `a533a72`, `2c10f49`, `2ee6a6c`).
+  - **Contributor account:** Introduced kNN familiarity after evaluating Ralf's proposed retraining approach.
+
+- **AWS scheduling and reproducibility.** Built the later scheduler with pinned job identities,
+  create-only S3 records, gang scheduling, resume, and expiry. Froze inventories, audited coverage
+  and outcomes, coordinated three campaigns, and preregistered and analyzed reproducibility
+  across tiers A–E.
+  - **Documented:** [Scheduler](docs/developer/aws-scheduler.md),
+    [campaign protocol](docs/plans/reproducibility-protocol.md), and [comparison](docs/results/10-reproducibility.md)
+    (`a3e69a0`, `ec9b3da`, `af6fc0e`, `d5c5ef0`, `5929f9e`, `dc335cc`, `86a756c`).
+
+- **Manuscript and build.** Introduced the first repository-tracked manuscript, including its
+  research narrative, methods, results, and limitations. Integrated numerical evidence, developed
+  the figure, LaTeX build, and verification workflow, and applied review-backed corrections.
+  - **Documented:** [Report guide](docs/results/09-report-writing-guide.md) and [build](report/README.md)
+    (`e1cfdf7`, `f9f113f`, `93f5e2e`, `376f6e4`, `e7295cf`, `ebd5a52`, `33529e1`).
+
+#### Wenjun Fan
+
+- **Android drift and monitoring.** Designed and implemented the standalone Android family-holdout
+  drift experiment, including its own app-disjoint splits, replay windows, and split manifests.
+  Developed and tested the PSI, uncertainty, and flag-rate monitor.
+  - **Documented:** [Standalone Android drift methodology](drift_detection/README_drift.md) (`2227276`).
+
+- **Original AWS infrastructure.** Built the original EC2 staging, launch, cost, and benchmark
+  tooling, with hash-verified frozen inputs, Git code bundles, one job per instance, AWS contract
+  tests, and isolated dependencies with lockfile support.
+  - **Documented:** [Early AWS protocol](docs/developer/aws.md),
+    [AWS contract tests](tests/test_aws_contract.py), and environment pinning
+    (`6b760e8`, `25a6d92`, `2bf4cc4`, `8511b89`).
+
+- **Distributed Spark PSI and exact retrieval.** Implemented distributed Spark PSI and a separate
+  Spark exact-retrieval baseline. Designed and documented multi-host scaling and exactness
+  comparisons against shared oracles, including cases where distribution did not improve performance.
+  - **Documented:** [Spark PSI](docs/developer/aws-spark.md) (`651e64c`, `99894cc`),
+    [Spark exact-retrieval implementation](experiments/spark_knn.py), and
+    [Spark exact-retrieval results](docs/developer/aws-rust.md#spark-baseline-ec2-results-2026-11-27-cluster-spark-1127-1644)
+    (`9aa4742`, `f6839fa`, `17146c4`, `630149a`).
+  - **Shared:** The detector and Spark components were adapted for the final evaluation.
+
+- **Bounded brute force on EC2.** Ran the EC2 evaluation of Ralf's bounded brute-force backend,
+  including the enforced memory-cap sweep.
+  - **Documented:** [Bounded brute force on EC2](docs/developer/aws-retrieval.md) (`d4718d2`, `be6f8e6`).
+
+#### Ralf Pacia
+
+- **Classifier retraining proposal.**
+  - **Contributor account:** Proposed the original classifier-retraining approach.
+
+- **Android flow cleaning and replay metadata.** Developed Android flow cleaning and replay
+  metadata, and investigated extractor and capture-date confounds.
+  - **Documented:** `e5ab5ab`, `7c394a0`, `f86f66c`.
+  - **Shared:** Co-credit on the v2 cleaner integration (`aa08d07`).
+
+- **Bounded brute force.** Implemented `BoundedBruteForce` and its initial benchmark harness and tests.
+  - **Documented:** `da4c2ce`.
+  - **Related work:** Kalvin's [local memory study](docs/developer/bounded-brute-force.md) and
+    Wenjun's [EC2 evaluation](docs/developer/aws-retrieval.md) used Ralf's implementation.
+
+- **Native Rust retrieval.** Wrote the original native Rust port and implemented packed and bitmap
+  kNN, with parity checks, benchmarks, tests, and documentation.
+  - **Documented:** `2badd24`, `31f5e52`.
+
+#### Wosheng Deng
+
+- **Manuscript and README restructuring.** Substantially restructured the existing manuscript around
+  three contributions, expanded the related work, and added a formal problem formulation and
+  dedicated source-code walkthrough. Introduced the current README structure and expanded its setup,
+  execution, reproduction, and verification guidance.
+  - **Documented:** `c4e65eb` changes the manuscript and README.
+
+#### Amirhossein Khanlari
+
+- **Final-stage review.**
+  - **Contributor account:** Independent final-stage manuscript review and numerical verification,
+    including figure reproducibility, headline statistics, cross-checking quantitative claims
+    against experimental evidence, and identifying reporting discrepancies. The review was reported
+    without modifying tracked files; corrections were implemented separately.
 
 ## 6. Main findings and limitations
 
