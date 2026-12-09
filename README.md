@@ -22,7 +22,7 @@ The main experimental campaign was executed on AWS on November 30, 2026, followe
 ## 1. Repository and frozen version
 
 Source repository: [AmirhosseinKhanlari/cse542-group15](https://github.com/AmirhosseinKhanlari/cse542-group15).
-Use the exact **report source commit** to reproduce a specific revision of the PDF.
+Use the **corrected submission tag** below to reproduce the December 9 report.
 The experimental snapshots are pinned separately:
 
 | Snapshot | Commit (short SHA) | Tag / purpose |
@@ -37,18 +37,16 @@ The experimental snapshots are pinned separately:
 The two execution fixes did not change the corresponding experimental matrices. The revised report and README
 use the same implementation and evidence as `e7295cf`; checking out that tag gives the **preceding** manuscript.
 
-For the December 9 review copy, use the checksummed ZIP above: the corrections were packaged
-on top of `fbb166c`, so checking out `fbb166c` alone does not reproduce them.
-For a committed revision, replace `REPLACE_WITH_REPORT_SOURCE_COMMIT` below with its approved
-report commit. In an existing clone, start at `git fetch`.
+The tag `final-submission-corrected-20261209` identifies the frozen corrected manuscript and
+experimental evidence. The default branch may include subsequent documentation-only corrections.
+To check out the frozen submission, run the commands below. In an existing clone, start at `git fetch`.
 
 ```sh
 git clone https://github.com/AmirhosseinKhanlari/cse542-group15.git
 cd cse542-group15
-git fetch origin --tags
-REPORT_COMMIT=REPLACE_WITH_REPORT_SOURCE_COMMIT
-git checkout --detach "$REPORT_COMMIT"
-git rev-parse HEAD           # expected: the selected report source commit
+git fetch origin tag final-submission-corrected-20261209
+git switch --detach refs/tags/final-submission-corrected-20261209
+git rev-parse HEAD           # prints the frozen source commit
 git status --short           # expected: empty in a clean checkout
 ```
 
