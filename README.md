@@ -8,7 +8,7 @@ This project implements and evaluates a resource-aware adaptive network-traffic 
 
 The main experimental campaign was executed on AWS on November 30, 2026, followed by two independent reproduction campaigns. This README documents the actual implementation, frozen versions, execution entry points, and procedures for reproducing and verifying the reported results.
 
-**Start here:** [Final results](docs/results/README.md) · [Report and build instructions](report/README.md) · [Documentation index](docs/index.md)
+**Start here:** [Corrected submission package and checksums](report/README.md#corrected-submission-package-2026-12-09) · [Campaign results](docs/results/README.md) · [Documentation index](docs/index.md)
 
 ## Contents
 
@@ -37,8 +37,10 @@ The experimental snapshots are pinned separately:
 The two execution fixes did not change the corresponding experimental matrices. The revised report and README
 use the same implementation and evidence as `e7295cf`; checking out that tag gives the **preceding** manuscript.
 
-Clone the repository and replace `REPLACE_WITH_REPORT_SOURCE_COMMIT` with the commit of the report
-revision you want to build. In an existing clone, start at `git fetch`.
+For the December 9 review copy, use the checksummed ZIP above: the corrections were packaged
+on top of `fbb166c`, so checking out `fbb166c` alone does not reproduce them.
+For a committed revision, replace `REPLACE_WITH_REPORT_SOURCE_COMMIT` below with its approved
+report commit. In an existing clone, start at `git fetch`.
 
 ```sh
 git clone https://github.com/AmirhosseinKhanlari/cse542-group15.git
@@ -257,7 +259,7 @@ just verify
 just figures
 just build
 just pages
-# Optional: just export   # fresh Overleaf source archive
+# Optional: just export   # creates report-overleaf-corrected-20261209.zip
 cd ..
 ```
 
@@ -441,7 +443,9 @@ uv run python -m unittest discover -s tests
 uv run python drift_detection/test_drift_psi.py
 ```
 
-The documented successful full-suite run recorded **621 passed, 32 skipped, and no failures or errors**. This is the historical result, not a guarantee that all tests execute on every platform. Inspect skip reasons and investigate any new failures before interpreting benchmark results.
+The [historical log at `032556e`](docs/results/verification/suite-032556e-sanitized.log) records **621 passed, 32 skipped, no failures or errors**.
+The December 9 locked `dev` rerun on macOS arm64 recorded **619 passed, 32 skipped, two errors, no assertion failures**.
+The retrieval scaling tests at `tests/test_retrieval_scaling.py:39,47` were refused with 3.95 and 3.96 GiB available, respectively, below the unchanged 4.50 GiB admission threshold.
 
 ### 5.2 Artifact integrity and correctness checks
 
@@ -488,7 +492,7 @@ integration and recorded AI assistance. They describe contributions without assi
 
 | Finding | Result |
 |---|---|
-| Streaming exact retrieval | At 5M references, `ck-stream` reduces construction peaks by 3.2–3.5× versus `ck`, with unchanged persistent size, comparable query throughput and exact oracle agreement. |
+| Streaming exact retrieval | At 5M references, `ck-stream` reduces peak process memory (maximum across phases) by 3.2–3.5× versus `ck`, with unchanged persistent size, comparable query throughput and exact oracle agreement. |
 | Scheduled vs. selective retraining | Daily retraining improves macro-F1 by 2.6–4.8 percentage points on all five injected-drift folds; alarm-triggered gains are inconsistent. |
 | Memory feasibility | B0/B1 complete at 512 MiB on the 1M-flow workload; B3 fails at every tested cap through 1 GiB. |
 | Familiarity | Incremental AUROC is +0.023 on S0 and +0.007 on S1 (the latter not statistically established); exact FAISS familiarity slows serving by approximately 30×. |

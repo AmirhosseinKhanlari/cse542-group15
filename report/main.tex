@@ -288,7 +288,7 @@ delayed supervision, alternative retraining policies, and
 kernel-enforced memory budgets. We also developed a two-pass
 streaming bitmap construction method for exact, tie-inclusive
 categorical retrieval. At five million reference flows,
-streaming construction reduces peak construction memory by
+streaming construction reduces peak process memory by
 factors of 3.2--3.5 while preserving exactness and comparable
 query throughput.
 
@@ -388,7 +388,7 @@ We developed a Rust-based two-pass streaming bitmap
 construction method that avoids materializing the complete
 decoded reference matrix while preserving exact,
 tie-inclusive retrieval. At five million reference flows,
-it reduces peak construction memory by factors of
+it reduces peak process memory by factors of
 3.2--3.5 with comparable query throughput.
 All completed retrieval configurations agree with
 the exact oracle.
@@ -1419,8 +1419,9 @@ CESNET-TLS22 XS dataset, containing approximately 10 million
 encrypted traffic flows collected from October 4 to 17, 2021,
 covering 191 applications and 21 traffic categories. The
 classification target is traffic category rather than application
-identity. Of the 116 raw features, 109 are retained after
-constant-feature removal. Collection-day boundaries are
+identity. Flattening the $3\times30$ packet array alongside
+26 scalar fields yields 116 candidate features. The classifier uses
+the 109 that vary on the edge-fitting subset of TRAIN. Collection-day boundaries are
 preserved, while within-day ordering is generated deterministically
 because original intra-day timestamps are unavailable.
 
@@ -1431,12 +1432,11 @@ The default workload partitions the dataset into TRAIN
 containing 20K flows by default. HOLD is divided into
 selection and separate HOLD-null admission subsets.
 
-We evaluate two traffic scenarios: S0 preserves the original
-application composition, while S1 introduces previously unseen
-applications through five deterministic application-holdout folds.
-Each fold excludes 32--47 applications from offline preparation
-and pre-onset traffic, allowing them to enter STREAM from
-October 13 onward. Approximately half of STREAM is reserved
+S0 samples traffic without an application holdout. S1 folds
+0--4 hold out 47, 41, 36, 35, and 32 distinct application IDs,
+respectively. Their flows are excluded from TRAIN, CAL, HOLD,
+and pre-onset STREAM, and become eligible for sampling on
+October 13. Approximately half of STREAM is reserved
 exclusively for evaluation; the remaining half is eligible for
 delayed labeling.
 
@@ -1675,7 +1675,7 @@ reference flows.
 
 \textbf{Streaming construction.}
 Compared with \texttt{ck}, \texttt{ck-stream} reduces peak
-construction memory from 212 to 67~MiB on FS-A and from
+process memory (maximum across phases) from 212 to 67~MiB on FS-A and from
 1,052 to 300~MiB on FS-B, corresponding to reductions of
 $3.2\times$ and $3.5\times$. Query throughput remains
 comparable (677 versus 659 queries/s on FS-A and 49.1 versus
@@ -1684,9 +1684,10 @@ This ablation isolates the benefit of eliminating the
 decoded reference matrix during construction.
 
 \textbf{Throughput and compression.}
-At 5M rows, uncompressed bitmap layouts achieve
-$4.7$--$5.8\times$ packed throughput on FS-A, although
-their advantage decreases on FS-B as reference size grows.
+In Run~1 at 5M FS-A rows, the uncompressed bitmap layouts reach
+$4.7$--$5.9\times$ packed throughput. From 447K to 5M FS-B rows,
+\texttt{ck} and \texttt{ck-stream} fall from $1.6\times$ to
+$1.1\times$ packed throughput; \texttt{plain} stays at $1.6$--$1.7\times$.
 At 5M FS-B rows, RRR reaches 218~MiB per-phase VmHWM and
 is the only arm that completes the separate 256~MiB capped
 test. Across Run~1 R12 sizes and feature sets, the fastest
@@ -1765,8 +1766,10 @@ retraining memory.
     \label{fig:memory-frontier}
 \end{figure}
 
-Synchronous retraining also reduces serving throughput
-from approximately 63K--73K to 5K--17K flows/s.
+In the Run~1 retraining comparison (E5, 1M stream flows),
+B0 serves 63K--73K flows/s across workloads, compared with
+5K--17K for repeated-refit policies and 33K--38K for the
+single-refit control.
 In a separate 1~GiB FAISS-based experiment, increasing
 forest capacity from 2,048 to 4,096 leaves per tree
 improves macro-F1 from 0.755 to 0.807. Reallocating native
@@ -1817,8 +1820,8 @@ and reaches all 14 feasible refits for each seed.
 \label{sec:results-scalability}
 
 \textbf{Pipeline scalability.}
-Across 250K--4M stream flows, frozen classification
-maintains approximately 72K--80K flows/s, while monitoring
+In the separate Run~1 S0 scaling experiment (E6, 250K--4M
+stream flows), B0 averages 72K--80K flows/s, while monitoring
 reduces throughput by 56--60\%. Materialized Parquet replay
 achieves $3.5$--$4.0\times$ raw HDF5 throughput across
 campaigns, amortizing preparation costs after approximately
@@ -1929,7 +1932,7 @@ supervision, alternative retraining policies, distributed histogram
 aggregation, and kernel-enforced resource constraints.
 
 At 5M reference flows, streaming index construction
-reduces peak construction memory by $3.2$--$3.5\times$ while
+reduces peak process memory by $3.2$--$3.5\times$ while
 preserving exact retrieval and comparable query throughput.
 RRR compression extends retrieval feasibility under tighter memory
 budgets in the capped FS-B sweep at a substantial throughput

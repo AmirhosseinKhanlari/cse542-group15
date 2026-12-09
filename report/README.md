@@ -1,10 +1,21 @@
 # Final report: figures and build
 
-This directory contains the revised manuscript, architecture diagram, USENIX style, four
-quantitative figures and three supplementary figures. Build from the source commit supplied
-with the PDF. `final-submission-20261204` (`e7295cf`) preserves the frozen evidence and preceding
-manuscript. The revised build is 15 pages including references on TeX Live 2026.
-No AWS credentials or raw datasets are needed for these steps.
+## Corrected submission package (2026-12-09)
+
+The corrected [manuscript](main.tex) was packaged from the working tree based on `fbb166c`.
+The experimental evidence is unchanged from `final-submission-20261204` (`e7295cf`);
+that tag and the historical `report-overleaf.zip` contain the preceding manuscript.
+
+| File in `report/` | SHA-256 of the reviewed copy |
+|---|---|
+| `main.tex` | `6aeebef6c1bc55119f1bc83297bd5fe1b16187d87fb6705bff746329f1222bb6` |
+| `main.pdf` | `b270361ff5f3daa016215dfb3e76f2cf02460d281399d3d776a06c8bc2a3c824` |
+| `report-overleaf-corrected-20261209.zip` | `27fb3e901b6f38216a75366ba848206306ec3034ae1ce00ad02f8968eecfad95` |
+
+The PDF and ZIP are local build outputs, ignored by Git. The ZIP built independently
+on TeX Live 2026 to the same 15 pages including references. Only PDF creation/modification
+timestamps and the trailer ID differed. ZIP member timestamps can also vary on re-export.
+No AWS credentials or raw datasets are needed for the report workflow.
 
 ## Prerequisites
 
@@ -30,9 +41,9 @@ No AWS credentials or raw datasets are needed for these steps.
 | `just pages` | Count pages with `pdfinfo` or macOS PDFKit; fail if over 15. |
 | `just clean` | Run `latexmk -c` to remove most auxiliary files, retaining the PDF. `main.bib` and `main.bbl` can also be removed after verification; the bibliography source is in `main.tex`. |
 | `just open` | Open `main.pdf` using `open` or `xdg-open`. |
-| `just export` | Create `report-overleaf.zip` with `main.tex`, the style, architecture and all graphics referenced by `main.tex`. It refuses to overwrite an existing ZIP. |
+| `just export` | Create `report-overleaf-corrected-20261209.zip` from `main.tex`, the USENIX style and all five referenced graphics. It refuses to overwrite an existing ZIP. |
 
-Upload the ZIP to Overleaf as a new project, select pdfLaTeX and compile; the inline
+Upload the corrected ZIP to Overleaf as a new project, select `main.tex`, pdfLaTeX and TeX Live 2026, and compile; the inline
 bibliography requires no separate source `.bib`. The ZIP deliberately excludes supplemental
 plots and figure-generation inputs because they are not referenced by the main document.
 The manuscript and committed figures are the export source of record; `just export` does not
@@ -91,3 +102,9 @@ not independent confirmation of the original AWS instrumentation.
 
 The published numerical correction ledger is
 [`docs/results/report-evidence-corrections.md`](../docs/results/report-evidence-corrections.md).
+
+For the revised manuscript, the following selectors resolve ambiguities in the earlier results prose:
+
+- **Workload setup:** the [fold cross-check](../experiments/pipeline-ablation/evidence/m1_20261128/crosscheck_m2_s1f0.json) lists the five held-out APP counts in fold order. The [projection](../experiments/cesnet_tls22_prepare.py) expands the packet array to 90 scalar inputs alongside 26 scalar fields. In a final workload, `manifest.json` records `scenario.holdout_apps` for S1 and `schema.feature_sets` for the retained dimensions; the classifier uses set B.
+- **Retrieval:** in [`retrieval_scaling.csv`](../docs/results/tables/retrieval_scaling.csv), divide each Run 1 R12 `qps_mean` by packed's at the same size and feature set. The 5M FS-A range for plain, ck and ck-stream is 4.7–5.9×. `peak_mib_mean` averages the maximum phase VmHWM of each run, including load and query.
+- **Serving:** [`e5_retraining_activity.csv`](../docs/results/tables/e5_retraining_activity.csv) reports B0 and the retraining policies on 1M-flow workloads; the 5K–17K flows/s range excludes the single-refit B-orc control. The separate [`e6_scalability.csv`](../docs/results/tables/e6_scalability.csv) B0 rows average three timing repeats per S0 stream size. Both tables use `throughput_flows_per_s_mean`.
