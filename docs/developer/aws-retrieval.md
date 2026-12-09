@@ -9,12 +9,14 @@ and a fresh `verify` in the sandbox produced a certificate identical to the send
 and work counts). **Run on EC2 on 2026-11-26** ([results](#ec2-results-2026-11-26-instance-spark-1126-1635), $0.17).
 The completed Mac matrix (54/54) is not repeated.
 
-**Bounded brute force (added 2026-11-26).** Kalvin's `BoundedBruteForce` and its memory study
-([local evaluation](bounded-brute-force.md)) concluded that it should be the primary exact-retrieval baseline on
-AWS, with the original brute force as a control and inverted/color as comparison arms, and noted that exact
-build/query phase peaks need Linux (`/proc/self/clear_refs`, unavailable on the Mac). The EC2 run therefore adds,
-unchanged, his `experiments/brute_memory_benchmark.py` plans with his repeats, and adds `bounded` (default block
-sizes 32 / 2048 / 4096) as a fourth arm of the scaled verification and the memory budgets.
+**Bounded brute force (added to the EC2 run on 2026-11-26).** Ralf Pacia implemented `BoundedBruteForce`
+and added its initial benchmark harness and tests (`da4c2ce`). Kalvin Liang Wu ran the
+[local Mac memory study](bounded-brute-force.md) (`d0fc0fc`), which recommended bounded brute force as the
+primary exact-retrieval baseline, with original brute force as a control and inverted/color as comparison
+arms. The study noted that exact build/query phase peaks require Linux (`/proc/self/clear_refs`).
+Wenjun Fan integrated and ran the existing `experiments/brute_memory_benchmark.py` plans on EC2 using
+the Mac study's repeat settings, and evaluated `bounded` (default block sizes 32 / 2048 / 4096) as a fourth
+arm in the scaled exactness and cgroup memory-cap comparisons (`d4718d2`, `be6f8e6`).
 
 ## What a run does
 
@@ -136,7 +138,7 @@ Largest reference completed (≥: the largest tested, 960,000 rows, completed). 
 200 MiB, inverted 733, color 734, brute 1,513 MiB. Queries/s at 960,000 rows: bounded 53-57, brute 55 (2,048 MiB
 only), color 10, inverted 7.
 
-**Exact Linux phase peaks (Kalvin's plans, `experiments/brute_memory_benchmark.py`, real workload):**
+**Exact Linux phase peaks (Wenjun's EC2 evaluation, `experiments/brute_memory_benchmark.py`, real workload):**
 
 | Measure | brute | bounded (default b32 / c2048 / k4096) |
 | --- | ---: | ---: |
