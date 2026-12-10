@@ -201,6 +201,13 @@ See [AWS scheduler](docs/developer/aws-scheduler.md) and [Spark deployment](docs
 
 The memory sweep uses 192–1,024 MiB pipeline budgets and 128 MiB–2 GiB standalone retrieval budgets. Effectiveness experiments use separate 3–4 GiB envelopes. Local runs on different machines are useful for functional checks, but their timings and resource feasibility need not match AWS results.
 
+#### Local development and benchmarking
+
+- Development and exploratory memory diagnostics ran on an Apple M2 MacBook Air (Mac14,2) with 8 CPU cores, 16 GiB of unified memory and macOS 15.8.3 (ARM64).
+- Local memory diagnostics used whole-process RSS sampled every 5 ms, because the Linux exact-phase peak interface is unavailable on macOS; the final AWS campaigns used Linux kernel-reported memory measurements under cgroup v2.
+
+See [local memory diagnostics](docs/developer/bounded-brute-force.md) for the detailed environment, trial protocol and measurement limitations.
+
 ### 3.2 Install the required dependency groups
 
 Install Git and [uv](https://docs.astral.sh/uv/) (the original README specifies uv >= 0.13). Use Java 17 for Spark, a Rust/C toolchain for native retrieval, and AWS CLI v2 only for cloud reproduction or private artifacts. macOS LightGBM users also require an OpenMP runtime (e.g., `brew install libomp`).
