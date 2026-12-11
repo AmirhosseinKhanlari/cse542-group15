@@ -10,7 +10,7 @@ assets = ["main.tex", "usenix2019_v3.sty", *graphics]
 assert len(assets) == len(set(assets))
 for name in assets:
     assert (root / name).is_file(), name
-target = root / "report-overleaf-corrected-20261209.zip"
+target = root / "report-overleaf-corrected-20261210.zip"
 if target.exists():
     raise SystemExit(f"{target.name} already exists; choose another destination or remove it explicitly")
 with zipfile.ZipFile(target, "x", compression=zipfile.ZIP_DEFLATED) as z:

@@ -8,7 +8,7 @@ This project implements and evaluates a resource-aware adaptive network-traffic 
 
 The main experimental campaign was executed on AWS on November 30, 2026, followed by two independent reproduction campaigns. This README documents the actual implementation, frozen versions, execution entry points, and procedures for reproducing and verifying the reported results.
 
-**Start here:** [Corrected submission package and checksums](report/README.md#corrected-submission-package-2026-12-09) · [Campaign results](docs/results/README.md) · [Documentation index](docs/index.md)
+**Start here:** [Corrected submission package and checksums](report/README.md#corrected-submission-package-2026-12-10) · [Campaign results](docs/results/README.md) · [Documentation index](docs/index.md)
 
 ## Contents
 
@@ -39,7 +39,9 @@ use the same implementation and evidence as `e7295cf`; checking out that tag giv
 
 The tag `final-submission-corrected-20261209` identifies the frozen corrected manuscript and
 experimental evidence. The default branch may include subsequent documentation-only corrections.
-To check out the frozen submission, run the commands below. In an existing clone, start at `git fetch`.
+The submitted 2026-12-10 report adds only a closing note pointing to the
+contribution breakdown in [Section 5.4](#54-ownership); see [`report/README.md`](report/README.md).
+To check out the tagged 2026-12-09 snapshot, run the commands below. In an existing clone, start at `git fetch`.
 
 ```sh
 git clone https://github.com/AmirhosseinKhanlari/cse542-group15.git
@@ -264,7 +266,7 @@ just verify
 just figures
 just build
 just pages
-# Optional: just export   # creates report-overleaf-corrected-20261209.zip
+# Optional: just export   # creates report-overleaf-corrected-20261210.zip
 cd ..
 ```
 

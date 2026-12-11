@@ -1,20 +1,30 @@
 # Final report: figures and build
 
-## Corrected submission package (2026-12-09)
+## Corrected submission package (2026-12-10)
 
-The corrected [manuscript](main.tex) was packaged from the working tree based on `fbb166c`.
-The experimental evidence is unchanged from `final-submission-20261204` (`e7295cf`);
-that tag and the historical `report-overleaf.zip` contain the preceding manuscript.
+The [manuscript](main.tex) was packaged from the commit that introduced this section (based on `9c3daec`).
+It is the 2026-12-09 corrected manuscript with one addition: a closing note after the
+Conclusion that points to the group member contribution breakdown in the repository
+[README](../README.md#54-ownership). The experimental evidence, figures and results text are
+unchanged. The 2026-12-09 reviewed copy (`main.tex` SHA-256
+`6aeebef6c1bc55119f1bc83297bd5fe1b16187d87fb6705bff746329f1222bb6`) remains at tag
+`final-submission-corrected-20261209`; `final-submission-20261204` (`e7295cf`) and the
+historical `report-overleaf.zip` contain the preceding manuscript.
 
-| File in `report/` | SHA-256 of the reviewed copy |
+| File in `report/` | SHA-256 of the packaged copy |
 |---|---|
-| `main.tex` | `6aeebef6c1bc55119f1bc83297bd5fe1b16187d87fb6705bff746329f1222bb6` |
-| `main.pdf` | `b270361ff5f3daa016215dfb3e76f2cf02460d281399d3d776a06c8bc2a3c824` |
-| `report-overleaf-corrected-20261209.zip` | `27fb3e901b6f38216a75366ba848206306ec3034ae1ce00ad02f8968eecfad95` |
+| `main.tex` | `51d94d41aab176bc077a8115b9f600219beae76db7def86c4e20f14e1f626d84` |
+| `main.pdf` | `340d99548278d7825ba7f7012f6e1b6626563513d3042979d0ab43e88c121220` |
+| `report-overleaf-corrected-20261210.zip` | `eb1b70b98d144e1aa7e1a23210a8408ff26ad248a7132a57bc4cce36811aae2c` |
 
-The PDF and ZIP are local build outputs, ignored by Git. The ZIP built independently
-on TeX Live 2026 to the same 15 pages including references. Only PDF creation/modification
-timestamps and the trailer ID differed. ZIP member timestamps can also vary on re-export.
+Text hashes are of the LF line endings stored in Git; a Windows checkout with
+`core.autocrlf=true` has CRLF files with different hashes (compare after `tr -d '\r'`), and
+`just export` there packages CRLF text. The ZIP above was exported from an LF copy of the commit.
+The PDF and ZIP are local build outputs, ignored by Git. The PDF was compiled in Overleaf
+with pdfLaTeX on TeX Live 2026 to 15 pages including references, from an export of the same
+`main.tex` that differed only in CRLF line endings, which LaTeX treats identically. Recompiling
+the same source changes the PDF's creation/modification timestamps and trailer ID, and ZIP
+member timestamps can vary on re-export, so only the `main.tex` hash is reproducible.
 No AWS credentials or raw datasets are needed for the report workflow.
 
 ## Prerequisites
@@ -41,7 +51,7 @@ No AWS credentials or raw datasets are needed for the report workflow.
 | `just pages` | Count pages with `pdfinfo` or macOS PDFKit; fail if over 15. |
 | `just clean` | Run `latexmk -c` to remove most auxiliary files, retaining the PDF. `main.bib` and `main.bbl` can also be removed after verification; the bibliography source is in `main.tex`. |
 | `just open` | Open `main.pdf` using `open` or `xdg-open`. |
-| `just export` | Create `report-overleaf-corrected-20261209.zip` from `main.tex`, the USENIX style and all five referenced graphics. It refuses to overwrite an existing ZIP. |
+| `just export` | Create `report-overleaf-corrected-20261210.zip` from `main.tex`, the USENIX style and all five referenced graphics. It refuses to overwrite an existing ZIP. |
 
 Upload the corrected ZIP to Overleaf as a new project, select `main.tex`, pdfLaTeX and TeX Live 2026, and compile; the inline
 bibliography requires no separate source `.bib`. The ZIP deliberately excludes supplemental
